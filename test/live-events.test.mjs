@@ -45,6 +45,7 @@ function fakeConnect(events, { fail = false } = {}) {
         const action = JSON.parse(init.body).action;
         calls.push(action);
         if (fail) throw new Error("offline");
+        if (action === "publicTeam") return { json: async () => ({ ok: true, schema: "bss.team/1", people: [] }) };
         return { json: async () => (action === "publicEvents" ? events : { ok: true, schema: 1, catalogVersion: "cat-1", sourceUpdatedAt: RESOURCES.sourceUpdatedAt, publication: {}, unchanged: false, resources: RESOURCES.resources }) };
       },
     },

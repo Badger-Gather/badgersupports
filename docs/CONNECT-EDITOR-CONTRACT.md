@@ -476,7 +476,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-564 keys. Keys are permanent. Required text cannot be published empty and must keep each
+570 keys. Keys are permanent. Required text cannot be published empty and must keep each
 `{{placeholder}}` its default has; optional text disappears from the page when published empty.
 
 ### Every page (16)
@@ -680,7 +680,7 @@ the site adds the markup.
 | `form.preview.pageTitle` | Preview: {{form}} | The browser-tab title of a closed form's preview page on the prototype site; the site's name is added after it. | `{{form}}` |
 | `form.preview.pageDescription` | {{form}}, shown for review while it is closed. | The summary of a closed form's preview page on the prototype site. | `{{form}}` |
 
-### Team and profiles (7)
+### Team and profiles (13)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -690,6 +690,12 @@ the site adds the markup.
 | `team.more` | More of Our Team | Heading over the other people in the same group, at the foot of a profile page. |  |
 | `team.pageTitle` | {{name}}, {{title}} | Browser tab and search result title of a profile page; the site's name is added after it. | `{{name}}` `{{title}}` |
 | `team.pageDescription` | {{name}} is {{title}} at Badger Supports. | Search result description of a profile page. | `{{name}}` `{{title}}` |
+| `team.unnamed` | Team Profile | Neutral link and heading for a published profile whose name is not recorded; not an invented name. |  |
+| `team.unnamedDescription` | A profile from the Badger Supports team. | Search description when the public profile has no name. |  |
+| `team.pageDescriptionWithoutTitle` | Meet {{name}} from Badger Supports. | Search description when a public profile has a name but no title. | `{{name}}` |
+| `team.connect` | Contact This Person | Contact link when a public profile has no recorded name. |  |
+| `team.unavailable` | Team profiles could not be loaded. Please try again. | Team service or page-render failure; no cached personal profiles are shown. |  |
+| `team.tryAgain` | Try Again | Link that reloads the team page after its profiles could not be loaded. |  |
 | `team.none` | Profiles of our directors, staff and volunteers will appear here. | Under Our Team when nobody has published a profile on Connect yet; the advisors' heading is left out until one does. |  |
 
 ### Problems (2)

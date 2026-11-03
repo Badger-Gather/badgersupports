@@ -23,6 +23,8 @@ import { currentForm } from "./intake.mjs";
 import { composeSite, renderSitePage, formsOn } from "../../src/render/site.mjs";
 import { trimSlash as dropSlash } from "../../src/shared/structure.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
+import { TEAM_PATH } from "../../src/render/team.mjs";
+import { teamNow } from "./live-team.mjs";
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 let dist = path.resolve(HERE, "..", "..", "dist");
@@ -120,12 +122,25 @@ export async function handlePage(req, { today = chicagoDate() } = {}) {
   const base = headerPairs(c.headers || []);
   const html = (status, body, extra) => new Response(req.method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", ...base, ...extra } });
 
-  const moved = redirectFor(c, pathname);
+  const teamPath = c.liveTeam && (pathname === TEAM_PATH.slice(0, -1) || pathname.startsWith(TEAM_PATH));
+  const moved = !teamPath && redirectFor(c, pathname);
   if (moved) return new Response(null, { status: moved.status, headers: { location: moved.to + (u.search && !moved.to.includes("?") ? u.search : ""), ...base, ...PAGE_CACHE } });
 
   const snap = c.render;
   let revision = null, site = null, fault = null;
   try { revision = await currentRevision(); site = siteFor(snap, revision); } catch (e) { fault = e; }
+  const liveTeamPage = c.liveTeam && (teamPath || site?.pages.some((p) => p.path === pathname && p.blocks?.some((b) => b.type === "team" || b.type === "person")));
+  if (liveTeamPage && !fault) {
+    try {
+      const team = await teamNow();
+      site = composeSite({ ...snap, team, data: { ...snap.data, team, teamSample: null } }, revision?.edits || {}, revision?.structure || null);
+      const direct = team.people.some((p) => trimSlash(pathname) === `${TEAM_PATH}${p.slug}`);
+      const aliases = team.people.filter((p) => p.aliases?.some((a) => trimSlash(a) === trimSlash(pathname)));
+      const alias = aliases.length === 1 ? aliases[0] : null;
+      const redirect = direct ? null : alias ? { to: `${TEAM_PATH}${alias.slug}/`, status: 301 } : redirectFor(c, pathname);
+      if (redirect) return new Response(null, { status: redirect.status, headers: { location: redirect.to + u.search, ...base, ...PAGE_CACHE, "netlify-cache-tag": "page,team" } });
+    } catch (e) { fault = e; }
+  }
   // A page moved or retired on the staff page: its old address moves in one step, with or without its final "/", and
   // is tagged like a page, so the next structure change clears it. Retired with nowhere to go, it is the 404 page.
   const shifted = site && !malformed ? site.moves.get(dropSlash(pathname)) : null;
@@ -143,6 +158,18 @@ export async function handlePage(req, { today = chicagoDate() } = {}) {
     const { forms, failed } = await formsNow(shown);
     return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, forms), { ...(failed ? FALLBACK_CACHE : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
+    if (liveTeamPage) {
+      // Neither a failed service read nor a revision/render failure may restore an old public person.
+      try {
+        const safe = composeSite(snap, {}, null);
+        safe.text = { ...safe.text, "team.none": safe.text["team.unavailable"] };
+        safe.data = { ...safe.data, team: { ...snap.team, unavailable: true } };
+        const page = safe.pages.find((p) => p.path === TEAM_PATH);
+        return html(503, renderSitePage(snap, safe, page, today), { ...FALLBACK_CACHE, "netlify-cache-tag": "page,team", "retry-after": "60" });
+      } catch {
+        return html(503, "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Team profiles unavailable</title><main><h1>Team profiles could not be loaded</h1><p>Please try again.</p></main></html>", { ...FALLBACK_CACHE, "retry-after": "60" });
+      }
+    }
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     const file = staticFile(pathname);
     if (file) return html(200, file, { ...FALLBACK_CACHE, "x-bss-revision": "build" });
@@ -156,15 +183,32 @@ export async function handlePage(req, { today = chicagoDate() } = {}) {
 export async function previewResponse(pageId, { edits, structure, today = chicagoDate() }) {
   const c = serverContent();
   if (!c.render) return null;
-  const site = composeSite(c.render, edits, structure);
-  const page = [...site.pages, ...site.drafts].find((p) => p.id === pageId);
-  if (!page) return null;
-  const { forms } = await formsNow(page);
+  let site = composeSite(c.render, edits, structure);
   const base = headerPairs(c.headers || []);
   const csp = String(base["content-security-policy"] || "").split(";").map((d) => d.trim()).filter((d) => d && !d.startsWith("frame-ancestors"));
-  return new Response(renderSitePage(c.render, site, page, today, forms), { status: 200, headers: {
+  const headers = {
     "content-type": "text/html; charset=utf-8", ...base,
     "content-security-policy": [...csp, "frame-ancestors 'self'"].join("; "),
     "x-frame-options": "SAMEORIGIN", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow",
-  } });
+  };
+  const candidate = [...site.pages, ...site.drafts].find((p) => p.id === pageId);
+  if (c.liveTeam && (pageId.startsWith("pg-person-") || candidate?.blocks?.some((b) => b.type === "team" || b.type === "person"))) {
+    try {
+      const team = await teamNow();
+      site = composeSite({ ...c.render, team, data: { ...c.render.data, team, teamSample: null } }, edits, structure);
+    } catch {
+      // A preview uses the same current eligibility as the public page; failure cannot restore old people.
+      site.data = { ...site.data, team: { ...c.render.team, unavailable: true } };
+      site.text = { ...site.text, "team.none": site.text["team.unavailable"] };
+      const safe = [...site.pages, ...site.drafts].find((p) => p.path === TEAM_PATH);
+      try {
+        if (safe) return new Response(renderSitePage(c.render, site, safe, today), { status: 503, headers });
+      } catch { /* An invalid draft still gets a truthful, non-personal failure. */ }
+      return new Response(site.text["team.unavailable"], { status: 503, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+    }
+  }
+  const page = [...site.pages, ...site.drafts].find((p) => p.id === pageId);
+  if (!page) return null;
+  const { forms } = await formsNow(page);
+  return new Response(renderSitePage(c.render, site, page, today, forms), { status: 200, headers });
 }

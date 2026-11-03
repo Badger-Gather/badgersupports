@@ -28,6 +28,7 @@ import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath } from
 import { formsFor, latestAnswers } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
 import { eventSections, calendarFile, forgetEventsEverywhere } from "./live-events.mjs";
+import { teamPhoto } from "./live-team.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
 import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList } from "./structure.mjs";
@@ -467,6 +468,7 @@ async function eventCalendar(req, [eventId]) {
 }
 
 export const ROUTES = [
+  { name: "teamPhoto", method: "GET", pattern: /^\/api\/team-photo\/(p[0-9a-f]{24})$/, tier: "public", run: (req, [id]) => serverContent().liveTeam ? teamPhoto(req, id) : new Response(null, { status: 404, headers: { "cache-control": "no-store" } }) },
   { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async () => json(200, { ok: true }) },
   { name: "formState", method: "GET", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/state$/, tier: "public", run: formState },
   { name: "formSubmit", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/submit$/, tier: "public", run: formSubmit },

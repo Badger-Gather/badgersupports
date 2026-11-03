@@ -46,18 +46,13 @@ problems. It checks:
 - events, the team and its groups, and that room and people pages do not collide with a page's path.
 
 `--production` reads Connect's public event and resource lists as it builds (`ops/connect-feed.mjs`) and
-refuses a hand-typed fixture for either; if Connect cannot be read, nothing is built. Two sources have no
-export in Connect yet, so a production build shows neither sample:
-
-- the Wall of Support renders nothing until Connect sends approved notes (`publicWallNotes`, Exchange
-  `PUBLIC-WALL-OF-SUPPORT-2026-10-30`);
-- the team page shows its words without people until Connect's public profile export exists (`publicTeam`,
-  Exchange `PUBLIC-TEAM-PROFILES-2026-10-30`).
-
-The site's reader for both is built and tested against a fake Connect (`mapTeam` and `mapWall` in
-`ops/connect-feed.mjs`): a person appears only from a profile Connect marks published, carrying its public
-fields and nothing else, and a note carries its words only. Each is read only once `exports` in
-`content/connect-feed.json` turns it on, which waits until Connect answers that action live.
+refuses a hand-typed fixture for either; if Connect cannot be read, nothing is built. The local P1 candidate also
+checks `publicTeam` (`bss.team/1`), with `exports.team` enabled in the candidate only. It does not bake people or
+profile photos into production files: current profiles and their individual routes are drawn at runtime, as
+specified below. Prototype builds retain their fictional profiles. Wall stays separately disabled until its own
+work is selected; when enabled it reads approved notes only (`publicWallNotes`, `bss.wall/1`). A refused enabled
+export still stops the build, rather than silently substituting a sample. This describes the isolated candidate,
+not a verified deployment.
 
 It then refuses, after rendering, anything that still leans on the live site (`cutoverProblems()`): a live
 address in `content/routes.json` with no page here and no alias to one, and a link to a page this site does not
@@ -209,6 +204,40 @@ held half a minute. Calendar buttons on these pages open `/api/calendar/<event>.
 gone since the page loaded gets a short page saying so. Both routes refuse a query string, so nobody can ask past
 the cache. A prototype build answers from its fixtures and never calls Connect. A block that was not on the
 published page cannot appear before the next publish.
+
+### Team profiles between publishes — isolated P1 candidate, 3 November 2026
+
+`netlify/lib/live-team.mjs` uses the existing signed service client to read `publicTeam` whenever the page function
+draws the team index or an individual profile. There is no additional warm profile cache: the existing page CDN
+policy (25 minutes plus five while revalidating) remains the whole public-page bound. New people, edits, opt-outs
+and removals change the current index, links and individual routes without a build. A missing current person is a
+404. Legacy group redirects run in the page function after current profile aliases, so a static wildcard cannot
+intercept a newly recorded alias. Refresh Now already clears the `page` tag used by these pages and photos.
+
+Only designated public fields cross. Profile completeness is not a publication gate. Missing name, title, role,
+biography, photo or contact is omitted or identified by a neutral **Team Profile** interface label; no personal fact
+is invented. Malformed individual identities are isolated instead of breaking other people. Contact restrictions
+and Connect's public/supporter eligibility decisions remain in force. Connect owns configurable completion fields
+and missing-information prompts; those settings are not exported to this site.
+
+Production HTML, server snapshots, media, redirects and the sitemap contain no personal team records or generated
+person files. Current links on the team page lead crawlers and visitors to the runtime profile pages. A failed
+Connect read or revision/render error on a team route returns a truthful 503, a Try Again link and a short cache
+period; it cannot fall back to an old static person. Unrelated pages retain their existing fallback behavior.
+
+Uploaded photos use `/api/team-photo/p<24 hex>?v=<32 hex>` on this site's origin. The server fetches only the fixed
+configured Connect origin and matching `/p/` path, refusing redirects, arbitrary URLs, non-raster responses and bodies
+above 8 MiB. The proxy checks the raster header, adds `nosniff`, and holds successful images at most five minutes on
+the public CDN; the browser must revalidate. Errors are not stored. Connect owns photo eligibility, so an image
+request does not re-export the roster. Old unversioned `/p/` URLs are accepted with the same bounded proxy policy;
+old unrelated photo paths are omitted. Deploy the Connect eligibility/version changes before this public candidate,
+then verify current service-key scopes and source/proxy cache behavior without claiming local proof is live proof.
+
+`test/team-live.test.mjs` reads a fixture emitted by Connect's actual isolated handlers (the sibling
+`connect-team-fixture.json`, or `CONNECT_TEAM_FIXTURE`) through the signed public client and renderer. It also checks
+post-build changes, route removal, failures, photo limits, Refresh Now authorization and browser behavior with local
+request interception. The paired isolated run must supply that fixture; a standalone clone reports the cross-repo
+case skipped when it is absent.
 
 ## Intake
 
@@ -802,7 +831,7 @@ SQL, stops the deploy before it publishes, and the site online stays as it was. 
 | Application files reaching Connect | stored and claimed here; `delivered_at` is never set | Connect fetching them by id (Exchange `APPLICATION-FILES-HANDOVER`) |
 | Publishing edits | built locally 25 Oct 2026: a save is the published revision, drawn by the page function ("Publishing a save") | the two packages, the function's lines in `netlify.toml` and a deploy (owner actions) |
 | Opening and closing forms | built: Open and Close on `/staff/` ("The switch"); nobody holds `forms.switch` until Connect's "Who May Do What on the Website" offers it | Exchange `PUBLIC-FORM-SWITCH-GRANT-2026-10-30` |
-| Wall, team | samples in the prototype; the reader is built against a fake Connect and off (`exports`), so a production build shows neither | Connect's `publicTeam` and `publicWallNotes` and the owner's decisions they name (Exchange `PUBLIC-TEAM-PROFILES-2026-10-30`, `PUBLIC-WALL-OF-SUPPORT-2026-10-30`) |
+| Wall, team | fictional prototype samples; local P1 team candidate is runtime-only in production; Wall remains off | publish and verify the paired Connect/public candidate; Wall retains its separate queue |
 | Recent events | a production build lists none: Connect's public export holds upcoming events only. The site reads a `recent` list when Connect sends one (`ops/connect-feed.mjs`) | Exchange `PUBLIC-EVENTS-RECENT-2026-10-23`; `../WORK.md` item 30 |
 | The resource viewer | not started | `PUBLIC-RESOURCES-AND-WALL`; `../../MASTER-PROMPT.md` §8 |
 

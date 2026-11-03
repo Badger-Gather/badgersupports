@@ -273,7 +273,9 @@ export function loadContent({ production = false, launch = production, textEdits
   const wall = feed?.wall ? structuredClone(feed.wall) : production ? { schema: "bss.wall-fixture/1", fixture: false, notes: [] } : readJson("content/fixtures/wall-notes.json");
   // The team: Connect's public profiles (src/render/team.mjs). Each published one gets a page.
   const teamAt = feed?.team ? "Connect's public team export" : "content/fixtures/team.json";
-  const team = feed?.team ? structuredClone(feed.team) : production ? { schema: "bss.team-fixture/1", fixture: false, people: [] } : readJson("content/fixtures/team.json");
+  // Production profiles are runtime-only: static files, search data, media and the sitemap must
+  // not retain a person after they opt out. The build still validates the signed export above.
+  const team = production ? { schema: "bss.team-fixture/1", fixture: false, source: "connect", people: [] } : feed?.team ? structuredClone(feed.team) : readJson("content/fixtures/team.json");
   for (const p of teamProblems(team, { media: mediaIds, production })) problems.push(`${teamAt}: ${p}`);
   photos({ people: publicPeople(team) }, teamAt);
   const slugs = new Set(publicPeople(team).map((p) => p.slug));
@@ -559,7 +561,10 @@ export async function build({ production = false, launch = production, today = n
 
   fs.writeFileSync(path.join(out, "_headers"), headersFile({ prototype }));
   const redirects = redirectsFile(content.routes, content.pages, new Set(builtPaths));
-  fs.writeFileSync(path.join(out, "_redirects"), redirects.text);
+  // Runtime profile aliases must be considered before a legacy group catch-all. Keeping those
+  // generic catch-alls in the page function, rather than Netlify's static file, allows that order.
+  const staticRedirects = production && feed?.team ? redirects.text.split("\n").filter((line) => !teamRedirects().includes(line)).join("\n") : redirects.text;
+  fs.writeFileSync(path.join(out, "_redirects"), staticRedirects);
   fs.writeFileSync(path.join(out, "robots.txt"), prototype
     ? "# Prototype: not for search engines.\nUser-agent: *\nDisallow: /\n"
     : `# Crawlers: please send a working email address in the HTTP From header (${content.site.origin}/crawlers/).\nUser-agent: *\nDisallow: /staff/\nDisallow: /api/\nSitemap: ${content.site.origin}/sitemap.xml\n`);
@@ -571,6 +576,7 @@ export async function build({ production = false, launch = production, today = n
   // What the API needs to render a page, and a page's event blocks, the same way the build did.
   const server = {
     schema: "bss.server/1", prototype, assets, site: content.site, routes: content.routes, builtPaths,
+    liveTeam: production && !!feed?.team,
     forms: content.forms, mood: content.mood, media: allMedia, text: content.text, editable: content.editable,
     events: eventsForServer(content, { connect: !!feed }),
     headers: siteHeaders({ prototype }), redirects: redirects.text,

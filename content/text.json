@@ -838,6 +838,32 @@
       "text": "{{name}} is {{title}} at Badger Supports.",
       "where": "Search result description of a profile page."
     },
+    "team.unnamed": {
+      "group": "team",
+      "text": "Team Profile",
+      "where": "Neutral link and heading for a published profile whose name is not recorded; not an invented name."
+    },
+    "team.unnamedDescription": {
+      "group": "team",
+      "text": "A profile from the Badger Supports team.",
+      "where": "Search description when the public profile has no name."
+    },
+    "team.pageDescriptionWithoutTitle": {
+      "group": "team",
+      "text": "Meet {{name}} from Badger Supports.",
+      "where": "Search description when a public profile has a name but no title."
+    },
+    "team.connect": {
+      "group": "team",
+      "text": "Contact This Person",
+      "where": "Contact link when a public profile has no recorded name."
+    },
+    "team.unavailable": {
+      "group": "team",
+      "text": "Team profiles could not be loaded. Please try again.",
+      "where": "Team service or page-render failure; no cached personal profiles are shown."
+    },
+    "team.tryAgain": { "group": "team", "text": "Try Again", "where": "Link that reloads the team page after its profiles could not be loaded." },
     "team.none": {
       "group": "team",
       "text": "Profiles of our directors, staff and volunteers will appear here.",

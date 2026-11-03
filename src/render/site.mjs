@@ -47,7 +47,7 @@ export function composeSite(snap, edits = {}, structure = null) {
   const every = [...authored, ...placePages(places, t), ...personPages(snap.team, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
   const pages = laid.pages;
-  const builtPaths = structure ? [...new Set([...(snap.builtPaths || []), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
+  const builtPaths = [...new Set([...(snap.builtPaths || []), ...pages.map((p) => p.path).filter(Boolean)])];
   return {
     site, pages, drafts: laid.drafts, retired: laid.retired, moves: laid.moves, offMenu: laid.offMenu, all: [...pages, ...laid.drafts, ...laid.retired],
     authored: new Set(snap.floor.pages.map((p) => p.id)), builtPaths,

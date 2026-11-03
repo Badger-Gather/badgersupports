@@ -698,3 +698,20 @@ cell wraps, and "Ended" started its own line with its dot ("· Ended").
 |---|---|---|
 | "On a phone" is the one-column event layout, 860 px and narrower | the dot started a line only there; the desktop cell never wraps | move the two rules to another width |
 | There, "Ended" always takes its own line | without the dot, sign-up words before it ("No Sign-Up") would run into it; an ended row hides its Drop in, so today it stands alone | delete `display: block` in that block |
+
+
+## 3 November 2026 · P1 implementation candidate (local only)
+
+Source: Nicholas's 3 November 2026 interview in the Connect queue chat: eligible public profiles update automatically
+and still publish when profile details are missing. Settings let Nicholas choose which fields are required for
+completion; those fields drive prompts and reminders until complete and never gate publication. The candidate has
+persistent in-app completion prompts; scheduled email reminders remain in CONNECT-NOTIFICATION-SETTINGS. This records
+local implementation without a push, deploy, sender activation, live-setting or account change. Team is enabled only
+in the candidate configuration; Wall remains off. Claude must verify both repository trees and publication order.
+
+Production team data is runtime-only, because baked person HTML, snapshots, photos or sitemap entries could outlive
+an opt-out. Fresh team draws read the existing signed export without a second warm cache, preserving the existing
+30-minute page bound and Refresh Now. Missing optional profile details never require an invented fact or suppress
+an eligible person. An unreadable team connection returns 503 with a retry action, without an old-person fallback.
+Uploaded photos use a constrained same-origin proxy; Connect retains eligibility ownership. The paired fixture and
+local browser checks establish local behavior only. See ARCHITECTURE, “Team profiles between publishes”.

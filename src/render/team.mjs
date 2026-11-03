@@ -1,7 +1,7 @@
 /* The team, from Connect. Every member already has a Connect account; a member who chooses to be
  * on the public site writes their profile there (name, pronouns, class year, title, a short bio,
  * an uploaded photo, and a public contact only if they want one), and Connect exports the
- * published profiles. The build gives each one a card on /about/our-team/ and a page of its own at
+ * published profiles. The renderer gives each one a card on /about/our-team/ and a page of its own at
  * /about/our-team/<slug>/. There is no second roster here: adding, changing or removing a person
  * happens in Connect.
  *
@@ -33,13 +33,13 @@ export function teamProblems(team, { media = null, production = false } = {}) {
   const slugs = new Set();
   for (const p of team.people || []) {
     const at = p.slug || p.id || "?";
-    if (!p.id) out.push(`${at}: needs Connect's opaque id`);
+    if (typeof p.id !== "string" || !p.id) out.push(`${at}: needs Connect's opaque id`);
     if (!SLUG_RE.test(p.slug || "")) out.push(`${at}: slug must use a–z, 0–9 and single hyphens`);
     if (slugs.has(p.slug)) out.push(`${at}: duplicate slug`);
     slugs.add(p.slug);
-    for (const k of ["name", "title", "role"]) if (!p[k]) out.push(`${at}: needs a ${k}`);
+    for (const k of ["name", "title", "role"]) if (p[k] != null && typeof p[k] !== "string") out.push(`${at}: ${k} is text`);
     if (!GROUPS.includes(p.group)) out.push(`${at}: group must be one of ${GROUPS.join(", ")}`);
-    if (!Array.isArray(p.bio) || p.bio.some((x) => typeof x !== "string")) out.push(`${at}: bio is a list of paragraphs`);
+    if (p.bio != null && (!Array.isArray(p.bio) || p.bio.some((x) => typeof x !== "string"))) out.push(`${at}: bio is a list of paragraphs`);
     if (p.contact && !CONTACT_RE.test(String(p.contact).replace(/^mailto:/, ""))) out.push(`${at}: a public contact is a badgersupports.org or wisc.edu address`);
     if (p.photo) for (const x of photoProblems(p.photo, { media, production })) out.push(`${at}: ${x}`);
     for (const a of p.aliases || []) if (!/^\/[^\s]*[^/]$/.test(a)) out.push(`${at}: alias ${a}: an old address starts with "/" and has no trailing slash`);
@@ -50,8 +50,10 @@ export function teamProblems(team, { media = null, production = false } = {}) {
 /* The published people, in order: by group, then the order Connect gives, then name. */
 export function publicPeople(team) {
   return (team?.people || []).filter((p) => p.published)
-    .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
+    .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || (a.order ?? 99) - (b.order ?? 99) || (a.name || "").localeCompare(b.name || ""));
 }
+
+export const profileName = (p, t) => p.name || t("team.unnamed");
 
 /* One page per published person. t is the resolved word table, for the title and description. */
 export function personPages(team, t) {
@@ -61,8 +63,8 @@ export function personPages(team, t) {
     path: personPath(p.slug),
     aliases: p.aliases || [],
     generated: "person",
-    title: t("team.pageTitle", { name: p.name, title: p.title }),
-    description: t("team.pageDescription", { name: p.name, title: p.title }),
+    title: p.name && p.title ? t("team.pageTitle", { name: p.name, title: p.title }) : profileName(p, t),
+    description: p.name ? t(p.title ? "team.pageDescription" : "team.pageDescriptionWithoutTitle", { name: p.name, title: p.title || "" }) : t("team.unnamedDescription"),
     analytics: "public",
     blocks: [{ id: "b-person", type: "person", person: p.slug }],
   }));

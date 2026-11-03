@@ -204,7 +204,7 @@ test("reading Connect: signed, and a problem in words when it cannot", async () 
   const ok = fakeConnect();
   const feed = await readConnectFeed(ok.cfg, RULES);
   assert.equal(feed.problem, undefined);
-  assert.deepEqual(ok.calls.map((c) => c.body.action), ["publicEvents", "publicResourceExport"]);
+  assert.deepEqual(ok.calls.map((c) => c.body.action), ["publicEvents", "publicResourceExport", "publicTeam"]);
   for (const c of ok.calls) {
     assert.equal(c.url, "https://connect.test/api");
     assert.equal(c.headers["x-public-key-id"], "test-key");
@@ -274,7 +274,7 @@ test("the published site shows Connect's events, each page its own, and no sampl
   const read = (p) => fs.readFileSync(path.join(out, p), "utf8");
   assert.match(read("resources/index.html"), /<span class="res-updated">Last Updated August 1, 2026<\/span>/,
     "Connect's timestamp renders as its Chicago calendar day in the production resource list");
-  assert.deepEqual({ ...report.connect, dropped: report.connect.dropped.length, unnamed: report.connect.unnamed.length }, { unnamed: 2, events: 3, weekly: 2, resources: RESOURCES.resources.length, dropped: 1, version: { events: "ev-1", resources: "cat-1" } });
+  assert.deepEqual({ ...report.connect, dropped: report.connect.dropped.length, unnamed: report.connect.unnamed.length }, { unnamed: 2, events: 3, weekly: 2, resources: RESOURCES.resources.length, team: 2, dropped: 3, version: { events: "ev-1", resources: "cat-1" } });
   assert.ok(said.some((s) => s.includes("left out event e4")), "the build says what it left out");
   assert.ok(said.some((s) => s === 'connect: event type "outreach" is not named in content/connect-feed.json: 1 event shown as other (e2)'), `item 12: the build names an unnamed type; it said: ${said.filter((s) => s.includes("type")).join(" | ") || "nothing about types"}`);
   assert.deepEqual(report.connect.unnamed?.map((u) => u.type), ["hub", "outreach"], "item 12: and the report lists them");
@@ -385,8 +385,10 @@ test("a person appears only from their own profile: one marked published, with i
   // Anything short of published: true is not published.
   for (const published of [false, "true", 1, undefined]) assert.equal(mapTeam({ people: [{ ...TEAM_REPLY.people[2], published }] }).team.people.length, 0);
   assert.deepEqual(mapTeam({ people: [{ ...TEAM_REPLY.people[2], photo: { alt: "no address" } }] }).dropped, ["profile cp-3: photo has no url, so none is shown"]);
-  // A slug the site cannot use stops the build rather than publishing a broken page.
-  assert.match(teamProblems(mapTeam({ people: [{ ...TEAM_REPLY.people[2], slug: "Casey Test" }] }).team).join(), /slug must use/);
+  // A malformed individual route is isolated instead of preventing other profiles from appearing.
+  const mixed = mapTeam({ people: [{ ...TEAM_REPLY.people[2], slug: "Casey Test" }, TEAM_REPLY.people[0]] });
+  assert.equal(mixed.team.people.length, 1);
+  assert.match(mixed.dropped.join(), /unusable profile/);
 });
 
 test("the Wall carries the words of approved notes and nothing else", () => {
@@ -398,8 +400,8 @@ test("the Wall carries the words of approved notes and nothing else", () => {
 });
 
 test("the team and the Wall are read only when turned on, and a refusal says which and what to do", async () => {
-  assert.deepEqual({ team: RULES.exports.team, wall: RULES.exports.wall }, { team: false, wall: false }, "both stay off until Connect answers them live");
-  const off = await readConnectFeed(fakeConnect().cfg, RULES);
+  assert.deepEqual({ team: RULES.exports.team, wall: RULES.exports.wall }, { team: true, wall: false }, "candidate enables team only; this does not deploy it");
+  const off = await readConnectFeed(fakeConnect().cfg, { ...RULES, exports: { team: false, wall: false } });
   assert.equal(off.team, null);
   assert.equal(off.wall, null);
 
@@ -426,7 +428,7 @@ test("the team and the Wall are read only when turned on, and a refusal says whi
   assert.deepEqual(feedRuleProblems({ ...RULES, exports: [] }, places), ["exports: team and wall, each true or false"]);
 });
 
-test("with the exports on, the published site shows each person from their own profile and only approved notes", async () => {
+test("with the exports on, the production checks the team export without baking people, and shows only approved Wall notes", async () => {
   const out = path.join(ROOT, "local", "test-build-connect-team");
   const said = [];
   const report = await build({ production: true, connectConfig: fakeConnect().cfg, feedRules: EXPORTS_ON, out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", log: (s) => said.push(s) });
@@ -436,14 +438,12 @@ test("with the exports on, the published site shows each person from their own p
   assert.ok(said.includes("connect: left out profile cp-2: not marked published"), "the build says who it left out, by id");
 
   const people = report.pages.map((p) => p.path).filter((p) => p.startsWith(TEAM_PATH) && p !== TEAM_PATH).sort();
-  assert.deepEqual(people, ["/about/our-team/casey-test/", "/about/our-team/riley-example/"]);
+  assert.deepEqual(people, [], "production profiles are runtime-only, so opt-outs cannot leave static person files");
   const team = read("about/our-team/index.html");
-  assert.match(team, /Riley Example/);
-  assert.match(team, /Casey Test/);
-  assert.doesNotMatch(team, /class="team-none"/);
-  assert.match(read("about/our-team/riley-example/index.html"), /Riley wrote this paragraph about themself\./);
-  assert.doesNotMatch(read("about/our-team/casey-test/index.html"), /Riley/, "a page carries its own person only");
-  assert.match(read("_redirects"), /^\/about\/our-team\/sample-group\/riley-e\s+\/about\/our-team\/riley-example\/\s+301$/m, "a member's old address reaches their new page");
+  assert.doesNotMatch(team, /Riley Example|Casey Test/);
+  assert.equal(JSON.parse(read("_server/server.json")).liveTeam, true);
+  assert.doesNotMatch(read("sitemap.xml"), /riley-example|casey-test/);
+  assert.doesNotMatch(read("_redirects"), /riley-example|riley-e/);
 
   const wall = section(read("index.html"), "b-home-wall");
   assert.match(wall, /A fictional approved note\./);

@@ -13,13 +13,18 @@
 
 import { html } from "../html.mjs";
 import { picture } from "../media.mjs";
-import { publicPeople, personPath, initials } from "../team.mjs";
+import { publicPeople, personPath, initials, profileName } from "../team.mjs";
+
+export function personPhoto(ctx, p, eager = false) {
+  if (p.photo?.uploadId) return html`<img src="${`/api/team-photo/${p.photo.uploadId}${p.photo.version ? `?v=${p.photo.version}` : ""}`}" width="600" height="600" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
+  return p.photo ? picture(ctx, p.photo, { sizes: eager ? "(max-width: 760px) 12rem, 18rem" : "(max-width: 860px) 45vw, 16rem", eager, alt: "" }) : html`<span class="monogram" aria-hidden="true">${initials(p.name || "")}</span>`;
+}
 
 export function personCard(ctx, p, card = "role") {
   const words = card === "title" ? p.title : p.role || p.title;
   return html`<li class="person is-${card}"><a class="person-link" href="${ctx.link(personPath(p.slug)).href}">
-    <span class="person-photo">${p.photo ? picture(ctx, p.photo, { sizes: "(max-width: 860px) 45vw, 16rem", alt: "" }) : html`<span class="monogram" aria-hidden="true">${initials(p.name)}</span>`}</span>
-    <span class="person-name">${p.name}</span>
+    <span class="person-photo">${personPhoto(ctx, p)}</span>
+    <span class="person-name">${profileName(p, ctx.t)}</span>
     ${words ? html`<span class="person-role">${words}</span>` : ""}
   </a></li>`;
 }
@@ -54,6 +59,7 @@ export default {
       ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
       ${note ? html`<p class="sample-note">${ctx.data.teamSample}</p>` : ""}
       ${none ? html`<p class="team-none">${ctx.t("team.none")}</p>` : ""}
+      ${none && ctx.data.team?.unavailable ? html`<p><a href="${ctx.path || "/about/our-team/"}">${ctx.t("team.tryAgain")}</a></p>` : ""}
     </div>
     ${photo ? html`<div class="photo team-photo">${picture(ctx, photo, { sizes: "(max-width: 860px) calc(100vw - 2rem), 34rem", eager: b.heading === "h1" })}</div>` : ""}
   </header>

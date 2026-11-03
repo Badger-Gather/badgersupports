@@ -33,7 +33,8 @@ import path from "node:path";
 import { call, serviceConfig } from "../netlify/lib/connect.mjs";
 import { addDays } from "../src/render/events.mjs";
 import { chicagoDate } from "../src/render/context.mjs";
-import { TEAM_SCHEMA } from "../src/render/team.mjs";
+import { TEAM_SCHEMA, teamProblems } from "../src/render/team.mjs";
+import { photoProblems } from "../src/render/media.mjs";
 
 export const FEED_SCHEMA = "bss.connect-feed/1";
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -214,17 +215,32 @@ export function mapResources(reply) {
 export function mapTeam(reply) {
   const people = [];
   const dropped = [];
+  const slugs = new Set();
   for (const p of Array.isArray(reply?.people) ? reply.people : []) {
     const at = typeof p?.id === "string" && p.id ? p.id : "?";
     if (!p || typeof p !== "object" || p.published !== true) { dropped.push(`profile ${at}: not marked published`); continue; }
     const person = { published: true };
     for (const k of PROFILE_FIELDS) if (p[k] !== undefined && p[k] !== null && p[k] !== "") person[k] = p[k];
+    person.bio = Array.isArray(p.bio) ? p.bio.filter((v) => typeof v === "string" && v.trim()) : [];
+    if (person.contact && !/@(badgersupports\.org|wisc\.edu|example\.org|example\.com)$/.test(String(person.contact).replace(/^mailto:/, ""))) {
+      delete person.contact;
+      dropped.push(`profile ${at}: ignored non-public contact`);
+    }
+    if (person.aliases) person.aliases = Array.isArray(person.aliases) ? person.aliases.filter((a) => typeof a === "string" && /^\/about\/our-team\/[a-z0-9/-]+$/.test(a) && !a.endsWith("/") && !a.includes("//")) : [];
+    if (person.order != null && (typeof person.order !== "number" || !Number.isFinite(person.order))) delete person.order;
     if (p.photo != null) {
       if (typeof p.photo?.url === "string" && p.photo.url) person.photo = { link: p.photo.url, ...(typeof p.photo.alt === "string" && p.photo.alt.trim() ? { alt: p.photo.alt.trim() } : {}) };
       else dropped.push(`profile ${at}: photo has no url, so none is shown`);
     }
+    if (person.photo && photoProblems(person.photo).length) {
+      delete person.photo;
+      dropped.push(`profile ${at}: ignored unusable optional photo`);
+    }
     const extra = Object.keys(p).filter((k) => k !== "published" && k !== "photo" && !PROFILE_FIELDS.includes(k)).sort();
     if (extra.length) dropped.push(`profile ${at}: ignored ${extra.join(", ")}`);
+    const problems = teamProblems({ schema: TEAM_SCHEMA, people: [person] });
+    if (problems.length || slugs.has(person.slug)) { dropped.push(`profile ${at}: unusable profile identity or public fields`); continue; }
+    slugs.add(person.slug);
     people.push(person);
   }
   return { team: { schema: TEAM_SCHEMA, fixture: false, source: "connect", people }, dropped };
