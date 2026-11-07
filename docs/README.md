@@ -9,6 +9,12 @@ The owner's brief is `../../MASTER-PROMPT.md`, beside this repository and not in
 `INVESTIGATION.md`. The decisions it rests on are in `DECISIONS.md`, and the
 work still open is in `../WORK.md`.
 
+## Software version history
+
+The [software changelog](VERSION-HISTORY.md) covers the Public rebuild from the October 19, 2026 brief onward. Use its dated publication evidence for release status. The prototype description above records an earlier stage.
+
+At release-candidate handoff, start with the [history runbook](../.version-history/RUNBOOK.md) and [Public source guide](../.version-history/PROJECT.md). Use `npm run history:start -- --base <revision>` for changes since a previously reviewed revision, or `npm run history:start -- --full` for a retrospective. Review each substantive change, update the software changelog and complete the local review record. Run `npm run history:check` and include `--version-history` with the normal candidate checks, for example `npm run check -- --browser --version-history` on the maintainer’s machine. The ordinary development build does not read the private review record.
+
 ## Commands
 
 Run from `site/`. Node 22 or later.
