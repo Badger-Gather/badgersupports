@@ -34,6 +34,14 @@
 .bus-route { font-weight: 700; }
 .bus-walk { color: var(--muted); }
 .bus-map { background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s2); }
+/* The wait's skeleton (bus-routes.js builds it, after 300ms of waiting): bars where the
+   answer's words will be, inside the table's own borders and padding, and a block in the
+   map's own box at the map's middling aspect. The pulse is the only motion; under
+   reduced motion the shapes stand still. */
+.skel-bar { display: block; height: .85em; border-radius: 999px; background: var(--paper-deep); animation: skel-pulse 1.2s ease-in-out infinite alternate; }
+.bus-skel-map { aspect-ratio: 800 / 420; border-radius: 4px; background: var(--paper-deep); animation: skel-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes skel-pulse { from { opacity: .5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skel-bar, .bus-skel-map { animation: none; } }
 .bus-svg { width: 100%; height: auto; display: block; }
 .bus-line { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .55; }
 .bus-sq { fill: var(--ink); }

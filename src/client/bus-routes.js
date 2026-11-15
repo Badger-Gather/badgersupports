@@ -101,6 +101,52 @@ for (const box of document.querySelectorAll("[data-bus-routes]")) {
     mapBox.append(svg);
   }
 
+  /* The wait's skeleton: the table and map the answer will draw, in their own shapes — a row
+     per address typed, a column per building chosen, the cell's four lines as bars of like
+     widths. It is built only when the wait passes 300ms (a fast answer never flashes it),
+     stands in the results box under the real headings, and the answer's own rendering
+     replaces it (tableWrap.replaceChildren, drawMap). aria-hidden: the status line above
+     already says, in words, that the lookup is running; the region carries aria-busy. */
+  const bar = (w) => { const b = el("span", "skel-bar"); b.style.width = w; return b; };
+  function skeletonTable(inputs, chosen) {
+    const table = el("table", "bus-table");
+    table.setAttribute("aria-hidden", "true");
+    const thead = el("thead"); const hr = el("tr");
+    const first = el("th"); first.append(bar("55%")); hr.append(first);
+    for (const _ of chosen) { const th = el("th"); th.append(bar("65%")); hr.append(th); }
+    thead.append(hr); table.append(thead);
+    const tbody = el("tbody");
+    for (const _ of inputs) {
+      const tr = el("tr");
+      const th = el("th"); th.append(bar("80%")); tr.append(th);
+      for (const _ of chosen) {
+        const td = el("td"); const cell = el("div", "bus-cell");
+        for (const w of ["45%", "70%", "85%", "75%", "60%"]) { const line = el("p"); line.append(bar(w)); cell.append(line); }
+        td.append(cell); tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    return table;
+  }
+  let skelTimer = null, skelShown = false;
+  function armSkeleton(inputs, chosen) {
+    skelTimer = setTimeout(() => {
+      skelTimer = null; skelShown = true;
+      tableWrap.replaceChildren(skeletonTable(inputs, chosen));
+      const mapSkel = el("div", "bus-skel-map"); mapSkel.setAttribute("aria-hidden", "true");
+      mapBox.replaceChildren(mapSkel);
+      resultsBox.hidden = false;
+      resultsBox.setAttribute("aria-busy", "true");
+    }, 300);
+  }
+  function endLoad(ok) {
+    if (skelTimer) { clearTimeout(skelTimer); skelTimer = null; }
+    resultsBox.removeAttribute("aria-busy");
+    if (!ok && skelShown) resultsBox.hidden = true;
+    skelShown = false;
+  }
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const inputs = [...rows.querySelectorAll("[data-bus-address]")].map((i) => i.value.trim()).filter(Boolean);
@@ -109,11 +155,12 @@ for (const box of document.querySelectorAll("[data-bus-routes]")) {
     if (!chosen.length) { status.textContent = t("explore.bus.needBuilding"); return; }
     status.textContent = t("explore.bus.looking");
     resultsBox.hidden = true;
+    armSkeleton(inputs, chosen);
     try {
       const places = [];
       for (const q of inputs) {
         const found = await geocode(q);
-        if (!found.length) { status.textContent = t("explore.bus.notFound", { q }); return; }
+        if (!found.length) { status.textContent = t("explore.bus.notFound", { q }); endLoad(false); return; }
         places.push({ ...found[0], typed: q });
       }
       status.textContent = t("explore.bus.working");
@@ -133,6 +180,7 @@ for (const box of document.querySelectorAll("[data-bus-routes]")) {
         tbody.append(tr);
       });
       table.append(tbody);
+      endLoad(true);
       tableWrap.replaceChildren(table);
       const mapPlaces = [];
       const legs = [];
@@ -152,6 +200,7 @@ for (const box of document.querySelectorAll("[data-bus-routes]")) {
       resultsBox.hidden = false;
       resultsBox.scrollIntoView({ block: "nearest" });
     } catch {
+      endLoad(false);
       status.textContent = t("explore.bus.failed");
     }
   });
