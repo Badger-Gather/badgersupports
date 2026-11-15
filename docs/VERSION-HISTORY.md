@@ -140,6 +140,9 @@ Development from November 5 to November 12, 2026, checked into the repository an
 
 - The short address /classes now leads to Discover Classes by Interest under Explore; before, it landed on a page that does not exist, while the classes page itself stood at its Explore address.
 
+### Security
+
+- The staff console's client code is publicly downloadable, and on November 15, 2026 the owner accepted that as it stands: the route names and interface wording it carries are treated as public, and protection rests on the server refusing every staff route without a sign-in. A sweep, `ops/staff-auth-sweep.mjs`, now reads every staff route from the router's own table and checks that refusal; its first run, against the live site the same day, found all 20 routes refusing.
 
 ## 2026-11-04 to 2026-11-05 — Development period — Form setup, file delivery and visitor pages
 
