@@ -20,3 +20,5 @@
 .cls-tag { font-weight: 700; color: var(--ink); }
 .cls-go { margin: var(--s3) 0 0; }
 .cls-scope { margin: var(--s5) 0 0; max-width: var(--measure); color: var(--muted); font-size: var(--fs-small); }
+/* A card's words span the card: off the base rule's reading measure, as in .profile-about. */
+.cls-card p { max-width: none; }

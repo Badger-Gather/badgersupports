@@ -21,7 +21,7 @@
 .bus-building-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--s1) var(--s3); }
 .bus-building { display: flex; gap: var(--s2); align-items: center; min-height: 44px; cursor: pointer; }
 .bus-building input { width: 1.3rem; height: 1.3rem; accent-color: var(--accent); }
-.bus-privacy { margin: 0; color: var(--muted); max-width: var(--measure); }
+.bus-privacy { margin: 0; color: var(--muted); max-width: none; }
 .bus-go { margin: 0; }
 .bus-status p { margin: 0 0 var(--s3); font-weight: 700; }
 .bus-results h3 { font-size: var(--fs-h3); margin: var(--s4) 0 var(--s2); }
