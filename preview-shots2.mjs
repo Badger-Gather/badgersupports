@@ -1,0 +1,16 @@
+import { chromium } from "playwright";
+const BASE = "http://127.0.0.1:8917";
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const pg = await ctx.newPage();
+await pg.goto(`${BASE}/preview/bus.html`, { waitUntil: "networkidle", timeout: 60000 });
+await pg.waitForTimeout(1500);
+const map = pg.locator(".pv-mapwrap");
+await map.scrollIntoViewIfNeeded();
+await pg.waitForTimeout(600);
+await map.screenshot({ path: "preview-shots/explore-redesign-bus-map-2026-11-15.png" });
+await pg.evaluate(() => window.scrollBy(0, 500));
+await pg.waitForTimeout(400);
+await pg.screenshot({ path: "preview-shots/explore-redesign-bus-panels-2026-11-15.png" });
+console.log("done");
+await browser.close();
