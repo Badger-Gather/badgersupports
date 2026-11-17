@@ -2883,6 +2883,21 @@
       "text": "Copy notes",
       "where": "Edit bar and the notes list, while Notes mode is on: copies every open note on the site as one plain-text block."
     },
+    "edit.notes.copiedOne": {
+      "group": "staff",
+      "text": "Copied {{n}} open note.",
+      "where": "Edit bar, the spoken status line, after Copy notes is pressed and the copy succeeds: the number is the site's open notes."
+    },
+    "edit.notes.copiedMany": {
+      "group": "staff",
+      "text": "Copied {{n}} open notes.",
+      "where": "Edit bar, the spoken status line, after Copy notes is pressed and the copy succeeds: the number is the site's open notes."
+    },
+    "edit.notes.copyFailed": {
+      "group": "staff",
+      "text": "Unable to copy the notes.",
+      "where": "Edit bar, the spoken status line, after Copy notes is pressed and the copy does not succeed."
+    },
     "edit.notes.title": {
       "group": "staff",
       "text": "Note {{n}}",

@@ -810,13 +810,21 @@ function copyText() {
 
 async function copyNotes() {
   const text = copyText();
-  try { await navigator.clipboard.writeText(text); }
+  /* The confirmation (17 November 2026, Connect's words and pattern): a copy that worked
+     answers through the bar's status line, with the count of open notes, on either path that
+     can succeed; a copy that did not work says that instead. The words copied do not change
+     by a character. */
+  const count = openNotes().length;
+  const said = () => say(t(count === 1 ? "edit.notes.copiedOne" : "edit.notes.copiedMany", { n: count }));
+  try { await navigator.clipboard.writeText(text); said(); }
   catch {
     const area = el("textarea", { value: text });
     document.body.append(area);
     area.select();
-    document.execCommand("copy");
+    let okCopy = false;
+    try { okCopy = document.execCommand("copy"); } catch { okCopy = false; }
     area.remove();
+    if (okCopy) said(); else say(t("edit.notes.copyFailed"));
   }
   clearedUnseen = 0;
   drawBar();
