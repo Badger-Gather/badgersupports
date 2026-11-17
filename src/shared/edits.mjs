@@ -63,7 +63,8 @@ export function siteStrings(site) {
 }
 
 /* Every line of text.json. A line with {{placeholders}} is filled in where it shows, so it cannot be found on the
-   page; the edit box lists it under More words, and a save must keep each placeholder (editProblem). */
+   page; the edit box lists it under More words. A save may drop any of them (17 November 2026:
+   placeholders are optional); editProblem checks the rest. */
 export function textStrings(table) {
   return Object.entries(table).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => ({ target: `text:${k}`, value: v }));
 }
@@ -120,9 +121,6 @@ export function editProblem(target, value, floor) {
   if (v.length > MAX) return "edit.long";
   if (/[<>]/.test(v)) return "edit.markup";
   if (LINKISH.test(v)) return "edit.value";
-  const need = (floor.match(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/g) || []).map((p) => p.replace(/\s/g, ""));
-  const have = new Set((v.match(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/g) || []).map((p) => p.replace(/\s/g, "")));
-  if (need.some((p) => !have.has(p))) return "edit.placeholder";
   return null;
 }
 

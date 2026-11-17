@@ -602,8 +602,8 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-971 keys. Keys are permanent. Required text cannot be published empty and must keep each
-`{{placeholder}}` its default has; optional text disappears from the page when published empty.
+971 keys. Keys are permanent. Required text cannot be published empty; a
+`{{placeholder}}` is never required (17 November 2026) - each key lists the ones its default uses, to use or drop. Optional text disappears from the page when published empty.
 
 ### Every page (29)
 

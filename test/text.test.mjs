@@ -12,14 +12,16 @@ test("the registry is well formed", () => {
   assert.deepEqual(textProblems(registry), []);
 });
 
-test("an edit cannot blank required text or drop a placeholder", () => {
+test("an edit cannot blank required text, but it may drop a placeholder", () => {
   assert.ok(textProblems(registry, { "form.send": "  " }).some((p) => p.includes("cannot be published empty")));
-  assert.ok(textProblems(registry, { "strip.count": "{{n}}" }).some((p) => p.includes("must keep {{total}}")));
+  assert.deepEqual(textProblems(registry, { "strip.count": "{{n}}" }), [], "dropping {{total}} is allowed (17 November 2026)");
   assert.ok(textProblems(registry, { "form.sendd": "x" }).some((p) => p.includes("not a text key")));
   const table = resolveText(registry, { "form.send": "", "form.rule": "", "header.menu": "Browse" });
   assert.equal(table["form.send"], "Send", "a blanked required text falls back to its default");
   assert.equal(table["form.rule"], "", "optional text may be published empty");
   assert.equal(table["header.menu"], "Browse");
+  assert.equal(resolveText(registry, { "strip.count": "{{n}} photos" })["strip.count"], "{{n}} photos",
+    "an edit that drops a placeholder is used as saved");
 });
 
 test("no renderer, browser script or server reply carries a word of its own", () => {

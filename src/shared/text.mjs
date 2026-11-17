@@ -30,21 +30,21 @@ export function textProblems(registry, edits = {}) {
     if (!e) { problems.push(`${key}: not a text key`); continue; }
     if (typeof value !== "string") { problems.push(`${key}: an edit must be text`); continue; }
     if (!e.optional && !value.trim()) problems.push(`${key}: required text cannot be published empty`);
-    if (!e.optional) for (const v of placeholders(e.text)) if (!value.includes(`{{${v}}}`)) problems.push(`${key}: must keep {{${v}}}`);
     for (const v of placeholders(value)) if (!placeholders(e.text).includes(v)) problems.push(`${key}: {{${v}}} is not something this text can show`);
   }
   return problems;
 }
 
 /* The words in force: each default, replaced by its edit where the edit is acceptable. An edit
-   that would blank required text or drop a placeholder is ignored here as well as refused at
-   publish, so a page never shows an empty button whatever the store holds. */
+   that would blank required text is ignored here as well as refused at publish, so a page never
+   shows an empty button whatever the store holds. A dropped placeholder is the editor's choice
+   (17 November 2026: placeholders are optional) and the edit is used as saved. */
 export function resolveText(registry, edits = {}) {
   const table = {};
   for (const [key, e] of Object.entries(registry.text)) {
     const v = edits[key];
     const ok = typeof v === "string"
-      && (e.optional || (v.trim() && placeholders(e.text).every((p) => v.includes(`{{${p}}}`))))
+      && (e.optional || v.trim())
       && placeholders(v).every((p) => placeholders(e.text).includes(p));
     table[key] = ok ? v : e.text;
   }
