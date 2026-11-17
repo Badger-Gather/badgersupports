@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { freshServer, post, ORIGIN } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { q } from "../netlify/lib/db.mjs";
-import { currentRevision, editorNotesGet } from "../netlify/lib/published.mjs";
+import { currentRevision, editorNotesGet, editorCopiedGet } from "../netlify/lib/published.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -163,4 +163,81 @@ test("notes are kept beside the published revision, never in it, and reach no vi
   };
   walk(path.join(ROOT, "src"));
   assert.deepEqual(hits, ["src/client/edit.js"]);
+});
+
+/* The copied marker: one record per editor, written when they copy, read back with the
+   list, and never another editor's. Sessions here carry distinct subjects, as real
+   sign-ins do. */
+async function sessionSub(sub, scopes, name) {
+  const id = crypto.randomBytes(32).toString("base64url");
+  await q("INSERT INTO staff_sessions(id_hash,sub,name,scopes,expires_at) VALUES($1,$2,$3,$4::jsonb,now()+interval '1 hour')",
+    [crypto.createHash("sha256").update(id).digest("hex"), sub, name, JSON.stringify(scopes)]);
+  return `bss_staff=${id}`;
+}
+const copiedKeyOf = (sub) => crypto.createHash("sha256").update(sub).digest("hex").slice(0, 32);
+
+test("the copied marker is the caller's own: written on copy, read back with the list", async () => {
+  await freshServer();
+  const robin = await sessionSub("fictional-robin", ["site.edit"], "Robin Example");
+  const avery = await sessionSub("fictional-avery", ["site.edit"], "Avery Example");
+  const made = await (await send("/api/staff/notes/save", { version: 0, ...NOTE }, robin)).json();
+  const note = made.notes[0];
+
+  const before = await (await get("/api/staff/notes", avery)).json();
+  assert.deepEqual(before.copied, {}, "an editor who has copied nothing has an empty marker");
+
+  const marked = await send("/api/staff/notes/copied", { copied: { [note.id]: "0123abcd" } }, avery);
+  assert.equal(marked.status, 200);
+  assert.deepEqual((await marked.json()).copied, { [note.id]: "0123abcd" });
+
+  const after = await (await get("/api/staff/notes", avery)).json();
+  assert.deepEqual(after.copied, { [note.id]: "0123abcd" }, "the marker comes back with the list");
+
+  const robins = await (await get("/api/staff/notes", robin)).json();
+  assert.deepEqual(robins.copied, {}, "one editor's marker is never another's");
+
+  const stored = await editorCopiedGet(copiedKeyOf("fictional-avery"));
+  assert.equal(stored.schema, "bss.notes-copied/1");
+  assert.deepEqual(stored.copied, { [note.id]: "0123abcd" }, "the record sits beside the notes document, under the editor's own key");
+  assert.equal(await currentRevision(), null, "writing a marker publishes nothing");
+});
+
+test("the copied marker refuses anyone who may not edit, and a malformed marker", async () => {
+  await freshServer();
+  const robin = await sessionSub("fictional-robin", ["site.edit"], "Robin Example");
+  const reader = await sessionSub("fictional-reader", ["forms.read:*"], "Reader Example");
+  const made = await (await send("/api/staff/notes/save", { version: 0, ...NOTE }, robin)).json();
+  const note = made.notes[0];
+
+  const out = await send("/api/staff/notes/copied", { copied: { [note.id]: "0123abcd" } });
+  assert.ok(out.status === 401 || out.status === 403, `signed out: refused (${out.status})`);
+  const read = await send("/api/staff/notes/copied", { copied: { [note.id]: "0123abcd" } }, reader);
+  assert.ok(read.status === 401 || read.status === 403, `a reader: refused (${read.status})`);
+
+  for (const [name, body] of [
+    ["no marker at all", {}],
+    ["a marker that is a list", { copied: [] }],
+    ["an id of no shape", { copied: { x: "0123abcd" } }],
+    ["a hash of no shape", { copied: { [note.id]: "not-a-hash" } }],
+  ]) {
+    const r = await send("/api/staff/notes/copied", body, robin);
+    assert.equal(r.status, 400, `${name}: refused`);
+  }
+  assert.equal(await editorCopiedGet(copiedKeyOf("fictional-robin")), null, "a refused marker stores nothing");
+  assert.equal(await editorCopiedGet(copiedKeyOf("fictional-reader")), null, "and a refused editor has no record");
+});
+
+test("a marker names only notes the document holds, and a later copy replaces it whole", async () => {
+  await freshServer();
+  const robin = await sessionSub("fictional-robin", ["site.edit"], "Robin Example");
+  const made = await (await send("/api/staff/notes/save", { version: 0, ...NOTE }, robin)).json();
+  const note = made.notes[0];
+
+  const marked = await send("/api/staff/notes/copied", { copied: { [note.id]: "0123abcd", nabcdef012345: "89abcdef" } }, robin);
+  assert.equal(marked.status, 200);
+  assert.deepEqual((await marked.json()).copied, { [note.id]: "0123abcd" }, "an id the document does not hold is dropped");
+
+  const again = await send("/api/staff/notes/copied", { copied: {} }, robin);
+  assert.equal(again.status, 200);
+  assert.deepEqual((await again.json()).copied, {}, "copying with no open notes leaves an empty marker");
 });

@@ -131,3 +131,9 @@ export const noteSet = (key, value) => current().set(`notes/${key}`, value);
    nor carries it. */
 export const editorNotesGet = () => current().get("editor-notes");
 export const editorNotesSet = (doc) => current().set("editor-notes", doc);
+
+/* One editor's copied-notes marker (lib/notes.mjs): which notes that editor last copied, in
+   what wording. A record per editor under the editor's own key, in the same store — never
+   part of a revision, never read by a publish, and never served to a visitor. */
+export const editorCopiedGet = (key) => current().get(`editor-notes-copied/${key}`);
+export const editorCopiedSet = (key, doc) => current().set(`editor-notes-copied/${key}`, doc);

@@ -2873,6 +2873,16 @@
       "text": "Notes ({{n}})",
       "where": "Edit bar, the Notes mode button beside the pencil, shown while editing: the number is the site's open notes."
     },
+    "edit.notes.withNew": {
+      "group": "staff",
+      "text": "Notes ({{n}} · {{m}} new)",
+      "where": "Edit bar, the Notes mode button beside the pencil, shown while editing when notes are new to this editor since they last copied: the first number is the site's open notes, the second the ones new to this editor."
+    },
+    "edit.notes.new": {
+      "group": "staff",
+      "text": "New",
+      "where": "Notes list, the mark beside a note another editor added, or whose words changed, since this editor last copied the notes."
+    },
     "edit.notes.list": {
       "group": "staff",
       "text": "Notes",
