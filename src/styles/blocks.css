@@ -1546,6 +1546,27 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-photos { grid-row: 2; }
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-actions { grid-row: 3; }
 }
+/* PREVIEW ONLY (branch public-faq-gap-preview-2026-11-23): the three ways to fill the dead
+   column under the FAQ heading — a search field, the group links as chips, or the page's own
+   words. The search field copies the site search's field (src/styles/blocks/sitesearch.css),
+   scoped here because that sheet only loads on pages with a site-search block. */
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-fill { margin-top: var(--s5); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search label { display: block; font-weight: 700; margin-bottom: var(--s2); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-field { position: relative; display: flex; align-items: center; max-width: 33rem; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-field-ic { position: absolute; left: .9rem; width: 1.25rem; height: 1.25rem; color: var(--muted); pointer-events: none; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-field input { width: 100%; min-height: 52px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; appearance: none; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-field input::-webkit-search-cancel-button { display: none; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-field input:hover, [data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-field input:focus-visible { border-color: var(--accent); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-qclear { position: absolute; right: .35rem; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-qclear .ic { width: 1.2rem; height: 1.2rem; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search .srch-qclear:hover { background: var(--cream); color: var(--ink); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-search-count { margin: var(--s2) 0 0; font-weight: 700; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-groups { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); max-width: 33rem; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-groups .go { display: inline-flex; align-items: center; min-height: 52px; background: var(--accent-tint); border: 1.5px solid color-mix(in srgb, var(--accent) 38%, transparent); color: var(--accent-deep); font-size: var(--fs-small); font-weight: 700; text-decoration: none; border-radius: var(--r-chip); padding: .2rem .2rem .2rem .85rem; gap: .45rem; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-groups .go .go-ic { display: grid; place-items: center; width: 1.55rem; height: 1.55rem; padding: .34rem; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-deep); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-groups .go:hover { background: color-mix(in srgb, var(--accent) 18%, var(--accent-tint)); border-color: var(--accent); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-groups .go:hover .go-ic { background: var(--accent); color: var(--cream); }
+[data-page="pg-about-faq"] .questions details[hidden], [data-page="pg-about-faq"] .questions .qa-group[hidden], [data-page="pg-about-faq"] section.questions[hidden] { display: none; }
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
 @supports (grid-template-rows: subgrid) {
