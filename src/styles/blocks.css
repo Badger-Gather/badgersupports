@@ -1546,6 +1546,42 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-photos { grid-row: 2; }
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-actions { grid-row: 3; }
 }
+/* PREVIEW ONLY (branch public-faq-gap-preview2-2026-11-23): two visual ways to fill the dead
+   column under the FAQ heading — one real photograph from the library in the pagehead's own
+   photo frame, or a fan of the site's ribbon artwork. The ribbon rules are the ribbons
+   block's own art rules (src/styles/blocks/ribbons.css), scoped here because that sheet
+   only loads on pages with a ribbons block; the colours are the same tokens. */
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-photo { margin-top: var(--s5); height: 12.85rem; border-radius: var(--r-card); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-photo img { object-position: 50% 58%; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons { margin-top: var(--s5); display: flex; align-items: flex-end; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art { --ribbon-fill: var(--ribbon-red); --ribbon-second: var(--ribbon-fill); width: 8.8rem; height: auto; overflow: visible; filter: drop-shadow(0 .25rem .2rem var(--ribbon-shadow)); flex: none; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art + .ribbon-art { margin-left: -3.9rem; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art:nth-child(1) { transform: rotate(-5deg); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art:nth-child(2) { transform: rotate(3deg) translateY(-.35rem); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art:nth-child(3) { transform: rotate(-2deg); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art:nth-child(4) { transform: rotate(4deg) translateY(-.35rem); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art:nth-child(5) { transform: rotate(-3deg); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art:nth-child(6) { transform: rotate(2deg) translateY(-.2rem); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-tail { stroke: color-mix(in srgb, var(--ribbon-fill) 75%, var(--ink)); stroke-width: .55; stroke-linejoin: round; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-satin { stop-color: var(--ribbon-fill); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-shine { stop-color: color-mix(in srgb, var(--ribbon-fill) 62%, var(--paper)); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-shade { stop-color: color-mix(in srgb, var(--ribbon-fill) 73%, var(--ink)); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-front-base { stop-color: var(--ribbon-second); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-front-shine { stop-color: color-mix(in srgb, var(--ribbon-second) 60%, var(--paper)); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-front-shade { stop-color: color-mix(in srgb, var(--ribbon-second) 73%, var(--ink)); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-fold { fill: var(--ink); opacity: .13; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-edge-light { fill: none; stroke: var(--paper); stroke-width: 1; opacity: .45; }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-red { --ribbon-fill: var(--ribbon-red); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-gold { --ribbon-fill: var(--ribbon-gold); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-green { --ribbon-fill: var(--ribbon-green); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-teal { --ribbon-fill: var(--ribbon-teal); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-blue { --ribbon-fill: var(--ribbon-blue); }
+[data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-purple { --ribbon-fill: var(--ribbon-purple); }
+@media (max-width: 860px) {
+  [data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-photo { height: 11rem; }
+  [data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art { width: 5.3rem; }
+  [data-page="pg-about-faq"] [data-block="b-faq-head"] .faq-gap-ribbons .ribbon-art + .ribbon-art { margin-left: -2.1rem; }
+}
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
 @supports (grid-template-rows: subgrid) {

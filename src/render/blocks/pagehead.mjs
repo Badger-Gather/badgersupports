@@ -11,6 +11,7 @@
 import { html } from "../html.mjs";
 import { link } from "../context.mjs";
 import { picture } from "../media.mjs";
+import { ribbonArt } from "./ribbons.mjs";
 
 export default {
   type: "pagehead",
@@ -23,6 +24,12 @@ export default {
     const photos = (b.photos || []).slice(0, 3);
     const body = Array.isArray(b.body) ? b.body : b.body ? [b.body] : [];
     const sizes = b.whole ? Array(3).fill("(max-width: 860px) calc(100vw - 2rem), 46vw") : ["(max-width: 860px) 58vw, 26rem", "(max-width: 860px) 38vw, 15rem", "(max-width: 860px) 38vw, 15rem"];
+    /* PREVIEW ONLY (branch public-faq-gap-preview2-2026-11-23): visual ways to fill the dead
+       column under the FAQ heading, switched by the FAQ_GAP2 build-time variable — a real
+       photograph from the library, or the site's own ribbon artwork. Not a build branch. */
+    const gap2 = b.id === "b-faq-head" ? process.env.FAQ_GAP2 : null;
+    const gapPhoto = gap2 === "photo" ? html`<div class="photo faq-gap-photo">${picture(ctx, "m-hub-flag", { sizes: "(max-width: 860px) calc(100vw - 2rem), 34rem", eager: true })}</div>` : "";
+    const gapRibbons = gap2 === "ribbons" ? html`<div class="faq-gap-ribbons" aria-hidden="true">${["red", "gold", "green", "teal", "blue", "purple"].map((tone, i) => ribbonArt(tone, `${b.id}-gap-r${i}`))}</div>` : "";
     const primary = b.primary || (b.firstLinkPrimary ? b.links?.[0] : null);
     const links = b.firstLinkPrimary && !b.primary ? b.links?.slice(1) : b.links;
     const actions = primary || links?.length;
@@ -32,6 +39,8 @@ export default {
     ${b.label ? html`<p class="pagehead-label">${b.label}</p>` : ""}
     ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
     ${body.map((p) => html`<p>${p}</p>`)}
+    ${gapPhoto}
+    ${gapRibbons}
   </div>
     ${actions ? html`<div class="pagehead-actions">
       ${primary ? link(ctx, primary.href, primary.label, { class: "btn btn--big", icon: primary.icon || "arrow" }) : ""}
