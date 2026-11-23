@@ -190,13 +190,16 @@
       "links": [
         {
           "label": "Campus Events Explorer",
-          "href": "/explore/events/"
+          "href": "/explore/events/",
+          "note": "UW-Madison and Wisconsin Union events with Badger Supports programs."
         },
         {
           "label": "Explore Campus",
-          "href": "/explore/"
+          "href": "/explore/",
+          "note": "Clubs, communities and gatherings."
         }
-      ]
+      ],
+      "preview": "a"
     }
   ]
 }

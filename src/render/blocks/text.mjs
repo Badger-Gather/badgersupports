@@ -11,7 +11,7 @@ import { picture } from "../media.mjs";
 export default {
   type: "text",
   label: "Text",
-  fields: { title: "text", heading: "choice:h1|h2", variant: "choice:plain|era", body: "paragraphs!", links: "link[]", photos: "media[]" },
+  fields: { title: "text", heading: "choice:h1|h2", variant: "choice:plain|era", preview: "text", body: "paragraphs!", links: "link[]", photos: "media[]" },
   data: [],
   styles: "text.css",
   analytics: "page",
@@ -19,6 +19,16 @@ export default {
   render(b, ctx) {
     const body = Array.isArray(b.body) ? b.body : [b.body];
     if (b.variant === "era" && b.title) return era(b, body, ctx);
+    /* PREVIEW ONLY (throwaway branch public-explorer-buttons-preview-2026-11-23): two treatments
+       for a text block whose links need telling apart. "a" = one small card per link, the link's own
+       note line over its pill; "b" = the first link filled as the main button, the rest quiet text
+       links. Keyed on the block's preview field; no production block carries one. */
+    if (b.preview === "a" || b.preview === "b") {
+      const links = b.preview === "a"
+        ? html`<div class="dest-rows">${b.links.map((l) => html`<div class="dest-row"><p class="dest-note">${l.note}</p>${go(ctx, l.href, l.label, l.icon || "arrow")}</div>`)}</div>`
+        : html`<ul class="more-links dest-choice">${b.links.map((l, i) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow", i === 0 ? "is-main" : "is-quiet")}</li>`)}</ul>`;
+      return html`<section${attrs({ class: b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band", id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${body.map((p) => html`<p>${p}</p>`)}${links}</div></div></section>`;
+    }
     return html`<section${attrs({ class: b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band", id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${body.map((p) => html`<p>${p}</p>`)}${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div></section>`;
   },
 };

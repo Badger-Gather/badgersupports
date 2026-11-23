@@ -28,3 +28,19 @@
   .is-era.has-photo .era-card .photo { aspect-ratio: 3 / 2; }
 }
 @media (max-width: 420px) { .era-card { padding: var(--s3); } }
+
+/* PREVIEW ONLY (throwaway branch public-explorer-buttons-preview-2026-11-23): the two explorer
+   button treatments, scoped to the one block they preview. */
+/* Treatment A: one small card per destination, its note line over its pill. */
+[data-block="b-gi-explore"] .dest-rows { display: grid; gap: var(--s3); margin-top: var(--s4); max-width: 36rem; }
+[data-block="b-gi-explore"] .dest-row { background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-panel); padding: var(--s3) var(--s4); }
+[data-block="b-gi-explore"] .dest-note { margin: 0 0 var(--s2); font-weight: 600; }
+/* Treatment B: the first way on filled as the main button, the second a quiet text link. */
+[data-block="b-gi-explore"] .dest-choice { align-items: center; }
+[data-block="b-gi-explore"] .dest-choice .go.is-main { background: var(--accent); border-color: var(--accent); color: var(--cream); }
+[data-block="b-gi-explore"] .dest-choice .go.is-main .go-ic { background: var(--cream); color: var(--accent); }
+[data-block="b-gi-explore"] .dest-choice .go.is-main:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: var(--cream); }
+[data-block="b-gi-explore"] .dest-choice .go.is-main:hover .go-ic { background: var(--cream); color: var(--accent-deep); }
+[data-block="b-gi-explore"] .dest-choice .go.is-quiet { background: none; border-color: transparent; color: var(--accent); text-decoration: underline; text-underline-offset: .18em; padding: .25rem 0; min-height: 44px; }
+[data-block="b-gi-explore"] .dest-choice .go.is-quiet .go-ic { display: none; }
+[data-block="b-gi-explore"] .dest-choice .go.is-quiet:hover { background: none; border-color: transparent; color: var(--accent-deep); }
