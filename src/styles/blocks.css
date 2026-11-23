@@ -989,7 +989,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .net-btn {
   position: absolute; inset: 0; display: grid; border-radius: 50%; color: var(--ink); text-decoration: none;
   background: var(--c); border: 2px solid var(--rule-strong); font: 800 1.0625rem/1 var(--font-display);
-  transition: scale var(--t-slow) var(--ease-out), border-color var(--t) var(--ease-out);
+  /* every circle wears the same 4px ring of the ground, as the "you" disc does, so each overlap is
+     the same cut on every side and all four circles read as one size; and no circle grows on hover
+     or when open, so the four stay one size in every state */
+  box-shadow: 0 0 0 4px var(--field);
+  transition: border-color var(--t) var(--ease-out);
 }
 /* each name sits in the part of its circle nothing overlaps */
 .net-btn span { position: absolute; translate: -50% -50%; padding: .2rem .1rem; white-space: nowrap; }
@@ -997,7 +1001,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .net-2 .net-btn span { left: 58%; top: 37%; }
 .net-3 .net-btn span { left: 58%; top: 63%; }
 .net-4 .net-btn span { left: 42%; top: 37%; }
-.net-btn:hover { color: var(--ink); scale: 1.04; border-color: var(--ws); z-index: 2; }
+.net-btn:hover { color: var(--ink); border-color: var(--ws); z-index: 2; }
 .net-btn[aria-expanded="true"] { border: 3px solid var(--ws); z-index: 2; }
 .net-btn[aria-expanded="true"] span { text-decoration: underline 2px; text-underline-offset: .2em; }
 .net-area:has(.net-btn:hover, .net-btn[aria-expanded="true"], .net-btn:focus-visible) { z-index: 2; }
