@@ -514,8 +514,15 @@ export function redirectsFile(routes, pages, built) {
   }
   for (const p of pages) for (const a of p.aliases || []) if (!lines.some((l) => l.startsWith(`${a} `))) lines.push(`${a}  ${p.path}  301`);
   /* The Academic Support Navigator folded into the Resource Finder (Explore redesign,
-   * 15 Nov 2026): its old address lands on the questions at the head of /resources/. */
-  if (built.has("/resources/")) lines.push("/explore/academic-support  /resources/#b-res-nav  301");
+   * 15 Nov 2026): its old address lands on the questions at the head of /resources/.
+   * While the navigator block is switched off (hidden, 23 Nov 2026) the old address
+   * lands on the Resources page itself; switch the block back on and it lands on the
+   * questions again. */
+  if (built.has("/resources/")) {
+    const resPage = pages.find((p) => p.path === "/resources/");
+    const navOff = !!resPage?.blocks?.some((b) => b.type === "navigator" && b.enabled === false);
+    lines.push(navOff ? "/explore/academic-support  /resources/  301" : "/explore/academic-support  /resources/#b-res-nav  301");
+  }
   // Last, so a person's own old address (an alias above) wins over the catch-all for their group.
   if (built.has(TEAM_PATH)) lines.push(...teamRedirects());
   return { text: lines.join("\n") + "\n", waiting };

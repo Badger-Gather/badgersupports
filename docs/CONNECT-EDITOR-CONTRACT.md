@@ -322,7 +322,7 @@ Reads: `events`, `resources` · analytics: `page` · photos load lazy
 | `title` | one line of text | **required** |
 | `lead` | one line of text |  |
 | `steps` | rows of a term and its text (and, for topics, an optional link) |  |
-| `items` | cards, each with an id, a title, short lines shown in bold (a time, a slogan), one quieter line of text, an optional photo (a library photo or a pasted link), an optional icon shown when there is no photo, an optional program whose colour the card wears (peer, craft, workshops or other), and an optional link | **required** |
+| `items` | cards, each with an id, a title, short lines shown in bold (a time, a slogan), one quieter line of text, an optional photo (a library photo or a pasted link), an optional icon shown when there is no photo, an optional program whose colour the card wears (peer, craft, workshops or other), an optional link, and the same optional enabled switch a block carries — false keeps the card in the content and off the page | **required** |
 | `links` | several links, in order |  |
 | `source` | a named data source (events, wall notes, team, resources) |  |
 | `program` | one of `peer`, `craft`, `workshops`, `other` |  |

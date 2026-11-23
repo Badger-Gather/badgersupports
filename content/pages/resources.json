@@ -23,6 +23,7 @@
     },
     {
       "id": "b-res-nav",
+      "enabled": false,
       "steps": [
         {
           "id": "start",

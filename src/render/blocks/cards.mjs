@@ -72,7 +72,11 @@ export default {
        "whole" variant otherwise draws (craftLayout). Grid is exactly the ordinary drawing below;
        row adds its classes and takes the first `count` cards. */
     const craft = b.craftGallery ? craftGallery(ctx.site) : null;
-    const items = craft ? b.items.slice(0, craft.count) : b.items;
+    /* A card carries the same enabled switch a block does: switched off, the card stays
+       in the content and off the page (the Explore hub's Academic Support card, hidden
+       with the navigator it links to, 23 Nov 2026). */
+    const shown = (b.items || []).filter((it) => it && it.enabled !== false);
+    const items = craft ? shown.slice(0, craft.count) : shown;
     const sizes = craft?.layout === "row" ? `(max-width: 560px) 62vw, 13rem` : `(max-width: 560px) calc(100vw - 2rem), (max-width: 960px) calc(50vw - 2rem), ${{ days: "17rem", whole: "36rem" }[b.variant] || "23rem"}`;
     return html`<section id="${b.anchor || b.id}" class="${["cards", `cards--${b.variant}`, "band", craft ? "cards--craft" : "", craft ? `cards--craft-${craft.layout}` : ""].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <h2 id="${b.id}-h">${b.title}</h2>

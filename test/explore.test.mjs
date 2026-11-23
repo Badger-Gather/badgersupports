@@ -88,6 +88,11 @@ test("EXPLORE-C: a fixture export shows the own record and the approved KB artic
 /* The redesign folded the navigator into the Resource Finder page (15 Nov 2026): the
  * block lives at the head of /resources/ now, and its old page is gone. */
 const navBlock = read("content/pages/resources.json").blocks.find((b) => b.type === "navigator");
+/* The navigator is hidden (23 Nov 2026): its block carries enabled: false, the switch
+ * every block has. The tree tests below read the content either way; the built-page
+ * test follows the switch, so it proves the walk is off the page while it is off and
+ * walks it again if the block is switched back on. */
+const navOff = navBlock.enabled === false;
 const clone = (x) => structuredClone(x);
 
 test("EXPLORE-G: the shipped tree joins up, and every leaf names a resource the library holds", () => {
@@ -117,8 +122,18 @@ test("EXPLORE-G: the built page walks to real cards, and the full finder is link
    * built, and its old address redirects to the questions (redesign, 15 Nov 2026). */
   assert.ok(!fs.existsSync(path.join(OUT, "explore/academic-support/index.html")), "the navigator's old page is not built");
   const redirects = fs.readFileSync(path.join(OUT, "_redirects"), "utf8");
-  assert.match(redirects, /^\/explore\/academic-support {2}\/resources\/#b-res-nav {2}301$/m, "the old address lands on the questions");
   const page = builtPage("resources");
+  if (navOff) {
+    /* Hidden: the old address lands on the Resources page itself, the page carries no
+     * walk and no way into it, and the resource list below still stands in full. */
+    assert.match(redirects, /^\/explore\/academic-support {2}\/resources\/ {2}301$/m, "while the navigator is off, the old address lands on the Resources page itself");
+    assert.doesNotMatch(page, /data-navigator/, "no navigator section is on the page");
+    assert.doesNotMatch(page, /Not Sure What You Need/, "the section's heading is not on the page");
+    assert.match(page, /id="b-res-list"/, "the resource list still stands");
+    assert.doesNotMatch(builtPage("explore"), /href="\/resources\/#b-res-nav"/, "the Explore hub's card into the questions is off its page too");
+    return;
+  }
+  assert.match(redirects, /^\/explore\/academic-support {2}\/resources\/#b-res-nav {2}301$/m, "the old address lands on the questions");
   const section = page.slice(page.indexOf("data-navigator"), page.indexOf("</section>", page.indexOf("data-navigator")));
   const panels = [...section.matchAll(/data-nav-panel/g)].length;
   assert.equal(panels, 11, "the opening panel, two questions and eight sets of results");
