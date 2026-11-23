@@ -1532,6 +1532,19 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-actions { grid-area: actions; align-self: start; }
   [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-photos { grid-area: photos; }
 }
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { margin-top: var(--s4); }
+/* the What We Do opening's words and buttons are one stack at the top of the left column, as
+   the team and resources openings' are: the general pagehead puts its actions on a row of
+   their own under both columns, which left this page's buttons standing far under the mission
+   words, past the foot of the photographs (owner, 23 Nov 2026: the gap between the buttons
+   and the rest of the header read too big). Here the buttons sit under the words at the usual
+   spacing and the photographs keep the band's height on the right. */
+@media (min-width: 861px) {
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .wrap { grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto 1fr; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-words { grid-area: words; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { grid-area: actions; align-self: start; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-photos { grid-area: photos; }
+}
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
 @supports (grid-template-rows: subgrid) {
