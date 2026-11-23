@@ -1546,6 +1546,15 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-photos { grid-row: 2; }
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-actions { grid-row: 3; }
 }
+/* PREVIEW ONLY (branch public-faq-gap-preview3-2026-11-23): rebalancing the FAQ hero without
+   adding anything. R1 centres the heading in its column, so the empty band splits evenly
+   above and below it instead of pooling underneath. R2 gives the photographs the width and
+   narrows the heading column, so the heading wraps taller and the band under it shrinks;
+   the photographs keep their height, only their width grows. */
+@media (min-width: 861px) {
+  [data-page="pg-about-faq"] [data-block="b-faq-head"].faq-r1 .pagehead-words { align-self: center; }
+  [data-page="pg-about-faq"] [data-block="b-faq-head"].faq-r2 .wrap { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.55fr); }
+}
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
 @supports (grid-template-rows: subgrid) {

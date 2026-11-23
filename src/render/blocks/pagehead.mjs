@@ -23,10 +23,14 @@ export default {
     const photos = (b.photos || []).slice(0, 3);
     const body = Array.isArray(b.body) ? b.body : b.body ? [b.body] : [];
     const sizes = b.whole ? Array(3).fill("(max-width: 860px) calc(100vw - 2rem), 46vw") : ["(max-width: 860px) 58vw, 26rem", "(max-width: 860px) 38vw, 15rem", "(max-width: 860px) 38vw, 15rem"];
+    /* PREVIEW ONLY (branch public-faq-gap-preview3-2026-11-23): rebalancing the FAQ hero
+       without adding anything, switched by the FAQ_GAP3 build-time variable — r1 centres
+       the heading in its column, r2 gives the photographs the width. Not a build branch. */
+    const gap3 = b.id === "b-faq-head" ? process.env.FAQ_GAP3 : null;
     const primary = b.primary || (b.firstLinkPrimary ? b.links?.[0] : null);
     const links = b.firstLinkPrimary && !b.primary ? b.links?.slice(1) : b.links;
     const actions = primary || links?.length;
-    return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
+    return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null, gap3 ? `faq-${gap3}` : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="pagehead-words">
     <h1 id="${b.id}-h">${b.title}</h1>
     ${b.label ? html`<p class="pagehead-label">${b.label}</p>` : ""}
