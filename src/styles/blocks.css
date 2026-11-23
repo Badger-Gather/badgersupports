@@ -1432,7 +1432,12 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 }
 .eventhero .more-links .go:hover .go-ic { background: var(--cream); color: var(--accent-deep); }
 @media (min-width: 861px) {
-  .pagehead-actions { flex-wrap: nowrap; gap: var(--s2) var(--s3); overflow-x: auto; scrollbar-width: none; padding-block: .3rem; }
+  /* the pair's sideways gap is the row's own --s4, as in its base rule above and in the SPILL
+     band's row of the same two shapes: the strip once packed the pair at --s3, which left a page
+     opening's two buttons standing closer together than anywhere else the pair appears (owner:
+     the What We Do opening's button spacing read off, 23 Nov 2026). The workshops strip already
+     scrolls at every desktop width, so the wider gap costs it nothing. */
+  .pagehead-actions { flex-wrap: nowrap; gap: var(--s2) var(--s4); overflow-x: auto; scrollbar-width: none; padding-block: .3rem; }
   .pagehead-actions::-webkit-scrollbar { display: none; }
   .pagehead-actions > * { flex: none; }
   /* the event hero's two rows wrap on a desktop too (owner, 13 Nov 2026): they sit in the hero's
