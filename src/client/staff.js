@@ -444,6 +444,56 @@ function choice(options, value) {
   return s;
 }
 
+/* Choosing one library photo, or none. The choice is shown, not listed: the chosen photo stands at
+   reading size with its whole caption under it, and the library opens as a grid of the photos
+   themselves, each with its caption, the chosen one ringed. The element reads and writes like the
+   select it replaces: `.value` is the photo's id ("" for no photo), and a choice fires `change`. */
+function photoPick(photos, noneWords, value = "") {
+  const pick = el("div", { className: "photo-pick" });
+  let current = value || "";
+  const chosenImg = el("img", { className: "photo-pick-img", alt: "", width: 192, height: 144 });
+  const chosenCap = el("p", { className: "photo-pick-cap" });
+  const chosen = el("div", { className: "photo-pick-chosen" }, chosenImg, chosenCap);
+  const grid = el("div", { className: "photo-pick-grid", hidden: true });
+  grid.setAttribute("role", "radiogroup");
+  const tiles = [];
+  const draw = () => {
+    const p = photos.find((x) => x.id === current);
+    chosenImg.hidden = !p;
+    if (p) chosenImg.src = p.src;
+    chosenCap.textContent = p ? (p.alt || p.id) : noneWords;
+    for (const [id, tile] of tiles) {
+      tile.classList.toggle("is-chosen", id === current);
+      tile.setAttribute("aria-checked", String(id === current));
+    }
+  };
+  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.photo.choose") });
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
+  const addTile = (id, kids, label) => {
+    const tile = el("button", { type: "button", className: "photo-tile" }, ...kids);
+    tile.setAttribute("role", "radio");
+    tile.setAttribute("aria-checked", "false");
+    if (label) { tile.title = label; tile.setAttribute("aria-label", label); }
+    tile.addEventListener("click", () => {
+      if (current !== id) { current = id; draw(); pick.dispatchEvent(new Event("change", { bubbles: true })); }
+      grid.hidden = true; toggle.setAttribute("aria-expanded", "false");
+    });
+    tiles.push([id, tile]); grid.append(tile);
+  };
+  addTile("", [el("span", { className: "photo-tile-none", textContent: noneWords })], noneWords);
+  for (const p of photos) {
+    addTile(p.id, [el("img", { src: p.src, alt: "", width: 144, height: 108, loading: "lazy" }),
+      el("span", { className: "photo-tile-cap", textContent: p.alt || p.id })], p.alt || p.id);
+  }
+  pick.append(chosen, el("div", { className: "staff-actions" }, toggle), grid);
+  pick.focusTarget = toggle;
+  Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
+  pick.refresh = draw;
+  draw();
+  return pick;
+}
+
 /* The page as it will look once on the site, in a frame at desktop or phone width, scaled to fit. */
 function previewBox() {
   const frame = el("iframe", { title: t("staff.pages.previewFrame") });
@@ -1025,13 +1075,13 @@ function roomsSection() {
       const text = el("textarea", { rows: 4 });
       text.setAttribute("aria-labelledby", legend.id);
       text.id = `staff-room-${room.id}-${s.id}-text`;
-      const photo = el("select", {}, el("option", { value: "", textContent: t("staff.rooms.photo.none") }),
-        ...list.photos.map((p) => el("option", { value: p.id, textContent: p.alt.length > 90 ? `${p.alt.slice(0, 89)}…` : p.alt || p.id })));
-      const thumb = el("img", { className: "staff-thumb", alt: "", width: 96, height: 72, hidden: true });
-      const look = () => { const p = list.photos.find((x) => x.id === photo.value); thumb.hidden = !p; if (p) thumb.src = p.src; };
-      photo.addEventListener("change", look);
+      const photo = photoPick(list.photos, t("staff.rooms.photo.none"), "");
+      photo.setAttribute("aria-label", t("staff.rooms.field.photo"));
+      const look = () => photo.refresh();
       const photoField = field(t("staff.rooms.field.photo"), photo);
-      photoField.append(thumb, since(`${s.id}/photo`, photo));
+      photoField.append(since(`${s.id}/photo`, photo));
+      /* The field's label and the keyboard both land on the button that opens the library. */
+      photo.focusTarget.id = photo.id; photo.removeAttribute("id");
       inputs[`${s.id}/text`] = text;
       inputs[`${s.id}/photo`] = photo;
       return { look, el: el("fieldset", { className: "staff-step" }, legend, el("div", { className: "field" }, text, since(`${s.id}/text`, text)), photoField) };
@@ -1174,18 +1224,15 @@ function eventsSection() {
   let list = null, open = null;
 
   const lines = (ta) => ta.value.split("\n").map((x) => x.trim()).filter(Boolean);
-  const photoOption = (p) => el("option", { value: p.id, textContent: p.alt.length > 90 ? `${p.alt.slice(0, 89)}…` : p.alt || p.id });
-  /* A library photo choice with the photo itself beside it, as a room step's is. Returns [field, select]. */
+  /* A library photo choice, as a room step's is: the photo shown, the library a grid of pictures.
+     Returns [field, picker]; the picker reads and writes like the select it replaces. */
   const photoField = (label, value) => {
-    const select = el("select", {}, el("option", { value: "", textContent: t("staff.events.photo.none") }), ...list.photos.map(photoOption));
-    select.value = value || "";
-    const thumb = el("img", { className: "staff-thumb", alt: "", width: 96, height: 72, hidden: true });
-    const look = () => { const p = list.photos.find((x) => x.id === select.value); thumb.hidden = !p; if (p) thumb.src = p.src; };
-    select.addEventListener("change", look);
-    look();
-    const f = field(label, select);
-    f.append(thumb);
-    return [f, select];
+    const pick = photoPick(list.photos, t("staff.events.photo.none"), value || "");
+    pick.setAttribute("aria-label", label);
+    const f = field(label, pick);
+    /* The field's label and the keyboard both land on the button that opens the library. */
+    pick.focusTarget.id = pick.id; pick.removeAttribute("id");
+    return [f, pick];
   };
   const iconSelect = (value) => {
     const s = el("select", {}, el("option", { value: "", textContent: t("staff.events.icon.none") }),
