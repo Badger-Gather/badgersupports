@@ -536,10 +536,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .involve.is-page h1 { color: var(--cream); font-size: var(--fs-page); }
 .involve.has-photos .involve-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s4) var(--s6); align-items: end; margin-bottom: var(--s5); }
 .involve.has-photos .involve-head h1, .involve.has-photos .involve-head h2 { margin: 0; }
-/* Get Involved's own page: the heading rises to the top of the left column, level with the
-   top of the photos, instead of sitting at their foot (hero audit Proposal 6, 23 Nov 2026). */
+/* Get Involved's own page: the heading sits centred in the left column against the photos,
+   so the empty band splits evenly above and below it (Nicholas approved preview round 4
+   Treatment R1, 23 Nov 2026; supersedes the rise-to-the-top of hero audit Proposal 6). */
 @media (min-width: 861px) {
-  [data-page="pg-get-involved"] .involve.has-photos .involve-head { align-items: start; }
+  [data-page="pg-get-involved"] .involve.has-photos .involve-head { align-items: center; }
 }
 .involve-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
 .involve-photos .photo { aspect-ratio: 3 / 4; border-radius: var(--r-card); }
