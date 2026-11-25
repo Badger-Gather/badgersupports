@@ -13,7 +13,25 @@
       "id": "b-cls-head",
       "type": "pagehead",
       "title": "Discover Classes by Interest",
-      "lead": "Courses gathered by what you enjoy — across every department, not one subject at a time."
+      "lead": "Courses gathered by what you enjoy — across every department, not one subject at a time.",
+      "side": "interests",
+      "sideItems": [
+        {
+          "label": "Creativity"
+        },
+        {
+          "label": "Music"
+        },
+        {
+          "label": "Languages"
+        },
+        {
+          "label": "Nature"
+        },
+        {
+          "label": "Community"
+        }
+      ]
     },
     {
       "id": "b-cls",
