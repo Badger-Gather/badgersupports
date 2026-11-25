@@ -336,6 +336,56 @@ test("a sign-in start works once, only in the browser that began it, and not for
   assert.equal((await one("SELECT return_to FROM auth_starts ORDER BY created_at DESC, return_to LIMIT 1")).return_to, "/staff/");
 });
 
+/* Connect's door returns by form POST (H-C3): the code and the state ride in the body, sent from
+   Connect's own origin, and the state cookie is the guard — a state that does not match discards
+   the code untraded, so the same code still signs in when it returns with the matching state. */
+test("the callback takes Connect's form POST return, and a wrong state discards the code untraded", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+
+  const start = await handle(get("/api/auth/start", { json: false }), ip());
+  assert.equal(start.status, 302);
+  const state = cookieValue(start, "bss_auth");
+  const { code, state: sentState } = fake.approve(start.headers.get("location"));
+  assert.equal(sentState, state);
+
+  const postBack = (fields, cookie) => handle(post("/api/auth/callback", fields, {
+    json: false, origin: CONNECT, headers: { ...(cookie ? { cookie } : {}), "sec-fetch-site": "same-site" },
+  }), ip());
+
+  const wrong = await postBack({ state: "not-the-state-in-the-cookie", code }, `bss_auth=${state}`);
+  assert.equal(wrong.status, 400);
+  assert.equal(fake.verifiers.length, 0, "a mismatched state never reaches the trade");
+  assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 0);
+
+  const noBrowser = await postBack({ state, code });
+  assert.equal(noBrowser.status, 400);
+  assert.equal(fake.verifiers.length, 0);
+
+  const back = await postBack({ state, code }, `bss_auth=${state}`);
+  assert.equal(back.status, 303, "a POST is answered with a redirect the browser follows by GET");
+  assert.equal(back.headers.get("location"), "/staff/");
+  assert.ok(!back.headers.get("location").includes(code), "the code is in no address");
+  const session = cookieValue(back, "bss_staff");
+  assert.ok(session);
+  assert.equal(fake.verifiers.length, 1);
+  const me = await handle(get("/api/staff/me", { cookie: `bss_staff=${session}; bss_staff_hint=1` }), ip());
+  assert.equal(me.status, 200);
+
+  // The return is form-encoded or it is not the return: a JSON body is refused before any trade.
+  const start2 = await handle(get("/api/auth/start", { json: false }), ip());
+  const state2 = cookieValue(start2, "bss_auth");
+  const code2 = fake.approve(start2.headers.get("location")).code;
+  const asJson = await handle(post("/api/auth/callback", { state: state2, code: code2 }, { headers: { cookie: `bss_auth=${state2}` } }), ip());
+  assert.equal(asJson.status, 415);
+  assert.equal(fake.verifiers.length, 1);
+
+  // POST is dispatched for the callback only: the start stays GET-only.
+  const startPost = await handle(post("/api/auth/start", {}, { json: false }), ip());
+  assert.equal(startPost.status, 405);
+});
+
 /* The address Connect receives is the function's Location as the platform delivers it: Netlify keeps
    a request's query on a redirect whose address has none of its own (netlifyLocation, applied here as
    the rig applies it). Before this fix the start's address had no query, so a visitor's ?return= rode

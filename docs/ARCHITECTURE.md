@@ -135,7 +135,7 @@ private read in public, because there are no wrappers (the `netlify-backend-loca
 | moodRead | GET | `/api/mood` | public |
 | moodTap | POST | `/api/mood` | public |
 | authStart | GET | `/api/auth/start` | public |
-| authCallback | GET | `/api/auth/callback` | public |
+| authCallback | GET, POST | `/api/auth/callback` | public |
 | authSignOut | POST | `/api/auth/signout` | public |
 | authStatus | GET | `/api/auth/status` | public |
 | signinQuotes | GET | `/api/signin-quotes` | public |
@@ -356,13 +356,15 @@ Tests: `test/staff.test.mjs`, two tests named for Google and quotes.
 **Signing in** (`netlify/lib/staff.mjs`). This site keeps no accounts, passwords or roster. `/api/auth/start` sets a
 random state in a ten-minute cookie, keeps a PKCE verifier and nonce in `auth_starts`, and sends the browser to
 Connect's `public-sso.html` with the state and the verifier's hash in the fragment. The director signs in there as
-they always do. Connect sends them back to `/api/auth/callback` with a one-time code; the state must match the cookie
+they always do. Connect's door sends them back to `/api/auth/callback` by a form POST carrying a one-time code and
+the state in the body (a GET return with both in the query is still accepted); the state must match the cookie
 and a start not yet used, and the code is traded server to server for a note Connect signs with `PUBLIC_SSO_SECRET`
 (`connect.mjs`, `verifyAssertion()`). The note gives Connect's own id for the person, their first name (empty when
 Connect's setting says not to share first names) and their scopes. A row in `staff_sessions`, keyed by a hash of the cookie, keeps it for **eight hours**. The callback then
-redirects to the page Sign in was pressed on. Netlify puts the callback's query on that redirect, because it has none of its own
+redirects to the page Sign in was pressed on. On a GET return, Netlify puts the callback's query on that redirect, because it has none of its own
 (read on the live site 2 Nov 2026; the local rig does the same, `ops/dev-server.mjs`, `netlifyLocation()`), so the page's inline
-script takes `code` and `state` off the address in a browser that has just signed in, and leaves the rest. The cookies are
+script takes `code` and `state` off the address in a browser that has just signed in, and leaves the rest. A POST return
+carries no query, so nothing reaches the address. The cookies are
 HttpOnly, `SameSite=Lax`, and `__Host-` on https. A third cookie, `bss_staff_hint`, says only that someone signed
 in on this browser, so pages know to load the edit button; every staff call checks the real session. Signing out
 ends this site's session only. **Reading answers lasts an hour from signing in** (built 24 Oct 2026); after that
