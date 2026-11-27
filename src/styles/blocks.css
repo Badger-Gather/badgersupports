@@ -995,12 +995,14 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   box-shadow: 0 0 0 4px var(--field);
   transition: border-color var(--t) var(--ease-out);
 }
-/* each name sits in the part of its circle nothing overlaps */
-.net-btn span { position: absolute; translate: -50% -50%; padding: .2rem .1rem; white-space: nowrap; }
-.net-1 .net-btn span { left: 42%; top: 63%; }
-.net-2 .net-btn span { left: 58%; top: 37%; }
-.net-3 .net-btn span { left: 58%; top: 63%; }
-.net-4 .net-btn span { left: 42%; top: 37%; }
+/* each name sits centred in its circle (owner, 27 November 2026: the names sat pushed into the
+   outer part of each circle and read off-centre). Two names shift a hair off centre so the ground
+   ring of a neighbour circle does not bite into the word: Academic clears the Professional circle
+   painted over its first letter, and Emotional clears the Practical ring at its last letter; every
+   name stays clear of the you disc at the middle */
+.net-btn span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: .2rem .1rem; white-space: nowrap; }
+.net-1 .net-btn span { left: 47.5%; }
+.net-2 .net-btn span { left: 52.5%; }
 .net-btn:hover { color: var(--ink); border-color: var(--ws); z-index: 2; }
 .net-btn[aria-expanded="true"] { border: 3px solid var(--ws); z-index: 2; }
 .net-btn[aria-expanded="true"] span { text-decoration: underline 2px; text-underline-offset: .2em; }
