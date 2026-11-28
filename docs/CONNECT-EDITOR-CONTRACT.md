@@ -401,8 +401,8 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy · br
 | `body` | one or more paragraphs |  |
 | `codeLead` | one line of text |  |
 | `copyCode` | one line of text |  |
-| `scriptLead` | one line of text |  |
-| `copyScript` | one line of text |  |
+| `plainLabel` | one line of text |  |
+| `copyPlain` | one line of text |  |
 | `buttonLead` | one line of text |  |
 | `copyButton` | one line of text |  |
 | `styledLead` | one line of text |  |

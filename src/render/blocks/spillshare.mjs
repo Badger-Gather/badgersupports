@@ -1,25 +1,30 @@
 /* Badger SPILL's form, offered to other websites: the spill band's card carrying the
- * copy-paste code that puts the "Submit a SPILL" form on a site of their own — the
- * framed form itself, an optional script that sizes the frame to what it shows, and
- * a plain linked button for a page with no room for the form. The three pieces of
- * code are this module's own constants, not editor fields: they are exact, and a
- * changed letter breaks them, so they stand here where a mistyped edit cannot reach
- * them. The words around them are the block's fields, as on the spill band.
+ * copy-paste code that puts the "Submit a SPILL" form on a site of their own. The
+ * code offered first is the whole thing as one block — the framed form and the
+ * script that sizes the frame to what it shows (the owner's ruling of 28 Nov 2026:
+ * the full script is the default). The framed form alone, the smaller code, folds
+ * away under it on the site's native <details> pattern, and a plain linked button
+ * stands last for a page with no room for the form. The pieces of code are this
+ * module's own constants, not editor fields: they are exact, and a changed letter
+ * breaks them, so they stand here where a mistyped edit cannot reach them. The
+ * words around them are the block's fields, as on the spill band.
  * The card carries no logo: on the Get Involved page the band above already shows
  * it, and a site picture stands once on a page. Without JavaScript the code still
  * stands in its boxes to be copied by hand (spillshare.js only adds the buttons). */
 
 import { html } from "../html.mjs";
 import { link } from "../context.mjs";
+import { icon } from "../icons.mjs";
 
 /* The framed form. Its height is the framed page's measured height at its design
    width, with a small margin; the script below is what lets a host page fit the
    frame to the form at other widths. */
 const EMBED_CODE = `<iframe src="https://badgerspill.org/embed" title="Submit a SPILL" style="width:100%;max-width:640px;height:710px;border:0" loading="lazy"></iframe>`;
 
-/* The optional height script, for the host page: it takes the framed page's height
-   messages and no others — the message must come from Badger SPILL's own origin,
-   from this frame, and carry a height inside the stated bounds. */
+/* The height script, the second half of the full code below, for the host page: it
+   takes the framed page's height messages and no others — the message must come
+   from Badger SPILL's own origin, from this frame, and carry a height inside the
+   stated bounds. */
 const HEIGHT_SCRIPT = `<script>
 window.addEventListener("message", function (e) {
   if (e.origin !== "https://badgerspill.org") return;
@@ -32,6 +37,11 @@ window.addEventListener("message", function (e) {
 });
 </script>`;
 
+/* The full code, offered first: the framed form and the height script together, one
+   block to copy and paste as a single unit. */
+const FULL_CODE = `${EMBED_CODE}
+${HEIGHT_SCRIPT}`;
+
 const BUTTON_CODE = `<a href="https://badgerspill.org">Submit a SPILL</a>`;
 
 const codeBox = (b, code, label) => html`<div class="share-code-box">
@@ -43,7 +53,7 @@ const codeBox = (b, code, label) => html`<div class="share-code-box">
 export default {
   type: "spillshare",
   label: "SPILL form for other websites",
-  fields: { title: "text!", body: "paragraphs", codeLead: "text", copyCode: "text", scriptLead: "text", copyScript: "text", buttonLead: "text", copyButton: "text", styledLead: "text", copied: "text", primary: "link!" },
+  fields: { title: "text!", body: "paragraphs", codeLead: "text", copyCode: "text", plainLabel: "text", copyPlain: "text", buttonLead: "text", copyButton: "text", styledLead: "text", copied: "text", primary: "link!" },
   data: [],
   styles: "spillshare.css",
   client: "spillshare.js",
@@ -55,8 +65,8 @@ export default {
   <div class="spill-words">
     <h2 id="${b.id}-h">${b.title}</h2>
     ${body.map((p) => html`<p>${p}</p>`)}
-    ${b.codeLead ? html`<p>${b.codeLead}</p>` : ""}${codeBox(b, EMBED_CODE, b.copyCode)}
-    ${b.scriptLead ? html`<p>${b.scriptLead}</p>` : ""}${codeBox(b, HEIGHT_SCRIPT, b.copyScript)}
+    ${b.codeLead ? html`<p>${b.codeLead}</p>` : ""}${codeBox(b, FULL_CODE, b.copyCode)}
+    ${b.plainLabel ? html`<details class="share-more"><summary><span>${b.plainLabel}</span>${icon("plus")}</summary><div class="share-more-body">${codeBox(b, EMBED_CODE, b.copyPlain)}</div></details>` : ""}
     ${b.buttonLead ? html`<p>${b.buttonLead}</p>` : ""}${codeBox(b, BUTTON_CODE, b.copyButton)}
     ${b.styledLead ? html`<p>${b.styledLead}</p>` : ""}
     <div class="spill-actions">
