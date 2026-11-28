@@ -1,0 +1,17 @@
+/* The SPILL form-sharing section (src/render/blocks/spillshare.mjs): the spill band's
+   card with no logo column — the band above it on the Get Involved page already
+   carries the logo — and, under each lead-in line, a dark box holding the code as it
+   must be copied, its Copy button, and the note that says the copy happened. */
+.spill-share-card { grid-template-columns: minmax(0, 1fr); }
+.share-code-box { margin: var(--s3) 0 var(--s5); }
+.share-code {
+  background: var(--spill-ink); color: var(--spill-panel);
+  border-radius: var(--r-card); padding: var(--s3) var(--s4);
+  margin: 0 0 var(--s2); overflow-x: auto;
+}
+.share-code code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .875rem; line-height: 1.55;
+  white-space: pre-wrap; word-break: break-all;
+}
+.share-copied { font-weight: 700; margin-top: var(--s2); }

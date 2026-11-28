@@ -391,6 +391,24 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy · br
 | `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
 | `links` | several links, in order |  |
 
+### SPILL form for other websites — `spillshare`
+
+Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser module `spillshare.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `body` | one or more paragraphs |  |
+| `codeLead` | one line of text |  |
+| `copyCode` | one line of text |  |
+| `scriptLead` | one line of text |  |
+| `copyScript` | one line of text |  |
+| `buttonLead` | one line of text |  |
+| `copyButton` | one line of text |  |
+| `styledLead` | one line of text |  |
+| `copied` | one line of text |  |
+| `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
+
 ### Staff sign-in and tools — `staff`
 
 Reads: nothing but its own fields · analytics: `none` · photos load eager · browser module `staff-signin.js`

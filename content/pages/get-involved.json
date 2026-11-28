@@ -134,6 +134,26 @@
       ]
     },
     {
+      "id": "b-gi-spill-share",
+      "type": "spillshare",
+      "title": "Put the SPILL Form on Your Website",
+      "body": [
+        "Any website can offer the Badger SPILL form — a residence hall page, a student org site, a campus resource list. Students write their SPILL on your page, and it goes only to Badger SPILL. Your site cannot see what they write."
+      ],
+      "codeLead": "Copy this code and paste it into your page where you want the form to appear:",
+      "copyCode": "Copy the Code",
+      "scriptLead": "Optional: paste this script as well, and the form will set its own height to fit what it shows — on a phone as well as on a computer.",
+      "copyScript": "Copy the Script",
+      "buttonLead": "No room for the full form? Link a button to Badger SPILL instead:",
+      "copyButton": "Copy the Button Code",
+      "styledLead": "On your page, that link can be styled as a button, like this:",
+      "copied": "Copied — paste it into your page.",
+      "primary": {
+        "label": "Submit a SPILL",
+        "href": "https://badgerspill.org"
+      }
+    },
+    {
       "id": "b-gi-faq",
       "type": "questions",
       "boxed": true,
