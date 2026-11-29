@@ -142,6 +142,30 @@ if (process.argv.includes("--version-history")) {
   gate("the version agrees: package.json and the version history", versionProblems(ROOT), "package.json version against the newest ## [X.Y.Z] heading in docs/VERSION-HISTORY.md");
 }
 
+/* 5d. Migration safety, reported: a publish may only add database structure (owner
+   ruling, 28 November 2026, item 5 of the GitHub practices review). Migrations added
+   since the ruling are scanned for the strong_migrations dangerous operations, and
+   each one without its waiver written in the migration itself is named here
+   (ops/migration-safety.mjs). Report-only, under the owner's 23:50 ruling the same
+   day: checks report, they never block, so the findings print and the gate passes. */
+{
+  const { migrationSafetyProblems } = await import("./migration-safety.mjs");
+  const found = migrationSafetyProblems(ROOT);
+  for (const p of found) console.log(`        report: ${p}`);
+  gate("migrations add only: dangerous operations are reported", [], `${found.length} reported; migrations added since 28 November 2026, against the strong_migrations list`);
+}
+
+/* 5e. The feature-switch register, reported: every switch owned, none past its date
+   (item 7 of the same review; ops/switch-register.mjs reads
+   docs/FEATURE-SWITCHES.md). Report-only under the same 23:50 ruling: a switch that
+   is unowned or past its date is named here and the gate passes. */
+{
+  const { switchRegisterProblems } = await import("./switch-register.mjs");
+  const found = switchRegisterProblems(ROOT);
+  for (const p of found) console.log(`        report: ${p}`);
+  gate("every switch is registered, owned and in date — reported", [], `${found.length} reported; docs/FEATURE-SWITCHES.md`);
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {

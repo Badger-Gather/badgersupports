@@ -1082,3 +1082,39 @@ rule every kind with a move keeps it, and theirs are moves like any other.
   the program (`?topic=…`) answers as its hidden page does. On is the default and today's
   behaviour. `src/shared/programs.mjs` names the programs; `program_state` (migration 012) holds
   the switches.
+
+## 28 November 2026 · Migrations add only, and every switch is registered (Owner)
+
+**The ruling:** Nicholas adopted items 5 and 7 of the GitHub practices review
+(28 November 2026).
+
+**Migrations (item 5).**
+
+- A publish may only add database structure: new tables, new columns, new
+  indexes. It drops nothing and renames nothing.
+- A removal or a rename waits at least one release. First the code stops using
+  the old shape and that ships; a later publish removes the old shape. Every
+  publish can then be undone by redeploying the code before it, against the
+  schema it leaves behind.
+- A migration is never edited after it has applied anywhere.
+- Before a publish, every pending migration is rehearsed against a restored
+  copy of the production database (the newest backup set, restored the way the
+  monthly restore drill restores it) or against the seeded test database, and
+  the rehearsal is recorded with the publish.
+- The check gate scans every migration added since this ruling for the
+  dangerous operations (the strong_migrations list): dropping a table or a
+  column, renaming a table or a column, setting NOT NULL on an existing column,
+  creating or dropping an index without CONCURRENTLY, and filling a new column
+  with UPDATE in the same migration that adds it. A dangerous operation ships
+  only when the migration itself carries the waiver line
+  `-- migration-safety: waive <operation> - <reason>`, and the reason says the
+  wait-a-release rule was kept. Migrations that existed at this ruling are the
+  baseline and are not scanned; they are applied, and applied migrations are
+  never edited.
+
+**Switches (item 7).** Every switch that turns behaviour on or off is entered
+in docs/FEATURE-SWITCHES.md with an owner. A release switch (one that hides
+unfinished work) carries a removal date and is deleted by it; the standing ops
+and permissioning switches carry a review date six months out instead. The
+gate names any switch past its date. No flag service is bought; switches ride
+the settings patterns the site already has. Checks report; they never block (owner ruling, 28 November 2026, 23:50): every check this item adds names what it finds in its output and the run continues — no finding in either check stops a landing or a publish.
