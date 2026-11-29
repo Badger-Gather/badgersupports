@@ -39,7 +39,9 @@ function walk(dir, skip = []) {
   }
   return out;
 }
-const REPO_SKIP = ["node_modules", "dist", "local"];
+/* _work holds other checkouts of this same site (builders' worktrees). Git excludes it
+   too (.git/info/exclude), so it is not part of this repository and the scan skips it. */
+const REPO_SKIP = ["node_modules", "dist", "local", "_work"];
 const repoFiles = walk(ROOT, REPO_SKIP).filter((f) => /\.(mjs|js|json|css|md|sql|toml|html|txt)$/.test(f));
 const rel = (f) => path.relative(ROOT, f);
 
