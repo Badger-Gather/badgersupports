@@ -2,7 +2,11 @@
    (owner, 12 Nov 2026): the sign-in is a quiet text link at the end of the
    footer's legal row — never a floating circle, and never under the staff
    page's own .staff-signin rules; the TikTok glyph stays inside the same
-   frame the other social icons draw; every page carries the hexagon icon. */
+   frame the other social icons draw; every page carries the hexagon icon.
+   The footer's lower band and brand mark (owner, 28 Nov 2026, footer
+   Option 1): the band is three headed groups — Contact, Badger Supports
+   elsewhere, Legal and staff — and the brand column carries the cream
+   lockup whose heart is the brand red. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -55,6 +59,25 @@ test("Director Sign-In sits in the footer's legal row as a labelled text link, o
   const styles = css();
   assert.match(styles, /\.footer-bottom \.staff-in/, "the footer styles its own sign-in class");
   assert.doesNotMatch(styles, /\.footer-bottom \.staff-signin/, "the staff page's class earns no footer circle");
+});
+
+test("the footer's lower band is three headed groups in the picked order, and the brand column carries the cream lockup with the red heart", () => {
+  for (const p of ["index.html", "404.html"]) {
+    const page = read(p);
+    const footer = page.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
+    const at = (needle) => footer.indexOf(needle);
+    const bottom = footer.slice(at('class="footer-bottom"'));
+    const bat = (needle) => bottom.indexOf(needle);
+    assert.ok(bat("<h2>Contact</h2>") >= 0 && bat("<h2>Contact</h2>") < bat("<h2>Badger Supports elsewhere</h2>"), `${p}: Contact heads the band's first group`);
+    assert.ok(bat("<h2>Badger Supports elsewhere</h2>") < bat("<h2>Legal and staff</h2>"), `${p}: the groups stand in the picked order`);
+    assert.ok(bat("Feedback, questions or accessibility issues:") > bat("<h2>Contact</h2>") && bat("Feedback, questions or accessibility issues:") < bat("<h2>Badger Supports elsewhere</h2>"), `${p}: the feedback line stands under Contact`);
+    assert.ok(bat('class="social"') > bat("<h2>Badger Supports elsewhere</h2>") && bat('class="social"') < bat("<h2>Legal and staff</h2>"), `${p}: the social icons stand under their heading`);
+    assert.ok(bat("Privacy Policy and Terms") > bat("<h2>Legal and staff</h2>"), `${p}: the legal links stand under their heading`);
+    const brand = footer.slice(at('class="footer-brand"'), at("<h2>Organization</h2>"));
+    assert.match(brand, /<img class="footer-lockup" src="\/assets\/brand\/bss-lockup-white-redheart\.png"/, `${p}: the cream lockup with the red heart stands in the brand column`);
+  }
+  const styles = css();
+  assert.match(styles, /\.footer-bottom\{[^}]*display:grid/, "the band lays its groups out as columns");
 });
 
 test("the TikTok glyph is drawn inside the frame it shares with the other social icons", () => {

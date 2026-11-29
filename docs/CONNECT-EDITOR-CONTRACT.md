@@ -669,10 +669,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1093 keys. Keys are permanent. Required text cannot be published empty and must keep each
+1094 keys. Keys are permanent. Required text cannot be published empty and must keep each
 `{{placeholder}}` its default has; optional text disappears from the page when published empty.
 
-### Every page (30)
+### Every page (31)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -682,15 +682,16 @@ the site adds the markup.
 | `email.copyAgain` | Copy again | The button in the email link popup that copies the address once more. |  |
 | `email.openMail` | Open in mail app | The button in the email link popup that opens the visitor's mail program with the address filled in. |  |
 | `email.close` | Close | The name of the × button that closes the email link popup, read by screen readers. |  |
-| `header.wordmark` | badger supports | The name beside the hand, in the header and the footer. |  |
+| `header.wordmark` | badger supports | The name beside the hand, in the header. |  |
 | `header.homeSuffix` | — home | Read aloud after the name in the header link, so it says where the link goes. |  |
 | `header.menu` | Menu | The menu button on a phone. |  |
 | `header.navLabel` | Main | The main menu's name, read by screen readers. |  |
 | `header.safetyExit` | Safety Exit | The pill at the right of the header, on every page: one press opens Google in a new tab and replaces this page in the Back history. |  |
 | `link.toConnect` | (opens Badger Supports Connect) | Read aloud after every link that leaves for Connect. |  |
 | `support.label` | If you need help now | The crisis-line band's name, read by screen readers. The band's sentence is edited in Site settings. |  |
-| `footer.socialLabel` | Badger Supports elsewhere | The social links' name, read by screen readers. |  |
-| `footer.legalLabel` | Legal and staff | The privacy and sign-in links' name, read by screen readers. |  |
+| `footer.contactLabel` | Contact | The heading over the feedback and accessibility line in the footer's lower band. |  |
+| `footer.socialLabel` | Badger Supports elsewhere | The heading over the social links in the footer's lower band. |  |
+| `footer.legalLabel` | Legal and staff | The heading over the privacy and sign-in links in the footer's lower band. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team's real inbox. | Second sentence of the prototype strip. | optional |

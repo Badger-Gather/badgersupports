@@ -1915,7 +1915,7 @@ const SITE_EMAIL = "a11y-test@example.org";
 const titlesOf = (html) => [html.match(/<title>([^<]*)<\/title>/)?.[1], html.match(/<meta property="og:title" content="([^"]*)"/)?.[1]];
 const descOf = (html) => [html.match(/<meta name="description" content="([^"]*)"/)?.[1], html.match(/<meta property="og:description" content="([^"]*)"/)?.[1]];
 const footerOf = (html) => html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
-const accessLine = (html) => footerOf(html).match(/<div class="footer-bottom">\s*<p>([\s\S]*?)<\/p>/)[1];
+const accessLine = (html) => footerOf(html).match(/<div class="footer-bottom">[\s\S]*?<p>([\s\S]*?)<\/p>/)[1];
 const saveSettings = (cookie, settings, expected) => change(cookie, { action: "settings", expected, settings });
 const newestDoc = async () => { const d = (await one("SELECT doc FROM site_structure ORDER BY id DESC LIMIT 1")).doc; return typeof d === "string" ? JSON.parse(d) : d; };
 const homeTitle = async () => titlesOf(await (await visit("/")).text())[0];
