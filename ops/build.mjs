@@ -26,6 +26,8 @@ import { isDirect } from "./direct.mjs";
  * published room in content/places/ becomes a page at /directions/<id>/. Output:
  *
  *   dist/                     the site Netlify would publish
+ *   dist/build-info.json      what the build is: version, commit, built date, context
+ *                             (ops/build-info.mjs)
  *   dist/assets/css/site.<hash>.css, dist/assets/js/<hash>/…   cached forever
  *   dist/media/               image variants (ops/media.mjs), cached forever
  *   dist/calendar/<event>.ics one calendar file per upcoming dated event (src/render/ics.mjs)
@@ -73,6 +75,7 @@ import { wallWithDefaults } from "./wall-defaults.mjs";
 import { fetchCampusEvents, fixtureCampusEvents, mergeCampusEvents, fromConnectRows } from "./campus-feed.mjs";
 import { addDays } from "../src/render/events.mjs";
 import { pagePrograms, sectionPrograms, siteSnapshot } from "../src/render/site.mjs";
+import { buildInfo } from "./build-info.mjs";
 
 export const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const CSS_ORDER = ["tokens.css", "base.css", "layout.css", "blocks.css", "forms.css", "motion.css"];
@@ -122,6 +125,9 @@ async function minifiers() {
 /* What may ship in dist/, and nothing else (X2). A file outside this list stops the build. */
 export const SHIPS = [
   /^(?:[a-z0-9-]+\/)*index\.html$/, /^404\.html$/, /^_headers$/, /^_redirects$/, /^robots\.txt$/, /^sitemap\.xml$/, /^search-index\.json$/,
+  /* The build's own record of what it is (versioning convention, 28 Nov 2026): version, commit,
+     built date, context — ops/build-info.mjs, written by the build below. */
+  /^build-info\.json$/,
   /* A catalogue page's held-back data, written beside the page for its script to fetch on first
      use (C-23): courses-data.json, resources-data.json, events-data.json. */
   /^(?:[a-z0-9-]+\/)*[a-z0-9-]+-data\.json$/,
@@ -619,6 +625,12 @@ export async function build({ production = false, launch = production, today = n
 
   const ga = analyticsConfig(process.env, content);
 
+  /* What this build is (versioning convention, 28 Nov 2026): package.json's version, the commit
+     it was built from, the day and the context. Stamped into the output as build-info.json,
+     carried in server.json for the pages the API renders, and drawn in every page's footer, so
+     the site can say what it is (ops/build-info.mjs). */
+  const info = buildInfo({ production, today: day });
+
   if (!out.startsWith(ROOT + path.sep)) throw new Error(`refusing to write outside the project: ${out}`);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
@@ -723,7 +735,7 @@ export async function build({ production = false, launch = production, today = n
   const pageReport = [];
   const dataFiles = [];
   for (const page of content.pages) {
-    const ctx = makeContext({ site: content.site, media: allMedia, builtPaths, programs: new Map([...programs, ...sectionPrograms(page)]), routes: content.routes, data, text: content.text, today: day, prototype, assets, liveEvents: !!feed, path: page.path || null });
+    const ctx = makeContext({ site: content.site, media: allMedia, builtPaths, programs: new Map([...programs, ...sectionPrograms(page)]), routes: content.routes, data, text: content.text, today: day, prototype, assets, liveEvents: !!feed, path: page.path || null, buildInfo: info });
     const html = String(renderPage(ctx, page));
     const file = page.file ? path.join(out, page.file) : path.join(out, page.path, "index.html");
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -750,6 +762,9 @@ export async function build({ production = false, launch = production, today = n
 
   // The search page's index: the public pages and their words, for the visitor's browser.
   fs.writeFileSync(path.join(out, "search-index.json"), JSON.stringify({ schema: "bss.search-index/1", pages: data.searchIndex }) + "\n");
+
+  // The build's own record of what it is, at /build-info.json (versioning convention, 28 Nov 2026).
+  fs.writeFileSync(path.join(out, "build-info.json"), JSON.stringify(info, null, 2) + "\n");
 
   if (production) {
     const left = cutoverProblems({ routes: content.routes, pages: content.pages, builtPaths, pendingLinks: [...pending.keys()] });
@@ -783,7 +798,7 @@ export async function build({ production = false, launch = production, today = n
 
   // What the API needs to render a page, and a page's event blocks, the same way the build did.
   const server = {
-    schema: "bss.server/1", prototype, assets, site: content.site, routes: content.routes, builtPaths,
+    schema: "bss.server/1", prototype, buildInfo: info, assets, site: content.site, routes: content.routes, builtPaths,
     forms: content.forms, mood: content.mood, media: allMedia, text: content.text, editable: content.editable,
     events: eventsForServer(content, { connect: !!feed }),
     campus: { source: production ? "live" : "fixture", built: campusData, interests: data.campusInterests },
@@ -793,7 +808,7 @@ export async function build({ production = false, launch = production, today = n
     render: siteSnapshot({
       alumniSource: content.alumniSource,
       floor: content.floor, builtEdits: content.builtEdits, textRegistry: content.textRegistry, textEdits: content.givenTextEdits, places: content.places, team: content.team, teamState: null, resourcesState: null,
-      forms: content.forms, production, prototype, media: allMedia, routes: content.routes, data, assets, liveEvents: !!feed, builtPaths, hubEvents: content.hubEvents,
+      forms: content.forms, production, prototype, media: allMedia, routes: content.routes, data, assets, liveEvents: !!feed, builtPaths, hubEvents: content.hubEvents, buildInfo: info,
       shared: feed ? { source: "connect", exports: { team: !!feed.team, wall: !!feed.wall }, builtAt: new Date().toISOString() } : null,
     }),
     formPages,
@@ -802,7 +817,7 @@ export async function build({ production = false, launch = production, today = n
   fs.writeFileSync(path.join(serverDir, "server.json"), JSON.stringify(server));
 
   const report = {
-    today: day, prototype, launch,
+    today: day, prototype, launch, buildInfo: info,
     connect: feed ? { events: feed.events.dated.length, weekly: feed.events.recurring.length, resources: feed.resources.resources.length, unnamed: feed.unnamed || [], ...(feed.team ? { team: publicPeople(feed.team).length } : {}), ...(feed.wall ? { wall: feed.wall.notes.length } : {}), dropped: feed.dropped, version: feed.version } : null,
     edits: content.edits,
     pages: pageReport,

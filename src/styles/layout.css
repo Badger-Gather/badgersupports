@@ -236,6 +236,10 @@
 .footer-bottom { border-top: var(--hairline-on-red); padding-block: var(--s2) var(--s3); display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--s4); }
 .footer-bottom p { margin: 0; line-height: 1.5; }
 .footer-bottom .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+/* The build's own line (versioning convention, 28 Nov 2026): the site's version and the commit
+   it was built from (src/render/layout.mjs, from ops/build-info.mjs). Build data, not wording;
+   it closes the strip: in the three-group grid it spans the strip's full width under the groups. */
+.footer-bottom .footer-version { grid-column: 1 / -1; margin: 0; }
 .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; }
 .staff-link { opacity: .9; }
 

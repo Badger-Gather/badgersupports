@@ -144,6 +144,11 @@
       "text": "Legal and staff",
       "where": "The heading over the privacy and sign-in links in the footer's lower band."
     },
+    "footer.version": {
+      "group": "page",
+      "text": "Version {{version}} \u00b7 commit {{commit}}",
+      "where": "The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed."
+    },
     "announce.label": {
       "group": "page",
       "text": "Announcement",

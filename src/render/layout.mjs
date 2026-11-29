@@ -152,6 +152,12 @@ function footer(ctx) {
       <h2>${ctx.t("footer.legalLabel")}</h2>
       <ul class="legal-list">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
     </div>
+    ${/* The build's own line, closing the strip (versioning convention, 28 Nov 2026): the site's
+         version and the commit it was built from, so anyone can tell what is live. The words are
+         the footer.version text key, like every word on the site; the build fills its two values
+         from its stamp (ops/build-info.mjs). Not a link; a render with no build behind it, or no
+         version to show, draws no line. */
+    ctx.buildInfo?.version ? html`<p class="footer-version">${ctx.t("footer.version", { version: ctx.buildInfo.version, commit: ctx.buildInfo.commit })}</p>` : ""}
   </div>
 </div></footer>`;
 }

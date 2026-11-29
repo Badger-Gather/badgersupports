@@ -24,10 +24,13 @@ export const PROGRAMS = ["peer", "craft", "workshops"];
 /* liveEvents: the events came from Connect, so between publishes the page asks Connect's current list
    again (src/render/layout.mjs, netlify/lib/live-events.mjs) and a calendar button opens the file the
    API writes from it (src/render/ics.mjs calendarHref), not the one written at the last publish. */
-export function makeContext({ site, media, builtPaths, programs = new Map(), routes = [], data = {}, text, today, prototype = false, assets = {}, liveEvents = false, path = null, formTopic = null, now = null, googleForms = {} }) {
+export function makeContext({ site, media, builtPaths, programs = new Map(), routes = [], data = {}, text, today, prototype = false, assets = {}, liveEvents = false, path = null, formTopic = null, now = null, googleForms = {}, buildInfo = null }) {
   const mediaById = new Map((media?.items || []).map((m) => [m.id, m]));
   return {
     site,
+    /* What the build that made this page is (ops/build-info.mjs): the footer draws its version
+       and commit from it. A render with no build behind it carries none and draws no line. */
+    buildInfo,
     t: makeT(text),
     media: mediaById,
     data,

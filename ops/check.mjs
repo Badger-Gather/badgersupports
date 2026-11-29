@@ -134,6 +134,14 @@ if (process.argv.includes("--version-history")) {
   gate("publish safety: netlify.toml parses, migration numbers unique", publishSafetyProblems(ROOT), "netlify.toml parsed whole; netlify/database/migrations scanned by number");
 }
 
+/* 5c. Version currency (versioning convention, 28 Nov 2026): package.json's version and the
+   newest versioned heading in docs/VERSION-HISTORY.md must agree, so the site's version is
+   never two different facts in two places. ops/version-check.mjs reads both. */
+{
+  const { versionProblems } = await import("./version-check.mjs");
+  gate("the version agrees: package.json and the version history", versionProblems(ROOT), "package.json version against the newest ## [X.Y.Z] heading in docs/VERSION-HISTORY.md");
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {

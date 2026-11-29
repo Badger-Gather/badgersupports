@@ -1,18 +1,74 @@
 # Badger Supports Public version history
 
-Software changes through November 11, 2026, for visitors, staff and maintainers. Dates use America/Chicago. Development periods describe work on the rebuild. Individual publication dates appear only where a deployment record supports them.
+Software changes through November 28, 2026, for visitors, staff and maintainers. Dates use America/Chicago. Development periods describe work on the rebuild. Individual publication dates appear only where a deployment record supports them.
 
 ## Unreleased
 
-Development from November 5 to November 12, 2026, checked into the repository and not yet published. A publication date will be recorded here when a deployment record supports one.
+Work checked into the repository and not yet published. A publication date will be recorded here when a deployment record supports one.
+
+### Added
+
+- Hiring forms can retain a recommendation across the hiring cycle; that retention depends on the paired Connect receiver, and it has no verified Public release.
+
+### Changed
+
+- The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
+
+## [1.0.0] — The next publish, declared 28 November 2026
+
+The site's first version under the versioning convention the owner adopted on 28 November 2026: the number stands in package.json, and this entry is its record. The publish that carries it — the work below, standing on the live commit 87d8057 when the version was declared — takes the version when it ships; the heading then takes the publish date, PUBLISHES.md takes its line, and the shipped commit takes the v1.0.0 tag. Nothing below is published yet.
+
+### Added
+
+- Get Involved carries a SPILL form embed section: the full embed code stands as the default, and the smaller code folds away behind it.
+
+- Every page's footer closes with the site's version and the commit it was built from, and each build writes that record to /build-info.json, so the site can say what it is.
+
+### Changed
+
+- The Support Networks Venn diagram: the four names — Professional, Academic, Practical and Emotional — stand centred in their circles, every circle carries a 4-pixel ground ring, and the circles no longer grow on hover.
+
+- Five words that stood only as saved copies over the site's text (revision 10) are now the site's own coded words, so the build carries them without the saved copy.
+
+- The repository checks its own dependencies every week (Dependabot): minor and patch updates arrive grouped, major updates one by one.
+
+## 2026-11-23 to 2026-11-24 — Published — The November assemblies
+
+Two production publishes: commit 79f3843 on November 23, 2026 (Netlify deploy 6b04affefe707ba8e8610db9) and commit 87d8057 on November 24, 2026 (Netlify deploy 6b056645ca95f6e278cc98db), the second being the publish live when this record was made on November 28, 2026. The assemblies joined the ruled branches of November 23 — the Google Form switch, the hero carousel controls, the separation pass and the FAQ boxing the second commit's own subject names, over the first assembly's branches.
+
+### Added
+
+- A form can send people straight to a Google Form: a form with the switch set jumps directly to its Google Form, with no second page.
+
+- Find a Service and Find a Place present their links as service cards; a pill row stays the default for the site's other link lists.
+
+### Changed
+
+- The home page's week photographs carry their carousel arrows and dots on the photograph, not in a row under the frame.
+
+- Band grounds alternate by assignment, closing notes stand in boxed cards and the FAQ's question blocks are boxed, so neighbouring sections read apart (the separation pass).
+
+- The FAQ's opening photograph is the Take a Ribbon photograph; the Sea of Support board photograph is used nowhere on the site.
+
+- Stepped forms carry one slim step line: a progress bar and number-only chips.
+
+- The Bus Route Explorer leaves out routes W, G, P, S and 55.
+
+- The header, the filters and the dialogs take a liquid-glass finish.
+
+### Removed
+
+- The “Every question is required” line no longer stands on the site's forms.
+
+## 2026-11-09 to 2026-11-16 — Published — The November rounds
+
+The work below stood in Unreleased as the development of November 5 to 12, 2026, with the Explore Campus rebuild approved on November 15. Production publishes carried it live between November 9 and November 16, 2026, which WORK.md's items 40 to 58 record round by round; the last of them, the 16 November round, was closed as live on November 19, 2026. The publishes, from Netlify's deploy record read on November 28, 2026: f143ef9 (November 9); 1c0cb3d and 3a5f95d (November 10); 0697eba and fc81c3b (November 11); a7f3497, 7a9a4c0 and 2048931 (November 12); fbbd1c6, 4591d9c, a66eb6b and e202051 (November 13); e77ac00 and ed59538 (November 15); 1fccd26, 892876e and 329d859 (November 16). Every publish stands in PUBLISHES.md.
 
 ### Added
 
 - A site-wide search page at `/search/` searches the public pages in the visitor's own browser against an index the build writes; staff pages, form previews and form answers are never indexed (Slice 39-A). By the owner's ruling of November 11, 2026 the menu carries no Search entry; the page answers at its address.
 
 - A Google Analytics forwarder is built into the pages: it loads with no consent step, matching the existing Google site, and the production publish build now carries the owner's verified property id, so the published site is measured while prototype and preview builds still send nothing (item 22).
-
-- Forms gained setup guides, and hiring forms can retain a recommendation across the hiring cycle; that retention depends on the paired Connect receiver. The resource directory gained Cost, Location and Access filters, presented as chips.
 
 - An Explore Campus hub at `/explore/` gathers the site's explorer tools in one cards block and links to each; every tool names where its listings come from.
 
@@ -24,6 +80,8 @@ Development from November 5 to November 12, 2026, checked into the repository an
 
 - The Academic Support Navigator at `/explore/academic-support/` walks a short question tree to the tutoring, accommodations and other academic support in the resource library, using the library's own cards. Its first screen states that it is not academic advising.
 
+- The resource directory gained Cost, Location and Access filters, presented as chips.
+
 - A resource record that Connect exports with source data ends its card with the publisher and last-reviewed date and links to the official page, and shows only while its status is approved. Records without source data render exactly as before.
 
 - A workshop request now queues one notice to Programs as it arrives. The notice is held until a verified sender is set and Connect's matching action is in place, and a request is never delayed or lost for want of it.
@@ -31,7 +89,6 @@ Development from November 5 to November 12, 2026, checked into the repository an
 - The site's version history became a tracked record with a review gate: this file is the canonical history, and a release candidate is checked against it before publication (items 46 and 47).
 
 - Alumni can subscribe to email updates on the Alumni page, under the Alumni History: a short form asks for a name and an email address, held apart from the general email list under its own form name, and the form also stands on its own page at `/forms/alumni-updates/` (item 53). The Alumni page's top “Request Email Updates” button leads to that form's page; before, it led to the general email list. A form placed inside a page now heads under that page's heading instead of adding a second one.
-
 
 - A development notice now opens on each public page a moment after it arrives, once on each arrival or reload: it states that this site is still being built, offers a button to the live site, and closes by its own buttons. It is not a modal, so the Safety Exit pill stays pressable while it is up; it never opens on the staff page or inside the staff page’s previews.
 
@@ -47,7 +104,6 @@ Development from November 5 to November 12, 2026, checked into the repository an
 
 - The Explore Campus tools were rebuilt to the design the owner approved on November 15, 2026. The bus page now leads with departures: live times from Madison Metro's GTFS-Realtime feeds merged server-side with the published schedule — a time with no live prediction is labelled Scheduled — service alerts beside the departures, one route at a time on a Leaflet map over OpenStreetMap tiles with the route's published shape, its stops and its buses' live positions, and the address comparison kept for the housing decision. Campus Events opens on Tonight with Badger Supports programs first. Discover Classes by Interest opens on interest tiles — a name, a course count, and the way in — with availability and search narrowing inside the open interest. The Academic Support Navigator now stands inside Resources and its old address redirects there; a resource card no longer repeats its phone number or cost note inside its details. The Explore hub names its five tools and carries one credit line for its listings.
 
-
 ### Changed
 
 - The Peer Support Groups page: its Instagram reel now loads without a click and without the midterms caption; the header, join steps and expectations were reworked, and the peer and Hub photos come from the organisation's Drive library. The home hero leads with the peer circle, its pause control is a dot icon, and headings and cards keep whole words.
@@ -55,8 +111,6 @@ Development from November 5 to November 12, 2026, checked into the repository an
 - What We Do presents four ways in, each in its programme colour; History draws its eras as one timeline; Navigating Housing opens with Before You Sign situations and a How It Works panel; Request a Program shows the programs at a glance with the request steps.
 
 - The menu no longer lists Rooms, and the hub entry reads Mental Health Hub. A website problem reported from the FAQ now goes to the directors. Forms open by default, and hiring forms close on December 18, 2026. Form wording, legal documents and agreements read from Connect, and the alumni history reads Connect each time it is drawn.
-
-- The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
 
 - The staff edit button is now a small dark circle carrying a pencil, as the same button is in Connect, and it rests at the left of the Safety Exit pill instead of over it; its words are still read aloud, and shown as a tooltip.
 
@@ -193,7 +247,6 @@ Development from November 5 to November 12, 2026, checked into the repository an
 - The Campus Events Explorer, Discover Classes by Interest and the resource list load their full lists again: the data file each one fetches when a visitor first opens, searches or filters into it is now served as written, where before the site's page machinery claimed those addresses and answered with its not-found page, so each explorer stopped at the first view it carried and offered Try Again.
 
 - The short address /classes now leads to Discover Classes by Interest under Explore; before, it landed on a page that does not exist, while the classes page itself stood at its Explore address.
-
 
 - Between 961 and 1049 pixels wide, the header’s Get Involved button no longer overflows off the page.
 
@@ -362,3 +415,6 @@ The review covered the 70 commits reachable from the default branch through `8e7
 The complete revision history of the Google Sites predecessor and the maintainer’s laptop-only handoffs were unavailable. The November 7 project settings showed team sign-in for the Netlify site. Domain cutover, present form switches, live receipt and backup delivery, and acceptance of the final resource fix were not independently verified. Historical blockers in WORK.md describe the date of their checks. [Switch record](SWITCH.md) · [Latest production record](https://app.netlify.com/projects/badgersupports-public/deploys/6aecc774ba180a14b92fcb9b)
 
 This history groups changes by their effect and keeps unreleased work first. Existing evidence supplies the dates and version labels. Pull-request summaries can help locate changes and need an implementation and publication check. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [Semantic Versioning](https://semver.org/spec/v2.0.0.html) · [GitHub release notes](https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes)
+
+
+The November 28, 2026 extension covers what has happened since: the deploy list was read from Netlify that day (63 deploys; the production publishes stand in PUBLISHES.md), the live publish was commit 87d8057 (deploy 6b056645ca95f6e278cc98db, November 24, 2026), and Unreleased was split at that publish under the owner's versioning ruling of the same day — what had shipped took the dated sections above, the hiring retention and the privacy draft stayed in Unreleased, and the work standing on the live commit took the [1.0.0] entry. One Unreleased bullet was split rather than moved: its setup-guides part had shipped on November 5, 2026 and already stands in that period, its resource-filters part stands in the November rounds above, and its retention part stays in Unreleased. From this date the site carries a version: package.json's, the history's newest heading and the build's own stamp (dist/build-info.json and the footer's closing line) are kept in agreement by the site's checks.
