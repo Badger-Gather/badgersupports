@@ -441,7 +441,12 @@ test("existing Refresh Now authorization clears current team pages and photos wi
   assert.deepEqual(cleared, []);
   const p = reply.people[0]; await visit(`/about/our-team/${p.slug}/`); p.name = "After Refresh Fictional";
   assert.equal((await ask(editor)).status, 200);
-  assert.deepEqual(cleared, ["page", "events"]);
+  /* The search index is cleared too, and first: a refresh republishes the revision and
+     rebuilds the index (refreshSearchIndex), and the rebuilt index must replace the cached
+     one or Search keeps serving the stale copy. The expectation once named only the page
+     and events tags, from before the refresh rebuilt the index; the code is right and the
+     expectation was stale (publish fixes, 28 Nov 2026). */
+  assert.deepEqual(cleared, ["search-index", "page", "events"]);
   assert.match(await (await visit(`/about/our-team/${p.slug}/`)).text(), /After Refresh Fictional/);
   const policy = PAGE_CACHE["netlify-cdn-cache-control"];
   assert.ok(Number(policy.match(/s-maxage=(\d+)/)[1]) + Number(policy.match(/stale-while-revalidate=(\d+)/)[1]) <= 1800);

@@ -449,7 +449,8 @@ async function editSave(req, _m, context, who) {
 /* Refresh now: the pages and the event feeds drawn again from now, for someone who may edit or publish
    words, checked here. JSON from this site only (a form elsewhere cannot send JSON without asking first),
    six an hour per person and one a minute for the whole site. It writes the revision again if the last
-   write failed, makes every running copy forget the Connect list it holds, and clears the `page` and `events` tags.
+   write failed, makes every running copy forget the Connect list it holds, rebuilds the search index and clears its tag,
+   and clears the `page` and `events` tags.
    A visitor has no way to ask for this: no query string, header or cookie on a public address does it. */
 export const REFRESH_PER_PERSON = 6;
 export const REFRESH_SITE_SECONDS = 60;
