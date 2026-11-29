@@ -180,8 +180,11 @@ function sourceLine(r, ctx) {
    (pagehead.mjs) the same card is drawn with { float: true }: the same face, but no hooks —
    a record stands in the list once, in the list's order, and the opening's copies are not
    second entries in it. Before this the floated copies were full entries, so the page's
-   cards began with the opening's three, out of the catalogue's order and twice over. */
-export function resourceCard(r, ctx, topicOf, { float = false } = {}) {
+   cards began with the opening's three, out of the catalogue's order and twice over.
+   The card's name is an h3 in a list under its block's h2. A card floated into a page
+   head sits before any h2, so it is called with heading "h2" there; blocks.css styles
+   .res-card h2 exactly as .res-card h3, so the card looks the same. */
+export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } = {}) {
   const href = r.source?.url || r.action?.url || r.url;
   const phone = r.contact?.phone;
   const topic = topicOf.get(r.primaryCategory);
@@ -193,7 +196,7 @@ export function resourceCard(r, ctx, topicOf, { float = false } = {}) {
   const extraTopics = (r.categories || []).filter((c) => c !== r.primaryCategory && topicOf.get(c));
   return html`<li${attrs(float ? { class: "res-card" } : { class: "res-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null })}>
     ${r.photo && ctx.media.has(r.photo) ? html`<div class="photo res-photo">${picture(ctx, r.photo, { sizes: "(max-width: 560px) calc(100vw - 2rem), 23rem" })}</div>` : ""}
-    <h3>${r.name}</h3>
+    <${heading}>${r.name}</${heading}>
     ${r.summary ? html`<p class="res-what">${r.summary}</p>` : ""}
     ${r.bestFor ? html`<p class="res-fit"><span class="res-lead">${ctx.t("resources.fit")}</span> ${r.bestFor}</p>` : ""}
     ${sourceLine(r, ctx)}

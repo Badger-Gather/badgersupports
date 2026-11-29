@@ -139,7 +139,7 @@ export default {
       return r ? { r, topic: f.topic } : null;
     }).filter(Boolean);
     const floatTopicOf = new Map(floaters.map(({ r, topic }) => [r.primaryCategory, topic]));
-    const floatHtml = floaters.length ? html`<ul class="res-float">${floaters.map(({ r }) => resourceCard(r, ctx, floatTopicOf, { float: true }))}</ul>` : "";
+    const floatHtml = floaters.length ? html`<ul class="res-float">${floaters.map(({ r }) => resourceCard(r, ctx, floatTopicOf, { float: true, heading: "h2" }))}</ul>` : "";
     const side = sidePanel(b);
     const stops = b.timeline ? yearStops(ctx) : [];
     return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null, heroTones.length ? "has-hero-ribbons" : null, side ? "has-side" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">

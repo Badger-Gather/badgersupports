@@ -311,9 +311,12 @@ if (root) {
       busLayer.clearLayers();
       for (const veh of body.vehicles || []) {
         /* A bus dot is a sighting, not a control: interactive: false keeps it
-           out of the keyboard order and off the accessibility tree's list of
-           unnamed buttons. The departures carry the same news in words. */
-        L.marker([veh.lat, veh.lon], { interactive: false, icon: L.divIcon({ className: "bus-vehwrap", html: '<span class="bus-veh"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(busLayer);
+           out of the pointer's way, and keyboard: false keeps Leaflet from
+           stamping tabindex and role="button" on it (the marker's own keyboard
+           option does that, not the map's), so it stays off the accessibility
+           tree's list of unnamed buttons. The departures carry the same news
+           in words. */
+        L.marker([veh.lat, veh.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: "bus-vehwrap", html: '<span class="bus-veh"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(busLayer);
       }
     } catch { /* the buses are an aid; the departures stand without them */ }
   }

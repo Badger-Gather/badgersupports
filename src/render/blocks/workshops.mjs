@@ -35,7 +35,7 @@ function network(w, a, ctx) {
       ${a.centre ? html`<span class="net-you" aria-hidden="true">${a.centre}</span>` : ""}
     </div>
     <div class="net-detail">${a.areas.map((ar, i) => html`<section class="net-panel net-${i + 1}" id="${w.id}-${ar.id}" data-area-panel="${ar.id}" aria-labelledby="${w.id}-${ar.id}-h">
-      <h4 id="${w.id}-${ar.id}-h">${ar.label}</h4>
+      <h3 id="${w.id}-${ar.id}-h">${ar.label}</h3>
       ${ar.text ? html`<p class="net-text">${ar.text}</p>` : ""}
       ${ar.ways?.length ? html`<ul class="net-ways">${ar.ways.map((x) => html`<li>${x}</li>`)}</ul>` : ""}
       ${ar.examples ? html`<p class="net-ex">${ctx.t("workshops.examples", { who: ar.examples })}</p>` : ""}
