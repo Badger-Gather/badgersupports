@@ -10,6 +10,7 @@
     "build": "node ops/build.mjs",
     "dev": "node ops/dev-server.mjs",
     "check": "node ops/check.mjs",
+    "check:fast": "node ops/check.mjs --fast",
     "scheduled": "node ops/scheduled.mjs",
     "history:start": "python3 .version-history/version_history.py start",
     "history:check": "python3 .version-history/version_history.py check",

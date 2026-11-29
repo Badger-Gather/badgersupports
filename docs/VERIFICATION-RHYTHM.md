@@ -9,6 +9,12 @@ npm run scheduled              # the full gate with the browser, then the produc
 node ops/scheduled.mjs --list  # the stages, named, running nothing
 ```
 
+- **A small build proves only what it touched** (Nicholas's ruling, 28 November 2026: proof
+  matches the size of the change). Run the test files for the areas changed —
+  `node --test test/<area>.test.mjs` — plus the quick check, `npm run check:fast` (the source
+  gates and the build, no suites). The full check set runs once, on the assembled set, before
+  a publish, and nightly (the GitHub nightly workflow; the scheduled run below is the local
+  form of the same rhythm). No small branch runs the full set on its own.
 - **When:** after every merge pass, before the publish that follows it; and weekly whether
   or not anything merged. `node ops/scheduled.mjs --print-plist` prints a launchd entry for
   the weekly run (Saturday 09:30 local); installing it is the owner's one step, and until it

@@ -4,6 +4,9 @@
  *   node ops/check.mjs --browser    # …and screenshots, axe, the real forms, menus and uploads in Chromium
  *   node ops/check.mjs --version-history # include the local history review for a release candidate
  *   node ops/check.mjs --no-media   # away from the laptop: placeholders for the photos. Not a publish's gate
+ *   node ops/check.mjs --fast       # the quick check: the source gates and the build, no suites.
+ *                                   # A small build's run (docs/VERIFICATION-RHYTHM.md): the full set
+ *                                   # runs on the assembled set before a publish, and nightly.
  *
  * Nothing here deploys, pushes or contacts anyone. The verdict says whether the work is ready to
  * show; publishing is the owner's decision (WORK.md, owner actions).
@@ -21,6 +24,7 @@ import { finish } from "./finish.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const media = !process.argv.includes("--no-media");
+const fast = process.argv.includes("--fast");
 const results = [];
 const gate = (name, problems, note = "") => {
   results.push({ name, ok: problems.length === 0, problems, note });
@@ -162,8 +166,9 @@ if (report) {
   gate("delivered files are clean", problems, `${n} files, each on the list, no comment, map or source note`);
 }
 
-/* 7. Every suite, each on its own fresh database. */
-{
+/* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are
+   the assembled set's proof, run before a publish, and the nightly's. */
+if (!fast) {
   const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", "test/*.test.mjs"], { cwd: ROOT, encoding: "utf8", env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
   const out = r.stdout + r.stderr;
   /* The spec reporter prints "ℹ pass 1"; TAP, the default off a terminal, prints "# pass 1". */
@@ -173,7 +178,7 @@ if (report) {
 }
 
 /* 8. In a browser, against a local server on a free port (never one somebody else is using). */
-if (process.argv.includes("--browser")) {
+if (!fast && process.argv.includes("--browser")) {
   const port = await new Promise((ok) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
   process.env.LOCAL_DB = "pglite";
   const { startServer } = await import("./dev-server.mjs");
@@ -191,7 +196,9 @@ const failed = results.filter((r) => !r.ok);
 console.log("");
 console.log(failed.length
   ? `verdict: ${failed.length} gate(s) failed (${failed.map((r) => r.name).join(", ")}) — not ready to show.`
-  : !media
+  : fast
+    ? `verdict: the quick check passed — the source gates and the build. The suites were not run: they run on the assembled set before a publish, and nightly. Nothing was deployed.`
+    : !media
     ? `verdict: everything passed without the photos (--no-media)${process.argv.includes("--browser") ? ", in the browser too" : ""}. A publish runs these gates with them, on the laptop. Nothing was deployed.`
     : `verdict: everything passed${process.argv.includes("--browser") ? ", in the browser too" : " (browser checks not run: add --browser)"} — ready for Nicholas to review. Nothing was deployed; publishing stays the owner's decision.`);
 finish(failed.length ? 1 : 0);
