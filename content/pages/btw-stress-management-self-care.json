@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-btw-sc-head",
+      "frame": "card",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Stress Management & Self Care",
@@ -27,6 +28,7 @@
     },
     {
       "id": "b-btw-sc-quote",
+      "frame": "deep",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -38,6 +40,7 @@
     },
     {
       "id": "b-btw-sc-activity",
+      "frame": "wash",
       "type": "expect",
       "title": "Make Self-Care Practical",
       "disclosure": "Explore a Self-Care Activity",
@@ -48,6 +51,7 @@
     },
     {
       "id": "b-btw-sc-slide",
+      "frame": "block",
       "type": "cta",
       "title": "Not a Quick Fix",
       "body": "The creator’s favorite slide is “Not a Quick Fix.” This slide highlights that self care strategies can’t solve all of our problems, but they can help us manage them more effectively and prevent burnout.",

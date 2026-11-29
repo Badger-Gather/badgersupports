@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-us-head",
+      "frame": "card",
       "type": "pagehead",
       "title": "University Square",
       "links": [
@@ -59,6 +60,7 @@
     },
     {
       "id": "b-us-sides",
+      "frame": "card",
       "type": "directory",
       "title": "University Square Directory",
       "groups": [

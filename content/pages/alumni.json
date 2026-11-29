@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-al-head",
+      "frame": "card",
       "type": "pagehead",
       "title": "Badger Supports Alumni",
       "lead": "Alumni of Badger Supports, Badger Support Network, and Badger SPILL remain part of our community. Former staff, volunteers, Student Supporters and leaders are welcome to stay connected.",
@@ -34,6 +35,7 @@
     },
     {
       "id": "b-alumni-history",
+      "frame": "band",
       "type": "alumni",
       "anchor": "history",
       "title": "Alumni History",

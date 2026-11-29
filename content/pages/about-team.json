@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-team-head",
+      "frame": "card",
       "type": "pagehead",
       "title": "We are Badger Supports!",
       "primary": {
@@ -29,6 +30,7 @@
     },
     {
       "id": "b-team",
+      "frame": "wash",
       "type": "team",
       "title": "Our Team",
       "source": "team",
@@ -53,6 +55,7 @@
     },
     {
       "id": "b-team-advisors",
+      "frame": "deep",
       "type": "team",
       "anchor": "b-team-advisors",
       "title": "Advisors & Campus Partners",
@@ -66,6 +69,7 @@
     },
     {
       "id": "b-team-cta",
+      "frame": "block",
       "type": "cta",
       "title": "Interested in Badger Supports Leadership?",
       "primary": {

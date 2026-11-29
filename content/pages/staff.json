@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-staff",
+      "frame": "card",
       "type": "staff",
       "title": "Staff Sign-In",
       "body": [

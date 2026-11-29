@@ -49,7 +49,7 @@ test("the timetable shows the week from the build date, with today marked", () =
 
 test("the mood check-in is excluded from analytics and works without JavaScript", () => {
   const html = read("index.html");
-  assert.match(html, /<section class="mood"[^>]*data-analytics="off"/);
+  assert.match(html, /<section class="mood[ "][^>]*data-analytics="off"/);
   assert.match(html, /<form method="post" action="\/api\/mood"/);
 });
 

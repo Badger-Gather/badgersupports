@@ -77,7 +77,7 @@ function fakeConnect(wallNotes) {
 
 const unescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 const wallNotesOn = (html) => {
-  const wall = html.match(/<section class="wall band"[\s\S]*?<\/section>/);
+  const wall = html.match(/<section class="wall band[ "][\s\S]*?<\/section>/);
   assert.ok(wall, "the home page carries the wall");
   return [...wall[0].matchAll(/<li class="note">([^<]*)<\/li>/g)].map((m) => unescape(m[1]));
 };

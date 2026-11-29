@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-btw-nh-head",
+      "frame": "card",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Navigating Housing",
@@ -33,6 +34,7 @@
     },
     {
       "id": "b-btw-nh-quote",
+      "frame": "deep",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -45,6 +47,7 @@
     },
     {
       "id": "b-btw-nh-activity",
+      "frame": "wash",
       "type": "expect",
       "title": "Read the Floor Plan",
       "disclosure": "Explore the Floor-Plan Activity",
@@ -55,6 +58,7 @@
     },
     {
       "id": "b-btw-nh-bus",
+      "frame": "card",
       "type": "text",
       "title": "Can you get to campus from there?",
       "body": [
@@ -69,6 +73,7 @@
     },
     {
       "id": "b-btw-nh-explore",
+      "frame": "dotted",
       "type": "text",
       "title": "Explore Campus",
       "body": [
@@ -87,6 +92,7 @@
     },
     {
       "id": "b-btw-nh-slide",
+      "frame": "block",
       "type": "cta",
       "title": "Can You Spot the Bedroom Window?",
       "body": "The creator’s favorite slide is titled “Can you spot the bedroom window.” The floor plan featured is from their sophomore year room in an LZ Management property. Studying a floor plan matters because it helps renters understand how a space actually functions. A layout can reveal things that photos and staged tours do not capture, such as natural light, airflow, closet access, shared walls, and the practicality of moving furniture. Floor plans also help students identify red flags like interior bedrooms, unclear fire exits, oddly placed utilities, or misleading room dimensions. Reviewing the layout early supports better decision making, clearer expectations, and fewer surprises after signing the lease.",

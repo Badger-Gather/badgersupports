@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-crawlers",
+      "frame": "card",
       "type": "text",
       "heading": "h1",
       "title": "Crawlers and Automated Tools",

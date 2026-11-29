@@ -254,6 +254,7 @@
     },
     {
       "id": "b-pg-request",
+      "frame": "block",
       "type": "cta",
       "title": "Request a Peer Support Group",
       "primary": {

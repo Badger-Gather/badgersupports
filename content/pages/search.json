@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-search-head",
+      "frame": "card",
       "type": "pagehead",
       "title": "Search",
       "lead": "Find a page by the words on it: a program, a room, or a question you remember."

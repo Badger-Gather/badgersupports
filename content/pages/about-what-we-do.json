@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-wwd-head",
+      "frame": "card",
       "type": "pagehead",
       "title": "What We Do",
       "label": "Our Mission",
@@ -33,6 +34,7 @@
     },
     {
       "id": "b-wwd-glance",
+      "frame": "band",
       "type": "cards",
       "variant": "activities",
       "title": "Find Your Way In",
@@ -99,6 +101,7 @@
     },
     {
       "id": "b-wwd-groups",
+      "frame": "wash",
       "type": "expect",
       "title": "Peer Support Groups",
       "body": [
@@ -132,6 +135,7 @@
     },
     {
       "id": "b-wwd-craft",
+      "frame": "dotted",
       "type": "expect",
       "title": "Craft Nights",
       "flip": true,
@@ -159,6 +163,7 @@
     },
     {
       "id": "b-wwd-craft-gallery",
+      "frame": "band",
       "type": "cards",
       "variant": "activities",
       "title": "Made at Craft Nights",
@@ -239,6 +244,7 @@
     },
     {
       "id": "b-wwd-workshops",
+      "frame": "card",
       "type": "program",
       "variant": "topics",
       "program": "workshops",
@@ -271,6 +277,7 @@
     },
     {
       "id": "b-wwd-more",
+      "frame": "deep",
       "type": "text",
       "title": "More Ways We Show Up",
       "body": [
@@ -297,6 +304,7 @@
     },
     {
       "id": "b-wwd-uhs",
+      "frame": "outline",
       "type": "text",
       "body": [
         "Badger Supports is an independent, dual-registered student organization with University Health Services - Prevention."
