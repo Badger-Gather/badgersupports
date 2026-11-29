@@ -669,10 +669,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1093 keys. Keys are permanent. Required text cannot be published empty and must keep each
+1094 keys. Keys are permanent. Required text cannot be published empty and must keep each
 `{{placeholder}}` its default has; optional text disappears from the page when published empty.
 
-### Every page (30)
+### Every page (31)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -691,6 +691,7 @@ the site adds the markup.
 | `support.label` | If you need help now | The crisis-line band's name, read by screen readers. The band's sentence is edited in Site settings. |  |
 | `footer.socialLabel` | Badger Supports elsewhere | The social links' name, read by screen readers. |  |
 | `footer.legalLabel` | Legal and staff | The privacy and sign-in links' name, read by screen readers. |  |
+| `footer.version` | Version {{version}} · commit {{commit}} | The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed. | `{{version}}` `{{commit}}` |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team's real inbox. | Second sentence of the prototype strip. | optional |
