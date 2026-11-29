@@ -12,12 +12,9 @@
       "title": "Resources",
       "label": "Call for Help: Mental Health Crisis Support:",
       "lead": "You Are Not Alone.",
-      "primary": {
-        "label": "608-265-5600 (option 9)",
-        "href": "tel:+16082655600"
-      },
       "photos": [
-        "m-peer-group-cards"
+        "m-take-ribbon",
+        "m-window-hand-heart"
       ],
       "floatCards": [
         {
