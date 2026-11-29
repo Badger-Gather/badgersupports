@@ -162,17 +162,10 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   let moved = redirectFor(c, pathname);
   if (moved && !(c.render?.shared?.exports?.team && teamPath(pathname))) return new Response(null, { status: moved.status, headers: { location: moved.to + (u.search && !moved.to.includes("?") ? u.search : ""), ...base, ...PAGE_CACHE } });
 
-  /* The search index is this function's own answer, never a page and never dist's file: the
-     publish-time rebuild when one is stored, else the build's (search-index.mjs). Before this,
-     the address fell through to the page lookup and answered the 404 page, so Search — which
-     reads only this address — never worked live (PF-1). */
-  if (FUNCTION_SERVED.includes(pathname)) {
-    const doc = await searchIndexAnswer();
-    if (doc) return new Response(req.method === "HEAD" ? null : JSON.stringify(doc) + "\n", {
-      status: 200,
-      headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=300", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
-    });
-  }
+  /* The search index is this function's own answer, never a page: it is served further down,
+     once the switched-off programs are known, so their pages can be taken out of it (the serve
+     below). Before PF-1 the address fell through to the page lookup and answered the 404 page,
+     so Search — which reads only this address — never worked live. */
 
   const snap = c.render;
   let revision = null, site = null, fault = null, shared = null;
@@ -221,14 +214,23 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     hiddenPaths = new Set(site.pages.filter((p) => { const prog = programForPage(p.id); return prog && offPrograms.has(prog.key); }).map((p) => dropSlash(p.path || "")));
     site = hidePrograms(site, offPrograms);
   }
-  /* The search index is a file the build wrote, so a switched-off program's pages are taken out
-     of the answer here, at the one moment the file passes through this function. */
-  if (pathname === "/search-index.json" && hiddenPaths.size) {
-    try {
-      const index = JSON.parse(fs.readFileSync(path.join(dist, "search-index.json"), "utf8"));
-      const kept = (index.pages || []).filter((e) => !hiddenPaths.has(dropSlash(String(e.path || "").split("?")[0])));
-      return new Response(JSON.stringify({ ...index, pages: kept }), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
-    } catch { /* no readable index: fall through to the answer the path gets today */ }
+  /* The search index, served here now that the switched-off programs are known: the
+     publish-time rebuild when one is stored, else the build's (search-index.mjs), with a
+     switched-off program's pages taken out — the switch takes the pages themselves out of
+     the site above, and an index still naming them would send Search to a page that answers
+     404. The filtered answer is not cached: it changes with the switches, not with a publish.
+     A redirect that claims the address still wins, as it did when the serve stood earlier in
+     this function; with no index to serve, the address gets the answer it gets today. */
+  if (FUNCTION_SERVED.includes(pathname) && !moved) {
+    const doc = await searchIndexAnswer();
+    if (doc) {
+      if (!hiddenPaths.size) return new Response(req.method === "HEAD" ? null : JSON.stringify(doc) + "\n", {
+        status: 200,
+        headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=300", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
+      });
+      const kept = (doc.pages || []).filter((e) => !hiddenPaths.has(dropSlash(String(e.path || "").split("?")[0])));
+      return new Response(req.method === "HEAD" ? null : JSON.stringify({ ...doc, pages: kept }), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
+    }
   }
   // A page moved or retired on the staff page: its old address moves in one step, with or without its final "/", and
   // is tagged like a page, so the next structure change clears it. Retired with nowhere to go, it is the 404 page.
