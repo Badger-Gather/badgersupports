@@ -1,6 +1,6 @@
 {
   "schema": "bss.text/1",
-  "about": "Every word the site shows that is not already part of a page, a form, the menus or the media list. Keys are permanent; the text is the shipped default, and a published edit from Connect wins over it. Required text cannot be published empty and must keep every {{placeholder}} its default has; text marked optional disappears from the page when published empty.",
+  "about": "Every word the site shows that is not already part of a page, a form, the menus or the media list. Keys are permanent; the text is the shipped default, and a published edit from Connect wins over it. Required text cannot be published empty; a {{placeholder}} its default has may be kept or dropped as the editor chooses; text marked optional disappears from the page when published empty.",
   "groups": [
     {
       "id": "page",

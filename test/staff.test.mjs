@@ -1065,10 +1065,13 @@ test("values that are not words: each kind is checked on the server, saved with 
   }
   const revision = await currentRevision();
   assert.deepEqual(Object.keys(revision.edits).sort(), cases.map((c) => c[0]).sort());
-  // A line filled in where it shows can be changed too, keeping each placeholder.
+  // A line filled in where it shows can be changed too, with a placeholder dropped or kept —
+  // placeholders are optional everywhere (ruling, 28 November 2026), so both saves land.
   assert.equal(shipped["text:strip.count"]?.shown, "{{n}} of {{total}}");
-  const [dropped, why] = await save("text:strip.count", "{{n}} photos");
-  assert.deepEqual([dropped, why.error], [422, "edit.placeholder"]);
+  const [droppedStatus, droppedBody] = await save("text:strip.count", "{{n}} photos");
+  assert.equal(droppedStatus, 200);
+  assert.equal(droppedBody.entry.current, "{{n}} photos");
+  shipped["text:strip.count"].shown = "{{n}} photos"; // the next save starts from what is there now
   assert.equal((await save("text:strip.count", "Photo {{n}} of {{total}}"))[0], 200);
   // History and Restore are the same as for words.
   const hist = await (await handle(get(`/api/staff/edit/history?target=${encodeURIComponent(cases[0][0])}`, { cookie }), ip())).json();
