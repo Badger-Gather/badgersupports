@@ -10,13 +10,14 @@
 # publisher's run on the laptop remains the with-photos gate. The browser half of
 # the check runs nightly (nightly.yml), not per pull request.
 #
-# THE GATE. The raw exit code is not the verdict. ops/known-failures.mjs compares
+# THE REPORT. The raw exit code is not the verdict. ops/known-failures.mjs compares
 # the log against .github/known-failures.json: a failure the list names (dated,
 # sourced, verified identical on the pristine tree before it was listed) is
-# reported and does not stop the landing; a failure NOT on the list stops it; a
-# listed failure that stops appearing is flagged stale for removal. The list is
-# seeded empty — see the file for why — so today any failure stops the landing.
-# Nobody edits the list to make a run green.
+# reported as known; a failure NOT on the list is reported as new, so it can be
+# fixed; a listed failure that stops appearing is flagged stale for removal. The
+# list is seeded empty — see the file for why — so today every failure is reported
+# as new. The report never fails the job and never stops a landing or a publish
+# (Nicholas, 28 November 2026, 23:50 CST). Nobody edits the list to make a run green.
 #
 # It is read-only: it builds, it checks, it reports. It never deploys and never
 # pushes; the public site publishes only from Nicholas's laptop file.
@@ -59,7 +60,7 @@ jobs:
           echo "CHECK_EXIT=$?" >> "$GITHUB_ENV"
           cat "$RUNNER_TEMP/check.log"
 
-      - name: known-failures gate
+      - name: known-failures report
         run: node ops/known-failures.mjs "$RUNNER_TEMP/check.log" --check-exit="$CHECK_EXIT"
 
       - name: keep the log

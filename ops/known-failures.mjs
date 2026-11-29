@@ -5,15 +5,21 @@
  *   node ops/known-failures.mjs <check-log> [--list=<path>] [--check-exit=<n>]
  *
  * It reads a check run's log and the named, dated list at .github/known-failures.json,
- * and answers one question: did this run fail in any way the list does not already name?
+ * and reports which of the run's failures the list already names and which are new.
  *
- *   - A failure the list names is reported as KNOWN and does not stop the landing.
- *   - A failure the list does not name is a NEW FAILURE and stops the landing (exit 1).
+ * Amended the same evening (28 November 2026, 23:50 CST): Nicholas ruled the gate
+ * REPORTS and never blocks — "I don't want anything new stopping the publish either,
+ * just report so it can be fixed." This script therefore always exits 0; its output
+ * is the report.
+ *
+ *   - A failure the list names is reported as KNOWN.
+ *   - A failure the list does not name is reported as a NEW FAILURE, named as new so
+ *     it can be fixed — it does not stop the landing or fail the job.
  *   - A listed failure that no longer appears is flagged STALE — it starts passing, so
- *     the entry is ready to be removed from the list. Stale entries never fail a run;
- *     removing one is a list edit in its own commit, never a side effect of a run.
+ *     the entry is ready to be removed from the list. Removing one is a list edit in
+ *     its own commit, never a side effect of a run.
  *   - A run that failed (its --check-exit is not 0) but named no failure at all is
- *     treated as a new failure: a run that produced no verdict did not pass.
+ *     reported as a new failure: a run that produced no verdict did not pass.
  *
  * What counts as a failure in the log, per estate runner:
  *   - a step line:  " FAIL <label> — <n> passed, <m> failed" (Connect ops/check.mjs),
@@ -138,10 +144,8 @@ for (const ev of unknown) console.log(`NEW FAILURE: ${ev.text}`);
 for (const e of stale)
   console.log(`STALE [${e.id}] — no longer failing; remove this entry from ${path.relative(ROOT, listPath)}`);
 
-let failed = unknown.length > 0;
 if (checkExit !== null && Number(checkExit) !== 0 && events.length === 0) {
   console.log(`NEW FAILURE: the check run exited ${checkExit} but named no failure — a run with no verdict did not pass.`);
-  failed = true;
 }
-console.log(`known-failures gate: ${events.length} failure(s) named, ${unknown.length} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — ${failed ? "STOP" : "pass"}`);
-process.exit(failed ? 1 : 0);
+console.log(`known-failures report: ${events.length} failure(s) named, ${unknown.length} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — reported only; this report never fails the job`);
+process.exit(0);

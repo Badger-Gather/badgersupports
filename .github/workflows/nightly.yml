@@ -3,8 +3,10 @@
 # (checks.yml), plus the screenshots, the accessibility scan, and the real forms,
 # menus and uploads in Chromium — in the --no-media form a clean checkout can run,
 # because the photo originals live outside this repository. The same known-failures
-# list applies: a failure the list names is reported; a failure NOT on the list
-# fails the run; a listed failure that stops appearing is flagged stale for removal.
+# list applies: a failure the list names is reported as known; a failure NOT on
+# the list is reported as new, so it can be fixed; a listed failure that stops
+# appearing is flagged stale for removal. The report never fails the run
+# (Nicholas, 28 November 2026, 23:50 CST).
 
 name: Nightly full check
 
@@ -48,7 +50,7 @@ jobs:
           echo "CHECK_EXIT=$?" >> "$GITHUB_ENV"
           cat "$RUNNER_TEMP/check.log"
 
-      - name: known-failures gate
+      - name: known-failures report
         run: node ops/known-failures.mjs "$RUNNER_TEMP/check.log" --check-exit="$CHECK_EXIT"
 
       - name: keep the log
