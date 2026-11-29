@@ -2636,8 +2636,8 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
    (--fr-panel-bg and its fellows) declared on the section itself, so the
    var(--accent) inside them resolves in the section's own programme colour;
    the <html> element's data-palette names which set of values the variables
-   take, and switching palettes is that one attribute. Four sets stand below;
-   the pages ship with a.
+   take, and switching palettes is that one attribute. Six sets stand below;
+   the pages ship with e.
 
    a  soft tints (the default). The colour moves into the field: the panel
       tier's field is the section's wash at full strength, the quiet tier's
@@ -2667,6 +2667,28 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
       pushed toward purple - the craft colour mixed toward the ribbon
       maroon, both the site's own tokens - because the owner names craft's
       colour purple. A SPILL shelf takes SPILL's own milk blue, strengthened.
+
+   Sixth pass (29 Nov 2026): the owner rejected all four sets - "it all
+   just feels really red and the same color". The red was the default:
+   a section naming no programme wears the brand red as its accent, and
+   most sections name none, so every accent-based set washed the page in
+   it; and the programme hues that did show stood close together. Two
+   more sets stand below, built to answer that directly:
+   e  neutral frames, family accents. The fields go back to the warm
+      neutrals (white, the deep paper, the soft cream) and red leaves the
+      frames altogether - it stays where the brand already puts it, in
+      headings, buttons, the header and the footer. Each programme's
+      colour stands in the outlines only, a clearly different hue for
+      each: peer green, workshops blue, craft pushed to purple, SPILL's
+      own deep blue. A section naming no programme, or "other", takes
+      the ink for its outline - a neutral, never the red.
+   f  family fields. The colour moves into the field instead: each
+      programme's light shade on the panel, its paler wash on the shelf,
+      so the families read as fields of green, blue and plum, distinct
+      at a glance and still light. The outlines stay the neutrals at
+      full strength - the ink on the panel and the route ring, the
+      strong rule on the shelf. A section naming no programme takes the
+      khaki for its light and the deep paper for its wash, not the red.
 
    Colour still never carries meaning on its own - the heading and the
    words say what a section is - and every set is mixed so the words and
@@ -2723,6 +2745,47 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 :root[data-palette="d"] [data-program="craft"] .frame,
 :root[data-palette="d"] .frame[data-program="craft"] {
   --fr-accent: color-mix(in srgb, var(--craft) 80%, var(--ribbon-maroon));
+}
+/* e - neutral frames, family accents (sixth pass, above): the warm neutral
+   fields, each programme's colour in the outlines only. --fr-accent is
+   declared on :root as the ink and again wherever a programme is named, so
+   the nearest programme wins it the same way it wins --accent; "other" and
+   no programme keep the ink. */
+:root[data-palette="e"] { --fr-accent: var(--ink); }
+:root[data-palette="e"] [data-program="peer"] { --fr-accent: var(--peer); }
+:root[data-palette="e"] [data-program="craft"] { --fr-accent: color-mix(in srgb, var(--craft) 80%, var(--ribbon-maroon)); }
+:root[data-palette="e"] [data-program="workshops"] { --fr-accent: var(--workshops); }
+:root[data-palette="e"] [data-brand="spill"] { --fr-accent: var(--spill-deep); }
+:root[data-palette="e"] .frame {
+  --fr-panel-bg: var(--paper);
+  --fr-panel-edge: var(--fr-accent);
+  --fr-quiet-bg: var(--paper-deep);
+  --fr-quiet-edge: color-mix(in srgb, var(--fr-accent) 55%, var(--paper));
+  --fr-dotted-bg: var(--cream-soft);
+  --fr-dotted-edge: var(--fr-accent);
+  --fr-spill-quiet-bg: var(--paper-deep);
+}
+/* f - family fields (sixth pass, above): each programme's colour in the
+   field - its light shade on the panel at the depth d proved, its wash
+   paled on the shelf - behind outlines that stay the neutrals. --fr-light
+   and --fr-wash are declared on :root as the warm neutrals and again
+   wherever a programme is named, so the nearest programme wins them the
+   same way; "other" and no programme keep the khaki and the deep paper.
+   Craft's light is pushed a step toward the ribbon maroon, so its field
+   reads plum; a SPILL shelf takes SPILL's own milk blue, as in d. */
+:root[data-palette="f"] { --fr-light: var(--khaki); --fr-wash: var(--paper-deep); }
+:root[data-palette="f"] [data-program="peer"] { --fr-light: var(--peer-light); --fr-wash: var(--peer-wash); }
+:root[data-palette="f"] [data-program="craft"] { --fr-light: color-mix(in srgb, var(--craft-light) 85%, var(--ribbon-maroon)); --fr-wash: var(--craft-wash); }
+:root[data-palette="f"] [data-program="workshops"] { --fr-light: var(--workshops-light); --fr-wash: var(--workshops-wash); }
+:root[data-palette="f"] [data-brand="spill"] { --fr-light: var(--spill); --fr-wash: var(--spill-tint); }
+:root[data-palette="f"] .frame {
+  --fr-panel-bg: color-mix(in srgb, var(--fr-light) 22%, var(--paper));
+  --fr-panel-edge: var(--ink);
+  --fr-quiet-bg: color-mix(in srgb, var(--fr-wash) 55%, var(--paper));
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: color-mix(in srgb, var(--fr-wash) 55%, var(--paper));
+  --fr-dotted-edge: var(--ink);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill) 28%, var(--paper));
 }
 .frame > .wrap { border-radius: var(--r-panel); }
 .frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
