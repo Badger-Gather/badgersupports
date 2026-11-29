@@ -24,7 +24,7 @@ export default {
       ? html`<div class="era-jump"><div class="wrap">${sectionNav(ctx, ctx.t("directions.onPage"), b.jump.map((l) => ({ href: l.href, label: l.label, icon: l.icon || "arrow" })))}</div></div>`
       : "";
     return html`${jump}<section${attrs({ class: "text-block band era-chapter", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
-  <h2 id="${b.id}-h" class="era-chapter-head"><span class="era-chapter-when">${b.title}</span>${b.items?.length ? html`<span class="era-chapter-items">${b.items.map((l, i) => html`${i ? html`<span class="era-chapter-sep" aria-hidden="true">·</span>` : ""}<a href=${l.href}>${l.label}</a>`)}</span>` : ""}</h2>
+  <h2 id="${b.id}-h" class="era-chapter-head"><span class="era-chapter-when">${b.title}</span>${b.items?.length ? html` <span class="era-chapter-items">${b.items.map((l, i) => html`${i ? html`<span class="era-chapter-sep" aria-hidden="true">·</span>` : ""}<a href=${l.href}>${l.label}</a>`)}</span>` : ""}</h2>
 </div></section>`;
   },
 };

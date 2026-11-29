@@ -94,7 +94,7 @@ export default {
   ${ctx.data.coursesSample ? html`<p class="sample-note">${ctx.data.coursesSample}</p>` : ""}
   <div class="cls-tools" data-cls-tools hidden>
     <div class="cls-tiles" role="group" aria-labelledby="${b.id}-h">
-      ${interests.map((i, ix) => html`<button${attrs({ type: "button", class: "cls-tile", "aria-pressed": ix === 0 ? "true" : "false", "data-interest": i.id })}><span class="cls-tile-label">${i.label}</span><span class="cls-tile-count">${countWords(i.list.length)}</span><span class="cls-tile-go">${ctx.t("classes.browse", { label: i.label })}</span></button>`)}
+      ${interests.map((i, ix) => html`<button${attrs({ type: "button", class: "cls-tile", "aria-pressed": ix === 0 ? "true" : "false", "data-interest": i.id })}><span class="cls-tile-label">${i.label}</span> <span class="cls-tile-count">${countWords(i.list.length)}</span> <span class="cls-tile-go">${ctx.t("classes.browse", { label: i.label })}</span></button>`)}
     </div>
   </div>
   <div class="cls-filterbar" data-cls-filterbar hidden>

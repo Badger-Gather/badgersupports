@@ -126,7 +126,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     const li = el("li", `cecard${e.badger ? " is-badger" : ""}`);
     const date = el("div", "cecard-date"); date.setAttribute("aria-hidden", "true");
     const start = new Date(e.start);
-    date.append(el("span", "dow", dayName.format(start)), el("span", "dom", String(Number(dayOf(e.start).slice(8)))), el("span", "mon", monthName.format(start)));
+    date.append(el("span", "dow", dayName.format(start)), document.createTextNode(" "), el("span", "dom", String(Number(dayOf(e.start).slice(8)))), document.createTextNode(" "), el("span", "mon", monthName.format(start)));
     const isToday = dayOf(e.start) === data.today;
     if (isToday) date.classList.add("is-today");
     const body = el("div", "cecard-body");
@@ -137,7 +137,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (e.badger) body.append(el("p", "cecard-program", t("explore.events.program")));
     const when = e.allDay ? t("explore.events.allDay") : `${clock.format(start)}${e.end ? `–${clock.format(new Date(e.end))}` : ""}`;
     const meta = el("p", "cecard-meta");
-    const sr = el("span", "sr-only", `${dayLong.format(start)}, `); meta.append(sr); if (isToday) meta.append(el("span", "cecard-today", t("schedule.today"))); meta.append(document.createTextNode(when + (e.place ? ` · ${e.place}` : "")));
+    const sr = el("span", "sr-only", `${dayLong.format(start)}, `); meta.append(sr); if (isToday) meta.append(el("span", "cecard-today", t("schedule.today")), document.createTextNode(" ")); meta.append(document.createTextNode(when + (e.place ? ` · ${e.place}` : "")));
     body.append(meta);
     if (e.organizer) body.append(el("p", "cecard-org", e.organizer));
     if (e.blurb) body.append(el("p", "cecard-blurb", e.blurb));

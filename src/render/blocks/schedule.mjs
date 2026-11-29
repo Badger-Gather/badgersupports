@@ -32,7 +32,7 @@ function carousel(ctx, b) {
 
 function dateBlock(ctx, date, today) {
   const p = dateParts(date, ctx.t);
-  return html`<div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span><span class="dom">${p.dom}</span><span class="mon">${p.mon}</span>${date === today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</div>`;
+  return html`<div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span>${date === today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</div>`;
 }
 
 /* An event anyone can walk into gets a Drop in button: to the program's own page when the block
@@ -57,7 +57,7 @@ function eventRow(ctx, r, { withDate = false, dropIn = null } = {}) {
   const title = r.href && !ctx.here(r.href) ? link(ctx, r.href, r.title) : r.title;
   return html`<li${attrs({ class: eventClass("ev", r, ctx.now), "data-program": r.program, "data-starts": r.startsAt, "data-ends": r.endsAt })}>
     <span class="ev-time">${withDate ? html`<span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>` : ""}${when}</span>
-    <span class="ev-what"><strong>${title}</strong>${days ? html`<span class="ev-days"><span aria-hidden="true">${days.short}</span><span class="sr-only">${days.long}</span></span>` : ""}${r.place ? html`<span>${r.place.href ? link(ctx, r.place.href, r.place.name) : r.place.name}${r.place.detail ? ` · ${r.place.detail}` : ""}</span>` : ""}</span>
+    <span class="ev-what"><strong>${title}</strong>${days ? html` <span class="ev-days"><span aria-hidden="true">${days.short}</span> <span class="sr-only">${days.long}</span></span>` : ""}${r.place ? html` <span>${r.place.href ? link(ctx, r.place.href, r.place.name) : r.place.name}${r.place.detail ? ` · ${r.place.detail}` : ""}</span>` : ""}</span>
     <span class="ev-sign">${signup(ctx, r, dropIn)}${eventTags(ctx, r)}</span>
   </li>`;
 }

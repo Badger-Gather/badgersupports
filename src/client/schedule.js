@@ -40,7 +40,7 @@ function markEvent(ev, now) {
   ev.classList.toggle("is-happening", happening);
   if (happening && !ev.querySelector(".ongoing-tag")) {
     const target = ev.querySelector(".feature-actions") || ev.querySelector(".evcard-row") || ev.querySelector(".ev-sign") || ev.querySelector(".ev-time");
-    target?.append(Object.assign(document.createElement("span"), { className: "ongoing-tag", textContent: t("schedule.happening") }));
+    target?.append(document.createTextNode(" "), Object.assign(document.createElement("span"), { className: "ongoing-tag", textContent: t("schedule.happening") }));
   }
 }
 
@@ -57,7 +57,7 @@ function mark() {
     const block = day.querySelector(".dateblock, .evcard-date");
     const tag = day.querySelector(".today-tag");
     if (tag && !isToday) tag.remove();
-    if (!tag && isToday && block) block.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
+    if (!tag && isToday && block) block.append(document.createTextNode(" "), Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
   }
   // The week-of-groups day cards carry the same marks in bigger type: today named on its card,
   // and the soonest day after today named next up. The marks follow the real date, so a card is
@@ -83,8 +83,8 @@ function mark() {
     if (!slot) continue;
     const isToday = visit.dataset.date === today;
     let tag = slot.querySelector(".today-tag");
-    if (tag && !isToday) tag.remove();
-    if (!tag && isToday) slot.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
+    if (tag && !isToday) { tag.remove(); if (slot.previousElementSibling?.classList.contains("visit-sep")) slot.previousElementSibling.remove(); }
+    if (!tag && isToday) { slot.before(Object.assign(document.createElement("span"), { className: "sr-only visit-sep", textContent: ", " })); slot.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") })); }
   }
 }
 

@@ -28,7 +28,7 @@ function feature(ctx, b, r) {
   const days = dayRange(r, ctx.t);
   const hid = `${b.id}-next`;
   return html`<article${attrs({ class: eventClass("evcard is-feature", r, ctx.now), "data-live": "next", "data-starts": r.startsAt, "data-ends": r.endsAt, "data-date": r.date, "data-until": days ? r.until : null, "aria-labelledby": hid })}>
-    <div class="evcard-date" aria-hidden="true"><span class="dow">${p.dow}</span><span class="dom">${p.dom}</span><span class="mon">${p.mon}</span><span class="evcard-time">${when}</span>${runsOn(r, ctx.today) ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</div>
+    <div class="evcard-date" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span> <span class="evcard-time">${when}</span> ${runsOn(r, ctx.today) ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</div>
     <div class="evcard-body">
       <p class="feature-label">${b.nextLabel || ctx.t("events.next")}</p>
       <h2 id="${hid}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}, ${when}</span></h2>
