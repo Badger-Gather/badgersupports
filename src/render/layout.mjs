@@ -143,6 +143,10 @@ function footer(ctx) {
     <p>${accessibility(ctx)}</p>
     <ul class="social" aria-label="${ctx.t("footer.socialLabel")}">${f.social.map((l) => html`<li>${link(ctx, l.href, html`${icon(l.icon || "out", "social-ic")}<span class="sr-only">${l.label}</span>`, { class: "social-link", attrs: { title: l.label } })}</li>`)}</ul>
     <ul aria-label="${ctx.t("footer.legalLabel")}">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`${icon("account", "staff-ic")}<span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+    ${/* The build's own line, closing the strip (versioning convention, 28 Nov 2026): the site's
+         version and the commit it was built from, so anyone can tell what is live. It is build
+         data (ops/build-info.mjs), not wording — no text key carries it, and it is not a link. */
+    ctx.buildInfo ? html`<p class="footer-version">Version ${ctx.buildInfo.version} · commit ${ctx.buildInfo.commit}</p>` : ""}
   </div>
 </div></footer>`;
 }

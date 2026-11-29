@@ -223,6 +223,10 @@
 .footer-bottom .social { order: 1; }
 .footer-bottom ul:not(.social) { order: 2; }
 .footer-bottom p { order: 3; margin: 0; max-width: none; }
+/* The build's own line (versioning convention, 28 Nov 2026): the site's version and the commit
+   it was built from (src/render/layout.mjs, from ops/build-info.mjs). Build data, not wording;
+   it closes the strip, under the feedback line. */
+.footer-bottom .footer-version { order: 4; margin: 0; }
 .footer-bottom ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1) var(--s4); }
 .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; }
 .staff-link { opacity: .9; }
