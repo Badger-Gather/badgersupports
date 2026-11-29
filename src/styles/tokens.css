@@ -88,7 +88,9 @@
      least 4.5:1 on its own tint (WCAG 1.4.3): the five lightest mixes were deepened
      28 Nov 2026, after the accessibility pass measured physical health (4.03),
      disability (3.89), transportation (3.92), research (4.41) and technology (4.48)
-     under it on their tints. */
+     under it on their tints. Financial support passed at 4.69:1, the thinnest margin of the
+     sixteen; the follow-up set the same evening deepened it 55% -> 48% toward the ink, tint
+     unchanged, and it now measures 5.34:1 — do not lighten it back either. */
   --topic-mental_emotional_health: var(--peer);
   --topic-mental_emotional_health-tint: var(--peer-tint);
   --topic-food_essential_needs: var(--danger);
@@ -97,7 +99,7 @@
   --topic-housing-tint: var(--workshops-tint);
   --topic-safety_survivor_support: var(--red);
   --topic-safety_survivor_support-tint: var(--red-tint);
-  --topic-financial_support: color-mix(in srgb, var(--khaki) 55%, var(--ink-deep));
+  --topic-financial_support: color-mix(in srgb, var(--khaki) 48%, var(--ink-deep));
   --topic-financial_support-tint: color-mix(in srgb, var(--khaki) 25%, #FFFFFF);
   --topic-physical_health: color-mix(in srgb, var(--ribbon-teal) 62%, var(--ink-deep));
   --topic-physical_health-tint: color-mix(in srgb, var(--ribbon-teal) 15%, #FFFFFF);
