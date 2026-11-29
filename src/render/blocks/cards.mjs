@@ -62,7 +62,7 @@ export default {
             <div class="day-head"><h3>${template?.title || day.dowLong}</h3><p class="card-text">${day.monLong} ${day.dom}</p><p class="day-tags">${date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : date === nextDate ? html`<span class="next-tag">${ctx.t("schedule.nextUp")}</span>` : ""}</p></div>
             <div class="day-sessions">
               ${items.map(r => html`<div class="${eventClass("ev", r, ctx.now)}" data-starts="${r.startsAt}" data-ends="${r.endsAt}" data-date="${r.date}">
-                <p class="card-line ev-time">${timeRange(r.start, r.end, ctx.t)}${eventTags(ctx, r)}</p>
+                <p class="card-line ev-time">${timeRange(r.start, r.end, ctx.t)} ${eventTags(ctx, r)}</p>
                 ${r.place ? html`<p class="card-text ev-place">${r.place.name}${r.place.detail ? html`<span class="where-detail">${r.place.detail}</span>` : ""}</p>` : ""}
                 ${r.place?.href ? go(ctx, r.place.href, ctx.t("schedule.directions"), "pin") : ""}
               </div>`)}

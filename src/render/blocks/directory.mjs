@@ -19,7 +19,7 @@ export default {
   <h2 id="${b.id}-h">${b.title}</h2>
   ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
   <ol class="dy-groups">${b.groups.map((g) => html`<li class="dy-group" id="${g.id}">
-    <h3><span class="dy-title">${g.title}</span>${g.label ? html`<span class="dy-label">${g.label}</span>` : ""}</h3>
+    <h3><span class="dy-title">${g.title}</span>${g.label ? html` <span class="dy-label">${g.label}</span>` : ""}</h3>
     <ul class="dy-items">${g.items.map((it) => html`<li>
       ${it.href ? link(ctx, it.href, it.name, { icon: "arrow" }) : html`<span class="dy-name">${it.name}</span>`}
       ${it.address ? html`<span class="dy-addr">${it.address}</span>` : ""}

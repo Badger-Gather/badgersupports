@@ -67,7 +67,7 @@ export default {
     ${p.note ? html`<p class="dir-note">${p.note}</p>` : ""}
     <div class="dir-next" id="${b.id}-next" data-live="next">${page || next.length || unavailable ? html`${page ? html`<h2 class="dir-title">${ctx.t("directions.nextHere")}</h2>` : html`<h3 class="dir-title">${ctx.t("directions.nextHere")}</h3>`}` : ""}${unavailable ? unavailableEvents(ctx) : next.length ? html`<ul class="next-list">${next.map((r) => {
       const d = dateParts(r.date, ctx.t);
-      return html`<li><div class="dateblock" aria-hidden="true"><span class="dow">${d.dow}</span><span class="dom">${d.dom}</span><span class="mon">${d.mon}</span></div><div><strong>${r.href && !ctx.here(r.href) ? link(ctx, r.href, r.title) : r.title}</strong><span><span class="sr-only">${d.dowLong}, ${d.monLong} ${d.dom}, </span>${timeRange(r.start, r.end, ctx.t)}</span>${timeNotice(ctx, r)}</div></li>`;
+      return html`<li><div class="dateblock" aria-hidden="true"><span class="dow">${d.dow}</span> <span class="dom">${d.dom}</span> <span class="mon">${d.mon}</span></div><div><strong>${r.href && !ctx.here(r.href) ? link(ctx, r.href, r.title) : r.title}</strong> <span><span class="sr-only">${d.dowLong}, ${d.monLong} ${d.dom}, </span>${timeRange(r.start, r.end, ctx.t)}</span> ${timeNotice(ctx, r)}</div></li>`;
     })}</ul>` : page ? html`<p>${ctx.t("directions.noEvents")}</p>${go(ctx, "/about/what-we-do/", ctx.t("directions.programs"), "arrow")}` : ""}</div>
     ${page ? html`<section class="dir-access" aria-labelledby="${b.id}-access">
       <h2 class="dir-title" id="${b.id}-access">${ctx.t("directions.accessTitle")}</h2>

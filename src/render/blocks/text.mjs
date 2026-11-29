@@ -64,7 +64,7 @@ function era(b, body, ctx) {
       : rest.map((p) => html`<p>${p}</p>`)}`
     : body.map((p) => html`<p>${p}</p>`);
   return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
-  <h2 id="${b.id}-h" class="era-head">${m ? html`<span class="era-when">${m[1]}</span><span class="era-title">${m[2]}</span>` : html`<span class="era-title">${b.title}</span>`}</h2>
+  <h2 id="${b.id}-h" class="era-head">${m ? html`<span class="era-when">${m[1]}</span> <span class="era-title">${m[2]}</span>` : html`<span class="era-title">${b.title}</span>`}</h2>
   <div class="era-card">${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 760px) calc(100vw - 4rem), 34rem" })}</div>` : ""}<div class="text-body">${shown}${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div>
 </div></section>`;
 }

@@ -191,7 +191,7 @@ export function resourceCard(r, ctx, topicOf) {
     ${r.summary ? html`<p class="res-what">${r.summary}</p>` : ""}
     ${r.bestFor ? html`<p class="res-fit"><span class="res-lead">${ctx.t("resources.fit")}</span> ${r.bestFor}</p>` : ""}
     ${sourceLine(r, ctx)}
-    <p class="res-tags">${topic ? html`<span class="res-tag res-topic">${topic}</span>` : ""}${extraTopics.map((c) => html`<span class="res-tag res-tag--quiet">${topicOf.get(c)}</span>`)}${COST[r.cost?.code] && COST[r.cost.code] !== "unknown" ? html`<span class="res-tag">${ctx.t(`resources.cost.${COST[r.cost.code]}`)}</span>` : ""}${where ? html`<span class="res-tag">${ctx.t(`resources.where.${where}`)}</span>` : ""}</p>
+    <p class="res-tags">${topic ? html`<span class="res-tag res-topic">${topic}</span>` : ""}${extraTopics.map((c) => html` <span class="res-tag res-tag--quiet">${topicOf.get(c)}</span>`)}${COST[r.cost?.code] && COST[r.cost.code] !== "unknown" ? html` <span class="res-tag">${ctx.t(`resources.cost.${COST[r.cost.code]}`)}</span>` : ""}${where ? html` <span class="res-tag">${ctx.t(`resources.where.${where}`)}</span>` : ""}</p>
     <div class="res-foot">
       ${href ? link(ctx, href, button(r, ctx), { class: "btn res-go", icon: "out" }) : ""}
       ${phone ? html`<p class="res-tel"><a href="${tel(phone)}">${phone}</a></p>` : ""}
