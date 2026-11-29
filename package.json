@@ -19,7 +19,8 @@
     "capture-live": "node ops/capture-live.mjs",
     "media:fetch": "node ops/media.mjs --fetch",
     "editable": "node ops/editable.mjs",
-    "contract": "node ops/contract.mjs"
+    "contract": "node ops/contract.mjs",
+    "smoke": "node ops/smoke-check.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
