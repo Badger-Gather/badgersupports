@@ -1,0 +1,62 @@
+# The public site's full check, nightly (adopted 28 November 2026, GitHub practices
+# review, item 4): ops/check.mjs --browser — every gate and test per pull request
+# (checks.yml), plus the screenshots, the accessibility scan, and the real forms,
+# menus and uploads in Chromium — in the --no-media form a clean checkout can run,
+# because the photo originals live outside this repository. The same known-failures
+# list applies: a failure the list names is reported as known; a failure NOT on
+# the list is reported as new, so it can be fixed; a listed failure that stops
+# appearing is flagged stale for removal. The report never fails the run
+# (Nicholas, 28 November 2026, 23:50 CST).
+
+name: Nightly full check
+
+on:
+  schedule:
+    # 07:41 UTC — about 01:41 in Madison, clear of SPILL's nightly run.
+    - cron: '41 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-full-check
+  cancel-in-progress: false
+
+jobs:
+  full:
+    name: full check — the browser half included, without the photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: install
+        run: npm install --ignore-scripts
+
+      - name: browser
+        run: npx playwright install --with-deps chromium
+
+      - name: run the full check
+        run: |
+          set +e
+          node ops/check.mjs --no-media --browser > "$RUNNER_TEMP/check.log" 2>&1
+          echo "CHECK_EXIT=$?" >> "$GITHUB_ENV"
+          cat "$RUNNER_TEMP/check.log"
+
+      - name: known-failures report
+        run: node ops/known-failures.mjs "$RUNNER_TEMP/check.log" --check-exit="$CHECK_EXIT"
+
+      - name: keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-check-log
+          path: ${{ runner.temp }}/check.log
+          retention-days: 14
