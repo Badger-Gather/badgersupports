@@ -2578,16 +2578,22 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
    a card of their own; block puts the section's colour on the .wrap, for sections drawn
    for light words on a dark ground. Colours come from the tokens only, and the tinted
    panels take the section's own colour through --accent, so a craft section tints plum
-   and a workshops section tints teal without a rule of its own. */
+   and a workshops section tints teal without a rule of its own.
+   A tint alone is not a container (owner, 29 Nov 2026: "changing the background color is
+   not a meaningful container"), so every treatment carries a drawn edge a reader can see:
+   wash and deep draw the neutral rule round their tinted panels (the strong rule and the
+   same rule at hairline weight), and band, which has no panel, is closed at both ends by
+   the neutral rule, so where the band starts and stops can be seen. Edges stay neutral,
+   as everywhere on the site: the rule, a route's dotted line, or nothing. */
 .frame > .wrap { border-radius: var(--r-panel); }
 .frame--card > .wrap, .frame--wash > .wrap, .frame--deep > .wrap,
 .frame--dotted > .wrap, .frame--outline > .wrap { padding-block: var(--s5); }
 .frame--card > .wrap { background: var(--paper); border: var(--hairline); box-shadow: var(--lift); overflow: clip; }
-.frame--wash > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; border: var(--hairline); overflow: clip; }
-.frame--deep > .wrap { background: var(--tex-deep); background-blend-mode: normal, multiply; border: var(--hairline); overflow: clip; }
+.frame--wash > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; border: var(--rule-line); overflow: clip; }
+.frame--deep > .wrap { background: var(--tex-deep); background-blend-mode: normal, multiply; border: 1px solid var(--rule-strong); overflow: clip; }
 .frame--dotted > .wrap { background: var(--paper); border: 2px dotted var(--rule-strong); overflow: clip; }
 .frame--outline > .wrap { border: 2px solid var(--rule-strong); overflow: clip; }
-.frame--band { background: var(--tex-wash); background-blend-mode: normal, multiply; }
+.frame--band { background: var(--tex-wash); background-blend-mode: normal, multiply; border-block: var(--rule-line); }
 .spill-band.frame--band { background: var(--spill-tint); }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
