@@ -84,7 +84,11 @@
      ribbon palette, deepened with color-mix where the ribbon shade is too light to read.
      The plain name is the deep shade (text, edges); -tint is the light fill behind it.
      A card or dialog names its primary category in data-cat; blocks.css turns that into
-     --topic and --topic-tint for everything inside. */
+     --topic and --topic-tint for everything inside. Each deep shade must measure at
+     least 4.5:1 on its own tint (WCAG 1.4.3): the five lightest mixes were deepened
+     28 Nov 2026, after the accessibility pass measured physical health (4.03),
+     disability (3.89), transportation (3.92), research (4.41) and technology (4.48)
+     under it on their tints. */
   --topic-mental_emotional_health: var(--peer);
   --topic-mental_emotional_health-tint: var(--peer-tint);
   --topic-food_essential_needs: var(--danger);
@@ -95,7 +99,7 @@
   --topic-safety_survivor_support-tint: var(--red-tint);
   --topic-financial_support: color-mix(in srgb, var(--khaki) 55%, var(--ink-deep));
   --topic-financial_support-tint: color-mix(in srgb, var(--khaki) 25%, #FFFFFF);
-  --topic-physical_health: color-mix(in srgb, var(--ribbon-teal) 78%, var(--ink-deep));
+  --topic-physical_health: color-mix(in srgb, var(--ribbon-teal) 62%, var(--ink-deep));
   --topic-physical_health-tint: color-mix(in srgb, var(--ribbon-teal) 15%, #FFFFFF);
   --topic-academic_learning: var(--ribbon-blue);
   --topic-academic_learning-tint: color-mix(in srgb, var(--ribbon-blue) 12%, #FFFFFF);
@@ -109,13 +113,13 @@
   --topic-parenting_child_care-tint: color-mix(in srgb, var(--ribbon-pink) 18%, #FFFFFF);
   --topic-legal_rights: color-mix(in srgb, var(--ribbon-purple) 55%, var(--ink-deep));
   --topic-legal_rights-tint: color-mix(in srgb, var(--ribbon-purple) 16%, #FFFFFF);
-  --topic-disability_access: color-mix(in srgb, var(--ribbon-jade) 85%, var(--ink-deep));
+  --topic-disability_access: color-mix(in srgb, var(--ribbon-jade) 68%, var(--ink-deep));
   --topic-disability_access-tint: color-mix(in srgb, var(--ribbon-jade) 14%, #FFFFFF);
-  --topic-technology_access: color-mix(in srgb, var(--ribbon-light-blue) 55%, var(--ink-deep));
+  --topic-technology_access: color-mix(in srgb, var(--ribbon-light-blue) 45%, var(--ink-deep));
   --topic-technology_access-tint: color-mix(in srgb, var(--ribbon-light-blue) 16%, #FFFFFF);
-  --topic-transportation: color-mix(in srgb, var(--ribbon-gold) 52%, var(--ink-deep));
+  --topic-transportation: color-mix(in srgb, var(--ribbon-gold) 42%, var(--ink-deep));
   --topic-transportation-tint: color-mix(in srgb, var(--ribbon-gold) 22%, #FFFFFF);
-  --topic-research_creation: color-mix(in srgb, var(--ribbon-periwinkle) 58%, var(--ink-deep));
+  --topic-research_creation: color-mix(in srgb, var(--ribbon-periwinkle) 50%, var(--ink-deep));
   --topic-research_creation-tint: color-mix(in srgb, var(--ribbon-periwinkle) 20%, #FFFFFF);
 
   /* the colour a section draws in: brand red unless a program says otherwise */
