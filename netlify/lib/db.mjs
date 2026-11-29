@@ -68,7 +68,14 @@ async function createAdapter() {
   if (process.env.LOCAL_DB === "pglite") return freshPglite(process.env.LOCAL_DB_DIR || undefined);
   if (process.env.NETLIFY_DB_URL || process.env.NETLIFY_DATABASE_URL) {
     const { getDatabase } = await import("@netlify/database");
-    return pgAdapter(getDatabase().pool);
+    /* The string is handed over explicitly (28 November 2026, fallback rehearsal F3): the
+       no-argument call finds its configuration only inside the Netlify runtime and throws
+       MissingDatabaseConnectionError anywhere else, so as shipped this site could not run
+       against a fallback database at all. The package prefers a supplied string over the
+       same variables it reads itself, so on Netlify the pool is built from the same string
+       either way. */
+    const connectionString = process.env.NETLIFY_DATABASE_URL || process.env.NETLIFY_DB_URL;
+    return pgAdapter(getDatabase({ connectionString }).pool);
   }
   throw Object.assign(new Error("No database is configured."), { code: "config.missing" });
 }
