@@ -149,13 +149,22 @@ test("past the timetable's last day the answer says it has lapsed, and names the
 });
 
 test("the bus page itself says the timetable has ended once its last day has passed (PF-6)", async () => {
+  /* The two dates are the shipped timetable's own — its feed's end day and the day the data
+     was downloaded — read from the data file the build reads, in the long-word form the page
+     uses. This case once hard-coded the download day (November 16, 2026); the data was
+     downloaded again on 23 Nov 2026 (routes left out at the owner's direction) and the
+     expectation went stale, while the page stated the fact correctly all along (publish
+     fixes, 28 Nov 2026). */
+  const data = JSON.parse(fs.readFileSync(path.join(ROOT, "content/transit/transit-data.json"), "utf8"));
+  const words = (iso) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+  const ended = new RegExp(`The bus timetable on this page ended on ${words(data.feed.end)}\\. It was last updated on ${words(data.downloaded)}`);
   const out = path.join(ROOT, "local/test-build-lapsed");
   await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-11-20" });
   const during = fs.readFileSync(path.join(out, "explore/bus-routes/index.html"), "utf8");
   assert.match(during, /Loading the next buses/, "inside the timetable the page loads as it always has");
-  assert.doesNotMatch(during, /ended on December 5, 2026/, "and the ended words, filled in, stand nowhere on it");
+  assert.doesNotMatch(during, ended, "and the ended words, filled in, stand nowhere on it");
   await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-12-20" });
   const after = fs.readFileSync(path.join(out, "explore/bus-routes/index.html"), "utf8");
-  assert.match(after, /The bus timetable on this page ended on December 5, 2026\. It was last updated on November 16, 2026/,
+  assert.match(after, ended,
     "past the last day the page states the fact, with both dates, where the loading words stood");
 });
