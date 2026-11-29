@@ -133,16 +133,14 @@ function footer(ctx) {
       <p>${f.funding}</p>
     </div>
     ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></div>`)}
-    ${/* The SPILL chip stands after the columns in the source, where it renders — at the foot of the
-         brand column, below the columns' links — so reading and focus order match the page as seen
-         (UX placement audit finding 7, 16 Nov 2026). The footer's grid places it back into the brand
-         column's cell (layout.css, footer); its words, link and styling are unchanged. */
-    f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "6rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
   </div>
   <div class="footer-bottom">
     <div class="footer-group">
       <h2>${ctx.t("footer.contactLabel")}</h2>
       <p>${accessibility(ctx)}</p>
+      ${/* The SPILL chip stands under the Contact group's line, in the source where it renders
+           (owner, 28 Nov 2026); its words, link and styling are unchanged. */
+      f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "6rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
     </div>
     <div class="footer-group">
       <h2>${ctx.t("footer.socialLabel")}</h2>
@@ -150,7 +148,7 @@ function footer(ctx) {
     </div>
     <div class="footer-group">
       <h2>${ctx.t("footer.legalLabel")}</h2>
-      <ul>${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`${icon("account", "staff-ic")}<span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+      <ul>${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
     </div>
   </div>
 </div></footer>`;

@@ -185,25 +185,20 @@
 .site-footer :focus-visible { outline-color: var(--focus-on-red); }
 .footer-top { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: var(--s5) var(--s4); padding-block: var(--s6) var(--s5); }
 .footer-brand { display: flex; flex-direction: column; gap: var(--s3); }
-/* The brand and the SPILL chip share the first cell of the footer's grid: the chip's source stands
-   after the columns, where it renders, and the grid places it at the foot of this column, in the
-   cell the brand names here. The brand keeps the chip's space open — one gap (--s3) plus the chip
-   itself: its logo is 6rem wide at 164/240 (4.1rem) inside .35rem of padding above and below,
-   4.8rem in all — so the footer keeps its shape whether or not the chip is present. */
-.footer-brand { grid-column: 1; grid-row: 1; }
-.footer-top:has(> .footer-spill) .footer-brand { padding-bottom: calc(var(--s3) + 4.8rem); }
 /* The brand column carries the full cream lockup — hand, name and tagline in one image — and
    the lockup is the variant whose heart is the brand red (bss-lockup-white-redheart.png, the
    same asset the sign-in pop-up's band holds; owner's direction with the footer pick,
    28 Nov 2026). */
 .footer-brand .footer-lockup { width: 15rem; max-width: 100%; height: auto; }
 .footer-brand p { margin: 0; line-height: 1.5; }
-/* Badger SPILL, a Badger Supports program: its logo on a cream chip, so its own colours read on the red */
-.footer-top .footer-spill { display: inline-flex; align-items: center; gap: var(--s2); grid-column: 1; grid-row: 1; align-self: end; justify-self: start; padding: .35rem 1rem .35rem .5rem;
+/* Badger SPILL, a Badger Supports program: its logo on a cream chip, so its own colours read on
+   the red. The chip stands in the band's Contact group, under the feedback line (owner,
+   28 Nov 2026). */
+.footer-bottom .footer-spill { display: inline-flex; align-items: center; gap: var(--s2); margin-top: var(--s3); padding: .35rem 1rem .35rem .5rem;
   background: var(--spill-panel); color: var(--spill-ink); border-radius: var(--r-card); font-weight: 700; text-decoration: none; box-shadow: 0 3px 0 var(--ink);
   transition: translate var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
-.footer-top .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; box-shadow: 0 5px 0 var(--ink); }
-.footer-top .footer-spill-logo { width: 6rem; height: auto; }
+.footer-bottom .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; box-shadow: 0 5px 0 var(--ink); }
+.footer-bottom .footer-spill-logo { width: 6rem; height: auto; }
 .site-footer h2 { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; margin-bottom: var(--s2); color: var(--cream); }
 .site-footer ul { list-style: none; display: grid; gap: .1rem; }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
@@ -213,11 +208,13 @@
 .footer-bottom .social a { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; border: 1.5px solid var(--cream); border-radius: 50%; text-decoration: none; }
 .footer-bottom .social-ic { width: 1.4rem; height: 1.4rem; }
 .footer-bottom .social a:hover { background: var(--cream); color: var(--red); }
-/* Director Sign-In: a quiet utility link at the end of the legal column, in the same text style as
-   its neighbours — never a floating button. Its class is its own on purpose: the staff page's
-   sign-in block (.staff-signin in blocks.css) must not reach it. */
-.footer-bottom .staff-in { gap: .45rem; }
-.footer-bottom .staff-ic { width: 1.05rem; height: 1.05rem; flex: none; }
+/* Director Sign-In: the word Staff beside a circled person icon drawn with the same circle the
+   social icons use (owner, 28 Nov 2026), at the end of the legal group. Its class is its own on
+   purpose: the staff page's sign-in block (.staff-signin in blocks.css) must not reach it. */
+.footer-bottom .staff-in { gap: var(--s2); }
+.footer-bottom .staff-circle { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1.5px solid var(--cream); border-radius: 50%; flex: none; }
+.footer-bottom .staff-ic { width: 1.4rem; height: 1.4rem; }
+.footer-bottom .staff-in:hover .staff-circle { background: var(--cream); color: var(--red); }
 /* The strip is three headed groups side by side (owner's pick, 28 Nov 2026, footer Option 1):
    Contact over the feedback line, Badger Supports Elsewhere over the social icons, Legal and
    Staff over the legal links and the sign-in. It supersedes the centred stack picked on
@@ -294,7 +291,6 @@
 @media (max-width: 900px) {
   .footer-top { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1 / -1; }
-  .footer-top .footer-spill { grid-column: 1 / -1; }
   .footer-bottom { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 480px) {
