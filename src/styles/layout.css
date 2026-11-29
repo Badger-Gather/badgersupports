@@ -183,8 +183,8 @@
 .site-footer a { color: var(--cream); }
 .site-footer a:hover { color: var(--cream); text-decoration-thickness: 2px; }
 .site-footer :focus-visible { outline-color: var(--focus-on-red); }
-.footer-top { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: var(--s5) var(--s4); padding-block: var(--s6) var(--s5); }
-.footer-brand { display: flex; flex-direction: column; gap: var(--s3); }
+.footer-top { display: grid; grid-template-columns: 1.9fr repeat(3, 1fr); gap: var(--s4); padding-block: var(--s5) var(--s2); }
+.footer-brand { display: flex; flex-direction: column; gap: var(--s2); }
 /* The brand column carries the full cream lockup — hand, name and tagline in one image — and
    the lockup is the variant whose heart is the brand red (bss-lockup-white-redheart.png, the
    same asset the sign-in pop-up's band holds; owner's direction with the footer pick,
@@ -220,9 +220,14 @@
    Staff over the legal links and the sign-in. It supersedes the centred stack picked on
    23 Nov 2026. Each group's list keeps the footer's own shapes: the legal list stands as a
    column like the link columns above it, and the social list stays a row of circles. */
-.footer-bottom { border-top: var(--hairline-on-red); padding-block: var(--s4) var(--s5); display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--s5) var(--s4); }
+/* Spacing pass (owner, 28 Nov 2026): the bands sit closer, the brand column is wider so its
+   lines run shorter, and each lower group is a three-row grid — heading, a flexible middle
+   row, and its last item on the band's bottom line — so a short group centres or bottoms
+   its content instead of ending over a blank patch. */
+.footer-group { display: grid; grid-template-rows: auto 1fr auto; }
+.footer-bottom { border-top: var(--hairline-on-red); padding-block: var(--s2) var(--s3); display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--s4); }
 .footer-bottom p { margin: 0; line-height: 1.5; }
-.footer-bottom .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+.footer-bottom .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-self: center; }
 .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; }
 .staff-link { opacity: .9; }
 
