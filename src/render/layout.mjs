@@ -127,22 +127,31 @@ function footer(ctx) {
   return html`<footer class="site-footer"><div class="wrap">
   <div class="footer-top">
     <div class="footer-brand">
-      <div class="brand-row"><img src="/assets/brand/bss-hand-cream.png" width="301" height="440" alt=""><span class="wordmark">${ctx.t("header.wordmark")}</span></div>
+      <img class="footer-lockup" src="/assets/brand/bss-lockup-white-redheart.png" width="700" height="415" alt="${ctx.site.name}">
+      <div class="footer-brand-text">
       ${f.email ? html`<p class="footer-mail">${icon("mail", "footer-mail-ic")}<a href="${f.email.href}">${f.email.label}</a></p>` : ""}
       <p>${f.affiliation}</p>
       <p>${f.funding}</p>
+      </div>
     </div>
     ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></div>`)}
-    ${/* The SPILL chip stands after the columns in the source, where it renders — at the foot of the
-         brand column, below the columns' links — so reading and focus order match the page as seen
-         (UX placement audit finding 7, 16 Nov 2026). The footer's grid places it back into the brand
-         column's cell (layout.css, footer); its words, link and styling are unchanged. */
-    f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "6rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
   </div>
   <div class="footer-bottom">
-    <p>${accessibility(ctx)}</p>
-    <ul class="social" aria-label="${ctx.t("footer.socialLabel")}">${f.social.map((l) => html`<li>${link(ctx, l.href, html`${icon(l.icon || "out", "social-ic")}<span class="sr-only">${l.label}</span>`, { class: "social-link", attrs: { title: l.label } })}</li>`)}</ul>
-    <ul aria-label="${ctx.t("footer.legalLabel")}">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`${icon("account", "staff-ic")}<span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+    <div class="footer-group">
+      <h2>${ctx.t("footer.contactLabel")}</h2>
+      <p>${accessibility(ctx)}</p>
+      ${/* The SPILL chip stands under the Contact group's line, in the source where it renders
+           (owner, 28 Nov 2026); its words, link and styling are unchanged. */
+      f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "4.5rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
+    </div>
+    <div class="footer-group">
+      <h2>${ctx.t("footer.socialLabel")}</h2>
+      <ul class="social">${f.social.map((l) => html`<li>${link(ctx, l.href, html`${icon(l.icon || "out", "social-ic")}<span class="sr-only">${l.label}</span>`, { class: "social-link", attrs: { title: l.label } })}</li>`)}</ul>
+    </div>
+    <div class="footer-group">
+      <h2>${ctx.t("footer.legalLabel")}</h2>
+      <ul class="legal-list">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+    </div>
   </div>
 </div></footer>`;
 }

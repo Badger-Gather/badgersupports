@@ -97,7 +97,7 @@
     "header.wordmark": {
       "group": "page",
       "text": "badger supports",
-      "where": "The name beside the hand, in the header and the footer."
+      "where": "The name beside the hand, in the header."
     },
     "header.homeSuffix": {
       "group": "page",
@@ -129,15 +129,20 @@
       "text": "If you need help now",
       "where": "The crisis-line band's name, read by screen readers. The band's sentence is edited in Site settings."
     },
+    "footer.contactLabel": {
+      "group": "page",
+      "text": "Contact",
+      "where": "The heading over the feedback and accessibility line in the footer's lower band."
+    },
     "footer.socialLabel": {
       "group": "page",
       "text": "Badger Supports elsewhere",
-      "where": "The social links' name, read by screen readers."
+      "where": "The heading over the social links in the footer's lower band."
     },
     "footer.legalLabel": {
       "group": "page",
       "text": "Legal and staff",
-      "where": "The privacy and sign-in links' name, read by screen readers."
+      "where": "The heading over the privacy and sign-in links in the footer's lower band."
     },
     "announce.label": {
       "group": "page",

@@ -251,7 +251,7 @@
       }
     ],
     "staffSignIn": {
-      "label": "Director Sign-In",
+      "label": "Staff",
       "href": "/staff/"
     }
   }
