@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-team-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "title": "We are Badger Supports!",
       "primary": {
@@ -30,7 +30,7 @@
     },
     {
       "id": "b-team",
-      "frame": "wash",
+      "frame": "panel",
       "type": "team",
       "title": "Our Team",
       "source": "team",
@@ -55,7 +55,7 @@
     },
     {
       "id": "b-team-advisors",
-      "frame": "deep",
+      "frame": "panel",
       "type": "team",
       "anchor": "b-team-advisors",
       "title": "Advisors & Campus Partners",

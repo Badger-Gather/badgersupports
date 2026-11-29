@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-btw-sn-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Building Support Networks",
@@ -28,7 +28,7 @@
     },
     {
       "id": "b-btw-sn-quote",
-      "frame": "deep",
+      "frame": "panel",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -40,7 +40,7 @@
     },
     {
       "id": "b-btw-sn-activity",
-      "frame": "wash",
+      "frame": "panel",
       "type": "expect",
       "title": "Try a Support Map",
       "disclosure": "Explore the Circle of Support",
@@ -51,7 +51,7 @@
     },
     {
       "id": "b-btw-sn-explore",
-      "frame": "card",
+      "frame": "panel",
       "type": "text",
       "title": "More places to find your people",
       "body": [

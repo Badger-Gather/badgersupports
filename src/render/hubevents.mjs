@@ -126,8 +126,8 @@ export const sortHubEvents = (list) => [...list].sort((a, b) => (Number(a.order)
    access words give it. */
 function tail(ev, t, at) {
   const out = [];
-  if (ev.place) out.push({ id: `${at}-directions`, type: "directions", anchor: "get-directions", heading: "h2", title: ev.directionsTitle || undefined, place: ev.place, frame: "card" });
-  out.push({ id: `${at}-access`, type: "text", frame: "deep", title: t("hubevent.accessTitle"), body: [t("hubevent.accessBody")],
+  if (ev.place) out.push({ id: `${at}-directions`, type: "directions", anchor: "get-directions", heading: "h2", title: ev.directionsTitle || undefined, place: ev.place, frame: "panel" });
+  out.push({ id: `${at}-access`, type: "text", frame: "panel", title: t("hubevent.accessTitle"), body: [t("hubevent.accessBody")],
     links: [{ label: "accessibility@badgersupports.org", href: "mailto:accessibility@badgersupports.org", icon: "mail" }] });
   out.push({ id: `${at}-next`, type: "cta", frame: "block", title: t("hubevent.ctaTitle"), body: t("hubevent.ctaBody"),
     primary: { label: t("hubevent.ctaPrimary"), href: "/join/peer-support-groups/" },
@@ -140,12 +140,12 @@ function tail(ev, t, at) {
 export function hubEventPages(events, t) {
   return sortHubEvents((events || []).filter((ev) => ev && !ev.hidden)).map((ev) => {
     const at = `b-${ev.id}`;
-    const blocks = [{ id: `${at}-head`, type: "eventhead", frame: "card", title: ev.title, label: ev.label || undefined, lead: ev.lead || undefined,
+    const blocks = [{ id: `${at}-head`, type: "eventhead", frame: "panel", title: ev.title, label: ev.label || undefined, lead: ev.lead || undefined,
       body: ev.body || [], details: ev.details || [], photos: ev.photos || [], primary: ev.primary || undefined, links: ev.links || [] }];
-    if (ev.people?.length) blocks.push({ id: `${at}-people`, type: "featuring", frame: "band", title: ev.peopleTitle || t("hubevent.peopleTitle"), people: ev.people });
-    if (ev.highlights?.title) blocks.push({ id: `${at}-highlights`, type: "expect", frame: "wash", title: ev.highlights.title, body: ev.highlights.body || [], items: ev.highlights.items || [], photos: ev.highlights.photos || [] });
-    if (ev.programme?.title) blocks.push({ id: `${at}-programme`, type: "program", frame: "card", variant: "topics", program: ev.programme.program || "peer", title: ev.programme.title, topics: ev.programme.topics || [], photos: ev.programme.photos || [], links: ev.programme.links || [] });
-    if (ev.gallery?.length) blocks.push({ id: `${at}-gallery`, type: "gallery", frame: "band", photos: ev.gallery });
+    if (ev.people?.length) blocks.push({ id: `${at}-people`, type: "featuring", frame: "panel", title: ev.peopleTitle || t("hubevent.peopleTitle"), people: ev.people });
+    if (ev.highlights?.title) blocks.push({ id: `${at}-highlights`, type: "expect", frame: "panel", title: ev.highlights.title, body: ev.highlights.body || [], items: ev.highlights.items || [], photos: ev.highlights.photos || [] });
+    if (ev.programme?.title) blocks.push({ id: `${at}-programme`, type: "program", frame: "panel", variant: "topics", program: ev.programme.program || "peer", title: ev.programme.title, topics: ev.programme.topics || [], photos: ev.programme.photos || [], links: ev.programme.links || [] });
+    if (ev.gallery?.length) blocks.push({ id: `${at}-gallery`, type: "gallery", frame: "panel", photos: ev.gallery });
     blocks.push(...tail(ev, t, at));
     return { schema: "bss.page/1", id: `pg-${ev.id}`, path: ev.path, generated: "hub-event", title: ev.title,
       description: ev.description || "", analytics: "public", blocks };

@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-btw-sc-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Stress Management & Self Care",
@@ -28,7 +28,7 @@
     },
     {
       "id": "b-btw-sc-quote",
-      "frame": "deep",
+      "frame": "panel",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -40,7 +40,7 @@
     },
     {
       "id": "b-btw-sc-activity",
-      "frame": "wash",
+      "frame": "panel",
       "type": "expect",
       "title": "Make Self-Care Practical",
       "disclosure": "Explore a Self-Care Activity",

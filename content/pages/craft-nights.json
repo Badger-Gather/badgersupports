@@ -40,7 +40,7 @@
     },
     {
       "id": "b-cn-expect",
-      "frame": "wash",
+      "frame": "panel",
       "type": "expect",
       "title": "What to Expect",
       "body": [
@@ -93,7 +93,7 @@
     },
     {
       "id": "b-cn-recent",
-      "frame": "band",
+      "frame": "panel",
       "type": "events",
       "title": "Recent Craft Nights",
       "source": "events",

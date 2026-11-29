@@ -41,7 +41,7 @@
     },
     {
       "id": "b-dc-about",
-      "frame": "wash",
+      "frame": "panel",
       "type": "statement",
       "program": "other",
       "paws": "prints",
@@ -78,7 +78,7 @@
     },
     {
       "id": "b-dc-hub",
-      "frame": "card",
+      "frame": "panel",
       "type": "directions",
       "anchor": "get-directions",
       "heading": "h2",

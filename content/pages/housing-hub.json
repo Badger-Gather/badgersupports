@@ -23,7 +23,7 @@
     },
     {
       "id": "b-hh-path",
-      "frame": "band",
+      "frame": "panel",
       "type": "cards",
       "variant": "activities",
       "title": "Three Ways In",
@@ -65,7 +65,7 @@
     },
     {
       "id": "b-hh-how",
-      "frame": "card",
+      "frame": "panel",
       "type": "program",
       "variant": "topics",
       "program": "workshops",
@@ -119,7 +119,7 @@
     },
     {
       "id": "b-hh-panel",
-      "frame": "wash",
+      "frame": "panel",
       "type": "expect",
       "title": "Who’s on the Panel",
       "flip": true,
@@ -163,7 +163,7 @@
     },
     {
       "id": "b-hh-resources",
-      "frame": "deep",
+      "frame": "panel",
       "type": "program",
       "anchor": "resources",
       "variant": "topics",
@@ -242,7 +242,7 @@
     },
     {
       "id": "b-hh-apply",
-      "frame": "card",
+      "frame": "panel",
       "type": "text",
       "body": [
         "If this initiative inspires you to want to help make a difference and improve student life, consider joining our organizing team."

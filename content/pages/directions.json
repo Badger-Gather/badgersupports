@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-dir-rooms",
-      "frame": "card",
+      "frame": "panel",
       "type": "places",
       "heading": "h1",
       "title": "Find Us",
@@ -16,7 +16,7 @@
     },
     {
       "id": "b-dir-access",
-      "frame": "deep",
+      "frame": "panel",
       "type": "text",
       "title": "Access Questions",
       "body": [

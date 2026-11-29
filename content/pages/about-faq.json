@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-faq-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Frequently Asked Questions",
       "primary": {
@@ -230,7 +230,7 @@
     },
     {
       "id": "b-faq-website-problem",
-      "frame": "deep",
+      "frame": "panel",
       "anchor": "b-faq-website-problem",
       "type": "text",
       "title": "Report a Website Problem",

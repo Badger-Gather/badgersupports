@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-eb-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Badger Supports Statement on Equity & Belonging",
       "body": [
@@ -22,7 +22,7 @@
     },
     {
       "id": "b-eb-body",
-      "frame": "wash",
+      "frame": "panel",
       "type": "text",
       "title": "Equity and Belonging",
       "body": [
@@ -39,7 +39,7 @@
     },
     {
       "id": "b-eb-cta",
-      "frame": "card",
+      "frame": "panel",
       "type": "cta",
       "title": "For Inquiries",
       "body": "Contact directors@badgersupports.org",

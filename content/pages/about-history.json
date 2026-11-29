@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-history-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "title": "History of Badger Supports",
       "lead": "Badger Supports began with students who wanted a stronger sense of community at UW–Madison. Student teams have built it ever since, with University Health Services and fellow campus organizations alongside.",
@@ -22,7 +22,7 @@
     },
     {
       "id": "b-history-chapter-1",
-      "frame": "outline",
+      "frame": "panel",
       "type": "chapter",
       "anchor": "chapter-2019",
       "title": "2019–2021",
@@ -53,7 +53,7 @@
     },
     {
       "id": "b-history-era-1",
-      "frame": "card",
+      "frame": "panel",
       "type": "text",
       "anchor": "student-led-beginnings",
       "title": "2019–2021 — Student-led beginnings",
@@ -71,7 +71,7 @@
     },
     {
       "id": "b-history-era-2",
-      "frame": "wash",
+      "frame": "panel",
       "type": "text",
       "anchor": "peer-support-community",
       "title": "Early 2020s — Building a peer-support community",
@@ -83,7 +83,7 @@
     },
     {
       "id": "b-history-chapter-2",
-      "frame": "outline",
+      "frame": "panel",
       "type": "chapter",
       "anchor": "chapter-2025",
       "title": "2025",
@@ -104,7 +104,7 @@
     },
     {
       "id": "b-history-era-3",
-      "frame": "deep",
+      "frame": "panel",
       "type": "text",
       "anchor": "becoming-badger-supports",
       "title": "2025 — Becoming Badger Supports",
@@ -128,7 +128,7 @@
     },
     {
       "id": "b-history-era-5",
-      "frame": "card",
+      "frame": "panel",
       "type": "text",
       "anchor": "more-ways-to-connect",
       "title": "2025–2026 — More ways to connect on campus",
@@ -144,7 +144,7 @@
     },
     {
       "id": "b-history-chapter-3",
-      "frame": "outline",
+      "frame": "panel",
       "type": "chapter",
       "anchor": "chapter-2026",
       "title": "2026",
@@ -165,7 +165,7 @@
     },
     {
       "id": "b-history-era-6",
-      "frame": "wash",
+      "frame": "panel",
       "type": "text",
       "anchor": "growing-the-team",
       "title": "2026 — Growing the student team",
@@ -180,7 +180,7 @@
     },
     {
       "id": "b-history-era-7",
-      "frame": "deep",
+      "frame": "panel",
       "type": "text",
       "anchor": "welcoming-badger-spill",
       "title": "Summer 2026 — Welcoming Badger SPILL",

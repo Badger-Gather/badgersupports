@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-el-head",
-      "frame": "card",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Join Our Email List",
       "body": [

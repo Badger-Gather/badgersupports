@@ -73,15 +73,16 @@ export const BLOCKS = Object.fromEntries([announcement, hero, schedule, program,
 export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn", "frame"];
 
 /* The container treatments a section can sit in (owner's rule, 28 Nov 2026: everything in a
-   container, nothing flat on the page ground). A block names one in its `frame` field;
-   renderBlock puts `frame frame--<name>` on the section it renders, and blocks.css gives each
-   treatment its shape. The seven, in plain words: card (a white panel), wash (a panel in the
-   section's own tint), deep (a panel in the deeper paper), dotted (a white panel ringed
-   with a dotted line, the route motif), outline (an open panel: a strong rule around
-   it, no fill), band (no panel: the section's ground becomes its colour's wash, for sections
-   whose words already sit in a card of their own), block (the section's own colour on the
-   panel, for sections drawn for light words on a dark ground, like the home hero). */
-export const FRAMES = ["card", "wash", "deep", "dotted", "outline", "band", "block"];
+   container, nothing flat on the page ground; final shape settled by the owner 29 Nov 2026).
+   A block names one in its `frame` field; renderBlock puts `frame frame--<name>` on the
+   section it renders, and blocks.css gives each treatment its shape. Three survive:
+   panel (the main look: a white panel with a strong outline a reader can see at a
+   glance), block (the section's own colour on the panel, for sections drawn for light
+   words on a dark ground, like the home hero), dotted (a white panel ringed with a
+   dotted line, the route motif). Retired 29 Nov 2026: card, outline, wash, deep and
+   band, which read as a hairline or a change of background colour, and a background
+   colour alone is not a container. */
+export const FRAMES = ["panel", "block", "dotted"];
 
 const isDate = (v) => {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;

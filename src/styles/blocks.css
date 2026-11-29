@@ -2571,29 +2571,23 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 }
 
 /* ============ frames: the container each section sits in (owner's rule, 28 Nov 2026:
-   everything in a container, nothing flat on the page ground). A block names its frame in
-   its page JSON; registry.mjs puts frame frame--<name> on the section it renders. The
-   panel treatments (card, wash, deep, dotted, outline) draw the panel on the section's own
-   .wrap; band tints the section's ground instead, for sections whose words already sit in
-   a card of their own; block puts the section's colour on the .wrap, for sections drawn
-   for light words on a dark ground. Colours come from the tokens only, and the tinted
-   panels take the section's own colour through --accent, so a craft section tints plum
-   and a workshops section tints teal without a rule of its own.
-   A tint alone is not a container (owner, 29 Nov 2026: "changing the background color is
-   not a meaningful container"), so every treatment carries a drawn edge a reader can see:
-   wash and deep draw the neutral rule round their tinted panels (the strong rule and the
-   same rule at hairline weight), and band, which has no panel, is closed at both ends by
-   the neutral rule, so where the band starts and stops can be seen. Edges stay neutral,
-   as everywhere on the site: the rule, a route's dotted line, or nothing. */
+   everything in a container, nothing flat on the page ground; final shape settled by the
+   owner 29 Nov 2026). A block names its frame in its page JSON; registry.mjs puts frame
+   frame--<name> on the section it renders, and the panel is drawn on the section's own
+   .wrap. Three treatments survive, mixed across the site: panel, the main look (a white
+   panel with a strong outline in the ink, a border a reader can see at a glance, never
+   a hairline); block (the section's own colour on the panel, for sections drawn for
+   light words on a dark ground, like the home hero); dotted (a white panel ringed with
+   a dotted line, the route motif). Retired 29 Nov 2026: card, outline, wash, deep and
+   band - a hairline edge or a change of background colour, and a background colour
+   alone is not a container (owner, 29 Nov 2026: "changing the background color is not
+   a meaningful container"). Page heads sit in a panel like every other section, and
+   the Wall of Support's notes all sit inside the one big panel its section draws.
+   Edges stay neutral, as everywhere on the site: the ink, the rule, or a route's
+   dotted line - never a coloured bar. */
 .frame > .wrap { border-radius: var(--r-panel); }
-.frame--card > .wrap, .frame--wash > .wrap, .frame--deep > .wrap,
-.frame--dotted > .wrap, .frame--outline > .wrap { padding-block: var(--s5); }
-.frame--card > .wrap { background: var(--paper); border: var(--hairline); box-shadow: var(--lift); overflow: clip; }
-.frame--wash > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; border: var(--rule-line); overflow: clip; }
-.frame--deep > .wrap { background: var(--tex-deep); background-blend-mode: normal, multiply; border: 1px solid var(--rule-strong); overflow: clip; }
+.frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
+.frame--panel > .wrap { background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--lift); overflow: clip; }
 .frame--dotted > .wrap { background: var(--paper); border: 2px dotted var(--rule-strong); overflow: clip; }
-.frame--outline > .wrap { border: 2px solid var(--rule-strong); overflow: clip; }
-.frame--band { background: var(--tex-wash); background-blend-mode: normal, multiply; border-block: var(--rule-line); }
-.spill-band.frame--band { background: var(--spill-tint); }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
