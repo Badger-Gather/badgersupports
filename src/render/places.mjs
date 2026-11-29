@@ -56,7 +56,7 @@ export function placePages(places, t) {
     title: t("directions.pageTitle", { place: p.name, building: p.building }),
     description: t("directions.pageDescription", { place: p.name, building: p.building, address: p.address }),
     analytics: "public",
-    blocks: [{ id: "b-directions", type: "directions", place: p.id }],
+    blocks: [{ id: "b-directions", type: "directions", place: p.id, frame: "card" }],
   }));
 }
 
