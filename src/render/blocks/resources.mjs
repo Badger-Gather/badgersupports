@@ -175,7 +175,13 @@ function sourceLine(r, ctx) {
   return html`<p class="res-source"><span class="res-lead">${ctx.t("resources.source")}</span> ${name}${pub}${reviewed}</p>`;
 }
 
-export function resourceCard(r, ctx, topicOf) {
+/* One card, two draws. In the list the card is a catalogue entry: it carries the hooks the
+   list's script reads (data-res and the filter values). Floated in a page's opening
+   (pagehead.mjs) the same card is drawn with { float: true }: the same face, but no hooks —
+   a record stands in the list once, in the list's order, and the opening's copies are not
+   second entries in it. Before this the floated copies were full entries, so the page's
+   cards began with the opening's three, out of the catalogue's order and twice over. */
+export function resourceCard(r, ctx, topicOf, { float = false } = {}) {
   const href = r.source?.url || r.action?.url || r.url;
   const phone = r.contact?.phone;
   const topic = topicOf.get(r.primaryCategory);
@@ -185,7 +191,7 @@ export function resourceCard(r, ctx, topicOf) {
   /* The card's other topics, after its primary one: quiet tags, so a card that sits in
      several topics says so without shouting in several colours. */
   const extraTopics = (r.categories || []).filter((c) => c !== r.primaryCategory && topicOf.get(c));
-  return html`<li${attrs({ class: "res-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null })}>
+  return html`<li${attrs(float ? { class: "res-card" } : { class: "res-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null })}>
     ${r.photo && ctx.media.has(r.photo) ? html`<div class="photo res-photo">${picture(ctx, r.photo, { sizes: "(max-width: 560px) calc(100vw - 2rem), 23rem" })}</div>` : ""}
     <h3>${r.name}</h3>
     ${r.summary ? html`<p class="res-what">${r.summary}</p>` : ""}

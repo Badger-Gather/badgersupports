@@ -131,14 +131,15 @@ export default {
     const actions = primary || links?.length;
     /* An opening may float real resource cards in its open space: `floatCards` names records
        by id, each with the topic label the page's own list gives it, and the resource list's
-       own resourceCard draws them, so a floating card is the card itself. A record the page's
+       own resourceCard draws them in its float draw — the card's face, without the list's
+       hooks, so the record still stands once in the list, in the list's order. A record the page's
        list would not show does not float. Only the Resources opening sets the field. */
     const floaters = (b.floatCards || []).map((f) => {
       const r = (ctx.data.resources || []).find((x) => x && x.id === f.id && resourceVisible(x));
       return r ? { r, topic: f.topic } : null;
     }).filter(Boolean);
     const floatTopicOf = new Map(floaters.map(({ r, topic }) => [r.primaryCategory, topic]));
-    const floatHtml = floaters.length ? html`<ul class="res-float">${floaters.map(({ r }) => resourceCard(r, ctx, floatTopicOf))}</ul>` : "";
+    const floatHtml = floaters.length ? html`<ul class="res-float">${floaters.map(({ r }) => resourceCard(r, ctx, floatTopicOf, { float: true }))}</ul>` : "";
     const side = sidePanel(b);
     const stops = b.timeline ? yearStops(ctx) : [];
     return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null, heroTones.length ? "has-hero-ribbons" : null, side ? "has-side" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
