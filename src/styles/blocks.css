@@ -2628,14 +2628,109 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
    'edges stay neutral' for frames only.
 
    Page heads sit in a panel like every other section, and the Wall of Support's
-   notes all sit inside the one big panel its section draws. */
+   notes all sit inside the one big panel its section draws.
+
+   Fifth pass (29 Nov 2026): the owner asked to choose between colour
+   directions - "try different colors", and "try ownership colors too, like
+   craft nights should be purple". A frame's colours now come from variables
+   (--fr-panel-bg and its fellows) declared on the section itself, so the
+   var(--accent) inside them resolves in the section's own programme colour;
+   the <html> element's data-palette names which set of values the variables
+   take, and switching palettes is that one attribute. Four sets stand below;
+   the pages ship with a.
+
+   a  soft tints (the default). The colour moves into the field: the panel
+      tier's field is the section's wash at full strength, the quiet tier's
+      field is the same wash paled toward white, and the outlines go back
+      to the strong neutral rule. (The panel field sits at the wash and no
+      deeper: a family's own words sit on it in the family's colour, and
+      the wash is the deepest field those words still read on, once the
+      paper texture's darkest tone is counted - the gate measures it so.)
+   b  one family. Brand red and the warm neutrals only, stepped by tier:
+      the block's red fill, the panel's red outline on white, the quiet
+      tier's blush field, the dotted ring in the deep red on the soft cream.
+      While b stands the programmes wear the red too - data-program and the
+      SPILL card's brand rule take the red set, and links and the focus
+      ring follow - so no green, blue or indigo is left in the frame's
+      world. The Wall's notes keep their own papers (they are the notes'
+      colours, not the frame's), and SPILL's own card keeps the colours
+      SPILL draws itself in.
+   c  muted. The same family hues desaturated and darkened toward earth:
+      each accent mixed toward the khaki - peer sage, workshops dusty
+      blue, craft dusty plum, the red a clay - on the panel and dotted
+      outlines, and the quiet field washed from that same muted colour.
+   d  ownership. Each programme wears its own colour boldly, and the same
+      way wherever it appears: the panel's field is the family's light
+      shade at a strength a reader can see, its outline the family's own
+      colour; the quiet field is a paler step of the same light shade
+      behind an outline mixed from the same colour. Craft's outline is
+      pushed toward purple - the craft colour mixed toward the ribbon
+      maroon, both the site's own tokens - because the owner names craft's
+      colour purple. A SPILL shelf takes SPILL's own milk blue, strengthened.
+
+   Colour still never carries meaning on its own - the heading and the
+   words say what a section is - and every set is mixed so the words and
+   headings sitting on a field keep their contrast. */
+/* The palettes (fifth pass, above): the frame variables. The base set is palette a;
+   a named palette overrides the set whole. */
+.frame {
+  --fr-panel-bg: var(--accent-wash);
+  --fr-panel-edge: var(--rule-strong);
+  --fr-quiet-bg: color-mix(in srgb, var(--accent-wash) 55%, var(--paper));
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: var(--paper);
+  --fr-dotted-edge: var(--rule-strong);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill-tint) 55%, var(--paper));
+}
+/* b - one family: the red set, stepped by tier, and the red worn wherever a
+   programme colour would stand. */
+:root[data-palette="b"] .frame {
+  --fr-panel-bg: var(--paper);
+  --fr-panel-edge: var(--red);
+  --fr-quiet-bg: var(--red-wash);
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: var(--cream-soft);
+  --fr-dotted-edge: var(--red-deep);
+  --fr-spill-quiet-bg: var(--red-wash);
+}
+:root[data-palette="b"] { --link: var(--red); --link-deep: var(--red-deep); --focus-ring: var(--red); }
+:root[data-palette="b"] [data-program], :root[data-palette="b"] [data-brand="spill"] {
+  --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light);
+  --accent-tint: var(--red-tint); --accent-wash: var(--red-wash);
+}
+/* c - muted: every family hue mixed toward the khaki. */
+:root[data-palette="c"] .frame {
+  --fr-accent: color-mix(in srgb, var(--accent) 65%, var(--khaki));
+  --fr-panel-bg: var(--paper);
+  --fr-panel-edge: var(--fr-accent);
+  --fr-quiet-bg: color-mix(in srgb, var(--fr-accent) 16%, var(--paper));
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: var(--paper);
+  --fr-dotted-edge: var(--fr-accent);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill-tint) 94%, var(--khaki));
+}
+/* d - ownership: the family's colour carried fully; craft pushed toward purple. */
+:root[data-palette="d"] .frame {
+  --fr-accent: var(--accent);
+  --fr-panel-bg: color-mix(in srgb, var(--accent-light) 22%, var(--paper));
+  --fr-panel-edge: var(--fr-accent);
+  --fr-quiet-bg: color-mix(in srgb, var(--accent-light) 20%, var(--paper));
+  --fr-quiet-edge: color-mix(in srgb, var(--fr-accent) 60%, var(--paper));
+  --fr-dotted-bg: var(--accent-wash);
+  --fr-dotted-edge: var(--fr-accent);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill) 28%, var(--paper));
+}
+:root[data-palette="d"] [data-program="craft"] .frame,
+:root[data-palette="d"] .frame[data-program="craft"] {
+  --fr-accent: color-mix(in srgb, var(--craft) 80%, var(--ribbon-maroon));
+}
 .frame > .wrap { border-radius: var(--r-panel); }
 .frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
 .frame--quiet > .wrap { padding-block: var(--s4); }
-.frame--panel > .wrap { background: var(--paper); border: 2px solid var(--accent); box-shadow: var(--lift); overflow: clip; }
-.frame--quiet > .wrap { background: var(--accent-wash); border: 2px solid var(--rule-strong); overflow: clip; }
-.spill-band.frame--quiet > .wrap { background: var(--spill-tint); }
-.frame--dotted > .wrap { background: var(--paper); border: 2px dotted var(--accent); overflow: clip; }
+.frame--panel > .wrap { background: var(--fr-panel-bg); border: 2px solid var(--fr-panel-edge); box-shadow: var(--lift); overflow: clip; }
+.frame--quiet > .wrap { background: var(--fr-quiet-bg); border: 2px solid var(--fr-quiet-edge); overflow: clip; }
+.spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
+.frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }

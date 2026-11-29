@@ -229,7 +229,7 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
   const preload = page.preloadImage ? html`<link rel="preload" as="image" href="${page.preloadImage.href}" imagesrcset="${page.preloadImage.srcset}" imagesizes="${page.preloadImage.sizes}" type="${page.preloadImage.type}" fetchpriority="high">` : "";
   const portraits = page.id === "pg-about-team" ? openingPortraits(ctx, [...top, ...main]) : [];
   return html`<!doctype html>
-<html lang="${ctx.site.lang}">
+<html lang="${ctx.site.lang}" data-palette="a">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
