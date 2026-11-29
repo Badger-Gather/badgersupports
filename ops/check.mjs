@@ -162,10 +162,15 @@ if (report) {
   gate("delivered files are clean", problems, `${n} files, each on the list, no comment, map or source note`);
 }
 
-/* 7. Every suite, each on its own fresh database. */
+/* 7. Every suite, each on its own fresh database. Bounded twice (28 November 2026, testing
+   strategy, round-2 proposal 7): --test-timeout gives one test case two minutes (the slowest
+   measured case on a loaded laptop is ~17 seconds), and the spawn itself is killed at 45
+   minutes, so a hang anywhere in the serial run fails this gate in minutes with the case or
+   the step named, instead of parking the check until somebody gives up on it — the shape of
+   SPILL's 51-minute hang of 24 November 2026, which this estate's suites all shared. */
 {
-  const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", "test/*.test.mjs"], { cwd: ROOT, encoding: "utf8", env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
-  const out = r.stdout + r.stderr;
+  const r = spawnSync(process.execPath, ["--test", "--test-timeout=120000", "--test-concurrency=1", "test/*.test.mjs"], { cwd: ROOT, encoding: "utf8", timeout: 45 * 60 * 1000, env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
+  const out = (r.stdout + r.stderr) + (r.error && r.error.code === "ETIMEDOUT" ? "\nTIMED OUT — the test step was killed at 45 minutes (a run still going at the bound is hung, not slow)\n" : "");
   /* The spec reporter prints "ℹ pass 1"; TAP, the default off a terminal, prints "# pass 1". */
   const num = (k) => Number((out.match(new RegExp(`^(?:ℹ|#) ${k} (\\d+)`, "m")) || [])[1] || 0);
   const failed = [...out.matchAll(/^(?:✖ (.+?) \(\d|\s*not ok \d+ - (.+)$)/gm)].map((m) => m[1] || m[2]).filter((v, i, a) => a.indexOf(v) === i && v !== "failing tests:");
