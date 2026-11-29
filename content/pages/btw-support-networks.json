@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-btw-sn-head",
+      "frame": "panel",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Building Support Networks",
@@ -27,6 +28,7 @@
     },
     {
       "id": "b-btw-sn-quote",
+      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -38,6 +40,7 @@
     },
     {
       "id": "b-btw-sn-activity",
+      "frame": "panel",
       "type": "expect",
       "title": "Try a Support Map",
       "disclosure": "Explore the Circle of Support",
@@ -48,6 +51,7 @@
     },
     {
       "id": "b-btw-sn-explore",
+      "frame": "quiet",
       "type": "text",
       "title": "More places to find your people",
       "body": [
@@ -66,6 +70,7 @@
     },
     {
       "id": "b-btw-sn-slide",
+      "frame": "block",
       "type": "cta",
       "title": "The Circle of Support",
       "body": "The creator’s favorite slide is “The Circle of Support.” It visually represents how different types of support connect to form your overall network, placing you at the center and showing the many people, communities, and resources that surround and strengthen you. It’s a powerful reminder that support is all around, even when it’s easy to overlook.",

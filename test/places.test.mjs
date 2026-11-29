@@ -70,7 +70,7 @@ test("adding a room is adding a record: it becomes a page with a title from the 
   assert.equal(pages.length, 1);
   assert.equal(pages[0].path, "/directions/new-room/");
   assert.deepEqual(pages[0].aliases, ["/old/example"]);
-  assert.deepEqual(pages[0].blocks, [{ id: "b-directions", type: "directions", place: "new-room" }]);
+  assert.deepEqual(pages[0].blocks, [{ id: "b-directions", type: "directions", place: "new-room", frame: "dotted" }]);
   assert.equal(pages[0].title, 'directions.pageTitle:{"place":"Example Room","building":"Example Hall"}');
   for (const r of Object.values(rooms)) assert.deepEqual(placeProblems(r), [], r.id);
 });

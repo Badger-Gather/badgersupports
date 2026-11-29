@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-rp-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Request a Program",
       "lead": "Free for any UW–Madison student or student group.",

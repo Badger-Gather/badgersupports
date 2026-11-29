@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-rw-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Request a Workshop",
       "lead": "Badger Supports provides free workshops on mental health, conflict resolution, allyship, and other topics.",
@@ -225,6 +226,7 @@
     },
     {
       "id": "b-rw-faq",
+      "frame": "quiet",
       "type": "questions",
       "title": "Workshop FAQs",
       "items": [
@@ -264,6 +266,7 @@
     },
     {
       "id": "b-rw-feedback",
+      "frame": "block",
       "type": "cta",
       "title": "Testimonials & Feedback",
       "body": "Badger Supports is always looking to grow and improve. If you have feedback, suggestions, or a story to share, we’d love to hear from you. Please take a moment to fill out our feedback form.",

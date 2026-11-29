@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-sac-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "333 East Campus Mall",
       "label": "University Square",
@@ -72,6 +73,7 @@
     },
     {
       "id": "b-sac-floors",
+      "frame": "quiet",
       "type": "directory",
       "title": "Student Services Tower Directory",
       "groups": [

@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-dc-hero",
+      "frame": "block",
       "type": "eventhero",
       "title": "Dogs on Call",
       "lead": "At the Student Mental Health Hub",
@@ -40,6 +41,7 @@
     },
     {
       "id": "b-dc-about",
+      "frame": "panel",
       "type": "statement",
       "program": "other",
       "paws": "prints",
@@ -76,6 +78,7 @@
     },
     {
       "id": "b-dc-hub",
+      "frame": "dotted",
       "type": "directions",
       "anchor": "get-directions",
       "heading": "h2",

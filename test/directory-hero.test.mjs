@@ -27,7 +27,7 @@ for (const [id, title, names] of [
 
   test(`${id}: the band's card is the directory's title and its first group's places`, () => {
     const html = render(page(id));
-    assert.match(html, /<section class="pagehead band has-side"/);
+    assert.match(html, /<section class="pagehead band has-side[ "]/);
     const card = panel(html);
     assert.ok(card, "the card renders");
     assert.ok(card.includes(title), "the directory's own title");

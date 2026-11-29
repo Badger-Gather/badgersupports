@@ -25,6 +25,7 @@
  * file changes. docs/EXTENDING.md walks through one.
  */
 
+import { raw } from "./html.mjs";
 import announcement from "./blocks/announcement.mjs";
 import hero from "./blocks/hero.mjs";
 import schedule from "./blocks/schedule.mjs";
@@ -69,7 +70,23 @@ import statement from "./blocks/statement.mjs";
 export const BLOCKS = Object.fromEntries([announcement, hero, schedule, program, wall, involve, mood, form, text, chapter, directions, places, questions, workshops, embed, events, eventhero, expect, cta, team, person, pagehead, cards, words, ribbons, spill, spillshare, staff, resources, courses, sitesearch, exploreevents, busroutes, directory, alumni, legal, statement, eventhead, featuring, gallery].map((b) => [b.type, b]));
 
 /* What every block may carry besides its declared fields. */
-export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn"];
+export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn", "frame"];
+
+/* The container treatments a section can sit in (owner's rule, 28 Nov 2026: everything in a
+   container, nothing flat on the page ground). A block names one in its `frame` field;
+   renderBlock puts `frame frame--<name>` on the section it renders, and blocks.css
+   gives each treatment its shape. Four survive, tiered by the section's job (third
+   pass, 29 Nov 2026, on the recorded research in PUBLIC-HOME-CONTAINERS-HANDOFF):
+   block (the section's own colour on the panel: the hero and the closing call to
+   action), panel (the main look: a white panel with a strong outline a reader can
+   see at a glance, for feature sections and every page head), quiet (a white panel
+   with the same 2px edge in the rule colour and no lift, for reading sections and
+   for sections whose content already carries its own bordered pieces), dotted (a
+   white panel ringed with a dotted line, the route motif, for getting-somewhere
+   content). Retired 29 Nov 2026: card, outline, wash, deep and band, which read as
+   a hairline or a change of background colour, and a background colour alone is
+   not a container. */
+export const FRAMES = ["panel", "block", "dotted", "quiet"];
 
 const isDate = (v) => {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
@@ -96,6 +113,7 @@ export function blockProblems(page) {
     }
     for (const key of ["startsOn", "endsOn"]) if (b[key] != null && !isDate(b[key])) problems.push(`${at}: ${key} must be a date written YYYY-MM-DD`);
     if (isDate(b.startsOn) && isDate(b.endsOn) && b.startsOn > b.endsOn) problems.push(`${at}: startsOn is after endsOn, so the block would never show`);
+    if (b.frame != null && !FRAMES.includes(b.frame)) problems.push(`${at}: frame must be one of ${FRAMES.join(", ")}`);
   }
   return problems;
 }
@@ -125,5 +143,24 @@ export function renderBlock(b, ctx) {
     get(t, key) { check(key); return t[key]; },
     has(t, key) { check(key); return key in t; },
   });
-  try { return def.render(b, ctx); } finally { ctx.data = all; }
+  try { const out = def.render(b, ctx); return b.frame ? framed(out, b.frame) : out; } finally { ctx.data = all; }
+}
+
+/* Put the frame classes on the section a block rendered: appended to its class when it has
+   one, added when it has none. The classes go on the first <section> in what the block
+   rendered, not the first tag of any kind: a chapter block renders its jump nav ahead of
+   its section, and the nav is not the container. A block that rendered nothing, or no
+   section, keeps nothing. */
+function framed(out, frame) {
+  const s = String(out);
+  const start = s.search(/<section\b/);
+  if (start < 0) return out;
+  const end = s.indexOf(">", start);
+  if (end < 0) return out;
+  const tag = s.slice(start, end);
+  const add = ` frame frame--${frame}`;
+  if (/ class="[^"]*"/.test(tag)) return raw(s.slice(0, start) + tag.replace(/ class="([^"]*)"/, (m, c) => ` class="${c}${add}"`) + s.slice(end));
+  const name = tag.match(/^<([a-zA-Z][a-zA-Z0-9-]*)/);
+  if (!name) return out;
+  return raw(s.slice(0, start) + `<${name[1]} class="frame frame--${frame}"` + tag.slice(name[0].length) + s.slice(end));
 }

@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-gi-ways",
+      "frame": "quiet",
       "type": "involve",
       "heading": "h1",
       "title": "Get Involved",
@@ -102,6 +103,7 @@
     },
     {
       "id": "b-gi-contact",
+      "frame": "quiet",
       "type": "text",
       "title": "Questions About Volunteering",
       "body": [
@@ -117,6 +119,7 @@
     },
     {
       "id": "b-gi-spill",
+      "frame": "quiet",
       "type": "spill",
       "title": "Write Back as a Student Supporter",
       "body": [
@@ -135,6 +138,7 @@
     },
     {
       "id": "b-gi-spill-share",
+      "frame": "quiet",
       "type": "spillshare",
       "title": "Put the SPILL Form on Your Website",
       "body": [

@@ -11,6 +11,7 @@
   "blocks": [
     {
       "id": "b-cls-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Discover Classes by Interest",
       "lead": "Courses gathered by what you enjoy — across every department, not one subject at a time."
@@ -22,6 +23,7 @@
     },
     {
       "id": "b-cls-hub",
+      "frame": "quiet",
       "type": "text",
       "body": [
         "This page is one of the Explore Campus tools."

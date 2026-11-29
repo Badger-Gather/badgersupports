@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-faq-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Frequently Asked Questions",
       "primary": {
@@ -229,6 +230,7 @@
     },
     {
       "id": "b-faq-website-problem",
+      "frame": "quiet",
       "anchor": "b-faq-website-problem",
       "type": "text",
       "title": "Report a Website Problem",
@@ -245,6 +247,7 @@
     },
     {
       "id": "b-faq-cta",
+      "frame": "block",
       "type": "cta",
       "title": "Seeing a question not answered?",
       "body": "Reach out at hello@badgersupports.org. On Wisconsin!",

@@ -1167,10 +1167,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    hover follow. Navigating Housing is a workshop series, so it wears the workshops blue;
    Resource Referral Cards keeps the brand red the section already wore; Colors on Campus
    Ribbons wears the craft lilac; Dogs on Call wears the peer green. The note closes the section
-   in a card — the site's own card, white with the card line and the soft lift, held to the text
-   measure — with its words and its button inside it. The two bands' facing paddings collapse to
+   held to the text measure, with its words and its button inside it; it once closed in a card of
+   its own, retired in the containers fourth pass (29 Nov 2026) because the frame now draws the
+   one panel round it - a card inside the panel was a box in a box. The two bands' facing paddings collapse to
    a single --s6 step, so no dead field opens between the parts. On a phone the grid goes to one
-   column, the same --s3 gap throughout, and the card follows under it. */
+   column, the same --s3 gap throughout, and the note follows under it. */
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] { padding-bottom: var(--s6); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .wrap { display: block; }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .wrap > h2 { font-size: var(--fs-h2); }
@@ -1182,7 +1183,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(3) .go { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-tint: var(--craft-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(4) .go { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-tint: var(--peer-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] { padding-top: 0; }
-[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { max-width: var(--measure); background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s4) var(--s5); }
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { max-width: var(--measure); }
 @media (max-width: 700px) {
   [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links { grid-template-columns: minmax(0, 1fr); }
 }
@@ -2577,3 +2578,233 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
   .resources .res-tools, .res-dialog, .edit-dialog, .res-dialog-head { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .res-dialog::backdrop, .edit-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ============ frames: the container each section sits in (owner's rule, 28 Nov 2026:
+   everything in a container, nothing flat on the page ground). A block names its frame
+   in its page JSON; registry.mjs puts frame frame--<name> on the section it renders,
+   and the panel is drawn on the section's own .wrap.
+
+   Third pass (29 Nov 2026). The settled set boxed every section the same way, and the
+   owner found the pages neither flowed nor felt of one piece. The design follows the
+   research recorded in PUBLIC-HOME-CONTAINERS-HANDOFF-2026-11-28.md (third pass):
+   few levels of contrast, so what matters stands out (Nielsen Norman Group: no more
+   than three; "if everything is contrasted, then nothing stands out"); an emphasis
+   ladder chosen by how much a section should stand out (Material Design 3's card
+   variants); the lightest honest container for continuous reading text (USWDS: a
+   card is not for decoration, and sequential text is not carded); rhythm from one
+   spacing scale used everywhere (GOV.UK; the IC Design System: spacing tokens make
+   the vertical rhythm). So the four frames share one language - the same radius,
+   the same 2px edge weight, the same inside-padding family, the same measure - and
+   differ in how hard the edge speaks and where the section's colour sits:
+
+   block  the section's own colour on the panel: the hero and the closing call to
+          action, a page's two points of greatest weight.
+   panel  the main look (white, a 2px outline in the section's own colour, the soft lift): feature
+          sections whose content is bare, and every page head.
+   quiet  the section's own pale wash inside a 2px outline in the rule colour, no lift: reading sections,
+          and sections whose content already carries its own bordered pieces (card
+          grids, the timetable, the workshop tabs, people lists), so the page stops
+          boxing boxes inside identical boxes.
+   dotted a white panel ringed with the dotted line in the section's own colour, the route motif, kept for
+          content about getting somewhere: directions, room pages, campus routes.
+
+   The beat: a framed section carries one padding of its own, --s6 above and below,
+   so the space between two panels is the same down the page, instead of whatever
+   the band pairs in base.css happen to add up to; unframed sections keep those
+   rules; the pairs those rules single out (a call to action and the note after
+   it, a hidden section between two bands, two expects in a row, a directions
+   section and what follows it) are named again below at the same weight, so the
+   beat holds there too. Sections with their own geometry keep it: block frames
+   keep --s4, and History's era sections keep the era spacing system their
+   timeline is sized to (text.css outranks this block for them, on purpose), as
+   does the one compact page head the campus-events page names for itself. Edges elsewhere stay neutral, as everywhere on the site:
+   the ink, the rule, or a route's dotted line - never a coloured bar. Retired
+   29 Nov 2026: card, outline, wash, deep and band - a hairline edge or a change of
+   background colour, and a background colour alone is not a container (owner,
+   29 Nov 2026: "changing the background color is not a meaningful container").
+   Fourth pass (29 Nov 2026): the owner found the rhythm set too plain and
+   neutral - "use more color and signals". A frame now wears the colour its
+   section already wears: --accent, laid on by data-program on the section or
+   the page - peer green, craft lilac, workshops blue, the brand red where a
+   section names no program; a SPILL band's quiet shelf is SPILL's own tint,
+   the colour its ground already is. The panel tier's outline is the accent;
+   the quiet tier's field is the accent wash, behind the same neutral rule;
+   the dotted ring is the accent. The colour is always the whole outline or
+   the whole field, never a strip on one edge, so the no-coloured-bar rule
+   stands untouched; and colour never carries meaning on its own - the
+   heading and the words still say what the section is. This supersedes
+   'edges stay neutral' for frames only.
+
+   Page heads sit in a panel like every other section, and the Wall of Support's
+   notes all sit inside the one big panel its section draws.
+
+   Fifth pass (29 Nov 2026): the owner asked to choose between colour
+   directions - "try different colors", and "try ownership colors too, like
+   craft nights should be purple". A frame's colours now come from variables
+   (--fr-panel-bg and its fellows) declared on the section itself, so the
+   var(--accent) inside them resolves in the section's own programme colour;
+   the <html> element's data-palette names which set of values the variables
+   take, and switching palettes is that one attribute. Six sets stand below;
+   the pages ship with e.
+
+   a  soft tints (the default). The colour moves into the field: the panel
+      tier's field is the section's wash at full strength, the quiet tier's
+      field is the same wash paled toward white, and the outlines go back
+      to the strong neutral rule. (The panel field sits at the wash and no
+      deeper: a family's own words sit on it in the family's colour, and
+      the wash is the deepest field those words still read on, once the
+      paper texture's darkest tone is counted - the gate measures it so.)
+   b  one family. Brand red and the warm neutrals only, stepped by tier:
+      the block's red fill, the panel's red outline on white, the quiet
+      tier's blush field, the dotted ring in the deep red on the soft cream.
+      While b stands the programmes wear the red too - data-program and the
+      SPILL card's brand rule take the red set, and links and the focus
+      ring follow - so no green, blue or indigo is left in the frame's
+      world. The Wall's notes keep their own papers (they are the notes'
+      colours, not the frame's), and SPILL's own card keeps the colours
+      SPILL draws itself in.
+   c  muted. The same family hues desaturated and darkened toward earth:
+      each accent mixed toward the khaki - peer sage, workshops dusty
+      blue, craft dusty plum, the red a clay - on the panel and dotted
+      outlines, and the quiet field washed from that same muted colour.
+   d  ownership. Each programme wears its own colour boldly, and the same
+      way wherever it appears: the panel's field is the family's light
+      shade at a strength a reader can see, its outline the family's own
+      colour; the quiet field is a paler step of the same light shade
+      behind an outline mixed from the same colour. Craft's outline is
+      pushed toward purple - the craft colour mixed toward the ribbon
+      maroon, both the site's own tokens - because the owner names craft's
+      colour purple. A SPILL shelf takes SPILL's own milk blue, strengthened.
+
+   Sixth pass (29 Nov 2026): the owner rejected all four sets - "it all
+   just feels really red and the same color". The red was the default:
+   a section naming no programme wears the brand red as its accent, and
+   most sections name none, so every accent-based set washed the page in
+   it; and the programme hues that did show stood close together. Two
+   more sets stand below, built to answer that directly:
+   e  neutral frames, family accents. The fields go back to the warm
+      neutrals (white, the deep paper, the soft cream) and red leaves the
+      frames altogether - it stays where the brand already puts it, in
+      headings, buttons, the header and the footer. Each programme's
+      colour stands in the outlines only, a clearly different hue for
+      each: peer green, workshops blue, craft pushed to purple, SPILL's
+      own deep blue. A section naming no programme, or "other", takes
+      the ink for its outline - a neutral, never the red.
+   f  family fields. The colour moves into the field instead: each
+      programme's light shade on the panel, its paler wash on the shelf,
+      so the families read as fields of green, blue and plum, distinct
+      at a glance and still light. The outlines stay the neutrals at
+      full strength - the ink on the panel and the route ring, the
+      strong rule on the shelf. A section naming no programme takes the
+      khaki for its light and the deep paper for its wash, not the red.
+
+   Colour still never carries meaning on its own - the heading and the
+   words say what a section is - and every set is mixed so the words and
+   headings sitting on a field keep their contrast. */
+/* The palettes (fifth pass, above): the frame variables. The base set is palette a;
+   a named palette overrides the set whole. */
+.frame {
+  --fr-panel-bg: var(--accent-wash);
+  --fr-panel-edge: var(--rule-strong);
+  --fr-quiet-bg: color-mix(in srgb, var(--accent-wash) 55%, var(--paper));
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: var(--paper);
+  --fr-dotted-edge: var(--rule-strong);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill-tint) 55%, var(--paper));
+}
+/* b - one family: the red set, stepped by tier, and the red worn wherever a
+   programme colour would stand. */
+:root[data-palette="b"] .frame {
+  --fr-panel-bg: var(--paper);
+  --fr-panel-edge: var(--red);
+  --fr-quiet-bg: var(--red-wash);
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: var(--cream-soft);
+  --fr-dotted-edge: var(--red-deep);
+  --fr-spill-quiet-bg: var(--red-wash);
+}
+:root[data-palette="b"] { --link: var(--red); --link-deep: var(--red-deep); --focus-ring: var(--red); }
+:root[data-palette="b"] [data-program], :root[data-palette="b"] [data-brand="spill"] {
+  --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light);
+  --accent-tint: var(--red-tint); --accent-wash: var(--red-wash);
+}
+/* c - muted: every family hue mixed toward the khaki. */
+:root[data-palette="c"] .frame {
+  --fr-accent: color-mix(in srgb, var(--accent) 65%, var(--khaki));
+  --fr-panel-bg: var(--paper);
+  --fr-panel-edge: var(--fr-accent);
+  --fr-quiet-bg: color-mix(in srgb, var(--fr-accent) 16%, var(--paper));
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: var(--paper);
+  --fr-dotted-edge: var(--fr-accent);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill-tint) 94%, var(--khaki));
+}
+/* d - ownership: the family's colour carried fully; craft pushed toward purple. */
+:root[data-palette="d"] .frame {
+  --fr-accent: var(--accent);
+  --fr-panel-bg: color-mix(in srgb, var(--accent-light) 22%, var(--paper));
+  --fr-panel-edge: var(--fr-accent);
+  --fr-quiet-bg: color-mix(in srgb, var(--accent-light) 20%, var(--paper));
+  --fr-quiet-edge: color-mix(in srgb, var(--fr-accent) 60%, var(--paper));
+  --fr-dotted-bg: var(--accent-wash);
+  --fr-dotted-edge: var(--fr-accent);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill) 28%, var(--paper));
+}
+:root[data-palette="d"] [data-program="craft"] .frame,
+:root[data-palette="d"] .frame[data-program="craft"] {
+  --fr-accent: color-mix(in srgb, var(--craft) 80%, var(--ribbon-maroon));
+}
+/* e - neutral frames, family accents (sixth pass, above): the warm neutral
+   fields, each programme's colour in the outlines only. --fr-accent is
+   declared on :root as the ink and again wherever a programme is named, so
+   the nearest programme wins it the same way it wins --accent; "other" and
+   no programme keep the ink. */
+:root[data-palette="e"] { --fr-accent: var(--ink); }
+:root[data-palette="e"] [data-program="peer"] { --fr-accent: var(--peer); }
+:root[data-palette="e"] [data-program="craft"] { --fr-accent: color-mix(in srgb, var(--craft) 80%, var(--ribbon-maroon)); }
+:root[data-palette="e"] [data-program="workshops"] { --fr-accent: var(--workshops); }
+:root[data-palette="e"] [data-brand="spill"] { --fr-accent: var(--spill-deep); }
+:root[data-palette="e"] .frame {
+  --fr-panel-bg: var(--paper);
+  --fr-panel-edge: var(--fr-accent);
+  --fr-quiet-bg: var(--paper-deep);
+  --fr-quiet-edge: color-mix(in srgb, var(--fr-accent) 55%, var(--paper));
+  --fr-dotted-bg: var(--cream-soft);
+  --fr-dotted-edge: var(--fr-accent);
+  --fr-spill-quiet-bg: var(--paper-deep);
+}
+/* f - family fields (sixth pass, above): each programme's colour in the
+   field - its light shade on the panel at the depth d proved, its wash
+   paled on the shelf - behind outlines that stay the neutrals. --fr-light
+   and --fr-wash are declared on :root as the warm neutrals and again
+   wherever a programme is named, so the nearest programme wins them the
+   same way; "other" and no programme keep the khaki and the deep paper.
+   Craft's light is pushed a step toward the ribbon maroon, so its field
+   reads plum; a SPILL shelf takes SPILL's own milk blue, as in d. */
+:root[data-palette="f"] { --fr-light: var(--khaki); --fr-wash: var(--paper-deep); }
+:root[data-palette="f"] [data-program="peer"] { --fr-light: var(--peer-light); --fr-wash: var(--peer-wash); }
+:root[data-palette="f"] [data-program="craft"] { --fr-light: color-mix(in srgb, var(--craft-light) 85%, var(--ribbon-maroon)); --fr-wash: var(--craft-wash); }
+:root[data-palette="f"] [data-program="workshops"] { --fr-light: var(--workshops-light); --fr-wash: var(--workshops-wash); }
+:root[data-palette="f"] [data-brand="spill"] { --fr-light: var(--spill); --fr-wash: var(--spill-tint); }
+:root[data-palette="f"] .frame {
+  --fr-panel-bg: color-mix(in srgb, var(--fr-light) 22%, var(--paper));
+  --fr-panel-edge: var(--ink);
+  --fr-quiet-bg: color-mix(in srgb, var(--fr-wash) 55%, var(--paper));
+  --fr-quiet-edge: var(--rule-strong);
+  --fr-dotted-bg: color-mix(in srgb, var(--fr-wash) 55%, var(--paper));
+  --fr-dotted-edge: var(--ink);
+  --fr-spill-quiet-bg: color-mix(in srgb, var(--spill) 28%, var(--paper));
+}
+.frame > .wrap { border-radius: var(--r-panel); }
+.frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
+.frame--quiet > .wrap { padding-block: var(--s4); }
+.frame--panel > .wrap { background: var(--fr-panel-bg); border: 2px solid var(--fr-panel-edge); box-shadow: var(--lift); overflow: clip; }
+.frame--quiet > .wrap { background: var(--fr-quiet-bg); border: 2px solid var(--fr-quiet-edge); overflow: clip; }
+.spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
+.frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
+.frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
+.hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
+.frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
+.cta + .frame.frame--panel, .cta + .frame.frame--quiet, .cta + .frame.frame--dotted { padding-bottom: var(--s6); }
+.cta + .text-block + .frame.frame--panel, .cta + .text-block + .frame.frame--quiet, .cta + .text-block + .frame.frame--dotted { padding-top: var(--s6); }
+.band + [hidden] + .frame, .directions.is-section + .frame, .program.is-page + .frame, .expect.is-boxed + .frame, .expect + .expect + .frame, .band + .directions.is-section.frame { padding-top: var(--s6); }

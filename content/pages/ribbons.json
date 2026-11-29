@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-rb-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Ribbons",
       "lead": "Explore the colors and causes behind solidarity ribbons. Choose a ribbon below to learn about its meanings, including how we use it in Colors of Support.",

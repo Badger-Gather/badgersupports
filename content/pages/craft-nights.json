@@ -9,6 +9,7 @@
   "blocks": [
     {
       "id": "b-cn-hero",
+      "frame": "block",
       "type": "eventhero",
       "title": "Craft Nights",
       "lead": "Take a break, meet fellow Badgers and make something together.",
@@ -39,6 +40,7 @@
     },
     {
       "id": "b-cn-expect",
+      "frame": "panel",
       "type": "expect",
       "title": "What to Expect",
       "body": [
@@ -91,6 +93,7 @@
     },
     {
       "id": "b-cn-recent",
+      "frame": "quiet",
       "type": "events",
       "title": "Recent Craft Nights",
       "source": "events",
@@ -151,6 +154,7 @@
     },
     {
       "id": "b-cn-cta",
+      "frame": "block",
       "type": "cta",
       "title": "Have a Craft Night Suggestion?",
       "primary": {

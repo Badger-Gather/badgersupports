@@ -319,7 +319,7 @@ test("only what can be pressed stands on a ledge: cards and photos are flat (Bad
 
 test("Get involved opens on people: up to three photos beside its heading", () => {
   const ways = block(read("join/get-involved/index.html"), "b-gi-ways");
-  assert.match(ways, /^<section class="involve band is-page has-photos"/);
+  assert.match(ways, /^<section class="involve band is-page has-photos[ "]/);
   const head = ways.match(/<div class="involve-photos">[\s\S]*?<\/div><\/div>\s*<\/div>/)?.[0] || "";
   const n = [...head.matchAll(/<div class="photo"><picture|<div class="photo"><img/g)].length;
   assert.ok(n >= 1 && n <= 3, `${n} photos`);
@@ -359,7 +359,7 @@ test("Badger SPILL shows in the hero, in its own band and in every footer, as it
   assert.match(home, /<script type="module" src="\/assets\/js\/[a-z0-9]+\/spill-logo\.js">/);
   for (const [page, id] of [["index.html", "b-home-spill"], ["join/peer-support-groups/index.html", "b-pg-spill"], ["join/get-involved/index.html", "b-gi-spill"]]) {
     const band = block(read(page), id);
-    assert.match(band, /<section class="spill-band"/, page);
+    assert.match(band, /<section class="spill-band[ "]/, page);
     assert.match(band, /<img class="spill-logo spill-band-logo"[^>]* alt="" [^>]*loading="lazy">/, page);
     assert.match(band, /href="https:\/\/badgerspill\.org\//, page);
   }
