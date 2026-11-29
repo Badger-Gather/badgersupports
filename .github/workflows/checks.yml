@@ -1,0 +1,71 @@
+# The public site's check, on a machine that is not Nicholas's laptop (adopted
+# 28 November 2026, GitHub practices review, item 4: CI for SPILL and Public, with
+# the known-failures list).
+#
+# WHAT RUNS. The publisher's own gate, ops/check.mjs — the words, the colours, the
+# type floor, the privacy scan, publish safety, the build, and every test — in its
+# --no-media form. The photo originals live outside this repository (only
+# media/manifest.json is committed), so a clean checkout cannot run the with-photos
+# form; --no-media is the check's own documented away-from-the-laptop form, and the
+# publisher's run on the laptop remains the with-photos gate. The browser half of
+# the check runs nightly (nightly.yml), not per pull request.
+#
+# THE GATE. The raw exit code is not the verdict. ops/known-failures.mjs compares
+# the log against .github/known-failures.json: a failure the list names (dated,
+# sourced, verified identical on the pristine tree before it was listed) is
+# reported and does not stop the landing; a failure NOT on the list stops it; a
+# listed failure that stops appearing is flagged stale for removal. The list is
+# seeded empty — see the file for why — so today any failure stops the landing.
+# Nobody edits the list to make a run green.
+#
+# It is read-only: it builds, it checks, it reports. It never deploys and never
+# pushes; the public site publishes only from Nicholas's laptop file.
+
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check — every gate and every test, without the photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: install
+        run: npm install --ignore-scripts
+
+      - name: run the check
+        run: |
+          set +e
+          node ops/check.mjs --no-media > "$RUNNER_TEMP/check.log" 2>&1
+          echo "CHECK_EXIT=$?" >> "$GITHUB_ENV"
+          cat "$RUNNER_TEMP/check.log"
+
+      - name: known-failures gate
+        run: node ops/known-failures.mjs "$RUNNER_TEMP/check.log" --check-exit="$CHECK_EXIT"
+
+      - name: keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-log
+          path: ${{ runner.temp }}/check.log
+          retention-days: 14
