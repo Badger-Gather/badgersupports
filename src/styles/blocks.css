@@ -1167,10 +1167,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    hover follow. Navigating Housing is a workshop series, so it wears the workshops blue;
    Resource Referral Cards keeps the brand red the section already wore; Colors on Campus
    Ribbons wears the craft lilac; Dogs on Call wears the peer green. The note closes the section
-   in a card — the site's own card, white with the card line and the soft lift, held to the text
-   measure — with its words and its button inside it. The two bands' facing paddings collapse to
+   held to the text measure, with its words and its button inside it; it once closed in a card of
+   its own, retired in the containers fourth pass (29 Nov 2026) because the frame now draws the
+   one panel round it - a card inside the panel was a box in a box. The two bands' facing paddings collapse to
    a single --s6 step, so no dead field opens between the parts. On a phone the grid goes to one
-   column, the same --s3 gap throughout, and the card follows under it. */
+   column, the same --s3 gap throughout, and the note follows under it. */
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] { padding-bottom: var(--s6); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .wrap { display: block; }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .wrap > h2 { font-size: var(--fs-h2); }
@@ -1182,7 +1183,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(3) .go { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-tint: var(--craft-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(4) .go { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-tint: var(--peer-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] { padding-top: 0; }
-[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { max-width: var(--measure); background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s4) var(--s5); }
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { max-width: var(--measure); }
 @media (max-width: 700px) {
   [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links { grid-template-columns: minmax(0, 1fr); }
 }
@@ -2586,17 +2587,17 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
    spacing scale used everywhere (GOV.UK; the IC Design System: spacing tokens make
    the vertical rhythm). So the four frames share one language - the same radius,
    the same 2px edge weight, the same inside-padding family, the same measure - and
-   differ only in how hard the edge speaks:
+   differ in how hard the edge speaks and where the section's colour sits:
 
    block  the section's own colour on the panel: the hero and the closing call to
           action, a page's two points of greatest weight.
-   panel  the main look (white, 2px outline in the ink, the soft lift): feature
+   panel  the main look (white, a 2px outline in the section's own colour, the soft lift): feature
           sections whose content is bare, and every page head.
-   quiet  white with a 2px outline in the rule colour and no lift: reading sections,
+   quiet  the section's own pale wash inside a 2px outline in the rule colour, no lift: reading sections,
           and sections whose content already carries its own bordered pieces (card
           grids, the timetable, the workshop tabs, people lists), so the page stops
           boxing boxes inside identical boxes.
-   dotted a white panel ringed with the dotted line, the route motif, kept for
+   dotted a white panel ringed with the dotted line in the section's own colour, the route motif, kept for
           content about getting somewhere: directions, room pages, campus routes.
 
    The beat: a framed section carries one padding of its own, --s6 above and below,
@@ -2608,19 +2609,33 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
    beat holds there too. Sections with their own geometry keep it: block frames
    keep --s4, and History's era sections keep the era spacing system their
    timeline is sized to (text.css outranks this block for them, on purpose), as
-   does the one compact page head the campus-events page names for itself. Edges stay neutral, as everywhere on the site:
+   does the one compact page head the campus-events page names for itself. Edges elsewhere stay neutral, as everywhere on the site:
    the ink, the rule, or a route's dotted line - never a coloured bar. Retired
    29 Nov 2026: card, outline, wash, deep and band - a hairline edge or a change of
    background colour, and a background colour alone is not a container (owner,
    29 Nov 2026: "changing the background color is not a meaningful container").
+   Fourth pass (29 Nov 2026): the owner found the rhythm set too plain and
+   neutral - "use more color and signals". A frame now wears the colour its
+   section already wears: --accent, laid on by data-program on the section or
+   the page - peer green, craft lilac, workshops blue, the brand red where a
+   section names no program; a SPILL band's quiet shelf is SPILL's own tint,
+   the colour its ground already is. The panel tier's outline is the accent;
+   the quiet tier's field is the accent wash, behind the same neutral rule;
+   the dotted ring is the accent. The colour is always the whole outline or
+   the whole field, never a strip on one edge, so the no-coloured-bar rule
+   stands untouched; and colour never carries meaning on its own - the
+   heading and the words still say what the section is. This supersedes
+   'edges stay neutral' for frames only.
+
    Page heads sit in a panel like every other section, and the Wall of Support's
    notes all sit inside the one big panel its section draws. */
 .frame > .wrap { border-radius: var(--r-panel); }
 .frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
 .frame--quiet > .wrap { padding-block: var(--s4); }
-.frame--panel > .wrap { background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--lift); overflow: clip; }
-.frame--quiet > .wrap { background: var(--paper); border: 2px solid var(--rule-strong); overflow: clip; }
-.frame--dotted > .wrap { background: var(--paper); border: 2px dotted var(--rule-strong); overflow: clip; }
+.frame--panel > .wrap { background: var(--paper); border: 2px solid var(--accent); box-shadow: var(--lift); overflow: clip; }
+.frame--quiet > .wrap { background: var(--accent-wash); border: 2px solid var(--rule-strong); overflow: clip; }
+.spill-band.frame--quiet > .wrap { background: var(--spill-tint); }
+.frame--dotted > .wrap { background: var(--paper); border: 2px dotted var(--accent); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
