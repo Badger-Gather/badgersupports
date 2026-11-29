@@ -66,7 +66,7 @@
     },
     {
       "id": "b-home-week",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "schedule",
       "anchor": "this-week",
       "title": "Drop In This Week",
@@ -129,7 +129,7 @@
     },
     {
       "id": "b-home-spill",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "spill",
       "title": "Rather write it down?",
       "body": [
@@ -178,7 +178,7 @@
     },
     {
       "id": "b-home-workshops",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "workshops",
       "anchor": "workshops",
       "title": "Wellness Workshops",
@@ -455,7 +455,7 @@
     },
     {
       "id": "b-home-involved",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "involve",
       "title": "Get Involved",
       "items": [

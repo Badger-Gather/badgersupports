@@ -34,7 +34,7 @@
     },
     {
       "id": "b-btw-nh-quote",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -58,7 +58,7 @@
     },
     {
       "id": "b-btw-nh-bus",
-      "frame": "panel",
+      "frame": "dotted",
       "type": "text",
       "title": "Can you get to campus from there?",
       "body": [
@@ -73,7 +73,7 @@
     },
     {
       "id": "b-btw-nh-explore",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "title": "Explore Campus",
       "body": [

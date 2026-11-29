@@ -230,7 +230,7 @@
     },
     {
       "id": "b-faq-website-problem",
-      "frame": "panel",
+      "frame": "quiet",
       "anchor": "b-faq-website-problem",
       "type": "text",
       "title": "Report a Website Problem",

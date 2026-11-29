@@ -78,7 +78,7 @@
     },
     {
       "id": "b-dc-hub",
-      "frame": "panel",
+      "frame": "dotted",
       "type": "directions",
       "anchor": "get-directions",
       "heading": "h2",

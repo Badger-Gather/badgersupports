@@ -9,7 +9,7 @@
   "blocks": [
     {
       "id": "b-404",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "heading": "h1",
       "title": "We couldn't find that page",

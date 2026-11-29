@@ -30,7 +30,7 @@
     },
     {
       "id": "b-team",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "team",
       "title": "Our Team",
       "source": "team",
@@ -55,7 +55,7 @@
     },
     {
       "id": "b-team-advisors",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "team",
       "anchor": "b-team-advisors",
       "title": "Advisors & Campus Partners",

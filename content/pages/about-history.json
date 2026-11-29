@@ -53,7 +53,7 @@
     },
     {
       "id": "b-history-era-1",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "anchor": "student-led-beginnings",
       "title": "2019–2021 — Student-led beginnings",
@@ -71,7 +71,7 @@
     },
     {
       "id": "b-history-era-2",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "anchor": "peer-support-community",
       "title": "Early 2020s — Building a peer-support community",
@@ -104,7 +104,7 @@
     },
     {
       "id": "b-history-era-3",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "anchor": "becoming-badger-supports",
       "title": "2025 — Becoming Badger Supports",
@@ -116,7 +116,7 @@
     },
     {
       "id": "b-history-era-4",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "anchor": "uhs-partnership",
       "title": "2025 — A closer partnership with UHS",
@@ -128,7 +128,7 @@
     },
     {
       "id": "b-history-era-5",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "anchor": "more-ways-to-connect",
       "title": "2025–2026 — More ways to connect on campus",
@@ -165,7 +165,7 @@
     },
     {
       "id": "b-history-era-6",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "anchor": "growing-the-team",
       "title": "2026 — Growing the student team",
@@ -180,7 +180,7 @@
     },
     {
       "id": "b-history-era-7",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "anchor": "welcoming-badger-spill",
       "title": "Summer 2026 — Welcoming Badger SPILL",
@@ -192,7 +192,7 @@
     },
     {
       "id": "b-history-era-8",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "anchor": "today",
       "title": "Today — Supporting fellow Badgers",

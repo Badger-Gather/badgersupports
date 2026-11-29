@@ -28,7 +28,7 @@
     },
     {
       "id": "b-btw-sn-quote",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -51,7 +51,7 @@
     },
     {
       "id": "b-btw-sn-explore",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "More places to find your people",
       "body": [

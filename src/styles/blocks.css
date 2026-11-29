@@ -2571,23 +2571,59 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 }
 
 /* ============ frames: the container each section sits in (owner's rule, 28 Nov 2026:
-   everything in a container, nothing flat on the page ground; final shape settled by the
-   owner 29 Nov 2026). A block names its frame in its page JSON; registry.mjs puts frame
-   frame--<name> on the section it renders, and the panel is drawn on the section's own
-   .wrap. Three treatments survive, mixed across the site: panel, the main look (a white
-   panel with a strong outline in the ink, a border a reader can see at a glance, never
-   a hairline); block (the section's own colour on the panel, for sections drawn for
-   light words on a dark ground, like the home hero); dotted (a white panel ringed with
-   a dotted line, the route motif). Retired 29 Nov 2026: card, outline, wash, deep and
-   band - a hairline edge or a change of background colour, and a background colour
-   alone is not a container (owner, 29 Nov 2026: "changing the background color is not
-   a meaningful container"). Page heads sit in a panel like every other section, and
-   the Wall of Support's notes all sit inside the one big panel its section draws.
-   Edges stay neutral, as everywhere on the site: the ink, the rule, or a route's
-   dotted line - never a coloured bar. */
+   everything in a container, nothing flat on the page ground). A block names its frame
+   in its page JSON; registry.mjs puts frame frame--<name> on the section it renders,
+   and the panel is drawn on the section's own .wrap.
+
+   Third pass (29 Nov 2026). The settled set boxed every section the same way, and the
+   owner found the pages neither flowed nor felt of one piece. The design follows the
+   research recorded in PUBLIC-HOME-CONTAINERS-HANDOFF-2026-11-28.md (third pass):
+   few levels of contrast, so what matters stands out (Nielsen Norman Group: no more
+   than three; "if everything is contrasted, then nothing stands out"); an emphasis
+   ladder chosen by how much a section should stand out (Material Design 3's card
+   variants); the lightest honest container for continuous reading text (USWDS: a
+   card is not for decoration, and sequential text is not carded); rhythm from one
+   spacing scale used everywhere (GOV.UK; the IC Design System: spacing tokens make
+   the vertical rhythm). So the four frames share one language - the same radius,
+   the same 2px edge weight, the same inside-padding family, the same measure - and
+   differ only in how hard the edge speaks:
+
+   block  the section's own colour on the panel: the hero and the closing call to
+          action, a page's two points of greatest weight.
+   panel  the main look (white, 2px outline in the ink, the soft lift): feature
+          sections whose content is bare, and every page head.
+   quiet  white with a 2px outline in the rule colour and no lift: reading sections,
+          and sections whose content already carries its own bordered pieces (card
+          grids, the timetable, the workshop tabs, people lists), so the page stops
+          boxing boxes inside identical boxes.
+   dotted a white panel ringed with the dotted line, the route motif, kept for
+          content about getting somewhere: directions, room pages, campus routes.
+
+   The beat: a framed section carries one padding of its own, --s6 above and below,
+   so the space between two panels is the same down the page, instead of whatever
+   the band pairs in base.css happen to add up to; unframed sections keep those
+   rules; the pairs those rules single out (a call to action and the note after
+   it, a hidden section between two bands, two expects in a row, a directions
+   section and what follows it) are named again below at the same weight, so the
+   beat holds there too. Sections with their own geometry keep it: block frames
+   keep --s4, and History's era sections keep the era spacing system their
+   timeline is sized to (text.css outranks this block for them, on purpose), as
+   does the one compact page head the campus-events page names for itself. Edges stay neutral, as everywhere on the site:
+   the ink, the rule, or a route's dotted line - never a coloured bar. Retired
+   29 Nov 2026: card, outline, wash, deep and band - a hairline edge or a change of
+   background colour, and a background colour alone is not a container (owner,
+   29 Nov 2026: "changing the background color is not a meaningful container").
+   Page heads sit in a panel like every other section, and the Wall of Support's
+   notes all sit inside the one big panel its section draws. */
 .frame > .wrap { border-radius: var(--r-panel); }
 .frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
+.frame--quiet > .wrap { padding-block: var(--s4); }
 .frame--panel > .wrap { background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--lift); overflow: clip; }
+.frame--quiet > .wrap { background: var(--paper); border: 2px solid var(--rule-strong); overflow: clip; }
 .frame--dotted > .wrap { background: var(--paper); border: 2px dotted var(--rule-strong); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
+.frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
+.cta + .frame.frame--panel, .cta + .frame.frame--quiet, .cta + .frame.frame--dotted { padding-bottom: var(--s6); }
+.cta + .text-block + .frame.frame--panel, .cta + .text-block + .frame.frame--quiet, .cta + .text-block + .frame.frame--dotted { padding-top: var(--s6); }
+.band + [hidden] + .frame, .directions.is-section + .frame, .program.is-page + .frame, .expect.is-boxed + .frame, .expect + .expect + .frame, .band + .directions.is-section.frame { padding-top: var(--s6); }

@@ -60,7 +60,7 @@
     },
     {
       "id": "b-us-sides",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "directory",
       "title": "University Square Directory",
       "groups": [

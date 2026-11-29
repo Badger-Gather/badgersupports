@@ -15,7 +15,7 @@
     },
     {
       "id": "b-pp-intro",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "body": [
         "Thank you for visiting badgersupports.org. Badger Supports (“we,” “us,” or “our”) is a registered student organization (RSO) at the University of Wisconsin–Madison. We are committed to protecting your privacy and, for that reason, have adopted this Privacy Policy to explain our data collection, use, and disclosure practices for badgersupports.org and the programs, events, and services we operate (collectively, the “Services”).",
@@ -24,13 +24,13 @@
     },
     {
       "id": "b-pp-legal",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "legal",
       "doc": "privacy-policy"
     },
     {
       "id": "b-pp-consent",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "1. Consent",
       "body": [
@@ -39,7 +39,7 @@
     },
     {
       "id": "b-pp-collection",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "2. Collection of Your Personal Information",
       "body": [
@@ -52,7 +52,7 @@
     },
     {
       "id": "b-pp-automated",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "3. Information We Collect by Automated Means",
       "body": [
@@ -77,7 +77,7 @@
     },
     {
       "id": "b-pp-use",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "title": "4. How We Use Your Information",
       "body": [
@@ -93,7 +93,7 @@
     },
     {
       "id": "b-pp-disclosure",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "5. Disclosure of Your Information",
       "body": [
@@ -115,7 +115,7 @@
     },
     {
       "id": "b-pp-confidentiality",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "6. Confidentiality and Peer Support",
       "body": [
@@ -124,7 +124,7 @@
     },
     {
       "id": "b-pp-cookies",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "7. Cookies; Your Tracking Choices",
       "body": [
@@ -143,7 +143,7 @@
     },
     {
       "id": "b-pp-choices",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "title": "8. Your Choices; Access, Correction, and Deletion",
       "body": [
@@ -159,7 +159,7 @@
     },
     {
       "id": "b-pp-states",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "9. Residents of Certain States",
       "body": [
@@ -168,7 +168,7 @@
     },
     {
       "id": "b-pp-children",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "10. Children’s Privacy",
       "body": [
@@ -177,7 +177,7 @@
     },
     {
       "id": "b-pp-security",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "11. Information Security",
       "body": [
@@ -186,7 +186,7 @@
     },
     {
       "id": "b-pp-third-party",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "title": "12. Third-Party Websites",
       "body": [
@@ -195,7 +195,7 @@
     },
     {
       "id": "b-pp-us-processing",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "13. United States Processing",
       "body": [
@@ -204,7 +204,7 @@
     },
     {
       "id": "b-pp-changes",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "14. Changes to This Privacy Policy",
       "body": [
@@ -213,7 +213,7 @@
     },
     {
       "id": "b-pp-contact",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "15. Questions and Contacting Us",
       "body": [
@@ -230,7 +230,7 @@
     },
     {
       "id": "b-pp-safety-exit",
-      "frame": "dotted",
+      "frame": "quiet",
       "type": "text",
       "title": "Leaving This Site Quickly",
       "body": [

@@ -35,7 +35,7 @@
     },
     {
       "id": "b-alumni-history",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "alumni",
       "anchor": "history",
       "title": "Alumni History",

@@ -73,7 +73,7 @@
     },
     {
       "id": "b-sac-floors",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "directory",
       "title": "Student Services Tower Directory",
       "groups": [

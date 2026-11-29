@@ -28,7 +28,7 @@
     },
     {
       "id": "b-btw-sc-quote",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [

@@ -8,7 +8,7 @@
   "blocks": [
     {
       "id": "b-crawlers",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "heading": "h1",
       "title": "Crawlers and Automated Tools",

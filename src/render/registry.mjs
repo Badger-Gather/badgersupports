@@ -73,16 +73,20 @@ export const BLOCKS = Object.fromEntries([announcement, hero, schedule, program,
 export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn", "frame"];
 
 /* The container treatments a section can sit in (owner's rule, 28 Nov 2026: everything in a
-   container, nothing flat on the page ground; final shape settled by the owner 29 Nov 2026).
-   A block names one in its `frame` field; renderBlock puts `frame frame--<name>` on the
-   section it renders, and blocks.css gives each treatment its shape. Three survive:
-   panel (the main look: a white panel with a strong outline a reader can see at a
-   glance), block (the section's own colour on the panel, for sections drawn for light
-   words on a dark ground, like the home hero), dotted (a white panel ringed with a
-   dotted line, the route motif). Retired 29 Nov 2026: card, outline, wash, deep and
-   band, which read as a hairline or a change of background colour, and a background
-   colour alone is not a container. */
-export const FRAMES = ["panel", "block", "dotted"];
+   container, nothing flat on the page ground). A block names one in its `frame` field;
+   renderBlock puts `frame frame--<name>` on the section it renders, and blocks.css
+   gives each treatment its shape. Four survive, tiered by the section's job (third
+   pass, 29 Nov 2026, on the recorded research in PUBLIC-HOME-CONTAINERS-HANDOFF):
+   block (the section's own colour on the panel: the hero and the closing call to
+   action), panel (the main look: a white panel with a strong outline a reader can
+   see at a glance, for feature sections and every page head), quiet (a white panel
+   with the same 2px edge in the rule colour and no lift, for reading sections and
+   for sections whose content already carries its own bordered pieces), dotted (a
+   white panel ringed with a dotted line, the route motif, for getting-somewhere
+   content). Retired 29 Nov 2026: card, outline, wash, deep and band, which read as
+   a hairline or a change of background colour, and a background colour alone is
+   not a container. */
+export const FRAMES = ["panel", "block", "dotted", "quiet"];
 
 const isDate = (v) => {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;

@@ -93,7 +93,7 @@
     },
     {
       "id": "b-cn-recent",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "events",
       "title": "Recent Craft Nights",
       "source": "events",

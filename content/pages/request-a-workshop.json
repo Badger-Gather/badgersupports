@@ -226,7 +226,7 @@
     },
     {
       "id": "b-rw-faq",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "questions",
       "title": "Workshop FAQs",
       "items": [

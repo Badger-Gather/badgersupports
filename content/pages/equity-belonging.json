@@ -22,7 +22,7 @@
     },
     {
       "id": "b-eb-body",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "title": "Equity and Belonging",
       "body": [
@@ -39,7 +39,7 @@
     },
     {
       "id": "b-eb-cta",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "cta",
       "title": "For Inquiries",
       "body": "Contact directors@badgersupports.org",

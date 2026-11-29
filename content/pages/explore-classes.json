@@ -23,7 +23,7 @@
     },
     {
       "id": "b-cls-hub",
-      "frame": "panel",
+      "frame": "quiet",
       "type": "text",
       "body": [
         "This page is one of the Explore Campus tools."
