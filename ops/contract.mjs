@@ -220,8 +220,8 @@ export function contract() {
   w();
   w("## Every other word (`content/text.json`)");
   w();
-  w(`${Object.keys(registry.text).length} keys. Keys are permanent. Required text cannot be published empty and must keep each`);
-  w("`{{placeholder}}` its default has; optional text disappears from the page when published empty.");
+  w(`${Object.keys(registry.text).length} keys. Keys are permanent. Required text cannot be published empty; a`);
+  w("`{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.");
   w();
   for (const g of registry.groups) {
     const keys = Object.entries(registry.text).filter(([, e]) => e.group === g.id);

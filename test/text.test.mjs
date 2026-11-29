@@ -12,14 +12,17 @@ test("the registry is well formed", () => {
   assert.deepEqual(textProblems(registry), []);
 });
 
-test("an edit cannot blank required text or drop a placeholder", () => {
+test("an edit cannot blank required text, and may drop a placeholder", () => {
   assert.ok(textProblems(registry, { "form.send": "  " }).some((p) => p.includes("cannot be published empty")));
-  assert.ok(textProblems(registry, { "strip.count": "{{n}}" }).some((p) => p.includes("must keep {{total}}")));
+  // Placeholders are optional everywhere (ruling, 28 November 2026): dropping one is no problem,
+  // and the edit — not the default — is the wording in force.
+  assert.deepEqual(textProblems(registry, { "strip.count": "{{n}}" }), []);
   assert.ok(textProblems(registry, { "form.sendd": "x" }).some((p) => p.includes("not a text key")));
-  const table = resolveText(registry, { "form.send": "", "form.closedNow.body": "", "header.menu": "Browse" });
+  const table = resolveText(registry, { "form.send": "", "form.closedNow.body": "", "header.menu": "Browse", "strip.count": "{{n}} photos" });
   assert.equal(table["form.send"], "Send", "a blanked required text falls back to its default");
   assert.equal(table["form.closedNow.body"], "", "optional text may be published empty");
   assert.equal(table["header.menu"], "Browse");
+  assert.equal(table["strip.count"], "{{n}} photos", "an edit that drops {{total}} is the wording in force");
 });
 
 test("no renderer, browser script or server reply carries a word of its own", () => {
