@@ -669,10 +669,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1095 keys. Keys are permanent. Required text cannot be published empty; a
+1096 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (32)
+### Every page (33)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -706,6 +706,7 @@ the site adds the markup.
 | `embed.open` | Watch on Instagram | Link under an Instagram video. |  |
 | `media.linkAlt` | A photo from a Badger Supports event. | Read aloud for a pasted photo link that has no description of its own |  |
 | `history.more` | Read more | On the History page: the words on an era card that open the rest of its text. |  |
+| `history.moreAbout` | Read more about {{title}} | On the History page: an era card's full name for its Read more fold, read by screen readers so each era's fold names its era. {{title}} is the era's heading. The words on screen stay "Read more". | `{{title}}` |
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 

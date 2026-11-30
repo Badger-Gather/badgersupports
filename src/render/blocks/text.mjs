@@ -60,7 +60,7 @@ function era(b, body, ctx) {
   const fold = lead && words(rest) > FOLD_AFTER;
   const shown = lead
     ? html`<p class="era-lead">${lead}</p>${fold
-      ? html`<details class="era-more"><summary><span>${ctx.t("history.more")}</span>${icon("plus")}</summary><div class="era-more-body">${rest.map((p) => html`<p>${p}</p>`)}</div></details>`
+      ? html`<details class="era-more"><summary><span aria-hidden="true">${ctx.t("history.more")}</span><span class="sr-only">${ctx.t("history.moreAbout", { title: b.title })}</span>${icon("plus")}</summary><div class="era-more-body">${rest.map((p) => html`<p>${p}</p>`)}</div></details>`
       : rest.map((p) => html`<p>${p}</p>`)}`
     : body.map((p) => html`<p>${p}</p>`);
   return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
