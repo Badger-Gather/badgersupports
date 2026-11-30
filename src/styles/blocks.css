@@ -2825,6 +2825,16 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
+/* the team opening's framed head at phone width: the frame's full spacing made the
+   opening 691px tall at 320px wide, and the directory it must leave room for started
+   past the check's line (owner ruling 30 Nov 2026: bring the opening in line). The
+   head keeps its panel and its outline; only its phone spacing tightens — the band
+   at var(--s3), the card at var(--s4) — so the opening stands at 643px and the
+   directory begins on the first screen again. Desktop spacing is unchanged. */
+@media (max-width: 860px) {
+  [data-page="pg-about-team"] [data-block="b-team-head"].frame--panel { padding-block: var(--s3); }
+  [data-page="pg-about-team"] [data-block="b-team-head"].frame--panel > .wrap { padding-block: var(--s4); }
+}
 .cta + .frame.frame--panel, .cta + .frame.frame--quiet, .cta + .frame.frame--dotted { padding-bottom: var(--s6); }
 .cta + .text-block + .frame.frame--panel, .cta + .text-block + .frame.frame--quiet, .cta + .text-block + .frame.frame--dotted { padding-top: var(--s6); }
 .band + [hidden] + .frame, .directions.is-section + .frame, .program.is-page + .frame, .expect.is-boxed + .frame, .expect + .expect + .frame, .band + .directions.is-section.frame { padding-top: var(--s6); }
