@@ -4092,6 +4092,11 @@
       "text": "Read more",
       "where": "On the History page: the words on an era card that open the rest of its text."
     },
+    "history.moreAbout": {
+      "group": "page",
+      "text": "Read more about {{title}}",
+      "where": "On the History page: an era card's full name for its Read more fold, read by screen readers so each era's fold names its era. {{title}} is the era's heading. The words on screen stay \"Read more\"."
+    },
     "resources.view": {
       "group": "resources",
       "text": "View Details",
