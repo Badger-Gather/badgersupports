@@ -1598,9 +1598,13 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   /* A pagehead row wraps on a desktop too (23 Nov 2026): the Request a Workshop hero's six
      buttons ran wider than the band, and the strip scrolled sideways with no cue, leaving the
      last pill cut in half at the edge — the same fault the event hero's rows were unwrapped
-     for on 13 Nov 2026. A row that fits on one line is unchanged; the tighter gap and the
-     strip's padding stay. */
-  .pagehead-actions { gap: var(--s2) var(--s3); padding-block: .3rem; }
+     for on 13 Nov 2026. The pair's sideways gap is the row's own --s4, as in its base rule
+     above: the strip once packed a page opening's two buttons at --s3, closer together than
+     anywhere else the pair appears (owner: the What We Do opening's button spacing read off,
+     23 Nov 2026) — under wrap the wider gap costs the workshops row nothing, it only wraps a
+     touch sooner. The strip's padding stays. (The two directions joined 30 Nov 2026: wrap
+     from the workshops fix, the --s4 gap from the mission-spacing branch.) */
+  .pagehead-actions { gap: var(--s2) var(--s4); padding-block: .3rem; }
   .pagehead-actions > * { flex: none; }
   /* the event hero's two rows wrap on a desktop too (owner, 13 Nov 2026): they sit in the hero's
      main column beside the photos, and the next-event card's buttons and the three pills under it
@@ -1796,6 +1800,18 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    only - on a phone the heading already leads the stack with no side column. */
 @media (min-width: 861px) {
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-words { align-self: center; }
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { margin-top: var(--s4); }
+/* the What We Do opening's words and buttons are one stack at the top of the left column, as
+   the team and resources openings' are: the general pagehead puts its actions on a row of
+   their own under both columns, which left this page's buttons standing far under the mission
+   words, past the foot of the photographs (owner, 23 Nov 2026: the gap between the buttons
+   and the rest of the header read too big). Here the buttons sit under the words at the usual
+   spacing and the photographs keep the band's height on the right. */
+@media (min-width: 861px) {
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .wrap { grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto 1fr; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-words { grid-area: words; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { grid-area: actions; align-self: start; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-photos { grid-area: photos; }
 }
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
