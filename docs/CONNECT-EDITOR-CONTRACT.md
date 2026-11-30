@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1095 keys. Keys are permanent. Required text cannot be published empty; a
+1096 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (32)
@@ -991,7 +991,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (613)
+### Staff page and edit button (614)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1260,6 +1260,7 @@ the site adds the markup.
 | `staff.events.help.photos` | Up to three. The first stands tall; the next two stack beside it, in one block. | Under the Header Photos label under Hub Events. |  |
 | `staff.events.photo` | Photo {{n}} | Label of one photo choice under Hub Events. | `{{n}}` |
 | `staff.events.photo.none` | No Photo | The choice for a photo slot with no photo under Hub Events. |  |
+| `staff.photo.choose` | Choose a Photo | The button that opens the library grid under a photo choice in the staff page. |  |
 | `staff.events.field.primaryLabel` | Main Button Words | Label of the words on an event's main button under Hub Events, in its header. |  |
 | `staff.events.field.primaryHref` | Main Button Address | Label of where an event's main button goes, under Hub Events. |  |
 | `staff.events.field.links` | More Buttons | Names an event's other header buttons under Hub Events, beside the main one. |  |
