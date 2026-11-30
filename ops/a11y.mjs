@@ -13,14 +13,28 @@
  *    focused, the corrected form sends, and the confirmation shows a reference.
  * 4. The programming feedback form: choosing a category opens only that branch.
  * 5. The same workshop request with JavaScript off: the server's reply is a page, not JSON.
+ * 6. No page carries the same id twice: an in-page link goes to the first element with its id,
+ *    so a card wearing a section's id takes the link to the wrong place (audit PUB-04,
+ *    30 November 2026). axe does not look for this — its duplicate-id rule is best-practice only.
+ * 7. Bus Routes: every address row the visitor adds keeps a label tied to its field, and taking
+ *    a row away leaves the keyboard somewhere inside the form, not back at the top of the page
+ *    (audit PUB-01 and PUB-02, 30 November 2026).
+ * 8. Loading a page moves nothing: on the production build — the one that carries the
+ *    development notice, which the prototype build never draws — no page load may move the
+ *    keyboard on its own (audit PUB-03, 30 November 2026). The notice is measured as it ships:
+ *    a production build of the site as it stands, fed a fictional Connect list, served from a
+ *    folder of its own, so the run's own build is untouched.
  * Uses fictional answers only.
  */
 
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import url from "node:url";
 import { chromium } from "playwright";
 import { finish } from "./finish.mjs";
+import { build } from "./build.mjs";
+import { readFeedRules } from "./connect-feed.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const BASE = process.env.BASE || "http://127.0.0.1:8899";
@@ -39,13 +53,22 @@ const browser = await chromium.launch();
 const MARKED = ".ev[data-ends], .evcard[data-ends]";
 (fs.readFileSync(path.join(ROOT, "src/client/schedule.js"), "utf8").includes(`"${MARKED}"`) ? pass : fail)(`axe: the events measured as ended are the ones src/client/schedule.js marks (${MARKED})`);
 const ENDS = new Map();
+const IDS = new Map();
 {
   const parser = await browser.newPage();
   for (const p of PAGES) {
     const html = await (await fetch(BASE + p)).text();
     ENDS.set(p, await parser.evaluate(([h, sel]) => [...new DOMParser().parseFromString(h, "text/html").querySelectorAll(sel)].map((e) => Date.parse(e.dataset.ends)), [html, MARKED]));
+    /* Every id the page carries, for the duplicate check below: an empty id names nothing
+       and no link can go to it, so only real ids are counted. */
+    IDS.set(p, await parser.evaluate((h) => [...new DOMParser().parseFromString(h, "text/html").querySelectorAll("[id]")].map((e) => e.id).filter(Boolean), html));
   }
   await parser.close();
+}
+for (const p of PAGES) {
+  const seen = new Set(), twice = new Set();
+  for (const id of IDS.get(p)) (seen.has(id) ? twice : seen).add(id);
+  (twice.size ? fail : pass)(`duplicate ids ${p}: ${twice.size ? [...twice].map((id) => `"${id}" ×${IDS.get(p).filter((x) => x === id).length}`).join(", ") : `all ${seen.size} ids used once`}`);
 }
 const listed = [...ENDS.values()].flat();
 const MIXED = listed.length ? Math.min(...listed) + 60_000 : null;
@@ -167,6 +190,98 @@ for (const p of withEvents) {
   const first = await page.evaluate(() => ({ skip: document.activeElement?.matches("a.skip[href='#main']"), text: document.activeElement?.textContent?.trim() }));
   (first.skip ? pass : fail)(`first Tab reaches the skip link (got "${first.text}")`);
   await ctx.close();
+}
+
+/* Bus Routes, the address rows (audit PUB-01 and PUB-02, 30 November 2026): the two rows the
+   page is drawn with are labelled by the renderer; a row the visitor adds is cloned by
+   src/client/bus-routes.js, and what the clone keeps is that script's own doing. Adding two
+   rows, every field must still have a label whose `for` is the field's own id; and taking a
+   row away while its Remove button holds the keyboard must leave the keyboard inside the
+   form — a focused element taken out of the page drops it to <body>, and the next Tab starts
+   again from the skip link. */
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(BASE + "/explore/bus-routes/", { waitUntil: "networkidle" });
+  await page.click("[data-bus-add]");
+  await page.click("[data-bus-add]");
+  await page.waitForFunction(() => document.querySelectorAll("[data-bus-row]").length === 4);
+  const rows = await page.evaluate(() => [...document.querySelectorAll("[data-bus-row]")].map((row) => {
+    const input = row.querySelector("[data-bus-address]");
+    const label = row.querySelector("label");
+    return { words: label?.textContent?.trim(), id: input?.id || "", for: label?.htmlFor || "" };
+  }));
+  const unlabelled = rows.filter((r) => !r.id || r.for !== r.id);
+  (rows.length === 4 && !unlabelled.length ? pass : fail)(
+    `bus routes: every address row is labelled after adding rows — ${rows.map((r) => `"${r.words}" (id "${r.id}", label for "${r.for}")`).join(", ")}${unlabelled.length ? `; unlabelled: ${unlabelled.map((r) => `"${r.words}"`).join(", ")}` : ""}`);
+  await page.locator("[data-bus-row]").nth(1).locator("[data-bus-remove]").focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll("[data-bus-row]").length === 3);
+  const after = await page.evaluate(() => {
+    const a = document.activeElement;
+    return { inside: !!a?.closest?.("[data-bus-form]"), what: a ? `${a.tagName.toLowerCase()}${a.id ? `#${a.id}` : ""}${a.getAttribute?.("aria-label") ? ` "${a.getAttribute("aria-label")}"` : ""}` : "nothing" };
+  });
+  (after.inside ? pass : fail)(`bus routes: removing an address row leaves the keyboard inside the form (it fell to ${after.what})`);
+  await ctx.close();
+}
+
+/* The development notice, measured as it ships (audit PUB-03, 30 November 2026). The notice is
+   drawn only on a production build, and a production build reads its events, resources, team
+   and wall from Connect — so the build below is fed a fictional Connect, the same shape
+   test/live-content.test.mjs feeds it: no events, the sample resource list, nobody on the
+   team, no wall notes. It is built into a scratch folder under local/ — the build will not
+   write outside the project — and served from there; the run's own build and server are
+   untouched, and the folder is taken away again at the end. On each page the keyboard is
+   watched for a moment after the page arrives: nothing the visitor did not ask for may
+   take it. */
+{
+  fs.mkdirSync(path.join(ROOT, "local"), { recursive: true });
+  const out = fs.mkdtempSync(path.join(ROOT, "local", "a11y-production-"));
+  const resources = JSON.parse(fs.readFileSync(path.join(ROOT, "content/fixtures/resources.json"), "utf8")).resources;
+  const reply = {
+    publicEvents: { ok: true, schema: 1, events: [], weekly: [] },
+    publicResourceExport: { ok: true, schema: 1, resources },
+    publicTeam: { ok: true, schema: "bss.team/1", people: [] },
+    publicWallNotes: { ok: true, schema: "bss.wall/1", notes: [] },
+  };
+  const feedCfg = {
+    url: "https://home.badgersupports.org", keyId: "fixture", secret: "x".repeat(40),
+    fetch: async (u, init) => {
+      if (init?.method === "GET") return new Response(null, { status: 404 });
+      return { json: async () => structuredClone(reply[JSON.parse(init.body).action] || { ok: false }) };
+    },
+  };
+  const rules = readFeedRules(ROOT);
+  const built = await build({ production: true, connectConfig: feedCfg, feedRules: { ...rules, exports: { ...rules.exports, team: true, wall: true } }, out, serverDir: path.join(out, "_server"), media: false, today: report.today }).catch((e) => ({ failed: e.message }));
+  if (built.failed) {
+    fail(`development notice: the production build the check measures did not build (${built.failed})`);
+  } else {
+    const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2" };
+    const server = http.createServer((req, res) => {
+      const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      const file = path.join(out, p.endsWith("/") || !path.extname(p) ? path.join(p, "index.html") : p);
+      if (!file.startsWith(out) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+      fs.createReadStream(file).pipe(res);
+    });
+    await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+    const prod = `http://127.0.0.1:${server.address().port}`;
+    for (const p of ["/", "/initiatives/housing-hub/"]) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto(prod + p, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      const seen = await page.evaluate(() => {
+        const notice = document.querySelector("[data-dev-notice]");
+        const a = document.activeElement;
+        return { notice: !!notice, open: !!notice?.open, taken: !!a?.closest?.("[data-dev-notice]"), what: a ? `${a.tagName.toLowerCase()}${a.textContent?.trim() ? ` "${a.textContent.trim().slice(0, 30)}"` : ""}` : "nothing" };
+      });
+      (!seen.taken ? pass : fail)(`development notice ${p}: loading the page leaves the keyboard where it was${seen.notice ? ` (the notice ${seen.open ? "showed" : "did not show"})` : " (no notice on the page)"}${seen.taken ? ` — it was taken to ${seen.what} inside the notice` : ""}`);
+      await ctx.close();
+    }
+    server.close();
+  }
+  fs.rmSync(out, { recursive: true, force: true });
 }
 
 /* A long form is walked a section at a time with JavaScript on: bring a question's step up
