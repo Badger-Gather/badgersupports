@@ -12,6 +12,7 @@
     {
       "id": "b-cls-head",
       "frame": "panel",
+      "side": "interests",
       "type": "pagehead",
       "title": "Discover Classes by Interest",
       "lead": "Courses gathered by what you enjoy — across every department, not one subject at a time."

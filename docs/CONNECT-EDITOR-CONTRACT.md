@@ -314,7 +314,7 @@ Reads: `team`, `teamSample` · analytics: `page` · photos load eager
 
 ### Page opening — `pagehead`
 
-Reads: `alumni`, `resources` · analytics: `page` · photos load eager
+Reads: `alumni`, `resources`, `courses`, `courseInterests` · analytics: `page` · photos load eager
 
 | Field | Type | |
 |---|---|---|
@@ -328,7 +328,7 @@ Reads: `alumni`, `resources` · analytics: `page` · photos load eager
 | `firstLinkPrimary` | on or off |  |
 | `whole` | on or off |  |
 | `heroRibbons` | a short list of words |  |
-| `side` | one of `none`, `directory`, `press`, `routes` |  |
+| `side` | one of `none`, `directory`, `press`, `routes`, `interests` |  |
 | `sideTitle` | one line of text |  |
 | `sideItems` | doors, each with an id, a title, an icon, optional text, an optional form whose open/closed switch they show, and one link (one door may be marked primary); a door may carry more: a panel under the doors with an anchor, an optional photo, a title, a lead line, lists (each with a label, numbered or ticked, and its items), a closing line and one link |  |
 | `timeline` | on or off |  |
