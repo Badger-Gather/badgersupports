@@ -2527,7 +2527,11 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 .res-float .res-foot { min-height: 0; }
 .res-float .res-tags .res-tag:last-child { display: none; }
 .res-float .res-what { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-@keyframes res-arc-in { from { opacity: 0; transform: translateY(20px) rotate(var(--tilt, 0deg)); } to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)); } }
+@keyframes res-arc-in { from { transform: translateY(20px) rotate(var(--tilt, 0deg)); } to { transform: translateY(0) rotate(var(--tilt, 0deg)); } }
+/* The rise carries no fade (29 November 2026): part-way through a fade the words on a card sit at a
+   fraction of their colours, and the accessibility check, which holds the page clock still,
+   measured the Free chip of the front card at 1.13:1 mid-rise. The rise alone is the entrance;
+   the words keep their full colours from the first frame. */
 @media (min-width: 861px) {
   [data-page="pg-resources"] [data-block="b-res-head"] { padding-bottom: 6rem; }
   /* DOM order is GUTS, The Open Seat, Mental Health Services; in the fan they stand
