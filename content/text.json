@@ -165,31 +165,6 @@
       "where": "Second sentence of the prototype strip.",
       "optional": true
     },
-    "devNotice.title": {
-      "group": "page",
-      "text": "This Site Is Still in Development",
-      "where": "The development pop-up, on every page of the new site but the staff page: its heading."
-    },
-    "devNotice.body": {
-      "group": "page",
-      "text": "This new Badger Supports site is still being built. For everything today, use the live site.",
-      "where": "The development pop-up: the sentence under its heading."
-    },
-    "devNotice.link": {
-      "group": "page",
-      "text": "Go to the Live Site",
-      "where": "The development pop-up: the button that opens badgersupports.org."
-    },
-    "devNotice.dismiss": {
-      "group": "page",
-      "text": "Got It",
-      "where": "The development pop-up: the button that closes it and stays on this site."
-    },
-    "devNotice.close": {
-      "group": "page",
-      "text": "Close",
-      "where": "The development pop-up: the button at its top right that closes it."
-    },
     "embed.play": {
       "group": "page",
       "text": "Play the Reel",

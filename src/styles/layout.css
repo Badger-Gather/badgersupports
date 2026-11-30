@@ -76,24 +76,8 @@
 .safety-exit .ic { width: 1.15rem; height: 1.15rem; }
 .safety-exit:focus-visible { outline-color: var(--focus-ring); }
 
-/* ---------- development notice ---------- */
-/* The pop-up that says this site is still in development (layout.mjs draws it, site.js opens
-   it; Badger SPILL's announcement pop-up is the model, the resource dialog its card): centred,
-   the site's paper and card radius. Never a modal, and z-index 30 under the Safety Exit pill's
-   40, so the pill stays pressable — and paints above the card — while the notice is up. */
-.dev-notice {
-  position: fixed; inset: 0; margin: auto; z-index: 30;
-  width: min(32rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 2 * var(--s4));
-  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
-}
-.dev-notice-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.dev-notice-head h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.2; }
-.dev-notice p { margin: var(--s3) 0 0; }
-.dev-notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s4); }
-
 /* The Alumni pop-up (layout.mjs draws it, site.js opens it when an Alumni link is pressed):
-   the development notice's card and placement — centred, the site's paper and card radius,
+   a centred card — the site's paper and card radius,
    never a modal, and z-index 30 under the Safety Exit pill's 40, so the pill stays
    pressable — and paints above the card — while the invite is up. */
 .alumni-pop {
@@ -342,22 +326,22 @@
 /* ---------- liquid glass: the header and this file's dialog panels ---------- */
 /* The header is chrome floating over pages that scroll under it — photos, coloured bands, white
    cards — so it wears the bar fill and the blur (tokens.css) where the engine can do both; the
-   solid paper rules above are the fallback. The development notice and the email popup are this
-   file's dialog panels: the shared dialog pattern (blocks.css carries the resource and edit
+   solid paper rules above are the fallback. The email popup is this
+   file's dialog panel: the shared dialog pattern (blocks.css carries the resource and edit
    dialogs, ribbons.css its own) — a near-opaque frosted panel, so the page stays visible,
    softened, behind the words the visitor came for. The two preference blocks turn every one of
    these surfaces solid again, and name every surface the glass names: a preference override
    that covers some of a treatment and not the rest is worse than none. */
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, currentColor 50%, transparent)) {
   .site-header { background: var(--glass-bar); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-  .dev-notice, .email-pop { background: var(--glass-panel); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+  .email-pop { background: var(--glass-panel); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .site-header, .dev-notice, .email-pop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header, .email-pop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  .site-header, .dev-notice, .email-pop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header, .email-pop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (forced-colors: active) {
-  .site-header, .dev-notice, .email-pop { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header, .email-pop { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
