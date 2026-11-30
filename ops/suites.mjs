@@ -35,14 +35,28 @@ export const SUITES = [
 const FAILURE = /FAIL|ERROR|SCROLLS|Error/;
 
 /* Not spawnSync: check.mjs serves the site from its own process, and a blocked event loop never answers the browser. */
+/* Every suite is killed at ten minutes (28 November 2026, testing strategy, round-2 proposal 7).
+   runSuite carried no timer at all, so a stalled suite stalled the whole check for as long as
+   somebody's patience lasted — the header above records the predecessor suite stalling idle three
+   times; it was split into the twelve groups, never bounded. A kill resolves with no tally line,
+   so judgeSuite fails the suite under its own name ("the report was cut or the suite stopped
+   early"), with the TIMED OUT line below in the output saying why. Ten minutes is far beyond any
+   suite's measured run; a suite at the bound is hung, not slow. */
+const SUITE_TIMEOUT_MS = 10 * 60 * 1000;
 export function runSuite(script, { cwd, env }) {
   return new Promise((ok) => {
     const c = spawn(process.execPath, [script], { cwd, env });
-    let out = "";
+    let out = "", settled = false;
+    const settle = (r) => { if (!settled) { settled = true; clearTimeout(timer); clearTimeout(hardTimer); ok(r); } };
+    const timer = setTimeout(() => {
+      out += `\nTIMED OUT — ${script} was killed at ${SUITE_TIMEOUT_MS / 60000} minutes (a suite still running at the bound is hung, not slow)\n`;
+      try { c.kill("SIGTERM"); } catch { /* already gone */ }
+    }, SUITE_TIMEOUT_MS);
+    const hardTimer = setTimeout(() => { try { c.kill("SIGKILL"); } catch { /* already gone */ } }, SUITE_TIMEOUT_MS + 10000);
     c.stdout.on("data", (d) => (out += d));
     c.stderr.on("data", (d) => (out += d));
-    c.on("error", (e) => ok({ status: null, out: `${out}\n${script} did not start: ${e.message}` }));
-    c.on("close", (status) => ok({ status, out }));
+    c.on("error", (e) => settle({ status: null, out: `${out}\n${script} did not start: ${e.message}` }));
+    c.on("close", (status) => settle({ status, out }));
   });
 }
 
