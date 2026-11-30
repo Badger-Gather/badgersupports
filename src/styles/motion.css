@@ -39,8 +39,13 @@
   background: var(--accent); color: var(--cream); stroke-width: 2.3; flex: none;
   transition: background-color var(--t) var(--ease-out);
 }
-/* a label that is an address (an email, a web page) breaks where it must rather than push the page sideways */
-.go-label { min-width: 0; overflow-wrap: anywhere; }
+/* A label's words wrap at their spaces, never inside a word: the framed panels narrowed
+   the measure at 1024px and the Get Involved doors' "Application" split mid-word by a
+   fraction of a pixel (owner ruling 30 Nov 2026: fix the break). A label that is an
+   address (an email, a web page) still breaks where it must rather than push the page
+   sideways — those are the labels inside mail, web and phone links. */
+.go-label { min-width: 0; }
+a[href^="mailto:"] .go-label, a[href^="http"] .go-label, a[href^="tel:"] .go-label { overflow-wrap: anywhere; }
 .go:hover, a.door-link:hover .door-go { color: var(--accent-deep); text-decoration: none; background: var(--accent-tint); border-color: var(--accent-deep); }
 .go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-deep); }
 /* back: the badge leads */
