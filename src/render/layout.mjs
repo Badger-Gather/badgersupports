@@ -41,7 +41,7 @@ export const pageDescription = (page, site) => (page.id === HOME ? site.descript
    the redirect that follows it (netlify/lib/staff.mjs), and a redirect cannot take it off again. On the
    resources page an address that carries a topic, search or filter adds res-pre, which reserves the chip
    row while resources.js loads (src/styles/blocks.css). */
-export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');if(/(?:^|; )bss_staff_hint=1(?:;|$)/.test(document.cookie)){d.classList.add('staff-hint');setTimeout(function(){d.classList.remove('staff-hint')},8000);var u=new URL(location.href),p=u.searchParams;if(p.has('code')&&p.has('state')){p.delete('code');p.delete('state');history.replaceState(history.state,'',u.href)}}var r=location.pathname;if((r==='/resources/'||r==='/resources')&&/[?&](?:topic|q|cost|where|how)=[^&]/.test(location.search))d.classList.add('res-pre');";
+export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');if(/(?:^|; )bss_staff_hint=1(?:;|$)/.test(document.cookie)){d.classList.add('staff-hint');setTimeout(function(){d.classList.remove('staff-hint')},8000);var u=new URL(location.href),p=u.searchParams;if(p.has('code')&&p.has('state')){p.delete('code');p.delete('state');history.replaceState(history.state,'',u.href)}}var r=location.pathname;if((r==='/resources/'||r==='/resources')&&/[?&](?:topic|q|cost|where|how)=[^&]/.test(location.search))d.classList.add('res-pre');try{var a=JSON.parse(localStorage.getItem('bss-a11y-v1')||'null');if(a&&typeof a==='object'){if(a.text===125||a.text===150)d.dataset.a11yText=String(a.text);if(a.theme==='dark'||(a.theme!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches))d.classList.add('a11y-dark');if(a.contrast===true)d.classList.add('a11y-contrast');if(a.motion==='reduce')d.classList.add('a11y-motion');if(a.spacing===true)d.classList.add('a11y-spacing');if(a.underline===true)d.classList.add('a11y-underline');if(a.focus===true)d.classList.add('a11y-focus');}}catch(e){}";
 
 function navItem(ctx, item, currentPath) {
   if (item.children) {
@@ -79,6 +79,55 @@ function header(ctx, path) {
 function safetyExit(ctx) {
   const s = ctx.site;
   return html`<a class="safety-exit" href="${safetyExitHref(s)}" data-safety-exit>${icon("out", "safety-exit-ic")}<span>${ctx.t("header.safetyExit")}</span></a>`;
+}
+
+/* The Accessibility settings panel (owner's direction, 30 Nov 2026): a dialog opened by the
+   footer's Accessibility link and by the floating button at the bottom left of every page
+   (the Safety Exit holds the bottom right). Choices apply at once, with no Save: the head
+   script above lays the saved ones on before first paint, and src/client/accessibility.js
+   keeps them, on this device only, under a versioned localStorage key. The statement page
+   stays one press away inside the panel, beside the feedback address. Without JavaScript
+   the footer's link still goes to the statement page, and the panel stays shut. */
+function a11yPanel(ctx) {
+  const email = ctx.site.footer.accessibilityEmail;
+  return html`<dialog class="a11y-panel" data-a11y-panel data-analytics="off" aria-labelledby="a11y-panel-h">
+  <div class="a11y-panel-head"><h2 id="a11y-panel-h">${ctx.t("a11y.title")}</h2><button type="button" class="a11y-close" data-a11y-close aria-label="${ctx.t("a11y.close")}">${icon("close", "a11y-close-ic")}</button></div>
+  <p class="a11y-lead">${ctx.t("a11y.lead")}</p>
+  <fieldset class="a11y-group"><legend>${ctx.t("a11y.textSize")}</legend>
+    <label class="a11y-row"><input type="radio" name="a11y-text" value="100" data-a11y-text-size> ${ctx.t("a11y.sizeStandard")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-text" value="125" data-a11y-text-size> ${ctx.t("a11y.sizeLarge")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-text" value="150" data-a11y-text-size> ${ctx.t("a11y.sizeExtraLarge")}</label>
+  </fieldset>
+  <fieldset class="a11y-group"><legend>${ctx.t("a11y.theme")}</legend>
+    <label class="a11y-row"><input type="radio" name="a11y-theme" value="system" data-a11y-theme> ${ctx.t("a11y.themeSystem")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-theme" value="light" data-a11y-theme> ${ctx.t("a11y.themeLight")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-theme" value="dark" data-a11y-theme> ${ctx.t("a11y.themeDark")}</label>
+  </fieldset>
+  <fieldset class="a11y-group"><legend>${ctx.t("a11y.motion")}</legend>
+    <label class="a11y-row"><input type="radio" name="a11y-motion" value="system" data-a11y-motion> ${ctx.t("a11y.motionSystem")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-motion" value="reduce" data-a11y-motion> ${ctx.t("a11y.motionReduce")}</label>
+  </fieldset>
+  <div class="a11y-switches">
+    <label class="a11y-row a11y-switch"><input type="checkbox" role="switch" data-a11y-contrast> ${ctx.t("a11y.contrast")}</label>
+    <label class="a11y-row a11y-switch"><input type="checkbox" role="switch" data-a11y-spacing> ${ctx.t("a11y.spacing")}</label>
+    <label class="a11y-row a11y-switch"><input type="checkbox" role="switch" data-a11y-underline> ${ctx.t("a11y.underline")}</label>
+    <label class="a11y-row a11y-switch"><input type="checkbox" role="switch" data-a11y-focus> ${ctx.t("a11y.focusStrong")}</label>
+  </div>
+  <p class="a11y-status" role="status" data-a11y-status></p>
+  <div class="a11y-actions">
+    <button type="button" class="btn btn--quiet" data-a11y-reset>${ctx.t("a11y.reset")}</button>
+    ${link(ctx, "/operations/accessibility", ctx.t("a11y.statement"), { class: "btn btn--quiet" })}
+    ${email ? link(ctx, `mailto:${email}`, ctx.t("a11y.feedback"), { class: "btn btn--quiet" }) : ""}
+  </div>
+  <p class="a11y-note">${ctx.t("a11y.savedNote")}</p>
+</dialog>`;
+}
+
+/* The floating Accessibility button: fixed at the bottom left of every page (the Safety Exit
+   holds the bottom right, and nothing else stands fixed at the bottom left), the person in a
+   circle drawn in the site's own icon strokes. Its name is the panel's name. */
+function a11yButton(ctx) {
+  return html`<button type="button" class="a11y-fab" data-a11y-open aria-label="${ctx.t("a11y.title")}"><svg class="a11y-fab-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="7.4" r="1.5" fill="currentColor" stroke="none"/><path d="M8.6 10.6c1.1.3 2.2.5 3.4.5s2.3-.2 3.4-.5"/><path d="M12 11.1v3.1"/><path d="M12 14.2l-1.9 3.4"/><path d="M12 14.2l1.9 3.4"/></svg></button>`;
 }
 
 /* The development notice: while this site is being built, a visitor arriving at it gets one
@@ -150,7 +199,7 @@ function footer(ctx) {
     </div>
     <div class="footer-group">
       <h2>${ctx.t("footer.legalLabel")}</h2>
-      <ul class="legal-list">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+      <ul class="legal-list">${f.legal.map((l) => html`<li>${l.href.replace(/\/?$/, "") === "/operations/accessibility" ? link(ctx, l.href, l.label, { attrs: { "data-a11y-open": "" } }) : link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
     </div>
     ${/* The build's own line, closing the strip (versioning convention, 28 Nov 2026): the site's
          version and the commit it was built from, so anyone can tell what is live. The words are
@@ -280,7 +329,7 @@ ${vendorCss.map((href) => html`<link rel="stylesheet" href="${href}">`)}
 <script>${raw(INLINE_JS)}</script>
 <script type="module" src="${a.js["site.js"]}"></script>
 ${clients.map((c) => html`<script type="module" src="${a.js[c]}"></script>`)}
-${Object.keys(clientTable(ctx.t.table, ["email.js", ...clients])).length ? jsonIsland("bss-text", clientTable(ctx.t.table, ["email.js", ...clients])) : ""}
+${Object.keys(clientTable(ctx.t.table, ["email.js", "accessibility.js", ...clients])).length ? jsonIsland("bss-text", clientTable(ctx.t.table, ["email.js", "accessibility.js", ...clients])) : ""}
 ${a.ga ? jsonIsland("bss-analytics", a.ga) : ""}
 </head>
 <body${attrs({ "data-page": page.id, "data-analytics": page.analytics || "public", "data-status": status, "data-refresh": refreshing ? "events" : null })}>
@@ -295,6 +344,8 @@ ${supportLine(ctx)}
 ${footer(ctx)}
 ${signinPop(ctx)}
 ${alumniPop(ctx)}
+${a11yPanel(ctx)}
+${a11yButton(ctx)}
 ${safetyExit(ctx)}
 ${devNotice(ctx, page)}
 </body>

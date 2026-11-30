@@ -82,6 +82,7 @@ export const CLIENT_TEXT = {
   "campus-events.js": ["explore.events.*", "schedule.today", "date.dow.*"],
   "bus-routes.js": ["explore.bus.*"],
   "email.js": ["email.*"],
+  "accessibility.js": ["a11y.statusSaved", "a11y.statusReset", "a11y.statusSession"],
 };
 
 export function clientTable(table, modules) {

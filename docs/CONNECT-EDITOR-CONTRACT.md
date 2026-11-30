@@ -669,10 +669,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1096 keys. Keys are permanent. Required text cannot be published empty; a
+1121 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (33)
+### Every page (58)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -693,6 +693,31 @@ the site adds the markup.
 | `footer.socialLabel` | Badger Supports elsewhere | The heading over the social links in the footer's lower band. |  |
 | `footer.legalLabel` | Legal and staff | The heading over the privacy and sign-in links in the footer's lower band. |  |
 | `footer.version` | Version {{version}} · commit {{commit}} | The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed. | `{{version}}` `{{commit}}` |
+| `a11y.title` | Accessibility settings | The Accessibility settings panel, on every page: its heading, and the floating button's name, read by screen readers. |  |
+| `a11y.close` | Close | The Accessibility settings panel: the name of its × button, read by screen readers. |  |
+| `a11y.lead` | Change how this site looks and moves. Every choice applies at once. | The Accessibility settings panel: the line under its heading. |  |
+| `a11y.textSize` | Text size | The Accessibility settings panel: the heading over the text size choices. |  |
+| `a11y.sizeStandard` | Standard (100%) | The Accessibility settings panel: the standard text size choice. |  |
+| `a11y.sizeLarge` | Large (125%) | The Accessibility settings panel: the large text size choice. |  |
+| `a11y.sizeExtraLarge` | Extra large (150%) | The Accessibility settings panel: the extra large text size choice. |  |
+| `a11y.theme` | Colour theme | The Accessibility settings panel: the heading over the colour theme choices. |  |
+| `a11y.themeSystem` | System | The Accessibility settings panel: the colour theme choice that follows the visitor's own system. |  |
+| `a11y.themeLight` | Light | The Accessibility settings panel: the light colour theme choice. |  |
+| `a11y.themeDark` | Dark | The Accessibility settings panel: the dark colour theme choice. |  |
+| `a11y.motion` | Motion | The Accessibility settings panel: the heading over the motion choices. |  |
+| `a11y.motionSystem` | Follow system | The Accessibility settings panel: the motion choice that follows the visitor's own system. |  |
+| `a11y.motionReduce` | Reduce motion | The Accessibility settings panel: the motion choice that stops the site's animations and transitions. |  |
+| `a11y.contrast` | Higher contrast | The Accessibility settings panel: the switch for the higher contrast theme. |  |
+| `a11y.spacing` | Comfortable spacing | The Accessibility settings panel: the switch for wider line, letter and word spacing. |  |
+| `a11y.underline` | Underline all links | The Accessibility settings panel: the switch that underlines every link. |  |
+| `a11y.focusStrong` | Stronger focus outline | The Accessibility settings panel: the switch for a stronger outline around the item the keyboard is on. |  |
+| `a11y.reset` | Reset to defaults | The Accessibility settings panel: the button that clears every choice in the panel. |  |
+| `a11y.statement` | Accessibility statement | The Accessibility settings panel: the link to the site's accessibility statement page. |  |
+| `a11y.feedback` | Report an accessibility problem | The Accessibility settings panel: the link that writes to the accessibility feedback address. |  |
+| `a11y.savedNote` | Your choices are saved on this device. | The Accessibility settings panel: the line at its foot saying where the choices are kept. |  |
+| `a11y.statusSaved` | Saved on this device. | The Accessibility settings panel: the status line after a choice is changed and saved. |  |
+| `a11y.statusReset` | Back to the defaults. | The Accessibility settings panel: the status line after Reset to defaults is pressed. |  |
+| `a11y.statusSession` | Choices are not being saved in this browser. | The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team's real inbox. | Second sentence of the prototype strip. | optional |

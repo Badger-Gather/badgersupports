@@ -76,6 +76,58 @@
 .safety-exit .ic { width: 1.15rem; height: 1.15rem; }
 .safety-exit:focus-visible { outline-color: var(--focus-ring); }
 
+/* ---------- accessibility settings: the floating button and the panel ---------- */
+/* The button floats at the bottom left of every page (owner, 30 Nov 2026), the mirror of
+   the Safety Exit at the bottom right: nothing else stands fixed at the bottom left. A red
+   circle with a cream edge and the person-in-a-circle mark, at a full tap size. */
+.a11y-fab {
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 40;
+  width: 48px; height: 48px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--cream); border-radius: 50%;
+  background: var(--red); color: var(--cream); box-shadow: var(--menu-shadow); cursor: pointer;
+}
+.a11y-fab:hover { background: var(--red-deep); }
+.a11y-fab-ic { width: 1.75rem; height: 1.75rem; }
+
+/* The panel itself (layout.mjs draws it, accessibility.js opens it): a dialog, so it stands
+   as its own bordered card over the dimmed page — a plain panel with a real edge, the
+   site's look E. It scrolls inside itself on a short screen, and its rows are full tap
+   height, so every choice can be reached and pressed at 200% zoom. */
+.a11y-panel {
+  width: min(30rem, calc(100vw - 2 * var(--s4)));
+  max-height: calc(100dvh - 2 * var(--s4));
+  overflow-y: auto;
+  padding: var(--s5); border: 2px solid var(--rule-strong); border-radius: var(--r-card);
+  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
+}
+.a11y-panel::backdrop { background: var(--scrim); }
+.a11y-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.a11y-panel-head h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.2; }
+.a11y-close {
+  width: 44px; height: 44px; padding: 0; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer;
+}
+.a11y-close-ic { width: 1.2rem; height: 1.2rem; }
+.a11y-lead { margin: var(--s3) 0 0; }
+.a11y-group { margin: var(--s4) 0 0; padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
+.a11y-group legend { padding: 0 var(--s1); font-weight: 700; }
+.a11y-row { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s1); cursor: pointer; }
+.a11y-row input { width: 1.3rem; height: 1.3rem; flex: none; accent-color: var(--red); }
+.a11y-switches { margin-top: var(--s4); padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
+.a11y-status { margin: var(--s3) 0 0; min-height: 1.6em; font-weight: 600; }
+.a11y-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.a11y-note { margin: var(--s3) 0 0; font-size: var(--fs-small); color: var(--muted); }
+
+/* The dark theme's bands (tokens.css holds its variables): the footer and the announcement
+   keep the brand red itself rather than the lightened accent their words could not sit on,
+   and the support line keeps a dark ground. */
+html.a11y-dark .site-footer, html.a11y-dark .announce { background: var(--red); background-blend-mode: normal; }
+html.a11y-dark .support-line { background: var(--paper-deep); }
+html.a11y-dark .brand { color: var(--red-light); }
+html.a11y-dark .brand:hover { color: var(--red-light); }
+
 /* ---------- development notice ---------- */
 /* The pop-up that says this site is still in development (layout.mjs draws it, site.js opens
    it; Badger SPILL's announcement pop-up is the model, the resource dialog its card): centred,
@@ -342,22 +394,22 @@
 /* ---------- liquid glass: the header and this file's dialog panels ---------- */
 /* The header is chrome floating over pages that scroll under it — photos, coloured bands, white
    cards — so it wears the bar fill and the blur (tokens.css) where the engine can do both; the
-   solid paper rules above are the fallback. The development notice and the email popup are this
-   file's dialog panels: the shared dialog pattern (blocks.css carries the resource and edit
+   solid paper rules above are the fallback. The development notice, the email popup and the
+   accessibility panel are this file's dialog panels: the shared dialog pattern (blocks.css carries the resource and edit
    dialogs, ribbons.css its own) — a near-opaque frosted panel, so the page stays visible,
    softened, behind the words the visitor came for. The two preference blocks turn every one of
    these surfaces solid again, and name every surface the glass names: a preference override
    that covers some of a treatment and not the rest is worse than none. */
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, currentColor 50%, transparent)) {
   .site-header { background: var(--glass-bar); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-  .dev-notice, .email-pop { background: var(--glass-panel); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+  .dev-notice, .email-pop, .a11y-panel { background: var(--glass-panel); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .site-header, .dev-notice, .email-pop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header, .dev-notice, .email-pop, .a11y-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  .site-header, .dev-notice, .email-pop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header, .dev-notice, .email-pop, .a11y-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (forced-colors: active) {
-  .site-header, .dev-notice, .email-pop { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header, .dev-notice, .email-pop, .a11y-panel { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
