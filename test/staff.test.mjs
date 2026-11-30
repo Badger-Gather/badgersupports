@@ -387,6 +387,39 @@ test("the callback takes Connect's form POST return, and a wrong state discards 
   assert.equal(startPost.status, 405);
 });
 
+test("on https the form POST return signs in, the state cookie clears as it was set, and the session cookie keeps Lax", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+
+  const start = await handle(get("/api/auth/start", { origin: "https://site.test", json: false }), ip());
+  assert.equal(start.status, 302);
+  const state = cookieValue(start, "__Host-bss_auth");
+  const { code, state: sentState } = fake.approve(start.headers.get("location"));
+  assert.equal(sentState, state);
+
+  // The shared post() builds http requests only, so the https return is built as a browser sends it.
+  const back = await handle(new Request("https://site.test/api/auth/callback", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: CONNECT, cookie: `__Host-bss_auth=${state}`, "sec-fetch-site": "same-site" },
+    body: new URLSearchParams({ state, code }).toString(),
+  }), ip());
+  assert.equal(back.status, 303);
+  assert.equal(back.headers.get("location"), "/staff/");
+
+  const cleared = setCookies(back).find((c) => c.startsWith("__Host-bss_auth="));
+  assert.ok(cleared, "the state cookie is cleared on the callback");
+  assert.match(cleared, /Max-Age=0/);
+  assert.match(cleared, /SameSite=None/, "the clear matches the set, or a browser keeps the state cookie");
+
+  const sessionCookie = setCookies(back).find((c) => c.startsWith("__Host-bss_staff="));
+  assert.ok(sessionCookie, "the session cookie is set on the https callback");
+  assert.match(sessionCookie, /SameSite=Lax/, "the session cookie keeps Lax — only the state cookie rides the POST return");
+
+  const me = await handle(get("/api/staff/me", { origin: "https://site.test", cookie: `__Host-bss_staff=${cookieValue(back, "__Host-bss_staff")}; bss_staff_hint=1` }), ip());
+  assert.equal(me.status, 200);
+});
+
 /* The address Connect receives is the function's Location as the platform delivers it: Netlify keeps
    a request's query on a redirect whose address has none of its own (netlifyLocation, applied here as
    the rig applies it). Before this fix the start's address had no query, so a visitor's ?return= rode
