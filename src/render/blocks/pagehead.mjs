@@ -28,6 +28,14 @@
    `side: "routes"` stands the bus explorer's route badges in the same place, copied from
    the page's own route list.
 
+   `side: "interests"` stands the classes page's interest chips in the same place: the
+   interests the picker below actually offers, read from the courses data in this render
+   (interestChips below), so a chip names an interest with courses under it and the band
+   can never promise an interest the picker does not have. No words are stored in the
+   page's JSON; the labels are the courses data's own. (Hero audit Proposal 8, held for
+   this rework 23 Nov 2026 and built 30 Nov 2026 on the side-panel machinery the later
+   variants settled; the held branch's hand-listed chips were not carried over.)
+
    `timeline` adds the alumni history as a line of its own year stops under the actions
    (yearStops, below): the stops and their labels are the history's own words, drawn from
    the history data, so they stay right as the history grows. */
@@ -38,8 +46,12 @@ import { picture } from "../media.mjs";
 import { ribbonArt, isRibbonTone } from "./ribbons.mjs";
 import { resourceCard, resourceVisible } from "./resources.mjs";
 
-function sidePanel(b) {
+function sidePanel(b, interestItems) {
   const items = b.sideItems || [];
+  if (b.side === "interests") {
+    if (!interestItems || !interestItems.length) return "";
+    return html`<div class="pagehead-side is-interests">${interestItems.map((label) => html`<span class="ph-chip">${label}</span>`)}</div>`;
+  }
   if (b.side === "directory" && items.length) {
     return html`<div class="pagehead-side is-directory">
       ${b.sideTitle ? html`<p class="ph-side-title">${b.sideTitle}</p>` : ""}
@@ -62,6 +74,18 @@ function sidePanel(b) {
     return html`<div class="pagehead-side is-routes">${items.map((it) => html`<span class="bus-badge bus-badge--big bus-badge--r${it.name}">${it.name}</span>`)}</div>`;
   }
   return "";
+}
+
+/* The classes page's interest chips: the interests the picker offers, in the courses
+   data's order — an interest stands only where a course the page carries (open or
+   offered) sits under it, the same test the courses block makes, so the band and the
+   picker always name the same interests. */
+function interestChips(ctx) {
+  const all = (ctx.data.courses || []).filter((c) => c && c.id && (c.open || c.offered));
+  if (!all.length) return [];
+  return (ctx.data.courseInterests || [])
+    .filter((i) => i && i.label && all.some((c) => (c.interests || []).includes(i.id)))
+    .map((i) => i.label);
 }
 
 const MONTHS = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
@@ -117,8 +141,8 @@ function yearStops(ctx) {
 export default {
   type: "pagehead",
   label: "Page opening",
-  fields: { title: "text!", label: "text", lead: "text", body: "paragraphs", primary: "link", links: "link[]", photos: "media[]", firstLinkPrimary: "boolean", whole: "boolean", heroRibbons: "list", side: "choice:none|directory|press|routes", sideTitle: "text", sideItems: "rows", timeline: "boolean", floatCards: "resource[]" },
-  data: ["alumni", "resources"],
+  fields: { title: "text!", label: "text", lead: "text", body: "paragraphs", primary: "link", links: "link[]", photos: "media[]", firstLinkPrimary: "boolean", whole: "boolean", heroRibbons: "list", side: "choice:none|directory|press|routes|interests", sideTitle: "text", sideItems: "rows", timeline: "boolean", floatCards: "resource[]" },
+  data: ["alumni", "resources", "courses", "courseInterests"],
   analytics: "page",
   loading: "eager",
   render(b, ctx) {
@@ -140,7 +164,7 @@ export default {
     }).filter(Boolean);
     const floatTopicOf = new Map(floaters.map(({ r, topic }) => [r.primaryCategory, topic]));
     const floatHtml = floaters.length ? html`<ul class="res-float">${floaters.map(({ r }) => resourceCard(r, ctx, floatTopicOf, { float: true, heading: "h2" }))}</ul>` : "";
-    const side = sidePanel(b);
+    const side = sidePanel(b, b.side === "interests" ? interestChips(ctx) : null);
     const stops = b.timeline ? yearStops(ctx) : [];
     return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null, heroTones.length ? "has-hero-ribbons" : null, side ? "has-side" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="pagehead-words">

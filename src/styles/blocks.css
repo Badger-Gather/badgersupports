@@ -2499,6 +2499,12 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 /* Proposal 5 — the route badges: a quiet cluster of the explorer's own badges. */
 .pagehead-side.is-routes { display: flex; flex-wrap: wrap; gap: var(--s3); align-content: center; }
 
+/* Proposal 8 — the classes page's interest chips: the picker's own interests, begun in
+   the band (built 30 Nov 2026 on this machinery; the chips are the courses data's own
+   labels, handed over by the render, never a second copy in the page's words). */
+.pagehead-side.is-interests { display: flex; flex-wrap: wrap; gap: var(--s2); align-content: center; }
+.ph-chip { padding: .35rem .8rem; border: 1.5px solid color-mix(in srgb, var(--accent) 38%, transparent); border-radius: var(--r-chip, 999px); background: var(--accent-tint); color: var(--accent-deep); font-size: var(--fs-small); font-weight: 700; }
+
 @media (max-width: 860px) {
   .pagehead-side { margin-top: var(--s4); }
 }
