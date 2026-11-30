@@ -329,15 +329,34 @@ if (root) {
   const addrResults = root.querySelector("[data-bus-address-results]");
   const MAX = 5;
   const rows = () => [...rowsBox.querySelectorAll("[data-bus-row]")];
+  /* The renderer pairs each field with its label by id ("<block>-addr-<n>"); the stem is
+     read off the first drawn row, and renumber() re-stamps every row, so a row the visitor
+     adds is labelled like a drawn one (audit PUB-01, 30 November 2026). */
+  const addrStem = (rows()[0]?.querySelector("[data-bus-address]")?.id || "").replace(/-\d+$/, "");
   function renumber() {
     rows().forEach((row, i) => {
-      row.querySelector("label").textContent = t("explore.bus.address", { n: i + 1 });
+      const input = row.querySelector("[data-bus-address]");
+      input.id = `${addrStem}-${i + 1}`;
+      const label = row.querySelector("label");
+      label.htmlFor = input.id;
+      label.textContent = t("explore.bus.address", { n: i + 1 });
       row.querySelector("[data-bus-remove]").setAttribute("aria-label", t("explore.bus.remove", { n: i + 1 }));
     });
     addBtn.hidden = rows().length >= MAX;
   }
   function wireRow(row) {
-    row.querySelector("[data-bus-remove]").addEventListener("click", () => { row.remove(); renumber(); });
+    row.querySelector("[data-bus-remove]").addEventListener("click", () => {
+      /* The pressed button leaves the page with its row; with no new home the keyboard
+         falls back to <body> and the next Tab starts again from the top (audit PUB-02,
+         30 November 2026). It goes to the row that takes this one's place, to the last
+         row when this one was last, or to Add another address when no rows are left. */
+      const at = rows().indexOf(row);
+      row.remove();
+      renumber();
+      const rest = rows();
+      const neighbour = rest[Math.min(at, rest.length - 1)];
+      (neighbour ? neighbour.querySelector("[data-bus-remove]") : addBtn).focus();
+    });
   }
   rows().forEach(wireRow);
   addBtn.addEventListener("click", () => {
@@ -346,8 +365,6 @@ if (root) {
     const row = first.cloneNode(true);
     const input = row.querySelector("[data-bus-address]");
     input.value = "";
-    input.id = "";
-    row.querySelector("label").htmlFor = "";
     rowsBox.append(row);
     wireRow(row);
     renumber();

@@ -315,6 +315,11 @@
       "text": "{{n}} of {{total}}",
       "where": "Position in a photo strip."
     },
+    "cards.rowLabel": {
+      "group": "home",
+      "text": "{{title}}: cards, scroll sideways for more",
+      "where": "A sideways-scrolling row of cards' name, read by screen readers. {{title}} is the section heading."
+    },
     "carousel.prev": {
       "group": "home",
       "text": "Previous photo",
@@ -339,6 +344,11 @@
       "group": "home",
       "text": "{{title}}: photos",
       "where": "The Drop In This Week photo carousel's name, read by screen readers. {{title}} is the section heading."
+    },
+    "carousel.trackLabel": {
+      "group": "home",
+      "text": "{{title}}: photos, scroll sideways for more",
+      "where": "The Drop In This Week photo carousel's scrolling row's name, read by screen readers. {{title}} is the section heading."
     },
     "wall.more": {
       "group": "home",
@@ -3921,6 +3931,11 @@
       "group": "resources",
       "text": "All Topics",
       "where": "On the resource list: the first topic button, which shows every resource."
+    },
+    "resources.topics.label": {
+      "group": "resources",
+      "text": "Topics",
+      "where": "On the resource list: the name of the group of topic buttons, read by screen readers."
     },
     "resources.count.all": {
       "group": "resources",

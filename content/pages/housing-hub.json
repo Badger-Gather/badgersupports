@@ -40,7 +40,7 @@
           }
         },
         {
-          "id": "resources",
+          "id": "use-resources",
           "title": "Use the Resources",
           "icon": "search",
           "text": "Tools to plan, budget and get help, from Badger Supports and our partners.",
@@ -51,7 +51,7 @@
           }
         },
         {
-          "id": "next-step",
+          "id": "take-next-step",
           "title": "Take the Next Step",
           "icon": "arrow",
           "text": "Request a tailored Navigating Housing workshop for your RSO, department, or yourself.",

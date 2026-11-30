@@ -15,7 +15,7 @@ const text = Object.fromEntries(Object.entries(read('content/text.json').text).m
 const block = () => page().blocks.find((b) => b.id === 'b-cn-past-work');
 const ctx = (site) => makeContext({ site, media: read('media/manifest.json'), text, today: '2026-11-03', now: Date.parse('2026-11-03T12:00:00-06:00'), builtPaths: ['/join/email-list/', '/forms/programming-feedback/'], data: { events: { recurring: [], dated: [], places: {} }, eventsState: {} } });
 const render = (site) => String(renderBlock(block(), ctx(site)));
-const cards = (out) => (out.match(/<li class="card has-photo"/g) || []).length;
+const cards = (out) => (out.match(/<(?:li|div) class="card has-photo"/g) || []).length;
 const actx = { pages: [page()], site: read('content/site.json'), authored: new Set(['pg-craft-nights']), links: [] };
 const save = (settings) => applyChange(emptyStructure(), { action: 'settings', settings }, actx);
 
