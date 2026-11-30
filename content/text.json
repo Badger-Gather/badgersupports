@@ -2622,6 +2622,11 @@
       "text": "No Photo",
       "where": "The choice for a photo slot with no photo under Hub Events."
     },
+    "staff.photo.choose": {
+      "group": "staff",
+      "text": "Choose a Photo",
+      "where": "The button that opens the library grid under a photo choice in the staff page."
+    },
     "staff.events.field.primaryLabel": {
       "group": "staff",
       "text": "Main Button Words",
