@@ -257,6 +257,7 @@ test("on https the cookies are __Host- cookies, sent only over https", async () 
   const c = setCookies(start).find((x) => x.startsWith("__Host-bss_auth="));
   assert.ok(c, "the start cookie is a __Host- cookie");
   assert.match(c, /Secure/);
+  assert.match(c, /SameSite=None/, "the state cookie is sent on Connect's cross-site form POST return (H-C3)");
   assert.match(c, /Path=\//);
   assert.ok(!/Domain=/i.test(c));
   assert.equal(new URLSearchParams(start.headers.get("location").split("#")[1]).get("redirect"), "https://site.test/api/auth/callback");

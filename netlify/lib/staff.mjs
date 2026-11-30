@@ -72,8 +72,20 @@ function readCookies(req) {
   return out;
 }
 
-function cookie(req, name, value, { maxAge, httpOnly = true }) {
-  return [`${name}=${value}`, "Path=/", "SameSite=Lax", httpOnly ? "HttpOnly" : null, secure(req) ? "Secure" : null, `Max-Age=${maxAge}`].filter(Boolean).join("; ");
+function cookie(req, name, value, { maxAge, httpOnly = true, sameSite = "Lax" }) {
+  return [`${name}=${value}`, "Path=/", `SameSite=${sameSite}`, httpOnly ? "HttpOnly" : null, secure(req) ? "Secure" : null, `Max-Age=${maxAge}`].filter(Boolean).join("; ");
+}
+
+/* H-C3: the state cookie is the one cookie the return leg depends on. Connect's door sends the
+ * browser back with a cross-site form POST, and a SameSite=Lax cookie is not reliably sent on
+ * that leg — the callback would refuse the person's own sign-in — so on https this cookie
+ * alone is SameSite=None (still Secure, still HttpOnly, and the __Host- name already holds it
+ * to this host and every path). Badger SPILL settled the same treatment for its own state
+ * cookie. On plain http (the local rig) a None cookie without Secure is refused by browsers
+ * and no cross-site leg exists, so Lax stays. The session and hint cookies travel only on
+ * this site's own requests and keep Lax. */
+function authCookie(req, name, value, opts) {
+  return cookie(req, name, value, { ...opts, sameSite: secure(req) ? "None" : "Lax" });
 }
 
 function safeEqual(a, b) {
@@ -110,7 +122,7 @@ export async function startSignIn(req) {
      addresses and logs. This address therefore carries the return itself, as returnPath() settled
      it: a path on this site and nothing else. Connect's door reads its request from the fragment and
      takes no direction from the query; the stored return_to above is what the callback lands on. */
-  return redirect(`${cfg.url}/public-sso.html?return=${encodeURIComponent(back)}#${fragment}`, [cookie(req, names(req).auth, state, { maxAge: START_MINUTES * 60 })]);
+  return redirect(`${cfg.url}/public-sso.html?return=${encodeURIComponent(back)}#${fragment}`, [authCookie(req, names(req).auth, state, { maxAge: START_MINUTES * 60 })]);
 }
 
 export async function finishSignIn(req) {
@@ -163,7 +175,7 @@ export async function finishSignIn(req) {
   return redirect(start.return_to, [
     cookie(req, n.session, id, { maxAge: age }),
     cookie(req, HINT, "1", { maxAge: age, httpOnly: false }),
-    cookie(req, n.auth, "", { maxAge: 0 }),
+    authCookie(req, n.auth, "", { maxAge: 0 }),
   ], req.method === "POST" ? 303 : 302);
 }
 
