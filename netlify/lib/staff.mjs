@@ -6,12 +6,16 @@
  *                               the verifier's hash and where to come back, all in the fragment.
  *   2. Connect                  the director signs in there as they always do, and is sent back
  *                               with a one-time code and the same state.
- *   3. GET /api/auth/callback   the state must match the cookie and a start not yet used; the code
- *                               and verifier are traded server to server for Connect's signed note
- *                               (connect.mjs); a session row and an HttpOnly cookie follow. Netlify
- *                               puts this request's query on the redirect back, which has none of
- *                               its own; the page's inline script takes code and state off the
- *                               address (src/render/layout.mjs, INLINE_JS).
+ *   3. POST /api/auth/callback  Connect's door sends the code and the state back in a form body,
+ *                               not in the address; a GET return carrying both in the query is
+ *                               still accepted. The state must match the cookie and a start not
+ *                               yet used; the code and verifier are traded server to server for
+ *                               Connect's signed note (connect.mjs); a session row and an
+ *                               HttpOnly cookie follow, and the answer redirects to a clean
+ *                               address. On a GET return, Netlify puts this request's query on
+ *                               the redirect back, which has none of its own; the page's inline
+ *                               script takes code and state off the address
+ *                               (src/render/layout.mjs, INLINE_JS).
  *
  * Scopes come from the note: forms.read:<key> (or forms.read:*) to read a form's answers here,
  * forms.switch:<key> (or forms.switch:*) to open and close a form, site.edit to change words on the
@@ -39,7 +43,7 @@
 
 import crypto from "node:crypto";
 import { q, one } from "./db.mjs";
-import { HttpError } from "./http.mjs";
+import { HttpError, readBody } from "./http.mjs";
 import { connectConfig, tradeCode, sessionStatus, randomB64u, sha256Hex, sha256B64u, CLIENT_ID } from "./connect.mjs";
 
 const SESSION_HOURS = 12;
@@ -112,8 +116,22 @@ export async function startSignIn(req) {
 export async function finishSignIn(req) {
   const cfg = connectConfig();
   if (!cfg) throw new HttpError(503, "auth.unavailable");
-  const u = new URL(req.url);
-  const state = u.searchParams.get("state") || "", code = u.searchParams.get("code") || "";
+  /* Connect's door returns the code in a form POST (H-C3), form-encoded, and state and code
+     are read from the body; the GET return, with both in the query, is still accepted.
+     Either way the state is checked against the cookie before the start below is spent and
+     before the code is traded, so a state that does not match discards the code: it is
+     never traded. */
+  let state = "", code = "";
+  if (req.method === "POST") {
+    const form = await readBody(req);
+    if (!(form instanceof URLSearchParams)) throw new HttpError(415, "body.type");
+    state = form.get("state") || "";
+    code = form.get("code") || "";
+  } else {
+    const u = new URL(req.url);
+    state = u.searchParams.get("state") || "";
+    code = u.searchParams.get("code") || "";
+  }
   const n = names(req);
   const jar = readCookies(req);
   if (!state || !code || !safeEqual(jar[n.auth] || "", state)) throw new HttpError(400, "auth.state");
@@ -140,11 +158,13 @@ export async function finishSignIn(req) {
            VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
     [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime]);
   const age = SESSION_HOURS * 3600;
+  /* A POST is answered 303, so the browser follows with a plain GET of the landing page and
+     the code sits in no address, history or Referer. */
   return redirect(start.return_to, [
     cookie(req, n.session, id, { maxAge: age }),
     cookie(req, HINT, "1", { maxAge: age, httpOnly: false }),
     cookie(req, n.auth, "", { maxAge: 0 }),
-  ]);
+  ], req.method === "POST" ? 303 : 302);
 }
 
 /* The signed-in person, or null. With the status check off, an hour on, reading answers moves to

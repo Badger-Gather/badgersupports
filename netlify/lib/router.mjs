@@ -689,6 +689,10 @@ export const ROUTES = [
   { name: "moodTap", method: "POST", pattern: /^\/api\/mood$/, tier: "public", run: moodTap },
   { name: "authStart", method: "GET", pattern: /^\/api\/auth\/start$/, tier: "public", run: authStart },
   { name: "authCallback", method: "GET", pattern: /^\/api\/auth\/callback$/, tier: "public", run: authCallback },
+  /* Connect's door sends its return as a form POST from Connect's own origin (H-C3), so this
+     one POST is not held to the same-origin check in handle(): its guard is the state cookie,
+     which finishSignIn checks before the start is spent or the code is traded. */
+  { name: "authCallback", method: "POST", pattern: /^\/api\/auth\/callback$/, tier: "public", run: authCallback, formReturn: true },
   { name: "authSignOut", method: "POST", pattern: /^\/api\/auth\/signout$/, tier: "public", run: authSignOut },
   { name: "authStatus", method: "GET", pattern: /^\/api\/auth\/status$/, tier: "public", run: authStatus },
   { name: "signinQuotes", method: "GET", pattern: /^\/api\/signin-quotes$/, tier: "public", run: signinQuotesRoute },
@@ -760,7 +764,7 @@ export async function handle(req, context) {
   const route = matches.find((r) => r.method === "*" || r.method === req.method);
   if (!route) return json(matches.length ? 405 : 404, { ok: false, error: matches.length ? "method.not-allowed" : "not.found" });
   try {
-    if (route.method === "POST" && !sameOrigin(req)) throw new HttpError(403, "origin.refused");
+    if (route.method === "POST" && !route.formReturn && !sameOrigin(req)) throw new HttpError(403, "origin.refused");
     const who = route.tier === "director" ? await requireDirector(req) : null;
     return await route.run(req, pathname.match(route.pattern).slice(1), context, who);
   } catch (e) {
