@@ -149,6 +149,131 @@
       "text": "Version {{version}} \u00b7 commit {{commit}}",
       "where": "The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed."
     },
+    "a11y.title": {
+      "group": "page",
+      "text": "Accessibility settings",
+      "where": "The Accessibility settings panel, on every page: its heading, and the floating button's name, read by screen readers."
+    },
+    "a11y.close": {
+      "group": "page",
+      "text": "Close",
+      "where": "The Accessibility settings panel: the name of its \u00d7 button, read by screen readers."
+    },
+    "a11y.lead": {
+      "group": "page",
+      "text": "Change how this site looks and moves. Every choice applies at once.",
+      "where": "The Accessibility settings panel: the line under its heading."
+    },
+    "a11y.textSize": {
+      "group": "page",
+      "text": "Text size",
+      "where": "The Accessibility settings panel: the heading over the text size choices."
+    },
+    "a11y.sizeStandard": {
+      "group": "page",
+      "text": "Standard (100%)",
+      "where": "The Accessibility settings panel: the standard text size choice."
+    },
+    "a11y.sizeLarge": {
+      "group": "page",
+      "text": "Large (125%)",
+      "where": "The Accessibility settings panel: the large text size choice."
+    },
+    "a11y.sizeExtraLarge": {
+      "group": "page",
+      "text": "Extra large (150%)",
+      "where": "The Accessibility settings panel: the extra large text size choice."
+    },
+    "a11y.theme": {
+      "group": "page",
+      "text": "Colour theme",
+      "where": "The Accessibility settings panel: the heading over the colour theme choices."
+    },
+    "a11y.themeSystem": {
+      "group": "page",
+      "text": "System",
+      "where": "The Accessibility settings panel: the colour theme choice that follows the visitor's own system."
+    },
+    "a11y.themeLight": {
+      "group": "page",
+      "text": "Light",
+      "where": "The Accessibility settings panel: the light colour theme choice."
+    },
+    "a11y.themeDark": {
+      "group": "page",
+      "text": "Dark",
+      "where": "The Accessibility settings panel: the dark colour theme choice."
+    },
+    "a11y.motion": {
+      "group": "page",
+      "text": "Motion",
+      "where": "The Accessibility settings panel: the heading over the motion choices."
+    },
+    "a11y.motionSystem": {
+      "group": "page",
+      "text": "Follow system",
+      "where": "The Accessibility settings panel: the motion choice that follows the visitor's own system."
+    },
+    "a11y.motionReduce": {
+      "group": "page",
+      "text": "Reduce motion",
+      "where": "The Accessibility settings panel: the motion choice that stops the site's animations and transitions."
+    },
+    "a11y.contrast": {
+      "group": "page",
+      "text": "Higher contrast",
+      "where": "The Accessibility settings panel: the switch for the higher contrast theme."
+    },
+    "a11y.spacing": {
+      "group": "page",
+      "text": "Comfortable spacing",
+      "where": "The Accessibility settings panel: the switch for wider line, letter and word spacing."
+    },
+    "a11y.underline": {
+      "group": "page",
+      "text": "Underline all links",
+      "where": "The Accessibility settings panel: the switch that underlines every link."
+    },
+    "a11y.focusStrong": {
+      "group": "page",
+      "text": "Stronger focus outline",
+      "where": "The Accessibility settings panel: the switch for a stronger outline around the item the keyboard is on."
+    },
+    "a11y.reset": {
+      "group": "page",
+      "text": "Reset to defaults",
+      "where": "The Accessibility settings panel: the button that clears every choice in the panel."
+    },
+    "a11y.statement": {
+      "group": "page",
+      "text": "Accessibility statement",
+      "where": "The Accessibility settings panel: the link to the site's accessibility statement page."
+    },
+    "a11y.feedback": {
+      "group": "page",
+      "text": "Report an accessibility problem",
+      "where": "The Accessibility settings panel: the link that writes to the accessibility feedback address."
+    },
+    "a11y.savedNote": {
+      "group": "page",
+      "text": "Your choices are saved on this device.",
+      "where": "The Accessibility settings panel: the line at its foot saying where the choices are kept."
+    },
+    "a11y.statusSaved": {
+      "group": "page",
+      "text": "Saved on this device.",
+      "where": "The Accessibility settings panel: the status line after a choice is changed and saved."
+    },
+    "a11y.statusReset": {
+      "group": "page",
+      "text": "Back to the defaults.",
+      "where": "The Accessibility settings panel: the status line after Reset to defaults is pressed."
+    },
+    "a11y.statusSession": {
+      "group": "page",
+      "text": "Choices are not being saved in this browser.",
+      "where": "The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit."
+    },
     "announce.label": {
       "group": "page",
       "text": "Announcement",

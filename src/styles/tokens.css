@@ -295,6 +295,51 @@
 [data-program="craft"] { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-light: var(--craft-light); --accent-tint: var(--craft-tint); --accent-wash: var(--craft-wash); }
 [data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); }
 [data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); }
+
+/* The Accessibility panel's themes (owner, 30 November 2026; src/render/layout.mjs draws the
+   panel, src/client/accessibility.js and the head script lay the choice on as a class on
+   <html>). Dark: the grounds go to the ink end of the brand palette and the words to the
+   cream, the program colours to their light shades over darkened tints, and the red to a
+   lightened shade (#E57373, the brand red lightened until it reads on the dark paper:
+   4.7:1 there, where the brand red itself measures under 2:1) — fills that must stay the
+   brand red (the footer's band, the announcement) are set back to --red in layout.css.
+   Higher contrast: the quiet words take the ink's full strength, rules and field edges
+   darken a step, and links take their deep shade. Both are variable swaps only, so every
+   component keeps its own rules; the dark block's pairings were checked as a theme:
+   cream on the dark paper 12.9:1, the lightened link blue on it 7.0:1. */
+html.a11y-dark {
+  --ground: #1E1C1C;
+  --paper: #2B2929;
+  --paper-deep: #454140;
+  --cream-soft: #353231;
+  --ink: #F2EBE1;
+  --ink-deep: #1E1C1C;
+  --muted: #CFC8B8;
+  --line: #6E6763;
+  --rule-strong: #A99A6F;
+  --field: #1E1C1C;
+  --field-border: #CFC8B8;
+  --link: #98BAD5;
+  --link-deep: #DCEAF3;
+  --focus-ring: #98BAD5;
+  --accent: #E57373;
+  --accent-deep: #CF5655;
+  --accent-tint: #4A3436;
+  --accent-wash: #4A3436;
+  --red-tint: #4A3436;
+  --red-wash: #4A3436;
+  --peer: #71AF7D;
+  --peer-tint: #24382C;
+  --peer-wash: #24382C;
+  --craft: #A7A7D8;
+  --craft-tint: #33334D;
+  --craft-wash: #33334D;
+  --workshops: #98BAD5;
+  --workshops-tint: #26334D;
+  --workshops-wash: #26334D;
+  --scrim: #00000099;
+}
+html.a11y-contrast { --muted: var(--ink); --line: var(--rule-strong); --field-border: var(--ink); --link: var(--link-deep); }
 /* A card that sends people to Badger SPILL wears SPILL's milk blue, not a Badger Supports program colour. */
 [data-brand="spill"] { --accent: var(--spill-deep); --accent-deep: var(--spill-ink); --accent-light: var(--spill); --accent-tint: var(--spill-tint); --accent-wash: var(--spill-tint); }
 

@@ -133,3 +133,23 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- the Accessibility panel's choices (src/render/layout.mjs, src/client/accessibility.js) ----------
+   Each class is laid on <html> by the head script before first paint and kept by the panel's
+   script. Text size steps the root size, so every rem on the site steps with it. Comfortable
+   spacing is the WCAG 1.4.12 preset: line height 1.5, letter spacing 0.12em, word spacing
+   0.16em. Reduce motion is the media query above, at the visitor's word instead of the
+   system's. The stronger focus outline amplifies the :focus-visible ring at the top of this
+   file — the panel is where that choice lives on this account-less site (the focus-outline
+   branch keeps the same ring for keyboard focus and takes drawn outlines off for mouse
+   focus; this switch only ever makes the ring stronger). In the dark theme the filled
+   buttons and badges take the dark ink, because their fills lighten with the accent. */
+html[data-a11y-text="125"] { font-size: 125%; }
+html[data-a11y-text="150"] { font-size: 150%; }
+html.a11y-spacing body { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
+html.a11y-underline a { text-decoration-line: underline; text-decoration-thickness: 2px; }
+html.a11y-focus :focus-visible { outline-width: 5px; outline-offset: 3px; }
+html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+html.a11y-dark .btn, html.a11y-dark .btn:hover, html.a11y-dark .safety-exit, html.a11y-dark .safety-exit:hover { color: var(--ink-deep); }
+html.a11y-dark .go .go-ic, html.a11y-dark .door-go .go-ic { color: var(--ink-deep); }
+html.a11y-dark ::selection { color: var(--ink-deep); }

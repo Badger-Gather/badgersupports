@@ -7,6 +7,11 @@
 /* Email links copy their address and offer the mail program as a choice, never as a surprise. */
 import "./email.js";
 
+/* The Accessibility settings panel: the footer's link and the floating button open it, and
+   its choices are kept on this device (the head script in layout.mjs laid the saved ones on
+   before first paint; this module keeps them in step). */
+import "./accessibility.js";
+
 const toggle = document.querySelector("[data-menu-toggle]");
 /* The initials stay visible until a portrait has loaded; a failed photo never blanks a profile. */
 const teamPortraits = [...document.querySelectorAll("img[data-team-portrait]")];
