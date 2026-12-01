@@ -160,29 +160,6 @@ openTarget();
    is, and draws nothing for anyone who may not change words (edit.js). */
 if (/(?:^|;\s*)bss_staff_hint=1(?:;|$)/.test(document.cookie)) import("/api/staff/client/edit.js").catch(() => {});
 
-/* The development notice (layout.mjs draws it; its words are text keys): Badger SPILL's
-   announcement pop-up is the model — it opens a moment after the page arrives, and shows once
-   on each arrival or reload, not while clicking through the site: this tab remembers in
-   sessionStorage, and a reload clears the memory, so it shows again. Not inside a frame (the
-   staff page's previews frame pages), and never a modal: it is shown without showModal, so
-   the Safety Exit pill stays pressable while it is up, and Escape pressed three times still
-   leaves. Nothing about the visitor is sent anywhere. */
-const devNotice = document.querySelector("[data-dev-notice]");
-if (devNotice && window.self === window.top && typeof devNotice.show === "function") {
-  const KEY = "bss-dev-notice";
-  let seen = false;
-  try {
-    if (performance.getEntriesByType("navigation")[0]?.type === "reload") sessionStorage.removeItem(KEY);
-    seen = sessionStorage.getItem(KEY) === "1";
-  } catch { /* storage off: it may show again */ }
-  for (const b of devNotice.querySelectorAll("[data-dev-close]")) b.addEventListener("click", () => devNotice.close());
-  devNotice.addEventListener("keydown", (e) => { if (e.key === "Escape") devNotice.close(); });
-  if (!seen) setTimeout(() => {
-    try { sessionStorage.setItem(KEY, "1"); } catch { /* storage off: it may show again */ }
-    if (!devNotice.open) { devNotice.show(); devNotice.querySelector("[data-dev-close]")?.focus(); }
-  }, 700);
-}
-
 /* The Director Sign-In pop-up (layout.mjs): pressing the footer's link opens it and starts the
    move to Connect on its own — the pop-up is the signing-in state, so there is no second press.
    A director Connect already knows is brought straight back to the staff page; anyone else
@@ -219,9 +196,8 @@ if (signinLink && signinPop && typeof signinPop.showModal === "function") {
    Alumni again, or going back and forth, goes straight to the page. Closing the invite —
    its Close button or Escape — completes the press and lands on the Alumni page; pressing
    it while already there just closes. Its own button goes straight to the email list form
-   and is left to navigate on its own. It is shown without showModal (the development notice
-   is the model): nothing traps focus, and the Safety Exit pill stays pressable while it is
-   up. Not inside a frame (the staff page's previews frame pages). Without a working dialog
+   and is left to navigate on its own. It is shown without showModal: nothing traps focus,
+   and the Safety Exit pill stays pressable while it is up. Not inside a frame (the staff page's previews frame pages). Without a working dialog
    the links are left alone: they go to the Alumni page as they always have. */
 const alumniPop = document.querySelector("[data-alumni-pop]");
 if (alumniPop && window.self === window.top && typeof alumniPop.show === "function") {

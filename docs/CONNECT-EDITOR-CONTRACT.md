@@ -669,10 +669,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1100 keys. Keys are permanent. Required text cannot be published empty; a
+1095 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (33)
+### Every page (28)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -696,11 +696,6 @@ the site adds the markup.
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team's real inbox. | Second sentence of the prototype strip. | optional |
-| `devNotice.title` | This Site Is Still in Development | The development pop-up, on every page of the new site but the staff page: its heading. |  |
-| `devNotice.body` | This new Badger Supports site is still being built. For everything today, use the live site. | The development pop-up: the sentence under its heading. |  |
-| `devNotice.link` | Go to the Live Site | The development pop-up: the button that opens badgersupports.org. |  |
-| `devNotice.dismiss` | Got It | The development pop-up: the button that closes it and stays on this site. |  |
-| `devNotice.close` | Close | The development pop-up: the button at its top right that closes it. |  |
 | `embed.play` | Play the Reel | Button on an Instagram video; pressing it loads Instagram’s player. |  |
 | `embed.notice` | Playing it loads Instagram, which may set its own cookies. | Under the Play button on an Instagram video. |  |
 | `embed.open` | Watch on Instagram | Link under an Instagram video. |  |
