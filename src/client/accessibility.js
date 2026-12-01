@@ -12,7 +12,7 @@
 import { t } from "./text.js";
 
 const KEY = "bss-a11y-v1";
-const DEFAULTS = { text: 100, theme: "system", contrast: false, motion: "system", spacing: false, underline: false, focus: false };
+const DEFAULTS = { text: 100, theme: "light", contrast: false, motion: "system", spacing: false, underline: false, focus: false };
 const TEXT_SIZES = [100, 125, 150];
 const THEMES = ["system", "light", "dark"];
 const MOTIONS = ["system", "reduce"];
