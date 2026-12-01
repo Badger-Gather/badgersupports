@@ -365,7 +365,8 @@ redirects to the page Sign in was pressed on. On a GET return, Netlify puts the 
 (read on the live site 2 Nov 2026; the local rig does the same, `ops/dev-server.mjs`, `netlifyLocation()`), so the page's inline
 script takes `code` and `state` off the address in a browser that has just signed in, and leaves the rest. A POST return
 carries no query, so nothing reaches the address. The cookies are
-HttpOnly, `SameSite=Lax`, and `__Host-` on https. A third cookie, `bss_staff_hint`, says only that someone signed
+HttpOnly and `__Host-` on https; the session and hint cookies are `SameSite=Lax`, and the short state cookie is
+`SameSite=None` on https, so it is sent on Connect's cross-site form POST return (H-C3). A third cookie, `bss_staff_hint`, says only that someone signed
 in on this browser, so pages know to load the edit button; every staff call checks the real session. Signing out
 ends this site's session only. **Reading answers lasts an hour from signing in** (built 24 Oct 2026); after that
 the staff page asks for a fresh sign-in, while editing and publishing words last the eight hours. Someone switched
