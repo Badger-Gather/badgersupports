@@ -261,7 +261,7 @@ export default {
         ${groups.length ? html`<button type="button" class="res-filter-toggle" aria-expanded="false" aria-controls="${b.id}-filters" data-res-ftoggle>${icon("sliders", "res-ftoggle-ic")}<span>${ctx.t("resources.filters.toggle")}</span><span class="res-fcount" data-res-fcount hidden></span></button>` : ""}
       </div>
     </div>
-    <div class="res-topics" role="group" aria-labelledby="${b.id}-h">
+    <div class="res-topics" role="group" aria-label="${ctx.t("resources.topics.label")}">
       <button type="button" class="res-topic-btn" aria-pressed="true" data-topic="">${ctx.t("resources.topics.all")}</button>
       ${topics.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}
     </div>

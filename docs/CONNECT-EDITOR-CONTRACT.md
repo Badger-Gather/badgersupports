@@ -669,7 +669,11 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
+<<<<<<< HEAD
 1097 keys. Keys are permanent. Required text cannot be published empty; a
+=======
+1099 keys. Keys are permanent. Required text cannot be published empty; a
+>>>>>>> public-audit-fixes-2026-11-30
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (33)
@@ -710,7 +714,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (41)
+### Homepage sections (43)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -736,11 +740,13 @@ the site adds the markup.
 | `strip.next` | Next photo | Button that moves a photo strip on. |  |
 | `strip.trackLabel` | {{title}}: photos, scroll sideways for more | A photo strip's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `strip.count` | {{n}} of {{total}} | Position in a photo strip. | `{{n}}` `{{total}}` |
+| `cards.rowLabel` | {{title}}: cards, scroll sideways for more | A sideways-scrolling row of cards' name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `carousel.prev` | Previous photo | Button that moves the Drop In This Week photo carousel back. |  |
 | `carousel.next` | Next photo | Button that moves the Drop In This Week photo carousel on. |  |
 | `carousel.dot` | Go to photo {{n}} | Button that jumps to one photo in the Drop In This Week carousel. {{n}} is its position. | `{{n}}` |
 | `carousel.count` | Photo {{n}} of {{total}} | Position in the Drop In This Week photo carousel, read by screen readers. | `{{n}}` `{{total}}` |
 | `carousel.label` | {{title}}: photos | The Drop In This Week photo carousel's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
+| `carousel.trackLabel` | {{title}}: photos, scroll sideways for more | The Drop In This Week photo carousel's scrolling row's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `wall.more` | Show Other Notes | Button on the Wall of Support, when the block gives none. |  |
 | `involve.closed` | Applications Closed | Tag on a way to get involved whose application form is switched off. |  |
 | `workshops.inWorkshop` | In the Full Workshop | Above the list of what each workshop covers, beside its preview. |  |
@@ -1611,7 +1617,7 @@ the site adds the markup.
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
 | `staff.overview.tool.settings` | The site's name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 
-### Resource list (61)
+### Resource list (62)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1619,6 +1625,7 @@ the site adds the markup.
 | `resources.search.hint` | Search by need, service, or organization, such as food, housing, or counseling. | On the resource list: the line under the search label. |  |
 | `resources.search.clear` | Clear Search | On the resource list: the button beside the search box once something is typed. |  |
 | `resources.topics.all` | All Topics | On the resource list: the first topic button, which shows every resource. |  |
+| `resources.topics.label` | Topics | On the resource list: the name of the group of topic buttons, read by screen readers. |  |
 | `resources.count.all` | {{n}} Resources | On the resource list: how many resources there are, when nothing is chosen. | `{{n}}` |
 | `resources.count.one` | 1 Resource | On the resource list: the count when the list holds one resource. |  |
 | `resources.count.some` | Showing {{shown}} of {{total}} Resources | On the resource list: the count after a topic or a search narrows the list. | `{{shown}}` `{{total}}` |

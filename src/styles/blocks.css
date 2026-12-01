@@ -444,7 +444,7 @@
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   padding: 4px 4px var(--s3); list-style: none; scrollbar-color: var(--accent) transparent;
 }
-.strip-track li { scroll-snap-align: start; }
+.strip-track > * { scroll-snap-align: start; }
 .strip-track .photo { aspect-ratio: 1; }
 .strip-controls { display: none; gap: var(--s2); margin-top: var(--s2); align-items: center; }
 .js .strip-controls { display: flex; }

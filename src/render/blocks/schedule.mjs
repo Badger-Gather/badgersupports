@@ -16,11 +16,11 @@ const ARROW_R = html`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="fals
 /* The week's photos as a carousel inside the card, directly below the Hub place card in
    the head column: photos of the people who come to the Hub, sized to that column.
    (src/client/carousel.js adds the buttons, dots and the slow advance.) Without the
-   script the track is an ordinary sideways scroll, like a strip. */
+   script the track is an ordinary sideways scroll, like a strip. The track is drawn with divs, not a list: it is a keyboard stop, and a list's role may not carry the name a stop needs (audit PUB-05, 30 November 2026). */
 function carousel(ctx, b) {
   const total = b.photos.length;
   return html`<div class="carousel week-photos" data-carousel role="region" aria-roledescription="carousel" aria-label="${ctx.t("carousel.label", { title: b.title })}">
-    <ul class="carousel-track" data-carousel-track tabindex="0">${b.photos.map((id, i) => html`<li class="carousel-slide"><div class="photo" role="group" aria-roledescription="slide" aria-label="${ctx.t("carousel.count", { n: i + 1, total })}">${picture(ctx, id, { sizes: "(max-width: 860px) calc(100vw - 2rem), 20rem" })}</div></li>`)}</ul>
+    <div class="carousel-track" data-carousel-track tabindex="0" role="region" aria-label="${ctx.t("carousel.trackLabel", { title: b.title })}">${b.photos.map((id, i) => html`<div class="carousel-slide"><div class="photo" role="group" aria-roledescription="slide" aria-label="${ctx.t("carousel.count", { n: i + 1, total })}">${picture(ctx, id, { sizes: "(max-width: 860px) calc(100vw - 2rem), 20rem" })}</div></div>`)}</div>
     <div class="carousel-controls">
       <button type="button" data-carousel-prev aria-label="${ctx.t("carousel.prev")}">${ARROW_L}</button>
       <div class="carousel-dots">${b.photos.map((id, i) => html`<button${attrs({ type: "button", "data-carousel-dot": true, "aria-label": ctx.t("carousel.dot", { n: i + 1 }), "aria-current": i === 0 ? "true" : null })}><span aria-hidden="true"></span></button>`)}</div>

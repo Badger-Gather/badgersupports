@@ -78,19 +78,30 @@ export default {
     const craft = b.craftGallery ? craftGallery(ctx.site) : null;
     const items = craft ? b.items.slice(0, craft.count) : b.items;
     const sizes = craft?.layout === "row" ? `(max-width: 560px) 62vw, 13rem` : `(max-width: 560px) calc(100vw - 2rem), (max-width: 960px) calc(50vw - 2rem), ${{ days: "17rem", whole: "36rem" }[b.variant] || "23rem"}`;
-    return html`<section id="${b.anchor || b.id}" class="${["cards", `cards--${b.variant}`, "band", craft ? "cards--craft" : "", craft ? `cards--craft-${craft.layout}` : "", b.boxed ? "is-boxed" : ""].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">${b.boxed ? html`<div class="cards-panel">` : ""}
-  <h2 id="${b.id}-h">${b.title}</h2>
-  ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
-  ${steps(b)}
-  <ul class="card-list"${craft?.layout === "row" ? html` tabindex="0"` : ""}>${items.map((it) => html`<li${attrs({ class: it.photo ? "card has-photo" : "card", id: it.id, "data-program": it.program || null, "data-brand": /^https:\/\/(?:www\.)?badgerspill\.org(?:\/|$)/.test(it.link?.href || "") ? "spill" : null })}>
+    /* The row layout scrolls sideways at phone width, so its list is a keyboard stop and
+       needs a name of its own; a list's role may not carry a name, so the row's cards are
+       drawn as a named region of divs instead (audit PUB-05, 30 November 2026). The grid
+       layouts keep the list they have always been. */
+    const row = craft?.layout === "row";
+    const cardOf = (it) => {
+      const at = attrs({ class: it.photo ? "card has-photo" : "card", id: it.id, "data-program": it.program || null, "data-brand": /^https:\/\/(?:www\.)?badgerspill\.org(?:\/|$)/.test(it.link?.href || "") ? "spill" : null });
+      const inner = html`
     ${it.photo ? html`<div class="photo">${picture(ctx, it.photo, { sizes })}${b.boxed && it.icon ? html`<div class="card-mark card-mark--badge">${icon(it.icon)}</div>` : ""}</div>` : it.icon ? html`<div class="card-mark">${icon(it.icon)}</div>` : ""}
     <div class="card-words">
       <h3>${it.title}</h3>
       ${(it.lines || []).map((l) => html`<p class="card-line">${fillCounts(l, ctx)}</p>`)}
       ${it.text ? html`<p class="card-text">${it.text}</p>` : ""}
       ${it.link ? go(ctx, it.link.href, it.link.label, it.link.icon || (ctx.link(it.link.href).external ? "out" : "arrow")) : ""}
-    </div>
-  </li>`)}</ul>
+    </div>`;
+      return row ? html`<div${at}>${inner}
+  </div>` : html`<li${at}>${inner}
+  </li>`;
+    };
+    return html`<section id="${b.anchor || b.id}" class="${["cards", `cards--${b.variant}`, "band", craft ? "cards--craft" : "", craft ? `cards--craft-${craft.layout}` : "", b.boxed ? "is-boxed" : ""].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">${b.boxed ? html`<div class="cards-panel">` : ""}
+  <h2 id="${b.id}-h">${b.title}</h2>
+  ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+  ${steps(b)}
+  ${row ? html`<div class="card-list" tabindex="0" role="region" aria-label="${ctx.t("cards.rowLabel", { title: b.title })}">${items.map(cardOf)}</div>` : html`<ul class="card-list">${items.map(cardOf)}</ul>`}
   ${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}
 ${b.boxed ? html`</div>` : ""}</div></section>`;
   },
