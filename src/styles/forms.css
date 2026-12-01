@@ -78,6 +78,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 }
 .prose-more[open] > summary::after { transform: rotate(225deg); margin-top: .25rem; }
 .prose-more > summary:hover { color: var(--accent-deep); }
+html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover { color: var(--accent-on-tint); }
 .prose-more-body { padding-top: var(--s1); }
 
 /* The place of a long form, across the top of the body: one line naming the step being read,
@@ -105,7 +106,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 .step-link.is-done .step-dot { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-deep); }
 .step-link.is-todo { cursor: default; }
 .step-link.is-todo .step-dot { background: none; border-color: var(--line); color: var(--muted); }
-.step-link[aria-current="step"] .step-dot { background: var(--accent); border-color: var(--accent); color: var(--cream); }
+.step-link[aria-current="step"] .step-dot { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 /* "Step 2 of 5" above a step's own title, and above the review's. */
 .step-eyebrow { display: block; font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--s1); }
 /* A stepped form shows the step being read; the rest wait their turn. */
@@ -174,7 +175,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 .bss-form .field.has-error { border-color: var(--danger); }
 .field.has-error input, .field.has-error textarea, .field.has-error select { border-color: var(--danger); background: var(--danger-tint); }
 .field-error { color: var(--danger); font-weight: 700; font-size: 1rem; display: flex; gap: .4rem; align-items: baseline; margin: 0; }
-.field-error::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--danger); color: var(--paper); font-size: .875rem; }
+.field-error::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--danger-fill); color: var(--cream); font-size: .875rem; }
 
 .error-summary { margin: var(--s4) 0; padding: var(--s4); background: var(--danger-tint); border: 2px solid var(--danger); border-radius: var(--r-card); }
 /* The summary takes focus only so a screen reader lands on it (form.js focuses it after a failed
@@ -228,6 +229,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 }
 .closed-panel h2, .closed-panel h3, .done-panel h2, .done-panel h3 { font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.6rem); color: var(--accent); margin-bottom: var(--s3); }
 .done-panel .ref { display: inline-block; margin: var(--s2) 0 var(--s3); padding: .35rem .8rem; border-radius: var(--r-card); background: var(--cream); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+html.a11y-dark .done-panel .ref { color: var(--ink-fixed); }
 .done-panel:focus { outline: none; }
 /* The confirmation heading likewise takes focus only to be announced (form.js focuses it after a
    send) — no ring on it either, under the same ruling as the error summary above. */

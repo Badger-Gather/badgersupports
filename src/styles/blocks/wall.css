@@ -17,5 +17,7 @@
 .note:nth-child(6n+4) { background: var(--note-4); --tilt: 2deg; }
 .note:nth-child(6n+5) { background: var(--note-5); --tilt: -2deg; }
 .note:nth-child(6n+6) { background: var(--note-6); --tilt: 1deg; }
+/* the notes' paper fills never flip, so their words take --ink-fixed in dark (DM-03) */
+html.a11y-dark .note { color: var(--ink-fixed); }
 @media (max-width: 960px) { .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); } .note { min-height: 7rem; font-size: 1rem; } }

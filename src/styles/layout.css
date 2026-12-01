@@ -38,6 +38,8 @@
 /* A sub-menu's chevron keeps the same air inside the right edge as a select's arrow (owner, 12 Nov 2026). */
 .nav summary { padding-right: 1rem; }
 .nav a:hover, .nav summary:hover { background: var(--cream); color: var(--red-deep); }
+/* in dark the hover bubble is the raised ground with ink words, not a cream island (DM-16) */
+html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var(--paper-deep); color: var(--ink); }
 /* the page you are on: a soft bubble behind the word, not a red underline (owner, 12 Nov 2026).
    The bubble is the brand's light red; the word stays ink, stepped up a weight, so the mark is
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
@@ -123,7 +125,7 @@
 /* The dark theme's bands (tokens.css holds its variables): the footer and the announcement
    keep the brand red itself rather than the lightened accent their words could not sit on,
    and the support line keeps a dark ground. */
-html.a11y-dark .site-footer, html.a11y-dark .announce { background: var(--red); background-blend-mode: normal; }
+html.a11y-dark .site-footer, html.a11y-dark .announce, html.a11y-dark .hero { background: var(--red); background-blend-mode: normal; }
 html.a11y-dark .support-line { background: var(--paper-deep); }
 html.a11y-dark .brand { color: var(--red-light); }
 html.a11y-dark .brand:hover { color: var(--red-light); }
@@ -335,7 +337,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .signin-pop-status { display: inline-flex; align-items: center; gap: var(--s2); margin: 0; color: var(--muted); font-weight: 600; }
 .signin-pop-spin { width: 1.05rem; height: 1.05rem; flex: none; animation: signin-spin .9s linear infinite; }
 .signin-pop-spin-track { fill: none; stroke: var(--red-tint); stroke-width: 3; }
-.signin-pop-spin-arc { fill: none; stroke: var(--red); stroke-width: 3; stroke-linecap: round; }
+.signin-pop-spin-arc { fill: none; stroke: var(--spin-arc); stroke-width: 3; stroke-linecap: round; }
 @keyframes signin-spin { to { transform: rotate(360deg); } }
 .signin-pop-retry { margin: 0; }
 .signin-pop-retry a { color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }

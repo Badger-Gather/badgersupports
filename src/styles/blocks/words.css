@@ -7,7 +7,7 @@
 .word-cloud .w-1 { font-size: var(--fs-body); }
 .word-cloud .w-2 { font-size: var(--fs-h3); }
 .word-cloud .w-3 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
-.word-cloud .tone-1 { background: var(--accent); color: var(--cream); }
+.word-cloud .tone-1 { background: var(--accent-fill); color: var(--cream); }
 .word-cloud .tone-2 { border: 2px solid var(--accent); color: var(--accent); background: var(--paper); }
 .word-cloud .tone-3 { background: var(--accent-tint); color: var(--ink); }
 .words-note { margin: var(--s4) auto 0; text-align: center; color: var(--muted); }

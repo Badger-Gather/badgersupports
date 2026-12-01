@@ -36,7 +36,7 @@
 }
 .go .go-ic, .door-go .go-ic {
   width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%;
-  background: var(--accent); color: var(--cream); stroke-width: 2.3; flex: none;
+  background: var(--accent-fill); color: var(--cream); stroke-width: 2.3; flex: none;
   transition: background-color var(--t) var(--ease-out);
 }
 /* A label's words wrap at their spaces, never inside a word: the framed panels narrowed
@@ -47,7 +47,7 @@
 .go-label { min-width: 0; overflow-wrap: normal; }
 .go-label .addr { overflow-wrap: anywhere; }
 .go:hover, a.door-link:hover .door-go { color: var(--accent-deep); text-decoration: none; background: var(--accent-tint); border-color: var(--accent-deep); }
-.go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-deep); }
+.go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-fill-deep); }
 /* back: the badge leads */
 .go--back { padding: .25rem 1.05rem .25rem .25rem; }
 .go--back .go-ic { order: -1; }
@@ -55,6 +55,8 @@
 .go--light { background: var(--cream); border-color: var(--cream); }
 .go--light:hover { background: var(--paper); border-color: var(--paper); }
 .go--light:focus-visible { outline-color: var(--focus-on-red); }
+/* in dark the light pill keeps its cream ground, so its words take the deep fill shade (DM-08) */
+html.a11y-dark .go--light { color: var(--accent-fill-deep); }
 /* a button's own icon: no badge, just the mark */
 .btn .go-ic { width: 1.2em; height: 1.2em; }
 .btn .ic-hand, .door-ic .ic-hand { width: auto; object-fit: contain; }

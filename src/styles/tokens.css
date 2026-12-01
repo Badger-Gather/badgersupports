@@ -130,6 +130,24 @@
   --accent-light: var(--red-light);
   --accent-tint: var(--red-tint);
   --accent-wash: var(--red-wash);
+  /* fills that carry cream words, and words on fills that never flip (dark-mode fix,
+     30 Nov 2026, register DM-01/DM-03): in light these equal the shades they replace,
+     so light is unchanged; in dark the fill tokens keep their deep shades while
+     --accent lightens for text. The program fill shades never flip in either mode. */
+  --accent-fill: var(--red);
+  --accent-fill-deep: var(--red-deep);
+  --spin-arc: var(--red);
+  --accent-on-tint: var(--red-deep);
+  --ink-fixed: #242222;
+  --peer-fill: #346B4F;
+  --peer-fill-deep: #2A563F;
+  --craft-fill: #4F4F7D;
+  --craft-fill-deep: #3F3F64;
+  --craft-mid: var(--craft-deep);
+  --workshops-fill: #304674;
+  --workshops-fill-deep: #26385D;
+  --spill-fill: #336A8C;
+  --danger-fill: #AF4129;
 
   /* Content colors sampled from the approved ribbon card; text uses the normal ink tokens. */
   --ribbon-red: #D31820;
@@ -177,6 +195,7 @@
   --spill-panel: #FFFAF3;
   --spill-tint: #E4EEF4;
   --spill-deep: #336A8C;       /* the milk blue deepened until words on cream pass AA */
+  --spill-band: var(--spill-tint); /* the SPILL band's ground; dark takes its own deep shade */
   --spill-drop: #71B0CF;      /* a drop of milk in a splash */
   --spill-hover: #8DB8D0;     /* the SPILL button under a pointer */
   --spill-ripple: #FFFFFFE6;  /* the ring across the puddle */
@@ -205,10 +224,14 @@
      both backdrop-filter and color-mix, over the solid paper rule, so an engine missing either
      keeps the solid surface; reduced transparency and more-contrast turn every glass surface
      solid again in the same files that frost it. */
-  --glass-bar: color-mix(in srgb, var(--paper) 90%, transparent);
-  --glass-panel: color-mix(in srgb, var(--paper) 92%, transparent);
-  --glass-blur: blur(14px) saturate(1.4);
-  --glass-blur-backdrop: blur(8px) saturate(1.3);
+  /* Solid surfaces (30 Nov 2026, register DM-19): the glass tokens now carry the solid
+     --paper values the site's own reduced-transparency fallback blocks always used, so
+     every surface that carries words is solid, with no backdrop blur anywhere. The token
+     names stay so the component rules and fallback blocks keep working unchanged. */
+  --glass-bar: var(--paper);
+  --glass-panel: var(--paper);
+  --glass-blur: none;
+  --glass-blur-backdrop: none;
 
   /* type: Montserrat only. A headline is Montserrat at its heaviest, uppercase and tight (the design
      system's DisplayHeading); 800 is the heaviest cut shipped here */
@@ -291,10 +314,10 @@
 
 /* A program's colour, wherever data-program names it: a page's <main>, a section, a timetable row, a
    circle in the hero. The nearest one wins, so a craft row on the peer page is still lilac. */
-[data-program="peer"] { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-light: var(--peer-light); --accent-tint: var(--peer-tint); --accent-wash: var(--peer-wash); }
-[data-program="craft"] { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-light: var(--craft-light); --accent-tint: var(--craft-tint); --accent-wash: var(--craft-wash); }
-[data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); }
-[data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); }
+[data-program="peer"] { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-light: var(--peer-light); --accent-tint: var(--peer-tint); --accent-wash: var(--peer-wash); --accent-fill: var(--peer-fill); --accent-fill-deep: var(--peer-fill-deep); }
+[data-program="craft"] { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-light: var(--craft-light); --accent-tint: var(--craft-tint); --accent-wash: var(--craft-wash); --accent-fill: var(--craft-fill); --accent-fill-deep: var(--craft-fill-deep); }
+[data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep); }
+[data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); --accent-fill: var(--red); --accent-fill-deep: var(--red-deep); }
 
 /* The Accessibility panel's themes (owner, 30 November 2026; src/render/layout.mjs draws the
    panel, src/client/accessibility.js and the head script lay the choice on as a class on
@@ -323,25 +346,81 @@ html.a11y-dark {
   --link-deep: #DCEAF3;
   --focus-ring: #98BAD5;
   --accent: #E57373;
-  --accent-deep: #CF5655;
+  --accent-deep: #EE9B9B;
+  --spin-arc: #EE9B9B;  /* the sign-in spinner arc takes the dark accent (DM-11) */
   --accent-tint: #4A3436;
   --accent-wash: #4A3436;
   --red-tint: #4A3436;
   --red-wash: #4A3436;
   --peer: #71AF7D;
+  --peer-deep: #71AF7D;
   --peer-tint: #24382C;
   --peer-wash: #24382C;
   --craft: #A7A7D8;
+  --craft-deep: #A7A7D8;
   --craft-tint: #33334D;
   --craft-wash: #33334D;
   --workshops: #98BAD5;
+  --workshops-deep: #98BAD5;
   --workshops-tint: #26334D;
   --workshops-wash: #26334D;
   --scrim: #00000099;
+  /* dark-mode fix, 30 Nov 2026 (register DM-01..DM-11): fills that carry cream words
+     keep deep shades, words on non-flipping fills take --ink-fixed, and every topic
+     and status colour gets its dark pair (tint = topic colour at 16% over the dark
+     ground; words = the colour lightened 35-45%). */
+  --accent-fill: #B60000;
+  --accent-fill-deep: #920000;
+  --accent-on-tint: #F19C9C;
+  --ink-fixed: #242222;
+  --craft-mid: #C6C6E4;
+  --danger: #EC9A7D;
+  --danger-tint: #46291F;
+  --line: #877F76;
+  --spill-deep: #8DB8D0;
+  --spill-band: #22303E;
+  --topic-mental_emotional_health: #71AF7D;
+  --topic-mental_emotional_health-tint: #24382C;
+  --topic-food_essential_needs: #EC9A7D;
+  --topic-food_essential_needs-tint: #46291F;
+  --topic-housing: #98BAD5;
+  --topic-housing-tint: #26334D;
+  --topic-safety_survivor_support: #D77373;
+  --topic-safety_survivor_support-tint: #361818;
+  --topic-financial_support: #C7BDA1;
+  --topic-financial_support-tint: #343029;
+  --topic-physical_health: #5CBBCD;
+  --topic-physical_health-tint: #1A3034;
+  --topic-academic_learning: #6692CE;
+  --topic-academic_learning-tint: #192333;
+  --topic-identity_belonging: #A7A7D8;
+  --topic-identity_belonging-tint: #33334D;
+  --topic-navigation_general: #929191;
+  --topic-navigation_general-tint: #222020;
+  --topic-career_employment: #B58393;
+  --topic-career_employment-tint: #2C1C21;
+  --topic-parenting_child_care: #FF9CD9;
+  --topic-parenting_child_care-tint: #422837;
+  --topic-legal_rights: #DE9FEF;
+  --topic-legal_rights-tint: #3A293C;
+  --topic-disability_access: #5EBBA8;
+  --topic-disability_access-tint: #1A302B;
+  --topic-technology_access: #7ED0FF;
+  --topic-technology_access-tint: #223540;
+  --topic-transportation: #FFD493;
+  --topic-transportation-tint: #423626;
+  --topic-research_creation: #BDC0E9;
+  --topic-research_creation-tint: #32313B;
 }
+/* on a program's own dark tint, the program's light shade is its on-tint text colour */
+html.a11y-dark [data-program="peer"] { --accent-on-tint: #71AF7D; }
+html.a11y-dark [data-program="craft"] { --accent-on-tint: #A7A7D8; }
+html.a11y-dark [data-program="workshops"] { --accent-on-tint: #98BAD5; }
+/* data-program="other" names the brand red itself, which does not flip: in dark it takes the dark red set, like the default accent */
+html.a11y-dark [data-program="other"] { --accent: #E57373; --accent-deep: #EE9B9B; --accent-tint: #4A3436; --accent-wash: #4A3436; }
 html.a11y-contrast { --muted: var(--ink); --line: var(--rule-strong); --field-border: var(--ink); --link: var(--link-deep); }
 /* A card that sends people to Badger SPILL wears SPILL's milk blue, not a Badger Supports program colour. */
-[data-brand="spill"] { --accent: var(--spill-deep); --accent-deep: var(--spill-ink); --accent-light: var(--spill); --accent-tint: var(--spill-tint); --accent-wash: var(--spill-tint); }
+[data-brand="spill"] { --accent: var(--spill-deep); --accent-deep: var(--spill-ink); --accent-light: var(--spill); --accent-tint: var(--spill-tint); --accent-wash: var(--spill-tint); --accent-fill: var(--spill-fill); --accent-fill-deep: var(--spill-ink); }
 
 /* The paper in a section's own colour. A var() inside a custom property is resolved where the property
    is declared, so these are declared again wherever data-program sets the accent: a coloured block is

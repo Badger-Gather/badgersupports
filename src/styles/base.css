@@ -32,7 +32,7 @@ ul, ol { margin: 0; padding: 0; }
 a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: .18em; }
 a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 2px; }
-::selection { background: var(--accent); color: var(--cream); }
+::selection { background: var(--accent-fill); color: var(--cream); }
 /* an email address from breakAtSign(): kept on one line unless it is wider than its box */
 .addr { display: inline-block; max-width: 100%; }
 
@@ -46,6 +46,8 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
   font-weight: 700;
 }
 .skip:focus { top: var(--s3); }
+/* Placeholder words are words (DM-13): pinned to the muted token at full strength. */
+::placeholder { color: var(--muted); opacity: 1; }
 
 .wrap { width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
 .band { padding-block: var(--s7); }
@@ -87,12 +89,12 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s1);
   min-height: 44px; padding: .75rem 1.5rem;
-  border: 2px solid var(--accent); border-radius: var(--r-chip);
-  background: var(--accent); color: var(--cream);
+  border: 2px solid var(--accent-fill); border-radius: var(--r-chip);
+  background: var(--accent-fill); color: var(--cream);
   font: 700 1rem/1.2 var(--font-body); text-decoration: none; cursor: pointer;
   transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out), color var(--t) var(--ease-out);
 }
-.btn:hover { color: var(--cream); background: var(--accent-deep); border-color: var(--accent-deep); text-decoration: none; }
+.btn:hover { color: var(--cream); background: var(--accent-fill-deep); border-color: var(--accent-fill-deep); text-decoration: none; }
 .btn--big { min-height: 60px; padding: 1rem 2.4rem; font-size: 1.25rem; }
 /* the quiet button is the cream pill with a border, for a form's second action */
 .btn--quiet { background: var(--cream); color: var(--accent); }
@@ -150,6 +152,10 @@ html.a11y-spacing body { line-height: 1.5; letter-spacing: .12em; word-spacing: 
 html.a11y-underline a { text-decoration-line: underline; text-decoration-thickness: 2px; }
 html.a11y-focus :focus-visible { outline-width: 5px; outline-offset: 3px; }
 html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-html.a11y-dark .btn, html.a11y-dark .btn:hover, html.a11y-dark .safety-exit, html.a11y-dark .safety-exit:hover { color: var(--ink-deep); }
-html.a11y-dark .go .go-ic, html.a11y-dark .door-go .go-ic { color: var(--ink-deep); }
-html.a11y-dark ::selection { color: var(--ink-deep); }
+/* Dark-mode fix, 30 Nov 2026 (DM-01/DM-02): the old text-flip patch is retired. Filled
+   buttons, badges and the selection now take --accent-fill/--accent-fill-deep, whose
+   cream words pass in both modes, and the Safety Exit keeps its cream words on the
+   brand red in both modes. The quiet button's words on its cream pill take the deep
+   fill shade in dark. */
+html.a11y-dark .btn--quiet, html.a11y-dark .btn--quiet:hover { color: var(--accent-fill-deep); }
+html.a11y-dark .skip { background: var(--cream); color: var(--ink-deep); }

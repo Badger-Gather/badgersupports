@@ -25,14 +25,14 @@
 .ce-seg .ce-chip { border: 0; border-radius: 0; min-height: 42px; padding: .4rem .85rem; background: transparent; }
 .ce-seg .ce-chip + .ce-chip { border-left: var(--rule-line); }
 .ce-seg .ce-chip:hover { background: var(--accent-tint); }
-.ce-seg .ce-chip[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
-.ce-seg .ce-chip[aria-pressed="true"]:hover { background: var(--accent); }
+.ce-seg .ce-chip[aria-pressed="true"] { background: var(--accent-fill); color: var(--cream); }
+.ce-seg .ce-chip[aria-pressed="true"]:hover { background: var(--accent-fill); }
 .ce-field--search { flex: 1 1 14rem; max-width: 24rem; }
 .ce-foldbtn { min-height: 44px; padding: .45rem 2.3rem .45rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right .8rem center; background-size: 1rem auto; }
 .ce-foldbtn:hover { border-color: var(--accent); }
 .ce-foldbtn[aria-expanded="true"] { background-color: var(--accent-tint); border-color: var(--accent); }
 .ce-foldbtn.has-sel { border-color: var(--accent); }
-.ce-foldcount { display: inline-block; margin-left: .45rem; padding: 0 .5rem; background: var(--accent); color: var(--paper); border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 800; }
+.ce-foldcount { display: inline-block; margin-left: .45rem; padding: 0 .5rem; background: var(--accent-fill); color: var(--cream); border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 800; }
 .ce-panel { display: grid; gap: var(--s3); margin-top: var(--s3); padding: var(--s3); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
 .ce-panel[hidden] { display: none; }
 .ce-tools label, .ce-interests legend, .ce-viewlabel { display: block; font-weight: 700; margin-bottom: var(--s1); }
@@ -44,10 +44,10 @@
 .ce-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .ce-chip { min-height: 44px; padding: .45rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
 .ce-chip:hover { border-color: var(--accent); }
-.ce-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.ce-chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 .ce-badger-toggle { min-height: 48px; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
 .ce-badger-toggle:hover { border-color: var(--accent); }
-.ce-badger-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.ce-badger-toggle[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 .ce-row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
 .ce-row select, .ce-row input[type="date"] { min-height: 48px; padding: .5rem .75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; }
 .ce-row select { appearance: none; -webkit-appearance: none; padding-right: 2.5rem; background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right .9rem center; background-size: 1rem auto; }
@@ -72,8 +72,10 @@
 .cecard-date .dow { font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; }
 .cecard-date .dom { font-size: 1.75rem; font-weight: 800; line-height: 1.05; }
 .cecard-date .mon { font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; }
-.cecard-date.is-today { background: var(--accent); color: var(--paper); }
-.cecard-today { display: inline-block; margin-right: var(--s1); padding: .1rem .6rem; background: var(--accent); color: var(--paper); border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 800; }
+.cecard-date.is-today { background: var(--accent-fill); color: var(--cream); }
+/* on mid grounds the craft date words lighten a step in dark (DM-11) */
+html.a11y-dark [data-program="craft"] .cecard-date { color: var(--craft-mid); }
+.cecard-today { display: inline-block; margin-right: var(--s1); padding: .1rem .6rem; background: var(--accent-fill); color: var(--cream); border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 800; }
 .cecard-body { min-width: 0; }
 .cecard-body h3 { margin: 0 0 var(--s1); font-size: var(--fs-h3); line-height: 1.2; }
 .cecard-body h3 a { color: var(--accent); }

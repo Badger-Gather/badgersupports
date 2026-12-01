@@ -30,7 +30,10 @@
 .mood-btn:nth-of-type(5) { --arc: .9rem; }
 .mood-btn:hover { background: color-mix(in srgb, var(--mood, var(--ink)) 34%, var(--paper)); z-index: 4; }
 .mood-btn:active { transform: translateY(var(--arc)) scale(.96); }
-.mood-btn[aria-pressed="true"] { background: var(--mood); color: var(--paper); transform: translateY(var(--arc)) scale(1.08); z-index: 5; }
+/* pressed words are chosen by the mood colour's luminance (DM-10): every shipped mood
+   colour (content/widgets/mood.json) is deep, so the pressed words are cream in both
+   modes -- never --paper, which flips to the dark ground colour in dark mode. */
+.mood-btn[aria-pressed="true"] { background: var(--mood); color: var(--cream); transform: translateY(var(--arc)) scale(1.08); z-index: 5; }
 .mood-btn .e { font-size: 3.4rem; line-height: 1.1; }
 .mood-btn .mood-label { line-height: 1.2; }
 .mood-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
