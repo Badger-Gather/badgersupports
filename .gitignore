@@ -7,3 +7,4 @@ previews/raw/
 .env.*
 .netlify/
 .build/
+.DS_Store
