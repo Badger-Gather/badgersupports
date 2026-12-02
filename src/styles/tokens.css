@@ -213,21 +213,11 @@
   --focus-on-red: #F2EBE1;
   --scrim: #39373799;          /* behind the edit dialog: ink at sixty per cent */
 
-  /* Liquid glass, for the chrome layer only (owner's approval, 23 Nov 2026): the sticky header,
-     the sticky filter bars and the dialog panels. Never content cards, reading, forms, the footer
-     or the announcement strip. Two fills, both of the surface's own white: the bar fill at 90%,
-     measured for the words it carries — the brand red, its hardest reader, clears 4.5:1 over a
-     pure-black photograph (5.6:1) and on the rendered page over the Resources photo hero, where
-     the darkest frosted backdrop measured 5.7:1 against the brand red and 9.6:1 against the ink; the panel fill at 92% over the
-     dimmed page, the dialog pattern Connect measured. The blur stays at 14px, the research's
-     ceiling for a phone's graphics processor. Every glass rule stands behind an @supports test for
-     both backdrop-filter and color-mix, over the solid paper rule, so an engine missing either
-     keeps the solid surface; reduced transparency and more-contrast turn every glass surface
-     solid again in the same files that frost it. */
-  /* Solid surfaces (30 Nov 2026, register DM-19): the glass tokens now carry the solid
-     --paper values the site's own reduced-transparency fallback blocks always used, so
-     every surface that carries words is solid, with no backdrop blur anywhere. The token
-     names stay so the component rules and fallback blocks keep working unchanged. */
+  /* Chrome surfaces (the sticky header, the sticky filter bars and the dialog panels)
+     are solid --paper with no backdrop blur (30 Nov 2026, register DM-19). They were
+     liquid glass from 23 Nov 2026 until that ruling; the token names stay so the
+     component rules and the reduced-transparency fallback blocks keep working
+     unchanged. */
   --glass-bar: var(--paper);
   --glass-panel: var(--paper);
   --glass-blur: none;
