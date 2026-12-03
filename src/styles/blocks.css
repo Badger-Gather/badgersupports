@@ -321,6 +321,9 @@
 .ev.is-past .drop { display: none; }
 .ev.is-past .ev-time, .ev.is-past .ev-what strong { color: var(--muted); font-weight: 400; }
 .ended-tag { display: none; }
+.cancelled-tag { font-weight: 700; color: var(--danger); }
+.ev.is-cancelled .ev-what strong { color: var(--muted); font-weight: 400; }
+.ev-note { display: block; }
 .ongoing-tag { display: none; font-weight: 700; color: var(--ok); }
 .is-happening .ongoing-tag { display: inline; }
 /* In a timetable row, Happening Now is a pill of the row's own colour — filled where Drop in
@@ -375,6 +378,10 @@
 }
 .carousel-controls > [data-carousel-prev] { left: var(--s2); }
 .carousel-controls > [data-carousel-next] { right: var(--s2); }
+.carousel-controls > [data-carousel-pause] { top: auto; bottom: var(--s1); right: var(--s2); transform: none; }
+.carousel-controls > [data-carousel-pause] .ic-play { display: none; }
+.carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-play { display: block; }
+.carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-pause { display: none; }
 .carousel-controls > button svg { width: 16px; height: 16px; }
 .carousel-dots { position: absolute; left: 50%; bottom: var(--s1); transform: translateX(-50%); display: flex; gap: var(--s1); pointer-events: auto; }
 .carousel-dots button {
