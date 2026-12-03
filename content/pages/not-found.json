@@ -35,9 +35,14 @@
         },
         {
           "label": "Email Us",
-          "href": "mailto:directors@badgersupports.org"
+          "href": "mailto:hello@badgersupports.org"
         }
       ]
+    },
+    {
+      "id": "b-404-search",
+      "type": "sitesearch",
+      "title": "Site Search"
     }
   ]
 }

@@ -405,6 +405,6 @@ test("each application, the letter form and the four request forms is open on it
 test("404 recovery gives direct useful routes without changing status/indexing policy", () => {
   const page = read("404.html");
   const recovery = block(page, "b-404");
-  for (const target of ["/", "/join/peer-support-groups/", "/resources/", "mailto:directors@badgersupports.org"]) assert.ok(recovery.includes(`href="${target}"`), target);
+  for (const target of ["/", "/join/peer-support-groups/", "/resources/", "mailto:hello@badgersupports.org"]) assert.ok(recovery.includes(`href="${target}"`), target);
   assert.match(page, /noindex/);
 });
