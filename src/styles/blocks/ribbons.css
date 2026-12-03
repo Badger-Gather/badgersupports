@@ -5,6 +5,9 @@
 .ribbon-gallery-head p { color: var(--muted); }
 .ribbon-grid { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--s3); row-gap: var(--s4); padding: 0; }
 .ribbon-grid > li { min-width: 0; }
+/* An open card's draw takes the whole row: the details row (artwork beside copy, the
+   dialog's own layout) cannot fit inside one narrow grid column. */
+@media (min-width: 481px) { .ribbon-grid > li:has(> .ribbon-card[open]) { grid-column: 1 / -1; } }
 .ribbon-card { border: 0; border-radius: var(--r-input); background: transparent; box-shadow: none; }
 .ribbon-card > summary { list-style: none; cursor: pointer; padding: var(--s2); display: grid; grid-template-rows: auto auto; gap: var(--s1); border-radius: inherit; transition: background .18s ease; }
 .ribbon-card > summary::-webkit-details-marker { display: none; }
