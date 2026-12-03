@@ -732,6 +732,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .secnav ul { list-style: none; display: flex; gap: var(--s1); margin: 0; padding: var(--s1); background: var(--accent-tint); border-radius: var(--r-chip); overflow-x: auto; scrollbar-width: thin; }
 .secnav-item { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding-inline: var(--s3); border-radius: var(--r-chip); font-weight: 700; white-space: nowrap; color: var(--accent-deep); text-decoration: none; }
 .secnav-item:hover { background: var(--paper); }
+.secnav-item[aria-current="location"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
 .secnav-ic { width: 1.25rem; height: 1.25rem; flex: none; }
 /* In a room's side column the bar stands upright (secnav.mjs, the "stack" variant): a list
    beside the content it navigates, every segment whole, where the sideways bar would be

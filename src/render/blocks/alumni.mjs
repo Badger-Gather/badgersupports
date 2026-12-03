@@ -1,5 +1,6 @@
 import { html, attrs } from "../html.mjs";
 import { go } from "../context.mjs";
+import { sectionNav } from "../secnav.mjs";
 
 /* The history arrives as one flat run of bars, organisation years and role years mixed in
    the order Connect holds them. The page separates them into headed sections: a bar whose
@@ -44,13 +45,14 @@ export default {
     return html`<section class="alumni-history band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
       <h2 id="${b.id}-h">${b.title}</h2>${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
       ${state === "fixture" ? html`<p class="sample-note">${ctx.t("alumni.sample")}</p>` : ""}
+      ${parts.length > 1 ? sectionNav(ctx, ctx.t("directions.onPage"), parts.map((part, pi) => ({ href: `#${b.id}-g${pi}`, label: part.title ?? ctx.t(part.org === "BSN" ? "alumni.bsn" : "alumni.bss"), icon: "arrow" }))) : ""}
       ${parts.length ? html`<div class="alumni-cohorts">${parts.map((part, pi) => html`<div class="alumni-group" role="group" aria-labelledby="${b.id}-g${pi}">
         <h3 class="alumni-group-title" id="${b.id}-g${pi}">${part.title ?? ctx.t(part.org === "BSN" ? "alumni.bsn" : "alumni.bss")}</h3>
         ${part.list.map((entry, ei) => html`<details${attrs({ open: pi === 0 && ei === 0 })}>
         <summary><span>${entry.group.heading}</span><span class="sr-only">, </span><span class="alumni-origin">${ctx.t(entry.group.organization === "BSN" ? "alumni.bsn" : "alumni.bss")}</span></summary>
         <ul class="alumni-people">${entry.group.people.map(person => html`<li><h3>${person.name}</h3><p>${person.years}</p>${person.titles.length ? html`<ul class="alumni-titles">${person.titles.map(title => html`<li>${title}</li>`)}</ul>` : ""}</li>`)}</ul>
       </details>`)}
-      </div>`)}</div>` : html`<p>${ctx.t(state === "unavailable" ? "alumni.unavailable" : state === "empty" ? "alumni.empty" : "alumni.disabled")}</p>`}
+      </div>`)}</div>` : html`<p>${ctx.t(state === "unavailable" ? "alumni.unavailable" : state === "empty" ? "alumni.empty" : "alumni.disabled")}</p>${state === "unavailable" ? html`<p><a href="${ctx.path || "/join/alumni/"}">${ctx.t("team.tryAgain")}</a></p>` : ""}`}
       <p class="alumni-contact">${go(ctx, b.contact.href, b.contact.label, "mail")}</p>
     </div></section>`;
   },

@@ -38,21 +38,21 @@
         {
           "media": "m-peer-group-smiles",
           "label": "Peer Support Groups",
-          "href": "#groups",
+          "href": "/join/peer-support-groups/",
           "icon": "chat",
           "program": "peer"
         },
         {
           "media": "m-people-training-laptop",
           "label": "Workshops",
-          "href": "#workshops",
+          "href": "/join/request-a-workshop/",
           "icon": "bulb",
           "program": "workshops"
         },
         {
           "media": "m-people-nostalgic",
           "label": "Craft Nights",
-          "href": "#craft",
+          "href": "/join/craft-nights/",
           "icon": "scissors",
           "program": "craft"
         }
@@ -465,7 +465,7 @@
           "primary": true,
           "link": {
             "label": "Express Interest",
-            "href": "/join/get-involved/"
+            "href": "/join/get-involved/#volunteering"
           },
           "icon": "hand"
         },
@@ -475,7 +475,7 @@
           "form": "staff-application",
           "link": {
             "label": "About Working Here",
-            "href": "/join/get-involved/"
+            "href": "/join/get-involved/#hiring"
           },
           "icon": "badge"
         },

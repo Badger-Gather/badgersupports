@@ -21,6 +21,7 @@
         {
           "id": "inv-volunteer",
           "title": "Volunteer",
+          "closedLabel": "About Volunteering",
           "primary": true,
           "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs. Apply by December 18 for Spring 2027.",
           "link": {
@@ -54,6 +55,7 @@
         {
           "id": "inv-staff",
           "title": "Staff Positions",
+          "closedLabel": "About Working Here",
           "form": "staff-application",
           "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week. Apply by December 18 for Spring 2027.",
           "icon": "badge",
@@ -152,9 +154,10 @@
       "copyButton": "Copy the Button Code",
       "styledLead": "On your page, that link can be styled as a button, like this:",
       "copied": "Copied — paste it into your page.",
+      "copyFailed": "Copy failed. Select the code and copy it by hand.",
       "primary": {
         "label": "Submit a SPILL",
-        "href": "https://badgerspill.org"
+        "href": "https://badgerspill.org/#spill-form"
       }
     },
     {

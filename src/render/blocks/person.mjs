@@ -12,7 +12,7 @@ import { html } from "../html.mjs";
 import { icon } from "../icons.mjs";
 import { link } from "../context.mjs";
 import { picture } from "../media.mjs";
-import { publicPeople, initials, TEAM_PATH, personPhoto } from "../team.mjs";
+import { publicPeople, initials, TEAM_PATH, personPhoto, GROUPS } from "../team.mjs";
 
 /* The ways in. Nothing here is read from the person's own profile: Connect syncs no program
    memberships and no directorate for anyone (their group is a tier — directors, staff — not a
@@ -35,6 +35,9 @@ export default {
     const people = publicPeople(ctx.data.team);
     const p = people.find((x) => x.slug === b.person);
     if (!p) throw new Error(`${b.id}: "${b.person}" has no public profile`);
+    /* Back to the person's own group on the team page, not the page head (WF89-75): the group
+       headings there carry these ids, and the advisors block stands at its own anchor. */
+    const backHref = !GROUPS.includes(p.group) ? TEAM_PATH : p.group === "advisors" ? `${TEAM_PATH}#b-team-advisors` : `${TEAM_PATH}#b-team-${p.group}`;
     const name = p.name || ctx.t("team.unnamed");
     const first = (p.name || "").trim().split(/\s+/)[0];
     const [lead, ...rest] = p.bio || [];
@@ -44,7 +47,7 @@ export default {
       p.classYear ? { label: ctx.t("team.factClass"), value: p.classYear } : null,
     ].filter(Boolean);
     return html`<section class="profile" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
-  <p class="crumb"><a class="go go--back" href="${ctx.link(TEAM_PATH).href}">${icon("back", "go-ic")}<span class="go-label">${ctx.t("team.all")}</span></a></p>
+  <p class="crumb"><a class="go go--back" href="${ctx.link(backHref).href}">${icon("back", "go-ic")}<span class="go-label">${ctx.t("team.all")}</span></a></p>
   <div class="profile-card">
     <div class="profile-main">
       <div class="profile-photo">${p.photo ? personPhoto(ctx, p, { sizes: "(max-width: 760px) calc(100vw - 6rem), 21rem", eager: true, alt: "" }) : html`<span class="monogram" aria-hidden="true">${initials(p.name) || "?"}</span>`}</div>
@@ -52,7 +55,7 @@ export default {
         ${p.title ? html`<p class="person-title"><span>${p.title}</span></p>` : ""}
         <h1 id="${b.id}-h">${name}</h1>
         ${lead ? html`<p class="lead">${lead}</p>` : ""}
-        ${p.contact ? html`<p class="profile-contact">${link(ctx, `mailto:${String(p.contact).replace(/^mailto:/, "")}`, ctx.t(first ? "team.connectWith" : "team.connect", { first }), { class: "go", icon: "mail" })}</p>` : ""}
+        ${p.contact ? html`<p class="profile-contact">${link(ctx, `mailto:${String(p.contact).replace(/^mailto:/, "")}`, ctx.t(first ? "team.connectWith" : "team.connect", { first }), { class: "go", icon: "mail" })}</p>` : html`<p class="profile-contact">${link(ctx, "mailto:directors@badgersupports.org", ctx.t("team.orgContact"), { class: "go", icon: "mail" })}</p>`}
         ${ctx.data.teamSample ? html`<p class="sample-note">${ctx.data.teamSample}</p>` : ""}
       </div>
     </div>
