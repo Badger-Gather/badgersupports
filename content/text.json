@@ -4552,9 +4552,19 @@
       "text": "Try Resource Search",
       "where": "On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed."
     },
+    "search.kind.resource": {
+      "group": "search",
+      "text": "Resource \u2014 on the Resources page",
+      "where": "On the search page: the label on a result that is a resource, above its name."
+    },
+    "search.kind.question": {
+      "group": "search",
+      "text": "Question \u2014 opens the answer on its page",
+      "where": "On the search page: the label on a result that is a question, above its wording."
+    },
     "search.scope": {
       "group": "search",
-      "text": "This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page.",
+      "text": "This searches the words on this website's pages and its resources. Resources also have their own search, Resource Search, on the Resources page.",
       "where": "On the search page: the note under the results."
     },
     "explore.events.search": {

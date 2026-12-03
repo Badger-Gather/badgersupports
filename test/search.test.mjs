@@ -24,7 +24,7 @@ test("the index covers the public pages, home and a room's own page among them",
     assert.ok(p.path.startsWith("/"), `${p.path}: an address on this site`);
     /* A page's own address ends at its directory; a resource's address is the Resources
        page with the resource's name as the search there (QOL proposal 1). */
-    assert.ok(p.path.endsWith("/") || p.path.startsWith("/resources/?q="), `${p.path}: a page address, or a resource's`);
+    assert.ok(p.path.endsWith("/") || p.path.startsWith("/resources/?q=") || p.path.includes("/#q-"), `${p.path}: a page address, a resource's, or a question's (WF89-63)`);
     assert.ok(p.title.trim(), `${p.path}: a title`);
     assert.equal(typeof p.text, "string", `${p.path}: words`);
   }
