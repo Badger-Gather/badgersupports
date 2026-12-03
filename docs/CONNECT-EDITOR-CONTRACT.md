@@ -51,7 +51,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load eager · b
 
 ### Event timetable — `schedule`
 
-Reads: `events` · analytics: `page` · photos load eager · browser modules `schedule.js`, `carousel.js`
+Reads: `events`, `eventsState` · analytics: `page` · photos load eager · browser modules `schedule.js`, `carousel.js`
 
 | Field | Type | |
 |---|---|---|
@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1126 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -730,7 +730,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (43)
+### Homepage sections (46)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -749,6 +749,7 @@ the site adds the markup.
 | `schedule.signup.connect` | Sign Up on Connect | Link beside an event that needs a sign-up on Connect. |  |
 | `schedule.signup.link` | Sign-Up Needed | Beside an event that needs a sign-up somewhere else. |  |
 | `schedule.ended` | Ended | Shown on an event once it has finished. |  |
+| `schedule.cancelled` | Cancelled | Shown on a session or event that has been cancelled. |  |
 | `schedule.none` | Nothing is on the calendar this week. | In the timetable when Connect lists nothing for the next seven days. |  |
 | `schedule.noneMore` | Peer support groups and craft nights show up here as soon as they are scheduled. | Second line under an empty week in the timetable. |  |
 | `program.upcomingLabel` | Next Dates | Heading over a program's next dates, read by screen readers, when the block gives none. |  |
@@ -759,6 +760,8 @@ the site adds the markup.
 | `cards.rowLabel` | {{title}}: cards, scroll sideways for more | A sideways-scrolling row of cards' name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `carousel.prev` | Previous photo | Button that moves the Drop In This Week photo carousel back. |  |
 | `carousel.next` | Next photo | Button that moves the Drop In This Week photo carousel on. |  |
+| `carousel.pause` | Pause photos | Button that stops the Drop In This Week photo carousel advancing on its own. |  |
+| `carousel.play` | Play photos | Button that starts the Drop In This Week photo carousel advancing on its own again. |  |
 | `carousel.dot` | Go to photo {{n}} | Button that jumps to one photo in the Drop In This Week carousel. {{n}} is its position. | `{{n}}` |
 | `carousel.count` | Photo {{n}} of {{total}} | Position in the Drop In This Week photo carousel, read by screen readers. | `{{n}}` `{{total}}` |
 | `carousel.label` | {{title}}: photos | The Drop In This Week photo carousel's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
@@ -1722,7 +1725,7 @@ the site adds the markup.
 | `search.none.resources` | Try Resource Search | On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed. |  |
 | `search.scope` | This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (79)
+### Explore Campus (82)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1742,6 +1745,9 @@ the site adds the markup.
 | `explore.events.failed` | Events could not be loaded just now. | On the Campus Events Explorer: the count line when no list could be loaded. |  |
 | `explore.events.retry` | Try again | On the Campus Events Explorer: the button that tries loading the events again. |  |
 | `explore.events.updated` | Last updated {{when}} | On the Campus Events Explorer: when the listings were last read from their sources. | `{{when}}` |
+| `explore.events.stale` | This list may be out of date. We couldn’t confirm the current listings. | On the Campus Events Explorer: beside the Last updated line when the listings could not be confirmed as current. |  |
+| `explore.events.noneTonight.title` | Nothing on tonight | On the Campus Events Explorer: the heading when the Tonight window it opens on is empty and no other filter is set. |  |
+| `explore.events.noneTonight.body` | Try today or all dates to see more. | On the Campus Events Explorer: the line under the Nothing on tonight heading, above buttons that switch the window. |  |
 | `explore.events.count.one` | 1 event | On the Campus Events Explorer: the count when one event matches. |  |
 | `explore.events.count.other` | {{n}} events | On the Campus Events Explorer: the count when more than one event matches. | `{{n}}` |
 | `explore.events.count.none` | No events | On the Campus Events Explorer: the count when nothing matches. |  |
