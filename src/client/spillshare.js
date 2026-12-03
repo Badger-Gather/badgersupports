@@ -12,8 +12,22 @@ for (const box of document.querySelectorAll(".share-code-box")) {
   const button = box.querySelector("[data-share-copy]");
   const code = box.querySelector("[data-share-code]");
   const note = box.querySelector(".share-copied");
+  const failed = box.querySelector(".share-failed");
   if (!button || !code || !note) continue;
   button.addEventListener("click", async () => {
-    if (await copyText(code.textContent)) note.hidden = false;
+    if (await copyText(code.textContent)) {
+      note.hidden = false;
+      if (failed) failed.hidden = true;
+    } else if (failed) {
+      /* A failed copy is a recoverable step, not a silent dead end (WF89-77): say so in the
+         box and select the code, so the visitor can copy it by hand. */
+      note.hidden = true;
+      failed.hidden = false;
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
   });
 }

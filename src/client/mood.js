@@ -356,16 +356,25 @@ if (form && out) {
      result's own place: a second tap cannot send twice, and the wait is never silent. The
      confetti waits for the saved answer. A failure leaves the error line there, and the
      buttons free up to try again. */
+  /* One count per visitor per visit (WF89-18): once a tap has been saved, the buttons stay
+     disabled for the rest of this session, with the chosen feeling left marked pressed. The
+     flag lives in session storage only — nothing is kept past the visit, and a browser that
+     refuses it simply keeps the old behaviour for that visit. */
+  const COUNTED = "bss-mood-counted";
+  const counted = () => { try { return sessionStorage.getItem(COUNTED); } catch { return null; } };
+  const buttons = form.querySelectorAll(".mood-btn");
+  const already = counted();
+  if (already) for (const b of buttons) { b.disabled = true; b.setAttribute("aria-pressed", String(b.value === already)); }
+
   let sending = false;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = e.submitter;
-    if (!btn || sending) return;
+    if (!btn || sending || counted()) return;
     sending = true;
-    const buttons = form.querySelectorAll(".mood-btn");
     for (const b of buttons) { b.setAttribute("aria-pressed", String(b === btn)); b.disabled = true; }
     form.setAttribute("aria-busy", "true");
-    const finish = () => { sending = false; for (const b of buttons) b.disabled = false; form.removeAttribute("aria-busy"); };
+    const finish = (keep = false) => { sending = false; if (!keep) for (const b of buttons) b.disabled = false; form.removeAttribute("aria-busy"); };
     out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.sending") }));
     out.hidden = false;
     let body;
@@ -401,10 +410,15 @@ if (form && out) {
       li.append(label, bar, n);
       ul.append(li);
     }
-    const after = Object.assign(document.createElement("p"), { textContent: body.after });
+    /* The line after a tap names the peer support groups; when the check-in's set carries
+       their address, the line is the link (WF89-54), in the same words. */
+    const after = document.createElement("p");
+    if (body.afterHref) { const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.after }); after.append(a); }
+    else after.textContent = body.after;
     out.replaceChildren(msg, head, ul, after);
     out.hidden = false;
     out.focus();
-    finish();
+    try { sessionStorage.setItem(COUNTED, btn.value); } catch { /* a refused store leaves this visit as it was */ }
+    finish(true);
   });
 }

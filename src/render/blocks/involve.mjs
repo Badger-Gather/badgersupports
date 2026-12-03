@@ -17,6 +17,8 @@ export default {
   type: "involve",
   label: "Get involved doors",
   fields: { title: "text!", heading: "choice:h1|h2", compact: "boolean", photos: "media[]", items: "rows!" },
+  /* A door's row may carry closedLabel: the go-label used when its form is closed and the door
+     retargets to the door's own panel on this page (WF89-29). */
   data: ["forms"],
   analytics: "page",
   loading: "lazy",
@@ -33,14 +35,17 @@ export default {
   <ul class="doors">${b.items.map((it) => {
     const form = it.form ? ctx.data.forms?.[it.form] : null;
     const closed = form && form.state === "closed" && !form.elsewhere;
-    const away = it.link && ctx.link(it.link.href).external;
+    const panel = closed && it.more ? `#${it.more.anchor || `${it.id}-more`}` : null;
+    const doorHref = panel || it.link?.href;
+    const doorLabel = panel && it.closedLabel ? it.closedLabel : it.link?.label;
+    const away = doorHref && ctx.link(doorHref).external;
     const inner = html`<span class="door-ic">${icon(it.icon || "arrow")}</span><span class="door-body">
       <span class="door-title">${it.title}</span>
       ${closed ? html`<span class="chip chip--closed">${ctx.t("involve.closed")}</span>` : ""}
       ${!b.compact && it.text ? html`<span class="door-text">${it.text}</span>` : ""}
       ${!b.compact && closed && form.closedMessage ? html`<span class="door-text door-closed">${breakAtSign(form.closedMessage)}</span>` : ""}
-      ${it.link ? html`<span class="door-go"><span class="go-label">${it.link.label}</span>${icon(away ? "out" : "arrow", "go-ic")}</span>` : ""}`;
-    const door = it.link ? link(ctx, it.link.href, inner, { class: "door-link" }) : html`<div class="door-link">${inner}</div>`;
+      ${it.link ? html`<span class="door-go"><span class="go-label">${doorLabel}</span>${icon(away ? "out" : "arrow", "go-ic")}</span>` : ""}`;
+    const door = it.link ? link(ctx, doorHref, inner, { class: "door-link" }) : html`<div class="door-link">${inner}</div>`;
     return html`<li${attrs({ class: it.primary && !closed ? "door is-primary" : "door", "data-program": ctx.programOf(it.link?.href) })}>${door}</li>`;
   })}</ul>
   ${more.length ? html`<div class="door-more">${more.map(moreHtml(ctx))}</div>` : ""}

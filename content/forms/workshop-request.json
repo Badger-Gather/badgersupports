@@ -99,19 +99,22 @@
           "id": "option_1",
           "type": "datetime",
           "label": "First choice",
-          "required": true
+          "required": true,
+          "minAheadDays": 14
         },
         {
           "id": "option_2",
           "type": "datetime",
           "label": "Second choice",
-          "required": true
+          "required": false,
+          "minAheadDays": 14
         },
         {
           "id": "option_3",
           "type": "datetime",
           "label": "Third choice",
-          "required": false
+          "required": false,
+          "minAheadDays": 14
         },
         {
           "id": "location",

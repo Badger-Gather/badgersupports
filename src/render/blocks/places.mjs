@@ -20,6 +20,7 @@ export default {
   label: "List of rooms",
   fields: { title: "text!", heading: "choice:h1|h2", roomsTitle: "text", lead: "text" },
   data: ["places"],
+  client: "secnav.js",
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
@@ -33,12 +34,12 @@ export default {
       ${where(p) ? html`<p class="hubcard-where">${where(p)}</p>` : ""}
       ${sub(p.name, `${b.id}-${p.id}`)}
       <p class="hubcard-addr">${p.address}</p>
-      ${go(ctx, placePath(p.id), ctx.t("directions.ticket"), "pin", "go--light")}
+      ${go(ctx, placePath(p.id), ctx.t((p.steps || []).length ? "directions.ticket" : "directions.ticketAddress"), "pin", "go--light")}
     </div>
     ${p.photo ? html`<div class="hubcard-photo">${picture(ctx, p.photo, { sizes: "(max-width: 860px) calc(100vw - 2rem), 30rem", eager: true })}</div>` : ""}
   </article>`);
     const roomList = others.length ? html`${sub(b.roomsTitle || ctx.t("directions.eventRooms"), `${b.id}-rooms`)}
-  <ul class="tickets" aria-labelledby="${b.id}-rooms">${others.map((p) => html`<li class="ticket">${link(ctx, placePath(p.id), html`<span class="ticket-main"><span class="ticket-where">${where(p)}</span><strong class="ticket-name">${p.name}</strong><span class="ticket-addr">${p.address}</span></span><span class="ticket-stub">${icon("pin")}<span>${ctx.t("directions.ticket")}</span></span>`, { class: "ticket-link" })}</li>`)}</ul>` : "";
+  <ul class="tickets" aria-labelledby="${b.id}-rooms">${others.map((p) => html`<li class="ticket">${link(ctx, placePath(p.id), html`<span class="ticket-main"><span class="ticket-where">${where(p)}</span><strong class="ticket-name">${p.name}</strong><span class="ticket-addr">${p.address}</span></span><span class="ticket-stub">${icon("pin")}<span>${ctx.t((p.steps || []).length ? "directions.ticket" : "directions.ticketAddress")}</span></span>`, { class: "ticket-link" })}</li>`)}</ul>` : "";
     return html`<section class="places band" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="places-head">${h}<span class="places-route" aria-hidden="true">${icon("pin")}</span></div>
   ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}

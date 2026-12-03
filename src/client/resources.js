@@ -93,6 +93,9 @@ for (const box of document.querySelectorAll("[data-resources]")) {
      that carries list state fetches the list at once (fromAddress), so the state in the
      tools can settle as it did when every card was on the page. */
   let items = null;
+  /* True when the index was built from the page's first set because the whole list could not
+     be loaded (WF89-16): the tools work over those cards, and a later use retries the load. */
+  let partial = false;
   let fromAddress = false;
   let topic = "";
 
@@ -152,7 +155,8 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     let y = 0;
     for (const it of items) {
       const summary = it.li.querySelector(".res-more > summary");
-      if (!summary) continue;
+      if (!summary || summary.dataset.resWired) continue;
+      summary.dataset.resWired = "1";
       summary.addEventListener("click", (e) => {
         e.preventDefault();
         opener = summary;
@@ -300,16 +304,31 @@ for (const box of document.querySelectorAll("[data-resources]")) {
          page (data-res-file) is the fallback, as it was the only source before. */
       let doc;
       try { doc = await fetchList(box.dataset.resSrc); } catch { doc = await fetchList(box.dataset.resFile); }
-      list.replaceChildren(...doc.body.children);
+      /* Merge, not replace (WF89-17): a card already on the page keeps its element, so an
+         open Additional Details and the visitor's focus point survive the swap. Only cards
+         not already on the page are inserted, in the fetched list's order. */
+      const focusEl = document.activeElement;
+      const focusCard = focusEl?.closest?.("[data-res]");
+      const focusId = focusCard?.dataset.res || null;
+      const focusWasSummary = !!focusId && focusEl === focusCard.querySelector("summary");
+      const existing = new Map([...list.querySelectorAll("[data-res]")].map((li) => [li.dataset.res, li]));
+      list.replaceChildren(...[...doc.body.children].map((node) => (node.dataset?.res && existing.get(node.dataset.res)) || node));
+      partial = false;
       buildItems();
       apply();
+      if (focusId && focusWasSummary && !list.contains(document.activeElement)) {
+        list.querySelector(`[data-res="${CSS.escape(focusId)}"] summary`)?.focus({ preventScroll: true });
+      }
       if (fromAddress) { fromAddress = false; settleChosen(); }
     } catch {
+      /* WF89-16: index the cards already on the page so search, topics and filters work
+         over the visible first set; the count line still says the list is partial. */
+      if (!items) { try { buildItems(); partial = true; apply(); } catch { /* the first set stays as drawn */ } }
       count.textContent = t("resources.failed");
       if (again) again.hidden = false;
     } finally { asking = null; }
   };
-  const poke = () => { if (!items && !asking) asking = load(); };
+  const poke = () => { if ((!items || partial) && !asking) asking = load(); };
 
   for (const b of buttons) b.addEventListener("click", () => { topic = b.dataset.topic; apply(); poke(); });
   /* The no-matches block's topic buttons: pressing one clears the search and the filters
@@ -329,7 +348,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     // The last reveal retires the button; keep the reader's place by moving focus to the count.
     if (items && moreRow?.hidden) count.focus({ preventScroll: true });
   });
-  box.querySelector("[data-res-retry]")?.addEventListener("click", poke);
+  box.querySelector("[data-res-retry]")?.addEventListener("click", () => { if (!asking) asking = load(); });
   input.addEventListener("input", () => { apply(); poke(); });
   clear?.addEventListener("click", () => { input.value = ""; apply(); poke(); input.focus(); });
   const clearAll = () => { input.value = ""; topic = ""; for (const g of GROUPS) pressed[g].clear(); apply(); poke(); input.focus(); };

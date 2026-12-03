@@ -74,6 +74,13 @@ export async function roomsList() {
   return { version, rooms, photos, limits: { ...ROOM_LIMITS, text: STEP_TEXT_MAX } };
 }
 
+/* The library photos a photo value may take (WF89-83): the same list the rooms and events
+   parts are given, for the edit box's photo picker. */
+export function mediaLibrary(c = serverContent()) {
+  return (c.media?.items || []).filter((m) => /^m-/.test(m.id) && m.sha256 && m.width)
+    .map((m) => ({ id: m.id, alt: m.alt || "", src: `/media/${variantName(m, variantWidths(m)[0], "jpg")}` }));
+}
+
 /* The Hub events as drawn at structure `doc`: the build's records (content/hub-events.json), with
    that version's saved records laid over them. */
 function eventsAt(doc) {

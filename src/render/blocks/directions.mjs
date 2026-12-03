@@ -29,6 +29,7 @@ export default {
   label: "Directions to a room",
   fields: { place: "place!", heading: "choice:h1|h2", title: "text" },
   data: ["places", "events", "eventsState"],
+  client: "secnav.js",
   refresh: true,
   analytics: "page",
   loading: "eager",
@@ -41,7 +42,7 @@ export default {
     const next = !unavailable ? rowsBetween(src, ctx.today, 21).filter((r) => r.placeId === p.id && eventState(r, ctx.now) !== "ended").slice(0, 3) : [];
     const page = b.heading !== "h2";
     const steps = p.steps || [];
-    const body = page || steps.length || p.note || next.length || unavailable;
+    const body = true; /* The access section stands in the body in both forms (WF89-13), so the body always renders. */
     const cls = ["directions band", page ? "" : "is-section", body ? "" : "is-short"].filter(Boolean).join(" ");
     return html`<section class="${cls}" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="${p.photo ? "dir-side has-photo" : "dir-side"}">
@@ -69,11 +70,11 @@ export default {
       const d = dateParts(r.date, ctx.t);
       return html`<li><div class="dateblock" aria-hidden="true"><span class="dow">${d.dow}</span> <span class="dom">${d.dom}</span> <span class="mon">${d.mon}</span></div><div><strong>${r.href && !ctx.here(r.href) ? link(ctx, r.href, r.title) : r.title}</strong> <span><span class="sr-only">${d.dowLong}, ${d.monLong} ${d.dom}, </span>${timeRange(r.start, r.end, ctx.t)}</span> ${timeNotice(ctx, r)}</div></li>`;
     })}</ul>` : page ? html`<p>${ctx.t("directions.noEvents")}</p>${go(ctx, "/about/what-we-do/", ctx.t("directions.programs"), "arrow")}` : ""}</div>
-    ${page ? html`<section class="dir-access" aria-labelledby="${b.id}-access">
-      <h2 class="dir-title" id="${b.id}-access">${ctx.t("directions.accessTitle")}</h2>
+    <section class="dir-access" aria-labelledby="${b.id}-access">
+      ${page ? html`<h2 class="dir-title" id="${b.id}-access">${ctx.t("directions.accessTitle")}</h2>` : html`<h3 class="dir-title" id="${b.id}-access">${ctx.t("directions.accessTitle")}</h3>`}
       <p>${ctx.t("directions.accessBody")}</p>
       ${go(ctx, "mailto:accessibility@badgersupports.org", ctx.t("directions.accessContact"), "mail")}
-    </section>` : ""}
+    </section>
   </div>` : ""}
 </div></section>`;
   },

@@ -76,10 +76,16 @@ test("the Wall shows the notes from its sheet, and none are labelled samples", (
 
 test("links to pages not built yet go to the live site, never to a dead local path", () => {
   const html = read("index.html");
+  // The build also delivers calendar files: the dated ones in report.calendar and, since
+  // WF89-31, one recurring file per weekly event from the weekly-files loop in ops/build.mjs.
+  // report.calendar keeps its dated-only meaning, so the built weekly files are read from
+  // the output folder itself: a link to a calendar file the build wrote is not a dead path.
+  const calendarDir = path.join(OUT, "calendar");
+  const builtCalendar = new Set(fs.existsSync(calendarDir) ? fs.readdirSync(calendarDir).map((f) => `/calendar/${f}`) : []);
   for (const m of html.matchAll(/href="(\/[^"]*)"/g)) {
     const p = new URL(m[1].replaceAll("&amp;", "&"), "https://example.org").pathname;
     if (p.startsWith("/assets/") || p.startsWith("/media/") || p === "/") continue;
-    assert.ok(report.pages.some((x) => x.path === p), `local link to unbuilt ${p}`);
+    assert.ok(report.pages.some((x) => x.path === p) || builtCalendar.has(p), `local link to unbuilt ${p}`);
   }
   const card = read("initiatives/referral-cards/index.html");
   assert.match(card, /href="\/initiatives\/student-activity-center\/"/, "a page once left on the live site is linked here once it is built");

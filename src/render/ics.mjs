@@ -4,6 +4,8 @@
  * RFC 5545 asks.
  */
 
+import { chicagoInstant } from "../shared/chicago-time.mjs";
+
 const esc = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
@@ -45,6 +47,7 @@ export function eventIcs(row, { place, origin, stamp }) {
     `DTSTAMP:${stamp}`,
     `DTSTART:${utc(row.startsAt)}`,
     `DTEND:${utc(row.endsAt)}`,
+    ...(row.recurring ? [`RRULE:FREQ=WEEKLY;BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][row.weekday]}${row.seriesUntil && row.end ? ';UNTIL=' + utc(chicagoInstant(row.seriesUntil, row.end)) : ''}`] : []),
     `SUMMARY:${esc(row.title)}`,
     ...(where ? [`LOCATION:${esc(where)}`] : []),
     ...(row.note || row.tagline ? [`DESCRIPTION:${esc([row.tagline, row.note].filter(Boolean).join(" "))}`] : []),

@@ -27,7 +27,7 @@ export default {
   <div class="spill-words">
     <h2 id="${b.id}-h">${b.title}</h2>
     ${body.map((p) => html`<p>${p}</p>`)}
-    ${b.note ? html`<details class="spill-note"><summary><span class="sr-only">${b.noteLabel}</span>${icon("info")}</summary><p>${b.note}</p></details>` : ""}
+    ${b.note ? html`<details class="spill-note"><summary><span class="spill-note-label">${b.noteLabel}</span>${icon("info")}</summary><p>${b.note}</p></details>` : ""}
     <div class="spill-actions">
       ${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}
       ${(b.links || []).map((l) => link(ctx, l.href, l.label, { class: "go", icon: l.icon || "arrow" }))}

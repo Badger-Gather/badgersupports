@@ -64,7 +64,7 @@ const HOW = { in_person: "person", virtual: "online", phone: "phone", text: "tex
 /* The filters under the topics, after Badger SPILL's and Connect's Resources page: within a group any pressed
    option matches; across groups every group must. An option no card carries is not offered. */
 const FILTERS = [
-  { id: "cost", label: "resources.filters.cost", options: ["free"], key: (o) => `resources.cost.${o}` },
+  { id: "cost", label: "resources.filters.cost", options: ["free", "covered", "reduced", "paid", "varies"], key: (o) => `resources.cost.${o}` },
   { id: "where", label: "resources.filters.where", options: ["onCampus", "madison", "national"], key: (o) => `resources.where.${o}` },
   { id: "how", label: "resources.filters.how", options: ["person", "online", "phone", "text", "email"], key: (o) => `resources.how.${o}` },
 ];
@@ -273,13 +273,14 @@ export default {
   <div class="res-status" aria-live="polite"><p class="res-count" data-res-count tabindex="-1">${n === 1 ? ctx.t("resources.count.one") : ctx.t("resources.count.all", { n })}</p><p class="res-relaxed" data-res-relaxed hidden>${ctx.t("resources.relaxed")}</p></div>
   <p class="res-again" data-res-again hidden><button type="button" class="btn btn--quiet" data-res-retry>${ctx.t("resources.retry")}</button></p>
   <ul class="res-list">${first.map((r) => resourceCard(r, ctx, topicOf))}</ul>
+  <noscript><p class="res-noscript">${ctx.t("resources.noscript")}</p></noscript>
   <p class="res-more-row" data-res-more-row hidden><button type="button" class="btn res-more-btn" data-res-more>${ctx.t("resources.showMore")}</button></p>
   <div class="res-none" data-res-none hidden>
     <h3>${ctx.t("resources.none.title")}</h3>
     <p>${ctx.t("resources.none.body")}</p>
     ${topics.length ? html`<p class="res-none-topics-label">${ctx.t("resources.none.topics")}</p>
     <div class="res-none-topics">${topics.map((tp) => html`<button type="button" class="res-topic-btn" data-res-none-topic="${tp.id}">${tp.label}</button>`)}</div>` : ""}
-    <p class="res-none-actions">${link(ctx, "/search/", ctx.t("resources.none.sitesearch"), { class: "btn btn--quiet", attrs: { "data-res-none-search": "" } })}<button type="button" class="btn btn--quiet" data-res-reset>${ctx.t("resources.none.reset")}</button></p>
+    <p class="res-none-actions">${link(ctx, "/search/", ctx.t("resources.none.sitesearch"), { class: "btn btn--quiet", attrs: { "data-res-none-search": "" } })}${link(ctx, "/forms/resource-suggestion/", ctx.t("resources.report.suggest"), { class: "btn btn--quiet" })}<button type="button" class="btn btn--quiet" data-res-reset>${ctx.t("resources.none.reset")}</button></p>
     <p class="res-crisis-line">${crisisLine(ctx)}</p>
   </div>
   <div class="res-closing">

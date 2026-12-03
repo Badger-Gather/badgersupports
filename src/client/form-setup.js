@@ -95,10 +95,21 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
       actions.append(button("staff.setup.another", () => { index = 0; chosen = ""; form = null; draft = null; render(); }), button("staff.setup.done", () => onClose(form.key), true));
       if (focus) title.focus(); return;
     }
-    actions.append(button("staff.setup.cancel", () => onClose(), true));
+    actions.append(button("staff.setup.cancel", () => cancelRun(), true));
     if (index > 0) actions.append(button("staff.setup.back", () => { capture(); index--; render(); }, true));
     if (index !== 0 || step0Returning) actions.append(button(index === 3 ? availability === "open" ? "staff.setup.applyOpen" : availability === "closed" ? "staff.setup.applyClose" : "staff.setup.apply" : "staff.setup.next", (btn) => index === 3 ? save(btn) : next()));
     if (focus) title.focus();
+  }
+  /* Cancel asks once when the draft was touched (WF89-23): keep editing, or discard. The
+     draft lives only here and nothing is stored — this is only a guard on the way out. */
+  function cancelRun() {
+    capture();
+    if (!touched.size && availability === "keep") return onClose();
+    error.hidden = false;
+    error.textContent = t("staff.setup.discard.ask");
+    actions.append(button("staff.setup.discard.keep", () => { render(false); }, true),
+      button("staff.setup.discard.yes", () => onClose(), true));
+    say(error.textContent);
   }
   function next() {
     for (const input of Object.values(controls)) if (!input.checkValidity()) { input.reportValidity(); return; }

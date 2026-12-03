@@ -54,6 +54,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
   const reset = box.querySelector("[data-ce-reset]");
   const count = box.querySelector("[data-ce-count]");
   const updated = box.querySelector("[data-ce-updated]");
+  const staleEl = box.querySelector("[data-ce-stale]");
   const retryRow = box.querySelector("[data-ce-retry]");
   const list = box.querySelector("[data-ce-list]");
   const cal = box.querySelector("[data-ce-cal]");
@@ -127,6 +128,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     const date = el("div", "cecard-date"); date.setAttribute("aria-hidden", "true");
     const start = new Date(e.start);
     date.append(el("span", "dow", dayName.format(start)), document.createTextNode(" "), el("span", "dom", String(Number(dayOf(e.start).slice(8)))), document.createTextNode(" "), el("span", "mon", monthName.format(start)));
+    if (dayOf(e.start).slice(0, 4) !== String(data.today).slice(0, 4)) date.append(document.createTextNode(" "), el("span", "yr", dayOf(e.start).slice(0, 4)));
     const isToday = dayOf(e.start) === data.today;
     if (isToday) date.classList.add("is-today");
     const body = el("div", "cecard-body");
@@ -137,7 +139,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (e.badger) body.append(el("p", "cecard-program", t("explore.events.program")));
     const when = e.allDay ? t("explore.events.allDay") : `${clock.format(start)}${e.end ? `–${clock.format(new Date(e.end))}` : ""}`;
     const meta = el("p", "cecard-meta");
-    const sr = el("span", "sr-only", `${dayLong.format(start)}, `); meta.append(sr); if (isToday) meta.append(el("span", "cecard-today", t("schedule.today")), document.createTextNode(" ")); meta.append(document.createTextNode(when + (e.place ? ` · ${e.place}` : "")));
+    const sr = el("span", "sr-only", `${dayLong.format(start)}${dayOf(e.start).slice(0, 4) !== String(data.today).slice(0, 4) ? `, ${dayOf(e.start).slice(0, 4)}` : ""}, `); meta.append(sr); if (isToday) meta.append(el("span", "cecard-today", t("schedule.today")), document.createTextNode(" ")); meta.append(document.createTextNode(when + (e.place ? ` · ${e.place}` : "")));
     body.append(meta);
     if (e.organizer) body.append(el("p", "cecard-org", e.organizer));
     if (e.blurb) body.append(el("p", "cecard-blurb", e.blurb));
@@ -173,7 +175,12 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     for (let i = 0; i < startPad; i++) grid.append(el("span", "cecal-pad"));
     const daysIn = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
     const byDay = new Map();
-    for (const e of events) { const k = dayOf(e.start); byDay.set(k, [...(byDay.get(k) || []), e]); }
+    const addDay = (ds, n) => { const x = new Date(`${ds}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    for (const e of events) {
+      const last = dayOf(e.end || e.start);
+      let k = dayOf(e.start), guard = 0;
+      while (k <= last && guard++ < 62) { byDay.set(k, [...(byDay.get(k) || []), e]); k = addDay(k, 1); }
+    }
     for (let d = 1; d <= daysIn; d++) {
       const key = `${first.toISOString().slice(0, 8)}${String(d).padStart(2, "0")}`;
       const todays = byDay.get(key) || [];
@@ -210,7 +217,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       const g = el("div", "ce-group");
       g.append(el("h3", "ce-grouphead", winLabel && state.window !== "all" ? `${t("explore.events.name.badger")} ${winLabel}` : t("explore.events.name.badger")));
       const ol = el("ol", "cecards");
-      ol.append(...own.map(card));
+      ol.append(...own.slice(0, state.limit).map(card));
       g.append(ol);
       list.append(g);
     }
@@ -221,6 +228,24 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       ol.append(...rest.slice(0, state.limit).map(card));
       g.append(ol);
       list.append(g);
+    }
+  }
+
+  function renderNone() {
+    const otherFilters = q.value.trim() || cat.value || src.value || from.value || to.value || state.interests.size;
+    none.replaceChildren();
+    if (!otherFilters && state.window === "tonight") {
+      none.append(el("h3", null, t("explore.events.noneTonight.title")), el("p", null, t("explore.events.noneTonight.body")));
+      const row = el("p", "ce-none-actions");
+      for (const w of ["today", "all"]) {
+        const b = el("button", "btn btn--quiet", t(`explore.events.window.${w}`));
+        b.type = "button";
+        b.dataset.ceGoto = w;
+        row.append(b, document.createTextNode(" "));
+      }
+      none.append(row);
+    } else {
+      none.append(el("h3", null, t("explore.events.none.title")), el("p", null, t("explore.events.none.body")));
     }
   }
 
@@ -239,9 +264,11 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (ownCount) line += ` · ${t("explore.events.countOurs", { n: ownCount })}`;
     count.textContent = line;
     if (updated) updated.textContent = data.updated ? t("explore.events.updated", { when: updatedFmt.format(new Date(data.updated)) }) : "";
+    if (staleEl) { staleEl.hidden = !data.stale; staleEl.textContent = data.stale ? t("explore.events.stale") : ""; }
     none.hidden = events.length > 0;
-    const restCount = events.filter((e) => !e.badger).length;
-    if (moreRow) moreRow.hidden = !(state.view === "list" && restCount > state.limit);
+    if (!events.length) renderNone();
+    const shown = Math.min(ownCount, state.limit) + Math.min(events.length - ownCount, state.limit);
+    if (moreRow) moreRow.hidden = !(state.view === "list" && events.length > shown);
     if (state.view === "calendar") { list.replaceChildren(); renderCalendar(events); }
     else { cal.replaceChildren(); renderList(events); }
   }
@@ -337,6 +364,13 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     setView("list"); render();
   });
   box.querySelector("[data-ce-retrybtn]")?.addEventListener("click", () => { if (!loaded) poke(); else refresh(); });
+  none.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ce-goto]");
+    if (!b) return;
+    poke();
+    setWindow(b.dataset.ceGoto);
+    render();
+  });
   for (const input of [q, cat, src]) input.addEventListener("input", () => { poke(); render(); });
   for (const input of [from, to]) input.addEventListener("input", () => { poke(); if (state.window) setWindow(null); render(); });
   if (tools) tools.hidden = false;

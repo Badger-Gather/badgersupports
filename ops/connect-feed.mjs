@@ -182,6 +182,9 @@ export function mapEvents(reply, rules) {
     dated.push({
       id: `connect-${e.id}`, program: s?.program || t.program, ...(s ? { series: s.id } : {}),
       title: String(e.title).slice(0, 160), short: String(e.short || e.title).slice(0, 160),
+      ...(typeof e.note === "string" && e.note.trim() ? { note: String(e.note).slice(0, 300) } : {}),
+      ...(typeof e.tagline === "string" && e.tagline.trim() ? { tagline: String(e.tagline).slice(0, 160) } : {}),
+      ...(["cancelled", "changed", "moved"].includes(e.status) ? { status: e.status } : {}),
       date: e.date, ...(endDate ? { endDate } : {}), start: e.start, ...(HM.test(e.end || "") ? { end: e.end } : {}),
       ...(validChicagoInstant(e.startUtc, e.date, e.start) ? { startUtc: e.startUtc } : {}),
       ...(validChicagoInstant(e.endUtc, endDate || e.date, e.end) ? { endUtc: e.endUtc } : {}),

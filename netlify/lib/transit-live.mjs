@@ -102,8 +102,9 @@ export function activeServices(schedule, dateStr) {
 
 /* Departures at the given stop indices, merged. `rt` is a decoded Trip Updates
  * feed or null. Returns a Map from stop index to its departures, soonest first,
- * each { route, headsign, dir, time, scheduled, live, delaySec, cancelled, trip }
- * with times as ISO strings. */
+ * each { route, headsign, dir, stop, time, scheduled, live, delaySec, cancelled, trip }
+ * with times as ISO strings. `stop` is the GTFS stop id the departure leaves
+ * from, so a row drawn from several merged stops can name its own stop. */
 export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null, routeName = null } = {}) {
   const byTrip = new Map();
   if (rt) for (const tu of rt.tripUpdates || []) if (tu.tripId && !byTrip.has(tu.tripId)) byTrip.set(tu.tripId, tu);
@@ -146,7 +147,7 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         if (seen.has(key)) continue;
         seen.add(key);
         out.get(si).push({
-          route: route.name, headsign: trip.headsign, dir: trip.dir,
+          route: route.name, headsign: trip.headsign, dir: trip.dir, stop: gtfsStopId,
           time: new Date(ms).toISOString(), scheduled: new Date(schedMs).toISOString(),
           live, delaySec, cancelled, trip: trip.id,
         });

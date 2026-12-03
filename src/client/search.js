@@ -96,8 +96,18 @@ for (const box of document.querySelectorAll("[data-search]")) {
   /* Where the words matched decides the order: a word standing as its own word in the title
      first, then a word inside a title word, then a word of its own in the text, then a word
      inside a text word. Equal scores keep the index's order, so the order is steady. */
-  const score = (p, q) => q.reduce((n, w) => n
-    + (p.titleSet.has(w) ? 8 : w.length > 4 && p.titleHay.includes(w) ? 4 : p.textSet.has(w) ? 2 : w.length > 4 && p.textHay.includes(w) ? 1 : 0), 0);
+  const score = (p, q) => {
+    let n = q.reduce((sum, w) => sum
+      + (p.titleSet.has(w) ? 8 : w.length > 4 && p.titleHay.includes(w) ? 4 : p.textSet.has(w) ? 2 : w.length > 4 && p.textHay.includes(w) ? 1 : 0), 0);
+    /* The exact phrase typed, together and in order, outranks the same words scattered
+       (WF89-62): most in the title, then in the text. */
+    if (q.length > 1) {
+      const phrase = q.join(" ");
+      if (p.titleHay.includes(phrase)) n += 16;
+      else if (p.textHay.includes(phrase)) n += 6;
+    }
+    return n;
+  };
   /* The no-matches block's suggestions: the pages that come closest — a page scores for
      each typed word it carries whole, and half as much for a word that begins the same
      way (the second try's rule). Index order breaks ties; at most three are offered. */
@@ -146,6 +156,14 @@ for (const box of document.querySelectorAll("[data-search]")) {
       a.textContent = p.title;
       h.append(a);
       li.append(h);
+      /* A result says what it is (WF89-61): a resource or a question is labelled, so the
+         visitor knows where a press lands before pressing. */
+      if (p.kind && p.kind !== "page") {
+        const kind = document.createElement("p");
+        kind.className = "srch-kind";
+        kind.textContent = t(`search.kind.${p.kind}`);
+        if (kind.textContent) li.append(kind);
+      }
       const ex = excerpt(p.text, q);
       if (ex) {
         const par = document.createElement("p");
@@ -219,5 +237,8 @@ for (const box of document.querySelectorAll("[data-search]")) {
 
   input.value = new URLSearchParams(location.search).get("q") || "";
   tools.hidden = false;
+  /* The page's one job is the search: with no results being shown for a shared query,
+     the box takes focus on arrival so the visitor can type at once (WF89-64). */
+  if (!input.value) input.focus();
   load();
 }
