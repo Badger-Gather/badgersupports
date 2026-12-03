@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1189 keys. Keys are permanent. Required text cannot be published empty; a
+1196 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1028,7 +1028,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (657)
+### Staff page and edit button (664)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1065,6 +1065,13 @@ the site adds the markup.
 | `staff.programs.turningOn` | Turning On… | Staff page, on the button while a program's requesting turns on. |  |
 | `staff.programs.turnedOff` | Requesting is off for {{name}}. Its pages are hidden. | Staff page, under a program once its requesting has turned off. | `{{name}}` |
 | `staff.programs.turnedOn` | Requesting is on for {{name}}. | Staff page, under a program once its requesting has turned on. | `{{name}}` |
+| `staff.programs.how` | Each program's requesting switch stands here. Under it stands the form people request the program through, with that form's own state and dates, so whether a program can be requested now can be checked in this one place. A form's switch and dates are changed under Website Forms. | Staff page, under Program Requesting, above the list of programs. |  |
+| `staff.programs.now.off` | No one can request this program now: its requesting is turned off. | Staff page, under a program whose requesting is turned off, above the form it is requested through. |  |
+| `staff.programs.now.formOpen` | People can request this program now, through the {{form}} form. | Staff page, under a program that can be requested, above the form it is requested through. | `{{form}}` |
+| `staff.programs.now.formClosed` | No one can request this program now: the {{form}} form is closed. | Staff page, under a program whose requesting is on while its request form is closed. | `{{form}}` |
+| `staff.programs.now.formElsewhere` | Requests for this program do not come through this site: the {{form}} form sends people to a Google Form. | Staff page, under a program whose request form sends people to a Google Form. | `{{form}}` |
+| `staff.programs.through` | Requested through | Staff page, label above the forms a program is requested through, under that program. |  |
+| `staff.programs.formsHidden` | This program is requested through a form your account does not include, so that form's state is not shown here. | Staff page, under a program whose request forms the reader's account does not include. |  |
 | `staff.forms.how` | Working through answers — replying, assigning, closing — happens in Connect, under Website Forms. | Staff page, under Website Forms, for someone who may read answers. |  |
 | `staff.forms.empty` | No forms to show. | Staff page, when there are no forms your role can read. |  |
 | `staff.forms.none` | No answers yet. | Staff page, under a form nobody has filled in. |  |

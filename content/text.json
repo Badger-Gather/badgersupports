@@ -1592,6 +1592,41 @@
       "text": "Requesting is on for {{name}}.",
       "where": "Staff page, under a program once its requesting has turned on."
     },
+    "staff.programs.how": {
+      "group": "staff",
+      "text": "Each program's requesting switch stands here. Under it stands the form people request the program through, with that form's own state and dates, so whether a program can be requested now can be checked in this one place. A form's switch and dates are changed under Website Forms.",
+      "where": "Staff page, under Program Requesting, above the list of programs."
+    },
+    "staff.programs.now.off": {
+      "group": "staff",
+      "text": "No one can request this program now: its requesting is turned off.",
+      "where": "Staff page, under a program whose requesting is turned off, above the form it is requested through."
+    },
+    "staff.programs.now.formOpen": {
+      "group": "staff",
+      "text": "People can request this program now, through the {{form}} form.",
+      "where": "Staff page, under a program that can be requested, above the form it is requested through."
+    },
+    "staff.programs.now.formClosed": {
+      "group": "staff",
+      "text": "No one can request this program now: the {{form}} form is closed.",
+      "where": "Staff page, under a program whose requesting is on while its request form is closed."
+    },
+    "staff.programs.now.formElsewhere": {
+      "group": "staff",
+      "text": "Requests for this program do not come through this site: the {{form}} form sends people to a Google Form.",
+      "where": "Staff page, under a program whose request form sends people to a Google Form."
+    },
+    "staff.programs.through": {
+      "group": "staff",
+      "text": "Requested through",
+      "where": "Staff page, label above the forms a program is requested through, under that program."
+    },
+    "staff.programs.formsHidden": {
+      "group": "staff",
+      "text": "This program is requested through a form your account does not include, so that form's state is not shown here.",
+      "where": "Staff page, under a program whose request forms the reader's account does not include."
+    },
     "staff.forms.how": {
       "group": "staff",
       "text": "Working through answers — replying, assigning, closing — happens in Connect, under Website Forms.",

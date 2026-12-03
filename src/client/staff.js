@@ -433,7 +433,7 @@ function formsSection(me, onData) {
 /* On or Off for one program's requesting (router.mjs, programSwitch). Off asks again, naming the
    program, before anything is sent; On goes at once. The chip and the button follow the server's
    answer, never the click. */
-function programSwitchControl(p, chip) {
+function programSwitchControl(p, chip, onChange) {
   const box = el("div", { className: "staff-switch" });
   const shown = () => box.querySelector("button");
   function draw() {
@@ -466,8 +466,13 @@ function programSwitchControl(p, chip) {
       return;
     }
     const next = r.body.programs?.find((x) => x.key === p.key);
-    if (next) p.requesting = next.requesting;
+    if (next) {
+      p.requesting = next.requesting;
+      if (next.forms) { p.forms = next.forms; delete p.formsHidden; }
+      else if (next.formsHidden) { p.formsHidden = true; delete p.forms; }
+    }
     draw();
+    onChange?.();
     const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : ""].filter(Boolean).join(" ");
     box.append(el("p", { textContent: words }));
     shown().focus();
@@ -477,16 +482,62 @@ function programSwitchControl(p, chip) {
   return box;
 }
 
+/* One form a program is requested through, as the Programs view shows it: its title, its own
+   state chip, and its saved window when the reader may see it — the same face the form's card
+   in the Forms view wears. Read-only: the form's switch and settings stay in the Forms view. */
+function programFormRow(f) {
+  const chip = el("span", { className: `staff-chip is-${f.state}`, textContent: t(`staff.forms.state.${f.state}`) });
+  const dates = (f.opensAt || f.closesAt)
+    ? el("p", { className: "staff-form-dates", textContent: [f.opensAt && `${t("staff.formSettings.opensAt")}: ${whenLocal(f.opensAt)}`, f.closesAt && `${t("staff.formSettings.closesAt")}: ${whenLocal(f.closesAt)}`].filter(Boolean).join(" · ") })
+    : null;
+  return el("li", {}, el("p", {}, el("span", { textContent: f.title }), " ", chip), dates);
+}
+
+/* Whether someone can request this program now, from both layers the Programs view shows:
+   the program's own switch, and the state of the forms that carry its choices (router.mjs,
+   programsWithForms). A program whose forms the reader may not see gets no answer here —
+   the formsHidden note stands in its place — and a program no form carries is answered by
+   its switch alone, which its chip already states. */
+function programNow(p) {
+  if (!p.forms?.length) return null;
+  if (!p.requesting) return t("staff.programs.now.off");
+  const open = p.forms.find((f) => f.state === "open");
+  if (open) return t("staff.programs.now.formOpen", { form: open.title });
+  const elsewhere = p.forms.find((f) => f.state === "elsewhere");
+  if (elsewhere) return t("staff.programs.now.formElsewhere", { form: elsewhere.title });
+  return t("staff.programs.now.formClosed", { form: p.forms[0].title });
+}
+
+/* The form layer under one program's switch: the answer line, then the forms themselves.
+   Redrawn whenever the switch moves, from the answer the switch itself brought back. */
+function programLayers(p) {
+  if (p.formsHidden) return [el("p", { textContent: t("staff.programs.formsHidden") })];
+  if (!p.forms?.length) return [];
+  const now = programNow(p);
+  return [
+    ...(now ? [el("p", { className: "staff-program-now", textContent: now })] : []),
+    el("p", { className: "staff-program-through", textContent: t("staff.programs.through") }),
+    el("ul", { className: "staff-program-forms" }, ...p.forms.map(programFormRow)),
+  ];
+}
+
+function programCard(p, canSwitch) {
+  const chip = el("span", { className: `staff-chip is-${p.requesting ? "open" : "closed"}`, textContent: t(p.requesting ? "staff.programs.state.on" : "staff.programs.state.off") });
+  const layers = el("div", { className: "staff-program-layers" });
+  const drawLayers = () => layers.replaceChildren(...programLayers(p));
+  const card = el("li", { className: "staff-form" },
+    el("h3", {}, el("span", { textContent: p.name }), " ", chip),
+    canSwitch ? programSwitchControl(p, chip, drawLayers) : null,
+    layers);
+  drawLayers();
+  return card;
+}
+
 function programsSection(me) {
   const list = el("ul", { className: "staff-forms" });
   const again = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.tryAgain") });
   function draw(r) {
-    list.replaceChildren(...r.programs.map((p) => {
-      const chip = el("span", { className: `staff-chip is-${p.requesting ? "open" : "closed"}`, textContent: t(p.requesting ? "staff.programs.state.on" : "staff.programs.state.off") });
-      return el("li", { className: "staff-form" },
-        el("h3", {}, el("span", { textContent: p.name }), " ", chip),
-        r.canSwitch ? programSwitchControl(p, chip) : null);
-    }));
+    list.replaceChildren(...r.programs.map((p) => programCard(p, r.canSwitch)));
   }
   async function load() {
     const had = document.activeElement === again;
@@ -502,7 +553,7 @@ function programsSection(me) {
     say(words);
   }
   again.addEventListener("click", () => { if (!isBusy(again)) load(); });
-  const section = el("section", { className: "staff-part" }, el("h2", { id: "staff-programs-h", textContent: t("staff.programs.title") }), list);
+  const section = el("section", { className: "staff-part" }, el("h2", { id: "staff-programs-h", textContent: t("staff.programs.title") }), el("p", { textContent: t("staff.programs.how") }), list);
   section.setAttribute("aria-labelledby", "staff-programs-h");
   load();
   return section;

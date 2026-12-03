@@ -17,7 +17,8 @@ import { freshPglite, useAdapter, q } from "../netlify/lib/db.mjs";
 import { useStore, memoryStore } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { handle } from "../netlify/lib/router.mjs";
-import { submit } from "../netlify/lib/intake.mjs";
+import { submit, setSwitch } from "../netlify/lib/intake.mjs";
+import { saveFormSettings } from "../netlify/lib/form-settings.mjs";
 import { programsForStaff, setProgramState } from "../netlify/lib/programs.mjs";
 import { composeSite, hidePrograms } from "../src/render/site.mjs";
 import { withoutProgramOptions } from "../src/shared/programs.mjs";
@@ -198,4 +199,65 @@ test("someone who cannot publish can see the switches but not move them", async 
   const move = await handle(post("/api/staff/programs/housing/switch", { state: "off", confirm: "housing" }, { headers: { cookie } }), { ip: "203.0.113.1" });
   assert.equal(move.status, 403);
   assert.ok((await programsForStaff()).every((p) => p.requesting), "nothing was switched");
+});
+
+/* The combined view (combine audit candidate 8, 3 Dec 2026): the programs answer carries each
+   program's request forms beside its switch, so the two layers can be read in one place. */
+const programsAnswer = async (cookie) => {
+  const list = await handle(new Request(`${ORIGIN}/api/staff/programs`, { headers: { cookie, accept: "application/json" } }), { ip: "203.0.113.1" });
+  assert.equal(list.status, 200);
+  return (await list.json()).programs;
+};
+
+test("the programs answer carries the request forms' state beside each program's switch", async () => {
+  await given();
+  const cookie = await staffSession(["site.publish", "forms.read:*", "forms.switch:*"]);
+  let programs = await programsAnswer(cookie);
+  const housing = programs.find((p) => p.key === "housing");
+  assert.equal(housing.requesting, true);
+  assert.equal(housing.forms.length, 1);
+  assert.equal(housing.forms[0].key, "workshop-request");
+  assert.equal(housing.forms[0].title, "Request a Workshop");
+  assert.equal(housing.forms[0].state, "open");
+  /* A program no form carries its choices on has no form layer to show. */
+  const craft = programs.find((p) => p.key === "craft");
+  assert.equal(craft.forms, undefined);
+  assert.equal(craft.formsHidden, undefined);
+
+  /* The form closes behind the program's back: the programs answer says so, so the Programs
+     view no longer shows Requesting On alone. */
+  await setSwitch("workshop-request", "closed", "test-director");
+  programs = await programsAnswer(cookie);
+  const behind = programs.find((p) => p.key === "housing");
+  assert.equal(behind.requesting, true);
+  assert.equal(behind.forms[0].state, "closed");
+  assert.equal(behind.forms[0].stateReason, "manual");
+
+  /* A window set on the other request form rides along for a reader who may switch that form. */
+  await setSwitch("program-request", "open", "test-director");
+  await saveFormSettings("program-request", { version: 0, opensAt: "2027-01-05T09:00", closesAt: "2027-03-01T17:00", deadline: "", googleFormUrl: "", title: null, introduction: null, closedMessage: null }, "test-director");
+  programs = await programsAnswer(cookie);
+  const peer = programs.find((p) => p.key === "peer");
+  assert.equal(peer.forms[0].state, "closed");
+  assert.equal(peer.forms[0].stateReason, "scheduled");
+  assert.equal(peer.forms[0].opensAt, "2027-01-05T09:00");
+  assert.equal(peer.forms[0].closesAt, "2027-03-01T17:00");
+  assert.equal(peer.forms[0].googleForm, false);
+});
+
+test("the programs answer names a program's forms only for a reader the forms view would show them to", async () => {
+  await given();
+  /* A publisher with no forms scopes: the layer is marked hidden, never guessed at. */
+  const publisherOnly = await staffSession(["site.publish"]);
+  const blind = (await programsAnswer(publisherOnly)).find((p) => p.key === "housing");
+  assert.equal(blind.forms, undefined);
+  assert.equal(blind.formsHidden, true);
+
+  /* A reader of the form sees its state, but not the window the switch scopes govern. */
+  const reader = await staffSession(["site.publish", "forms.read:workshop-request"]);
+  const seen = (await programsAnswer(reader)).find((p) => p.key === "housing");
+  assert.equal(seen.forms.length, 1);
+  assert.equal(seen.forms[0].state, "open");
+  assert.equal(seen.forms[0].opensAt, undefined);
+  assert.equal(seen.forms[0].googleForm, undefined);
 });
