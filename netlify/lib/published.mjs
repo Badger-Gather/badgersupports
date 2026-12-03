@@ -72,13 +72,16 @@ export async function readRevision(n) {
   try { return await current().get(`revisions/${Number(n)}`); } catch (e) { throw Object.assign(new Error(e.message), { code: "publish.unavailable" }); }
 }
 
-/* The newest VERSIONS_LIMIT revisions, newest first: { n, at, by }. Older ones are kept but not listed. */
+/* The newest VERSIONS_LIMIT revisions, newest first: { n, at, by, words, structure }. Older
+   ones are kept but not listed. `words` counts the saved words the revision carries and
+   `structure` says whether it carries a pages/structure change (WF89-88), both from the
+   revision record itself, so the list can say how big a step back each version is. */
 export async function listRevisions() {
   const top = await currentRevision();
   const out = [];
   for (let n = top?.n || 0; n >= 1 && out.length < VERSIONS_LIMIT; n--) {
     const r = await readRevision(n);
-    if (r) out.push({ n: r.n, at: r.at, by: r.by || "" });
+    if (r) out.push({ n: r.n, at: r.at, by: r.by || "", words: Object.keys(r.edits || {}).length, structure: !!r.structure });
   }
   return out;
 }

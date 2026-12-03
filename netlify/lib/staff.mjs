@@ -93,10 +93,12 @@ function safeEqual(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-/* Where to land after signing in: a path on this site, nothing else. */
+/* Where to land after signing in: a path on this site, nothing else. The staff page's view
+   may ride along as its hash (WF89-84), so Sign in again returns to the view being worked in;
+   the hash is a view name only — letters, digits and hyphens. */
 export function returnPath(v) {
   const s = String(v || "");
-  return s.length <= 200 && /^\/(?!\/)[A-Za-z0-9\-._~/]*$/.test(s) ? s : "/staff/";
+  return s.length <= 200 && /^\/(?!\/)[A-Za-z0-9\-._~/]*(#[a-z0-9-]+)?$/.test(s) ? s : "/staff/";
 }
 
 function redirect(location, cookies, status = 302) {
