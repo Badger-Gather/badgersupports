@@ -328,15 +328,13 @@
 .is-happening .ongoing-tag { display: inline; }
 /* In a timetable row, Happening Now is a pill of the row's own colour — filled where Drop in
    is outlined, the same height and shape — never loose words trailing the button. The two
-   pills stack in the sign-up cell, Happening Now on top of Drop in, one column stretched
-   to the wider pill's width, so the pair reads as a single unit. */
+   pills sit side by side in the sign-up cell, Happening Now first. */
 .ev .ongoing-tag {
   align-items: center; min-height: 44px; padding: .25rem .95rem;
   border-radius: 1.4rem; background: var(--accent-fill); color: var(--cream);
   font-size: .975rem; line-height: 1.2; white-space: nowrap;
 }
 .ev.is-happening .ongoing-tag { display: inline-flex; }
-.ev.is-happening .ev-sign { flex-direction: column; align-items: stretch; }
 .ev.is-happening .ongoing-tag { order: -1; justify-content: center; text-align: center; }
 .evcard.is-feature.is-happening .feature-label { display: none; }
 .ev.is-past .ended-tag { display: inline; }
@@ -443,8 +441,8 @@
 .next-list { list-style: none; margin-top: var(--s4); display: grid; gap: var(--s2); }
 .next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s2) var(--s3); }
 .next-list .dateblock .dom { font-size: 1.9rem; }
-.next-list strong { display: block; line-height: 1.35; }
-.next-list span { display: block; color: var(--muted); font-size: var(--fs-small); }
+.next-list strong { display: inline; line-height: 1.35; }
+.next-list span { display: inline; color: var(--muted); font-size: var(--fs-small); }
 .strip { position: relative; }
 .strip-track {
   display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
@@ -463,9 +461,10 @@
 .strip-controls svg { width: 18px; height: 18px; }
 .strip-count { font-size: var(--fs-small); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-/* A program feature's one main button, above its quieter go pills. */
-.feature-primary { margin: var(--s4) 0 var(--s3); }
-@media (max-width: 560px) { .feature-primary .btn { width: 100%; justify-content: center; } }
+/* A program feature's one main button and its quieter go pills, in a single row, button first. */
+.feature-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s4); }
+.feature-foot .feature-primary { margin: 0; }
+.feature-foot .more-links { margin-top: 0; }
 
 /* topics: a numbered list with a request button, the photo kept small */
 .program--topics .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-rows: auto auto 1fr; gap: var(--s4) var(--s6); }
@@ -518,6 +517,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .door-ic { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--cream); color: var(--accent); }
 .door-ic .ic { width: 2.1rem; height: 2.1rem; }
 .door-ic .ic-hand { height: 2rem; }
+.door-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .door-title { font: 800 1.45rem/1.05 var(--font-display); text-transform: uppercase; padding-top: .35rem; }
 .door-text { line-height: 1.5; }
 .door-closed { color: var(--muted); font-size: var(--fs-small); }
@@ -825,7 +825,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .tickets { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--s4); }
 .ticket { display: flex; }
 .ticket-link {
-  display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; width: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; width: 100%;
   color: var(--ink); text-decoration: none; border-radius: var(--r-card); box-shadow: var(--lift);
 }
 .ticket-link:hover { color: var(--ink); text-decoration: none; }
@@ -841,14 +841,14 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    the full-colour stub was one of the curved-bar cases). The deep shade on the tint measures
    6.9-9.5 to 1 (the header-buttons table). */
 .ticket-stub {
-  position: relative; display: grid; place-items: center; align-content: center; gap: .4rem; padding: var(--s3) var(--s2);
+  position: relative; display: grid; grid-auto-flow: column; place-items: center; align-content: center; justify-content: center; gap: .5rem; padding: var(--s3) var(--s2);
   background-color: var(--accent-tint); color: var(--accent-deep); font-weight: 700; text-align: center; border-radius: 0 var(--r-card) var(--r-card) 0;
 }
 .ticket-stub::before {
   content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 16px;
   background: radial-gradient(circle at 50% 9px, var(--ground) 5px, transparent 5.5px) 0 0 / 16px 18px repeat-y;
 }
-.ticket-stub .ic { width: 2.2rem; height: 2.2rem; }
+.ticket-stub .ic { width: 1.5rem; height: 1.5rem; }
 .ticket-link:hover .ticket-stub { background-color: color-mix(in srgb, var(--accent) 18%, var(--accent-tint)); }
 /* on a phone the stub is as wide as its word, so "Directions" never runs past the card's edge */
 @media (max-width: 480px) { .ticket-link { grid-template-columns: minmax(0, 1fr) max-content; } .ticket-stub { padding-inline: var(--s2); } .ticket-name { font-size: 1.5rem; } }
@@ -1098,11 +1098,11 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .flips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .flip { min-height: 9.5rem; border-radius: var(--r-card); background: var(--ws-tint); border: 2px solid var(--ws-tint); perspective: 800px; }
 .flip summary {
-  display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); min-height: 9.5rem; padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 9.5rem; padding: var(--s3) var(--s3) var(--s3) var(--s4);
   list-style: none; cursor: pointer; color: var(--ws);
 }
 .flip summary::-webkit-details-marker { display: none; }
-.flip-term { font: 800 1.3rem/1.1 var(--font-display); text-transform: uppercase; align-self: end; }
+.flip-term { font: 800 1.3rem/1.1 var(--font-display); text-transform: uppercase; align-self: center; }
 .flip summary .ic { width: 2.1rem; height: 2.1rem; padding: .45rem; border-radius: 50%; border: 2px solid currentColor; flex: none; }
 .flip:hover { border-color: var(--ws); }
 .flip[open] { background: var(--ws-fill); border-color: var(--ws-fill); }
@@ -1931,6 +1931,9 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-form-settings { margin-top: var(--s3); }
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
 .staff-form-dates { color: var(--muted); }
+/* A form's dates and the switch they govern share one row: dates left, switch right. */
+.staff-form-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.staff-form-switch-row .staff-form-dates { margin: 0; }
 /* Find a setting: the box above the tools, its results, and the ring it leaves on what it found. */
 .staff-find { margin-top: var(--s5); display: grid; gap: var(--s2); justify-items: start; }
 .staff-find input { width: min(24rem, 100%); }
@@ -1981,6 +1984,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .photo-tile-none { display: grid; place-items: center; min-height: 6.75rem; }
 .photo-tile.is-chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .staff-preview { margin-top: var(--s5); display: grid; gap: var(--s3); }
+/* The preview's label and its Desktop / Phone / Open controls share one head row: label left, controls right. */
+.staff-preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .staff-preview[hidden] { display: none; }
 .staff-preview-frame { overflow: hidden; border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .staff-preview-frame iframe { display: block; border: 0; transform-origin: 0 0; margin-inline: auto; }
@@ -2072,6 +2077,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-versions { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s2); }
 .edit-versions li { display: grid; gap: var(--s1); justify-items: start; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-input); background: var(--cream-soft); }
 .edit-version-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.edit-version-foot { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: center; justify-content: space-between; justify-self: stretch; }
 .is-editing [data-edit-target] { outline: 2px dashed var(--focus-ring); outline-offset: 3px; cursor: text; }
 .is-editing [data-edit-target]:hover { outline-style: solid; background: var(--cream-soft); }
 .is-editing [data-edit-target]:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
@@ -2164,10 +2170,10 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 @media (max-width: 760px) {
   .res-active { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label clear" "chips chips"; }
 }
-.res-status { margin-bottom: var(--s3); }
-.res-again { margin: 0 0 var(--s3); }
+.res-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin-bottom: var(--s3); }
+.res-again { margin: 0; }
 .res-count { margin: 0; font-weight: 700; }
-.res-relaxed { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
+.res-relaxed { flex-basis: 100%; margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
 .res-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--s4); }
 .res-photo { border-radius: var(--r-input); overflow: hidden; }
 .res-more-row { display: flex; justify-content: center; margin-top: var(--s5); }

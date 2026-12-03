@@ -98,18 +98,18 @@ function a11yPanel(ctx) {
   <div class="a11y-panel-head"><h2 id="a11y-panel-h">${ctx.t("a11y.title")}</h2><button type="button" class="a11y-close" data-a11y-close aria-label="${ctx.t("a11y.close")}">${icon("close", "a11y-close-ic")}</button></div>
   <p class="a11y-lead">${ctx.t("a11y.lead")}</p>
   <fieldset class="a11y-group"><legend>${ctx.t("a11y.textSize")}</legend>
-    <label class="a11y-row"><input type="radio" name="a11y-text" value="100" data-a11y-text-size> ${ctx.t("a11y.sizeStandard")}</label>
+    <div class="a11y-options"><label class="a11y-row"><input type="radio" name="a11y-text" value="100" data-a11y-text-size> ${ctx.t("a11y.sizeStandard")}</label>
     <label class="a11y-row"><input type="radio" name="a11y-text" value="125" data-a11y-text-size> ${ctx.t("a11y.sizeLarge")}</label>
-    <label class="a11y-row"><input type="radio" name="a11y-text" value="150" data-a11y-text-size> ${ctx.t("a11y.sizeExtraLarge")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-text" value="150" data-a11y-text-size> ${ctx.t("a11y.sizeExtraLarge")}</label></div>
   </fieldset>
   <fieldset class="a11y-group"><legend>${ctx.t("a11y.theme")}</legend>
-    <label class="a11y-row"><input type="radio" name="a11y-theme" value="system" data-a11y-theme> ${ctx.t("a11y.themeSystem")}</label>
+    <div class="a11y-options"><label class="a11y-row"><input type="radio" name="a11y-theme" value="system" data-a11y-theme> ${ctx.t("a11y.themeSystem")}</label>
     <label class="a11y-row"><input type="radio" name="a11y-theme" value="light" data-a11y-theme> ${ctx.t("a11y.themeLight")}</label>
-    <label class="a11y-row"><input type="radio" name="a11y-theme" value="dark" data-a11y-theme> ${ctx.t("a11y.themeDark")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-theme" value="dark" data-a11y-theme> ${ctx.t("a11y.themeDark")}</label></div>
   </fieldset>
   <fieldset class="a11y-group"><legend>${ctx.t("a11y.motion")}</legend>
-    <label class="a11y-row"><input type="radio" name="a11y-motion" value="system" data-a11y-motion> ${ctx.t("a11y.motionSystem")}</label>
-    <label class="a11y-row"><input type="radio" name="a11y-motion" value="reduce" data-a11y-motion> ${ctx.t("a11y.motionReduce")}</label>
+    <div class="a11y-options"><label class="a11y-row"><input type="radio" name="a11y-motion" value="system" data-a11y-motion> ${ctx.t("a11y.motionSystem")}</label>
+    <label class="a11y-row"><input type="radio" name="a11y-motion" value="reduce" data-a11y-motion> ${ctx.t("a11y.motionReduce")}</label></div>
   </fieldset>
   <div class="a11y-switches">
     <label class="a11y-row a11y-switch"><input type="checkbox" role="switch" data-a11y-contrast> ${ctx.t("a11y.contrast")}</label>

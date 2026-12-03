@@ -314,15 +314,17 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
   const dates = f.settings && (f.settings.opensAt || f.settings.closesAt)
     ? el("p", { className: "staff-form-dates", textContent: [f.settings.opensAt && `${t("staff.formSettings.opensAt")}: ${whenLocal(f.settings.opensAt)}`, f.settings.closesAt && `${t("staff.formSettings.closesAt")}: ${whenLocal(f.settings.closesAt)}`].filter(Boolean).join(" · ") })
     : null;
+  /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
+  const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
+  /* The dates and the switch they govern share one row: dates left, switch right. */
+  const datesRow = dates || switchEl ? el("div", { className: "staff-form-switch-row" }, dates, switchEl) : null;
   const card = el("li", { className: "staff-form" },
     el("h3", {}, el("span", { textContent: f.title }), " ", state),
     read ? el("p", { textContent: f.total ? `${t(f.total === 1 ? "staff.forms.count.one" : "staff.forms.count.other", { n: f.total })} · ${t("staff.forms.latest", { when: when(f.latest) })}` : t("staff.forms.none") }) : null,
     read ? deliveryLine(f, connect, deliveryState) : null,
     read && (f.total || inConnect) ? el("div", { className: "staff-actions" }, f.total ? toggle : null, inConnect) : null,
     read ? panel : null,
-    dates,
-    /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
-    f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null,
+    datesRow,
     formSettingsControl(f, updated => { const next = formCard(updated, connect, connectUrl, deliveryState); card.replaceWith(next); next.querySelector("summary")?.focus(); }));
   card.dataset.formCard = f.key;
   return card;
@@ -656,7 +658,7 @@ function previewBox() {
     return b;
   });
   addEventListener("resize", fit);
-  const box = el("div", { className: "staff-preview", hidden: true }, label, el("div", { className: "staff-actions" }, ...buttons, open), holder);
+  const box = el("div", { className: "staff-preview", hidden: true }, el("div", { className: "staff-preview-head" }, label, el("div", { className: "staff-actions" }, ...buttons, open)), holder);
   return { box, show(p) { label.textContent = t("staff.pages.previewOf", { title: p.title }); frame.src = open.href = `/api/staff/preview/${p.id}`; box.hidden = false; fit(); box.scrollIntoView({ block: "nearest" }); } };
 }
 
@@ -1626,9 +1628,8 @@ function eventsSection() {
       down.addEventListener("click", () => move(ev, 1));
       const look = el("a", { className: "btn btn--quiet", target: "_blank", rel: "noopener", href: `/api/staff/preview/pg-${ev.id}`, textContent: t("staff.events.look") });
       return el("li", { className: "staff-form" },
-        el("h3", { textContent: ev.title }),
+        el("h3", {}, el("span", { textContent: ev.title }), ...(ev.hidden ? [" ", el("span", { className: "staff-chip is-closed", textContent: t("staff.events.hidden") })] : [])),
         el("p", { textContent: [ev.label, ev.path].filter(Boolean).join(" · ") }),
-        ...(ev.hidden ? [el("p", {}, el("span", { className: "staff-chip is-closed", textContent: t("staff.events.hidden") }))] : []),
         el("div", { className: "staff-actions" }, change, up, down, look),
         open?.id === ev.id && open.form);
     });
@@ -1668,7 +1669,7 @@ function versionsSection(me) {
       /* How much the version carries (WF89-88): its saved words, and whether it also carries
          a pages or structure change, so bringing it back is a judged step, not a blind one. */
       const size = el("p", { className: "staff-note", textContent: [t(v.words === 1 ? "staff.versions.words.one" : "staff.versions.words.other", { n: v.words || 0 }), v.structure ? t("staff.versions.structure") : ""].filter(Boolean).join(" · ") });
-      if (i === 0) return el("li", { className: "staff-form" }, line, size, el("p", { className: "staff-chip is-open", textContent: t("staff.versions.current") }));
+      if (i === 0) { line.append(" ", el("span", { className: "staff-chip is-open", textContent: t("staff.versions.current") })); return el("li", { className: "staff-form" }, line, size); }
       if (!me.canPublish) return el("li", { className: "staff-form" }, line, size);
       const ask = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.versions.restore", { n: v.n }) });
       const confirm = el("div", { className: "staff-drawer", hidden: true });

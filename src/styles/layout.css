@@ -126,6 +126,7 @@ html:not(.js) .a11y-fab { display: none; }
 .a11y-lead { margin: var(--s3) 0 0; }
 .a11y-group { margin: var(--s4) 0 0; padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
 .a11y-group legend { padding: 0 var(--s1); font-weight: 700; }
+.a11y-options { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .a11y-row { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s1); cursor: pointer; }
 .a11y-row input { width: 1.3rem; height: 1.3rem; flex: none; accent-color: var(--red); }
 .a11y-switches { margin-top: var(--s4); padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }

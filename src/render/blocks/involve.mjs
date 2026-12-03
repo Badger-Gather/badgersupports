@@ -40,8 +40,7 @@ export default {
     const doorLabel = panel && it.closedLabel ? it.closedLabel : it.link?.label;
     const away = doorHref && ctx.link(doorHref).external;
     const inner = html`<span class="door-ic">${icon(it.icon || "arrow")}</span><span class="door-body">
-      <span class="door-title">${it.title}</span>
-      ${closed ? html`<span class="chip chip--closed">${ctx.t("involve.closed")}</span>` : ""}
+      <span class="door-head"><span class="door-title">${it.title}</span>${closed ? html`<span class="chip chip--closed">${ctx.t("involve.closed")}</span>` : ""}</span>
       ${!b.compact && it.text ? html`<span class="door-text">${it.text}</span>` : ""}
       ${!b.compact && closed && form.closedMessage ? html`<span class="door-text door-closed">${breakAtSign(form.closedMessage)}</span>` : ""}
       ${it.link ? html`<span class="door-go"><span class="go-label">${doorLabel}</span>${icon(away ? "out" : "arrow", "go-ic")}</span>` : ""}`;
