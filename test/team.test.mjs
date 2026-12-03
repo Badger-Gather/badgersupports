@@ -57,7 +57,7 @@ test("the team's cards show the role over the photo, and the advisors' show thei
   assert.doesNotMatch(team, /<img[^>]*class="[^"]*team-group/, "group headings are words, never pictures");
 });
 
-test("a person's page writes to them only if they published a contact", () => {
+test("a person's page writes to them if they published a contact, and to the organisation if they did not", () => {
   const avery = read("about/our-team/avery-example/index.html");
   assert.match(avery, /<h1 id="b-person-h">Avery Example<\/h1>/);
   assert.match(avery, /href="mailto:avery\.example@example\.org"[^>]*>[\s\S]*?Connect with Avery/);
@@ -66,7 +66,10 @@ test("a person's page writes to them only if they published a contact", () => {
   assert.match(avery, /class="profile-next"/);
   assert.doesNotMatch(avery, /profile-more|More of Our Team/);
   const jordan = section(read("about/our-team/jordan-placeholder/index.html"), "b-person");
-  assert.doesNotMatch(jordan, /mailto:|profile-contact/);
+  // WF89-76: a person with no published contact still offers a way to reach the
+  // organisation — the general address, never a personal one.
+  assert.match(jordan, /href="mailto:directors@badgersupports\.org"/);
+  assert.doesNotMatch(jordan, /mailto:(?!directors@badgersupports\.org)/);
 });
 
 test("the old group addresses go to the team page, and the FAQ's old address to the FAQ", () => {

@@ -4987,11 +4987,6 @@
       "text": "No match near Madison for “{{q}}”. Add a street number and street in Madison and try again.",
       "where": "On the Bus Route Explorer: when an address cannot be placed."
     },
-    "explore.bus.failed": {
-      "group": "explore",
-      "text": "The comparison could not be made just now. Try again.",
-      "where": "On the Bus Route Explorer: when the comparison itself fails."
-    },
     "explore.bus.lookupFailed": {
       "group": "explore",
       "text": "The address lookup is not answering just now, so “{{q}}” could not be placed. Try again.",
