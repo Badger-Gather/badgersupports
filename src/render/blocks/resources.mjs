@@ -270,8 +270,7 @@ export default {
     </div>` : ""}
     <div class="res-active" data-res-active hidden><p class="res-active-label">${ctx.t("resources.active")}</p><ul class="res-chips" data-res-chips><li aria-hidden="true"><span class="res-chip res-chip-ph">&nbsp;</span></li></ul><button type="button" class="btn btn--quiet res-clearall" data-res-clearall>${ctx.t("resources.clearAll")}</button></div>
   </div>
-  <div class="res-status" aria-live="polite"><p class="res-count" data-res-count tabindex="-1">${n === 1 ? ctx.t("resources.count.one") : ctx.t("resources.count.all", { n })}</p><p class="res-relaxed" data-res-relaxed hidden>${ctx.t("resources.relaxed")}</p></div>
-  <p class="res-again" data-res-again hidden><button type="button" class="btn btn--quiet" data-res-retry>${ctx.t("resources.retry")}</button></p>
+  <div class="res-status" aria-live="polite"><p class="res-count" data-res-count tabindex="-1">${n === 1 ? ctx.t("resources.count.one") : ctx.t("resources.count.all", { n })}</p><p class="res-again" data-res-again hidden><button type="button" class="btn btn--quiet" data-res-retry>${ctx.t("resources.retry")}</button></p><p class="res-relaxed" data-res-relaxed hidden>${ctx.t("resources.relaxed")}</p></div>
   <ul class="res-list">${first.map((r) => resourceCard(r, ctx, topicOf))}</ul>
   <p class="res-more-row" data-res-more-row hidden><button type="button" class="btn res-more-btn" data-res-more>${ctx.t("resources.showMore")}</button></p>
   <div class="res-none" data-res-none hidden>
