@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1125 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -812,7 +812,7 @@ the site adds the markup.
 | `events.unavailable` | We couldn’t confirm the current event schedule. Please check with us before you visit. | Event hero and upcoming event list when their source is unavailable. |  |
 | `events.askSchedule` | Ask About an Event | Contact action when the current event schedule cannot be confirmed. |  |
 
-### Rooms and directions (17)
+### Rooms and directions (18)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -821,6 +821,7 @@ the site adds the markup.
 | `directions.stepsTitle` | How to Get There | Heading over a room’s numbered steps. |  |
 | `directions.nextHere` | Next Here | Heading over the next events held in a room. |  |
 | `directions.arrive` | You’re there: {{place}} | End of the route on a room’s directions. | `{{place}}` |
+| `directions.hubDirections` | Directions to {{place}} | The way on from the Hub's card on the list of rooms, to the Hub's own directions page. | `{{place}}` |
 | `directions.ticket` | Directions | The stub of each room’s ticket on the list of rooms. |  |
 | `directions.pageTitle` | Directions to {{place}} | A room page’s title in the browser tab and in search results; the site’s name is added after it. | `{{place}}` |
 | `directions.pageDescription` | How to find {{place}}: {{address}}. | A room page’s summary in search results and link previews. | `{{place}}` `{{address}}` |
@@ -892,7 +893,7 @@ the site adds the markup.
 | `form.send` | Send | The button at the end of a form, unless the form names its own. |  |
 | `form.send.workshopRequest` | Send workshop request | The Send button on the workshop request form, on its Check your answers step. |  |
 | `form.send.application` | Send application | The Send button on the volunteer application form, on its Check your answers step. |  |
-| `form.send.emailList` | Sign me up | The Send button on the email updates form. |  |
+| `form.send.emailList` | Send | The Send button on the email updates form. |  |
 | `form.trap` | Leave this empty | A field only automated spam fills in. People never see it. |  |
 | `form.errors.title` | Unable to send yet | Heading of the box listing answers that need a look. |  |
 | `form.errors.one` | One answer needs a look. Your other answers are kept. | In that box, for one answer. |  |
@@ -968,7 +969,7 @@ the site adds the markup.
 | `form.review.changeFor` | Change the answer to “{{label}}” | That button's name, read by screen readers. | `{{label}}` |
 | `form.review.blank` | No answer given | On that step, beside a question left empty. |  |
 | `form.review.yes` | Yes | On that step, as the answer to a question answered by ticking a box to confirm or agree. |  |
-| `form.workshopTopic` | Workshop from your link: {{topic}} | Workshop request, the offered topic carried from a workshop page. | `{{topic}}` |
+| `form.workshopTopic` | Request: {{topic}} | Workshop request, the offered topic carried from a workshop page. | `{{topic}}` |
 | `form.workshopGoogleSignIn` | Google sign-in is required to use this form. You can also email your workshop request. | Under the trusted Google workshop request fallback; not shown on an open native form or an intentional closure. |  |
 | `form.workshopEmail` | Request by Email | Workshop request alternative when the trusted Google Form requires sign-in. |  |
 | `form.upload.alternativeTitle` | PDF Uploads Need JavaScript | Heading for the usable contact alternative to a PDF form when scripting is disabled. |  |
@@ -986,7 +987,7 @@ the site adds the markup.
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `team.aboutFirst` | About {{first}} | Heading over the rest of a person's bio on their profile page, below the facts band, when Connect synced more than one paragraph. | `{{first}}` |
-| `team.all` | Our Team | Link back to the team page at the top of each person's profile page. |  |
+| `team.all` | Back to Our Team | Link back to the team page at the top of each person's profile page. |  |
 | `team.classOf` | Class of {{year}} | After a student's pronouns on their profile page, from the class year in their Connect profile. | `{{year}}` |
 | `team.connectWith` | Connect with {{first}} | The email link on a profile page, shown only when the person chose to publish a contact. | `{{first}}` |
 | `team.factClass` | Class | Label in the facts band on a profile page, over the class year from the person's Connect profile. |  |
@@ -1014,13 +1015,13 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (614)
+### Staff page and edit button (616)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `staff.signedInAs` | Signed in as {{name}} | Staff page, top of the tools: who is signed in. | `{{name}}` |
 | `staff.signedIn` | Signed in | Staff page, top of the tools, when Connect is set not to share first names. |  |
-| `staff.signOut` | Sign Out | Staff page, button beside the name. |  |
+| `staff.signOut` | Sign out | Staff page, button beside the name. |  |
 | `staff.checking` | Checking your sign-in… | Staff page, in place of the Sign in button while the page checks whether this browser is still signed in. The Director Sign-In pop-up says the same while it moves the director to Connect. |  |
 | `staff.popTitle` | Staff Sign-In | Director Sign-In pop-up, on every page: its heading. The staff page's own heading is the same words, held in that page's content. |  |
 | `staff.popLine` | For Badger Supports directors and admins, with your Badger Supports Connect account. | Director Sign-In pop-up: the line under its heading. The staff page carries the same line in its own content. |  |
@@ -1035,7 +1036,7 @@ the site adds the markup.
 | `staff.nothing` | Your Connect role does not include any of the tools on this page. A super admin can change that in Connect, under Website Forms. | Staff page, for someone signed in whose role reaches neither forms nor words. |  |
 | `staff.readAgain` | For the privacy of the people who wrote in, answers can be read for an hour after signing in. Sign in again to keep reading. | Staff page, in place of the forms, or of one form's answers, once reading needs a fresh sign-in. |  |
 | `staff.publishAgain` | To keep the public site safe, publishing needs a sign-in from the last ten minutes. Sign in again to publish. | Staff page, in place of a publish action, once publishing needs a fresher sign-in. |  |
-| `staff.signInAgain` | Sign In Again | Staff page, button under the note that reading answers needs a fresh sign-in. |  |
+| `staff.signInAgain` | Sign in again | Staff page, button under the note that reading answers needs a fresh sign-in. |  |
 | `staff.find.label` | Find a setting | Staff page, the find box above the tools: jumps to the named setting or section. |  |
 | `staff.find.none` | No setting matches that. | Staff page, under the find box when nothing matches. |  |
 | `staff.forms.title` | Website Forms | Staff page, heading above the list of forms. |  |
@@ -1072,10 +1073,10 @@ the site adds the markup.
 | `staff.switch.closed` | {{title}} is closed. Anyone who sends it from a page opened earlier gets their answers back. | Staff page, under a form once it has closed. | `{{title}}` |
 | `staff.switch.slow` | Its page may take up to 30 minutes to show it. | Staff page, after either line above, when the site could not clear the old page. |  |
 | `staff.switch.empty` | This form needs questions and any required choices before it can open. | Staff page, when Open is refused for a form with no questions or no required resource choices. |  |
-| `staff.delivery.sent` | {{n}} in Connect | Staff page, how many answers reached Connect. | `{{n}}` |
-| `staff.delivery.waiting` | {{n}} waiting to send | Staff page, how many answers have not gone to Connect yet. | `{{n}}` |
-| `staff.delivery.failed` | {{n}} could not be sent | Staff page, how many answers failed to reach Connect. | `{{n}}` |
-| `staff.delivery.stuck` | {{n}} needs a person | Staff page, how many answers failed so often that sending them is now a person's to start again. | `{{n}}` |
+| `staff.delivery.sent` | {{n}} In Connect | Staff page, how many answers reached Connect. | `{{n}}` |
+| `staff.delivery.waiting` | {{n}} Waiting | Staff page, how many answers have not gone to Connect yet. | `{{n}}` |
+| `staff.delivery.failed` | {{n}} Not Sent Yet | Staff page, how many answers failed to reach Connect. | `{{n}}` |
+| `staff.delivery.stuck` | {{n}} Needs a Person | Staff page, how many answers failed so often that sending them is now a person's to start again. | `{{n}}` |
 | `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are kept here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
 | `staff.retry` | Send Waiting Answers Now | Staff page, button under the forms when some have not reached Connect. |  |
 | `staff.retrying` | Sending… | Staff page, on the send button while waiting answers are sent. |  |
@@ -1493,7 +1494,7 @@ the site adds the markup.
 | `edit.error.failed` | Unable to save right now. Try again. | Edit box, when saving fails. |  |
 | `edit.error.signedOut` | Your sign-in has ended. Your words are still in the box: sign in again in the new tab, then come back here and press Save. | Edit box, when Save finds the sign-in has ended; the words typed stay in the box. |  |
 | `edit.error.ended` | Your sign-in has ended. Sign in again to change words. | Edit button, when the sign-in has ended before Edit text was opened. |  |
-| `edit.signInAgain` | Sign In Again | Edit button, the link that opens the sign-in in a new tab once the sign-in has ended. |  |
+| `edit.signInAgain` | Sign in again | Edit button, the link that opens the sign-in in a new tab once the sign-in has ended. |  |
 | `edit.more` | More Words | Button beside Edit text: words that are not on the screen right now. |  |
 | `edit.more.title` | More Words | Heading of the More words list. |  |
 | `edit.more.find` | Find Words | Label of the search box in the More words list. |  |
@@ -1565,6 +1566,8 @@ the site adds the markup.
 | `staff.setup.saving` | Saving… | Guided form setup on the staff page. |  |
 | `staff.setup.title` | Form Setup | Guided form setup on the staff page. |  |
 | `staff.setup.step` | Step {{n}} of {{total}} — {{step}} | Guided form setup on the staff page. | `{{n}}` `{{total}}` `{{step}}` |
+| `staff.setup.stepCount` | Step {{n}} of {{total}} | Guided form setup on the staff page, the count beside the step's name. | `{{n}}` `{{total}}` |
+| `staff.setup.change` | Change | Guided form setup on the staff page, button on a review row that returns to that setting's step. |  |
 | `staff.setup.step0` | Choose a Form | Guided form setup on the staff page. |  |
 | `staff.setup.step1` | Wording | Guided form setup on the staff page. |  |
 | `staff.setup.step2` | Availability and Dates | Guided form setup on the staff page. |  |
@@ -1597,9 +1600,9 @@ the site adds the markup.
 | `staff.setup.viewForm` | View This Form | Guided form setup on the staff page. |  |
 | `staff.setup.another` | Set Up Another Form | Guided form setup on the staff page. |  |
 | `staff.setup.done` | View Form Settings | Guided form setup on the staff page. |  |
-| `staff.setup.cancel` | Cancel Setup | Guided form setup on the staff page. |  |
+| `staff.setup.cancel` | Cancel | Guided form setup on the staff page. |  |
 | `staff.setup.back` | Back | Guided form setup on the staff page. |  |
-| `staff.setup.next` | Next | Guided form setup on the staff page. |  |
+| `staff.setup.next` | Continue | Guided form setup on the staff page. |  |
 | `staff.setup.apply` | Save Form Settings | Guided form setup on the staff page. |  |
 | `staff.setup.applyOpen` | Save and Open Form | Guided form setup on the staff page. |  |
 | `staff.setup.applyClose` | Save and Close Form | Guided form setup on the staff page. |  |
@@ -1700,7 +1703,7 @@ the site adds the markup.
 | `resources.retry` | Try Again | On the resource list: the button under the count line when the full resource list does not arrive. |  |
 | `resources.showMore` | Show More | On the resource list: the button that reveals more of the resources that match the current search and filters. |  |
 
-### Site search (17)
+### Site search (18)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1714,6 +1717,7 @@ the site adds the markup.
 | `search.count.all` | {{n}} Pages | On the search page: how many pages the search covers, shown when nothing is typed and no results stand on the page. | `{{n}}` |
 | `search.count.one` | 1 Page | On the search page: the count when the search covers one page. |  |
 | `search.count.some` | Showing {{shown}} of {{total}} Pages | On the search page: the count after words narrow the list. | `{{shown}}` `{{total}}` |
+| `search.visit` | View Page | On the search page: the link under each result title and words, the way on to that page. |  |
 | `search.relaxed` | No exact match. Showing pages that begin with your search words. | On the search page: the line under the count when no page carries every word typed. |  |
 | `search.none.title` | No Pages Match Your Search. | On the search page: the heading when no page matches. |  |
 | `search.none.body` | Try another word, or start over. | On the search page: the line under the no-matches heading. |  |
@@ -1722,7 +1726,7 @@ the site adds the markup.
 | `search.none.resources` | Try Resource Search | On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed. |  |
 | `search.scope` | This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (79)
+### Explore Campus (80)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1740,7 +1744,7 @@ the site adds the markup.
 | `explore.events.viewCalendar` | Calendar | On the Campus Events Explorer: the button that shows events on a calendar. |  |
 | `explore.events.reset` | Clear filters | On the Campus Events Explorer: the button that clears every filter. |  |
 | `explore.events.failed` | Events could not be loaded just now. | On the Campus Events Explorer: the count line when no list could be loaded. |  |
-| `explore.events.retry` | Try again | On the Campus Events Explorer: the button that tries loading the events again. |  |
+| `explore.events.retry` | Try Again | On the Campus Events Explorer: the button that tries loading the events again. |  |
 | `explore.events.updated` | Last updated {{when}} | On the Campus Events Explorer: when the listings were last read from their sources. | `{{when}}` |
 | `explore.events.count.one` | 1 event | On the Campus Events Explorer: the count when one event matches. |  |
 | `explore.events.count.other` | {{n}} events | On the Campus Events Explorer: the count when more than one event matches. | `{{n}}` |
@@ -1757,6 +1761,7 @@ the site adds the markup.
 | `explore.events.name.uw` | UW–Madison Events | On the Campus Events Explorer: the source menu's name for the campus calendar, and the name on its cards. |  |
 | `explore.events.name.union` | Wisconsin Union | On the Campus Events Explorer: the source menu's name for the Union calendar, and the name on its cards. |  |
 | `explore.events.name.badger` | Badger Supports | On the Campus Events Explorer: the source menu's name for our own programs, and the name on their cards. |  |
+| `explore.events.name.others` | UW–Madison and Wisconsin Union | On the Campus Events Explorer: the group heading for the window's events that are not Badger Supports' own, named for the two sources their cards carry. |  |
 | `explore.events.more` | +{{n}} more | On the Campus Events Explorer's calendar: how many more events a day holds beyond the three named. | `{{n}}` |
 | `explore.events.showMore` | Show More | On the Campus Events Explorer: the button under the list that reveals more of the events that match the current search and filters. |  |
 | `explore.events.onlyBadger` | All Badger Supports events | On the Campus Events Explorer: the toggle beside the source menu that limits the list to Badger Supports' own programs, the events from Badger Supports Connect. |  |
