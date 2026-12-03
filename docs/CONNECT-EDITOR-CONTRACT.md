@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1126 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1722,7 +1722,7 @@ the site adds the markup.
 | `search.none.resources` | Try Resource Search | On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed. |  |
 | `search.scope` | This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (79)
+### Explore Campus (85)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1767,7 +1767,7 @@ the site adds the markup.
 | `explore.bus.looking` | Looking up the addresses… | On the Bus Route Explorer: the status while addresses are being placed. |  |
 | `explore.bus.lookingCount` | Looking up address {{n}} of {{total}}… | On the Bus Route Explorer: the status while each address is being placed, when more than one address was given. | `{{n}}` `{{total}}` |
 | `explore.bus.working` | Working out the bus routes… | On the Bus Route Explorer: the status while the comparison runs. |  |
-| `explore.bus.notFound` | No match near Madison for “{{q}}”. Check the address and try again. | On the Bus Route Explorer: when an address cannot be placed. | `{{q}}` |
+| `explore.bus.notFound` | No match near Madison for “{{q}}”. Add a street number and street in Madison and try again. | On the Bus Route Explorer: when an address cannot be placed. | `{{q}}` |
 | `explore.bus.failed` | The comparison could not be made just now. Try again. | On the Bus Route Explorer: when the comparison itself fails. |  |
 | `explore.bus.lookupFailed` | The address lookup is not answering just now, so “{{q}}” could not be placed. Try again. | On the Bus Route Explorer: when the address lookup service itself fails while placing an address — the address the visitor typed is not the problem. | `{{q}}` |
 | `explore.bus.outsideArea` | “{{q}}” matched {{place}}, which is outside the Madison area this explorer covers. Check the address and try again. | On the Bus Route Explorer: when an address resolves to a place outside the area the comparison covers, so no comparison is run for it. | `{{q}}` `{{place}}` |
@@ -1790,10 +1790,16 @@ the site adds the markup.
 | `explore.bus.scheduledTag` | Scheduled | On the Bus Routes page: after a time that comes from the published timetable rather than the live feed. |  |
 | `explore.bus.noneToday` | No more buses in the next few hours. | On the Bus Routes page: in a panel, the route box, or an address card when nothing is due. |  |
 | `explore.bus.noStop` | No stop within a short walk of this address. | On the Bus Routes page: in an address card when no stop is close enough. |  |
+| `explore.bus.loadFailed` | Bus times could not be loaded just now. Try again. | On the Bus Routes page: in a stop panel or the route box when loading bus times fails. |  |
+| `explore.bus.mapFailed` | The map could not be loaded just now. | On the Bus Routes page: the note under the route map when the map itself fails to load. |  |
+| `explore.bus.addressTimesFailed` | Stops are near this address, but bus times could not be loaded just now. Try again. | On the Bus Routes page: in an address card when stops were found near the address but their times could not be loaded. |  |
+| `explore.bus.noBusesMap` | No buses are reporting on this route right now. | On the Bus Routes page: the note under the route map when the vehicle feed answers and no bus on the route is reporting. |  |
+| `explore.bus.busesUnavailable` | Bus positions could not be loaded just now. | On the Bus Routes page: the note under the route map when the vehicle positions feed could not be read. |  |
+| `explore.bus.addressExample` | 333 E Campus Mall, Madison, WI 53715 | On the Bus Routes page: the example shown inside each address box, in the full street address form the lookup needs. |  |
 | `explore.bus.tracker` | Live times at Metro Bus Tracker | On the Bus Routes page: the link under each stop panel to Metro's own tracker. |  |
 | `explore.bus.routeLabel` | Routes | On the Bus Routes page: the spoken name of the row of route buttons. |  |
 | `explore.bus.variantLabel` | Direction | On the Bus Routes page: the spoken name of the route's direction menu. |  |
-| `explore.bus.fromStop` | From {{stop}} | On the Bus Routes page: the line naming the stop the route's next departures leave from. | `{{stop}}` |
+| `explore.bus.fromStop` | From {{stop}} | On the Bus Routes page: the line naming the stop the route's next departures leave from, and the stop line on each Next Buses panel row. | `{{stop}}` |
 | `explore.bus.mapLabel` | Map of the route | On the Bus Routes page: the spoken name of the route map. |  |
 | `explore.bus.walkMin` | {{stop}} · {{n}} min walk | On the Bus Routes page: in an address card's departure row, the stop and the walk to it. | `{{stop}}` `{{n}}` |
 | `explore.bus.door` | Door-to-door directions: | On the Bus Routes page: the line before the links to the two trip planners. |  |

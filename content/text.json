@@ -4764,7 +4764,7 @@
     },
     "explore.bus.notFound": {
       "group": "explore",
-      "text": "No match near Madison for “{{q}}”. Check the address and try again.",
+      "text": "No match near Madison for “{{q}}”. Add a street number and street in Madison and try again.",
       "where": "On the Bus Route Explorer: when an address cannot be placed."
     },
     "explore.bus.failed": {
@@ -5580,6 +5580,36 @@
       "text": "No stop within a short walk of this address.",
       "where": "On the Bus Routes page: in an address card when no stop is close enough."
     },
+    "explore.bus.loadFailed": {
+      "group": "explore",
+      "text": "Bus times could not be loaded just now. Try again.",
+      "where": "On the Bus Routes page: in a stop panel or the route box when loading bus times fails."
+    },
+    "explore.bus.mapFailed": {
+      "group": "explore",
+      "text": "The map could not be loaded just now.",
+      "where": "On the Bus Routes page: the note under the route map when the map itself fails to load."
+    },
+    "explore.bus.addressTimesFailed": {
+      "group": "explore",
+      "text": "Stops are near this address, but bus times could not be loaded just now. Try again.",
+      "where": "On the Bus Routes page: in an address card when stops were found near the address but their times could not be loaded."
+    },
+    "explore.bus.noBusesMap": {
+      "group": "explore",
+      "text": "No buses are reporting on this route right now.",
+      "where": "On the Bus Routes page: the note under the route map when the vehicle feed answers and no bus on the route is reporting."
+    },
+    "explore.bus.busesUnavailable": {
+      "group": "explore",
+      "text": "Bus positions could not be loaded just now.",
+      "where": "On the Bus Routes page: the note under the route map when the vehicle positions feed could not be read."
+    },
+    "explore.bus.addressExample": {
+      "group": "explore",
+      "text": "333 E Campus Mall, Madison, WI 53715",
+      "where": "On the Bus Routes page: the example shown inside each address box, in the full street address form the lookup needs."
+    },
     "explore.bus.tracker": {
       "group": "explore",
       "text": "Live times at Metro Bus Tracker",
@@ -5598,7 +5628,7 @@
     "explore.bus.fromStop": {
       "group": "explore",
       "text": "From {{stop}}",
-      "where": "On the Bus Routes page: the line naming the stop the route's next departures leave from."
+      "where": "On the Bus Routes page: the line naming the stop the route's next departures leave from, and the stop line on each Next Buses panel row."
     },
     "explore.bus.mapLabel": {
       "group": "explore",
