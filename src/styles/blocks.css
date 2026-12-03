@@ -632,7 +632,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .cards--craft-row .card { flex: 1 1 0; min-width: 0; }
 .cards--craft-row .photo { aspect-ratio: 4 / 3; }
 .cards--craft-row .photo img { width: 100%; height: 100%; object-fit: cover; }
-.cards--craft-row .card h3 { font-size: 1.25rem; }
 .cards--craft-row .card-line { font-size: var(--fs-body); }
 @media (max-width: 560px) {
   /* A phone is too narrow for the whole row at reading size: the strip scrolls sideways instead,
@@ -659,6 +658,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    the week instead of down four uneven stacks. */
 .cards--days .card { display: grid; grid-template-columns: 8.5rem 12rem minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: start; padding: var(--s3); border-radius: var(--r-card); }
 .cards--days .card h3 { font-size: 1.7rem; }
+.cards--days .day-dateblock { width: 4.5rem; padding: var(--s2) .3rem; margin-top: var(--s2); }
+.cards--days .day-dateblock .dom { font-size: 1.6rem; }
 .cards--days .card .day-head .card-text { margin: 0; }
 .cards--days .day-sessions { min-width: 0; }
 .cards--days .card .ev { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s1) var(--s4); align-items: center; padding: var(--s2) 0; }
@@ -754,6 +755,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .dir-where { font-weight: 700; font-size: var(--fs-lead); margin-bottom: var(--s1); }
 .directions address { font-style: normal; opacity: .92; }
 .dir-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: var(--hairline-on-red); }
+@media (max-width: 860px) {
+  .dir-actions { flex-direction: column; align-items: stretch; }
+  .dir-actions .btn { justify-content: center; }
+  .dir-actions .go { justify-content: center; }
+}
 .dir-head .btn { background: var(--cream); color: var(--accent-deep); border-color: var(--cream); }
 .dir-head .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-deep); }
 .dir-title { font: 700 var(--fs-h3)/1.2 var(--font-body); margin: 0 0 var(--s3); }
@@ -791,6 +797,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* the same directions as a section of another page */
 .directions.is-section { background: var(--tex-ground); background-blend-mode: normal, multiply; border-block: var(--rule-line); }
 .directions.is-section .next-list li { background: var(--paper); }
+.directions.is-section .dir-body { padding-top: var(--s5); }
 @media (max-width: 860px) {
   .directions .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .dir-side { position: static; }
@@ -840,8 +847,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    is wider than the ticket wraps inside the column instead of widening it under the stub. */
 .ticket-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; align-content: start; padding: var(--s4); background: var(--field); border-radius: var(--r-card) 0 0 var(--r-card); }
 .ticket-where { font-size: var(--fs-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.ticket-name { font: 800 1.6rem/1.05 var(--font-display); text-transform: uppercase; color: var(--accent); }
-.ticket-addr { color: var(--muted); }
+.ticket-name { font: 800 1.6rem/1.05 var(--font-display); text-transform: uppercase; color: var(--accent); min-height: 2.1em; }
+.ticket-addr { color: var(--muted); min-height: 4.8em; }
 /* the perforation is punched in the colour behind the ticket (the page), so it reads as holes */
 /* The stub is the ticket's tinted end, not a saturated colour block: the accent's pale tint with the
    pin and word in the deep shade, the treatment the Explore events date blocks use (14 Nov 2026 —
@@ -885,6 +892,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    the text column a step wider, so the longest name wraps at its space and keeps
    inside its ticket, as this section's note above intends. */
 .places-cols .ticket-main { padding-inline: var(--s3); }
+.places-cols .ticket-link { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+.places-cols .ticket-where { line-height: 1.4; min-height: 2.8em; }
 .places-cols .ticket-name { font-size: 1.1rem; }
 @media (max-width: 860px) {
   .places-cols { grid-template-columns: minmax(0, 1fr); }
@@ -903,6 +912,10 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* Under the doors of Get involved the questions start at the doors' own gap, not a second band's. */
 .involve.is-page + .questions { padding-top: var(--s3); }
 .qa-head .go { margin-top: var(--s1); }
+/* Get Involved's ask pill names the hiring address in full; its head column widens on
+   this page so the pill keeps the standard one-line shape (the answers keep the rest). */
+[data-page="pg-get-involved"] .questions .wrap { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); }
+[data-page="pg-get-involved"] .qa-head .go { white-space: nowrap; }
 .qa-list { border-top: var(--rule-line); }
 .qa-group h3 { margin-block: var(--s3) var(--s1); font-size: var(--fs-h3); color: var(--accent-deep); }
 .qa-group + .qa-group { margin-top: var(--s5); }
@@ -1148,6 +1161,7 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .text-block.has-side .text-body { padding-top: var(--s3); border-top: var(--rule-line); }
 /* the side column is 20rem at most: its heading is sized so the longest word fits whole */
 .text-block.has-side .wrap > h2 { font-size: min(var(--fs-h2), 1.875rem); }
+[data-page="pg-directions"] .text-block.has-side .wrap > h2 { font: 700 var(--fs-h3)/1.2 var(--font-body); }
 /* One rhythm inside the section (owner, 12 Nov 2026: the Information section's spacing was
    awkward): the step under the rule is --s3, and the base paragraph margin (--s3) alone sets the
    gap between paragraphs — paragraphs carry no padding of their own, so no two steps stack into
@@ -1263,9 +1277,12 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .evshot { display: grid; gap: var(--s2); align-content: start; }
 .evshot .photo { aspect-ratio: 4 / 5; border-radius: var(--r-card); }
 .evshot h3 { font: 700 1.0625rem/1.3 var(--font-body); }
-.evshot-date { display: block; font-size: .875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.evshot-meta { display: flex; gap: var(--s3); align-items: start; }
+.evshot-meta .evcard-date { flex: none; width: 4.5rem; padding: var(--s2) .3rem; }
+.evshot-meta .evcard-date .dom { font-size: 1.6rem; }
+.evshot-meta h3 { font: 700 1.0625rem/1.3 var(--font-body); }
 /* a night with no photo keeps a small card */
-.evcards--recent .evcard, .evcards--recent .evcard.has-photo { grid-template-columns: 4.5rem minmax(0, 1fr); align-self: start; }
+.evcards--recent .evcard, .evcards--recent .evcard.has-photo { grid-template-columns: 4.5rem minmax(0, 1fr); }
 .evcards--recent .evcard-date { padding: var(--s2) var(--s1); }
 .evcards--recent .evcard-date .dom { font-size: 1.6rem; }
 .evcards--recent .evcard-body { padding: var(--s2) var(--s3); }
@@ -1492,7 +1509,7 @@ html.a11y-dark .net-btn[aria-expanded="true"] { box-shadow: 0 0 0 4px var(--fiel
 html.a11y-dark .hub-you, html.a11y-dark .still { color: var(--accent-fill-deep); }
 html.a11y-dark .hero .btn, html.a11y-dark .hero .btn:hover { color: var(--accent-fill-deep); }
 html.a11y-dark .cta .btn, html.a11y-dark .cta .btn:hover, html.a11y-dark .dir-head .btn, html.a11y-dark .dir-head .btn:hover { color: var(--accent-fill-deep); }
-html.a11y-dark [data-program="craft"] .evshot-date { color: var(--craft-mid); }
+html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-mid); }
 .pagehead-words > .lead { font-weight: 600; }
 .pagehead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s5); }
 /* A big button paired with quiet pills in one row: the pills take the big button's height
@@ -1819,6 +1836,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
    only - on a phone the heading already leads the stack with no side column. */
 @media (min-width: 861px) {
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-words { align-self: center; }
+}
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { margin-top: var(--s4); }
 /* the What We Do opening's words and buttons are one stack at the top of the left column, as
    the team and resources openings' are: the general pagehead puts its actions on a row of
@@ -2307,8 +2325,6 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 
 /* Event-source notices keep both useful next actions visible. */
 .event-help { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); }
-.events-block[data-program="craft"] .evshot .photo { aspect-ratio: auto; }
-.events-block[data-program="craft"] .evshot .photo img { height: auto; }
 
 
 /* A continuous history reads in one column at every width; the eras never hide behind controls. */
@@ -2406,6 +2422,8 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
    own padding, and everything inside them, stays as the boxed rule above leaves it. */
 body[data-page="pg-ribbons"] #b-rb-making,
 body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
+body[data-page="pg-request-a-program"] #b-rp-choose, body[data-page="pg-request-a-program"] #b-rp-workshops { padding-block: var(--s6); }
+body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 
 /* ============ separation: band grounds alternate by assignment (23 November 2026) ============
    On the three pages where long runs of sections shared the bare cream ground, the deep

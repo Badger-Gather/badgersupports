@@ -216,7 +216,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     }
     if (rest.length) {
       const g = el("div", "ce-group");
-      if (winLabel) g.append(el("h3", "ce-grouphead", winLabel));
+      if (winLabel) g.append(el("h3", "ce-grouphead", state.window !== "all" ? `${t("explore.events.name.others")} ${winLabel}` : t("explore.events.name.others")));
       const ol = el("ol", "cecards");
       ol.append(...rest.slice(0, state.limit).map(card));
       g.append(ol);

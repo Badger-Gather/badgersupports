@@ -41,7 +41,7 @@ test('craft settings: a bad count is refused, and so is a layout that is neither
 
 test('craft settings: laid over a site they are what the gallery reads; unset or stale values fall back to six in a row', () => {
   const site = read('content/site.json');
-  assert.deepEqual(craftGallery(site), { count: 6, layout: 'row' }, 'nothing saved: the defaults');
+  assert.deepEqual(craftGallery(site), { count: 6, layout: 'grid' }, 'the saved site: six in the grid');
   laySettings(site, { craftPhotoCount: 3, craftLayout: 'grid' });
   assert.deepEqual(craftGallery(site), { count: 3, layout: 'grid' });
   assert.deepEqual(craftGallery({ craftPhotoCount: 99, craftLayout: 'spiral' }), { count: 6, layout: 'row' }, 'values that no longer pass fall back, never break the page');
@@ -49,7 +49,7 @@ test('craft settings: laid over a site they are what the gallery reads; unset or
 
 test('craft gallery: by default it is one row, and it shows the setting\u2019s number of photos', () => {
   const out = render(read('content/site.json'));
-  assert.match(out, /cards--craft cards--craft-row/, 'the row is the default layout');
+  assert.match(out, /cards--craft cards--craft-grid/, 'the grid is the saved layout');
   assert.equal(cards(out), 6, 'all six photos at the default count');
   const fewer = render({ ...read('content/site.json'), craftPhotoCount: 2, craftLayout: 'row' });
   assert.equal(cards(fewer), 2, 'a saved count of two shows two');

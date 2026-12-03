@@ -8,7 +8,7 @@
   "description": "Free, student-led peer support groups, craft nights and wellness workshops at UW\u2013Madison.",
   "safetyExitUrl": "https://www.google.com/",
   "craftPhotoCount": 6,
-  "craftLayout": "row",
+  "craftLayout": "grid",
   "nav": [
     {
       "id": "nav-about",

@@ -75,7 +75,7 @@
           "icon": "mail"
         },
         {
-          "label": "Ask About Access",
+          "label": "Contact Us About Access",
           "href": "mailto:accessibility@badgersupports.org",
           "icon": "mail"
         }
@@ -150,7 +150,8 @@
           "text": "A flower garden drawn by students on the wall at the Hub.",
           "photo": "m-openhouse-garden-wall"
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-cn-cta",
@@ -176,12 +177,12 @@
     {
       "id": "b-cn-access",
       "type": "text",
-      "boxed": true,
       "body": [
         "Please email accessibility@badgersupports.org with an accommodation request or an access question."
       ],
       "title": "Access and Accommodations",
-      "anchor": "b-cn-access"
+      "anchor": "b-cn-access",
+      "frame": "quiet"
     }
   ]
 }

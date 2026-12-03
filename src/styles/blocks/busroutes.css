@@ -5,7 +5,6 @@
    here draws in the site's tokens. The map is Leaflet's own stylesheet, loaded by the
    page beside this one; only the bus marker and the map's frame are styled here. */
 .busroutes h2 { color: var(--accent); margin-bottom: var(--s3); }
-.busroutes .bus-h2 { margin-top: var(--s5); }
 .bus-status { margin: 0 0 var(--s3); font-weight: 700; color: var(--muted); }
 .bus-loading, .bus-none { color: var(--muted); margin: 0; padding: var(--s2) 0; }
 
@@ -42,7 +41,7 @@
 .bus-chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s1) var(--s3) var(--s1) var(--s1); border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
 .bus-chip:hover { border-color: var(--accent); }
 .bus-chip.is-on { border-color: var(--accent); background: var(--accent-tint); }
-.bus-chip .bus-badge { font-size: var(--fs-body); }
+.bus-chip .bus-badge { font-size: var(--fs-body); line-height: 1.2; padding-block: 0; }
 .bus-chip-name { font-weight: 700; }
 .bus-route { background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-card); padding: var(--s4); }
 .bus-routehead { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }

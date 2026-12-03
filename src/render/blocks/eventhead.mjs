@@ -37,7 +37,7 @@ export default {
   ${photos.length ? html`<div class="eventhead-photos">${photos.map((m, i) => html`<div class="photo">${picture(ctx, m, { sizes: sizes[i], eager: true, priority: i === 0 ? "high" : null })}</div>`)}</div>` : ""}
   ${actions ? html`<div class="eventhead-actions">
       ${b.primary ? link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" }) : ""}
-      ${(b.links || []).map((l) => link(ctx, l.href, l.label, { class: "btn btn--big btn--quiet", icon: l.icon || "arrow" }))}
+      ${(b.links || []).map((l) => link(ctx, l.href, l.label, { class: "go", icon: l.icon || "arrow" }))}
     </div>` : ""}
 </div></section>`;
   },

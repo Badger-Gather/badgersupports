@@ -67,7 +67,7 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 .band + .wall, .band + .team, .band + .words, .band + .events-block,
 .band + [hidden] + .events-block, .band + .directions.is-section,
 .expect + .expect { padding-top: var(--s7); }
-.band + .ribbon-gallery { padding-top: var(--s5); }
+.band + .ribbon-gallery { padding-top: var(--s6); }
 
 /* The two one-off pairs the audit named, each off the rhythm for its own reason.
    Alumni: the email updates section keeps its own form-page top padding where it

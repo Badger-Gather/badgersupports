@@ -59,7 +59,7 @@ test("the nights that have happened are their photos, with no actions", () => {
   assert.equal([...list.matchAll(/<li class="evshot"/g)].length, 4);
   assert.equal([...list.matchAll(/<img /g)].length, 4);
   assert.doesNotMatch(list, /evcard-row|\.ics/);
-  assert.match(list, /<span class="evshot-date" aria-hidden="true">WED OCT 14<\/span> Decorate a Planter<span class="sr-only">, Wednesday, October 14<\/span>/i);
+  assert.match(list, /<div class="evcard-date" aria-hidden="true"><span class="dow">Wed<\/span> <span class="dom">14<\/span> <span class="mon">Oct<\/span><\/div>\s*<div><h3 id="ev-craft-2026-10-14">Decorate a Planter<span class="sr-only">, Wednesday, October 14<\/span>/i);
   assert.ok(!fs.existsSync(path.join(OUT, "calendar/craft-2026-10-14.ics")), "no calendar file for a night that has happened");
 });
 
