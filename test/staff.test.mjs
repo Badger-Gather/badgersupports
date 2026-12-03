@@ -2027,7 +2027,7 @@ test("item 15, settings (a): a publisher's new site name is in every page's titl
     "/about/our-team/": `Our Team — ${SITE_NAME}`,
     "/directions/sac-mhh/": `Directions to Student Mental Health Hub — ${SITE_NAME}`,
     "/about/our-team/avery-example/": `Avery Example, Executive Director — ${SITE_NAME}`,
-    "/forms/email-list/": `Request Email Updates — ${SITE_NAME}`,
+    "/forms/email-list/": `Join Our Email List — ${SITE_NAME}`,
     "/programs/spring-retreat/": `Spring Retreat — ${SITE_NAME}`,
     "/staff/": `Staff Sign-In — ${SITE_NAME}`,
     "/no-such-page-here/": `Page Not Found — ${SITE_NAME}`,
