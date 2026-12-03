@@ -1,11 +1,9 @@
 /* The text block's era variant (src/render/blocks/text.mjs): consecutive era sections join into one
    timeline. Wide: the when on the left of the line, the card on the right. Phone: the line down the
    left edge, the when above the card. The line and dots are decoration; the heading holds the words. */
-.text-block.is-era { padding-block: var(--s3); }
-.text-block:not(.is-era) + .is-era { padding-top: var(--s6); }
-.is-era:not(:has(+ .is-era)) { padding-bottom: var(--s7); }
+.text-block.is-era { padding-block: var(--s6); }
 .is-era .wrap { position: relative; display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: var(--s6); row-gap: var(--s3); }
-.is-era .wrap::before { content: ""; position: absolute; left: calc(var(--gutter) + 15rem + var(--s6) / 2 - 1.5px); top: calc(-1 * var(--s3)); bottom: calc(-1 * var(--s3)); width: 3px; background: var(--rule-strong); }
+.is-era .wrap::before { content: ""; position: absolute; left: calc(var(--gutter) + 15rem + var(--s6) / 2 - 1.5px); top: calc(-1 * var(--s6)); bottom: calc(-1 * var(--s6)); width: 3px; background: var(--rule-strong); }
 .text-block:not(.is-era) + .is-era .wrap::before { top: .7rem; }
 .is-era:not(:has(+ .is-era)) .wrap::before { bottom: auto; height: .7rem; }
 .era-head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; margin: 0; position: relative; }
@@ -39,7 +37,7 @@
    is the same circle every stop carries, and the part's stops are named beside it as links. The line itself ends at the last stop
    before a chapter — the :has(+ .is-era) rules above already stop it there — and the stop after a
    chapter starts a fresh line, like the first stop on the page. */
-.text-block.era-chapter { padding-top: var(--s7); padding-bottom: var(--s2); }
+.text-block.era-chapter { padding-top: var(--s7); padding-bottom: var(--s6); }
 .era-chapter .wrap { position: relative; display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: var(--s6); }
 .era-chapter .wrap::before { content: ""; position: absolute; left: calc(var(--gutter) + 15rem + var(--s6) / 2 - 1.5px); top: 0; bottom: 0; width: 3px; background: var(--rule-strong); }
 .era-chapter + .is-era .wrap::before { top: .7rem; }
@@ -57,7 +55,6 @@
 .era-jump { position: sticky; top: calc(var(--header-h) + var(--s2)); z-index: 15; margin-top: var(--s4); }
 .era-jump .wrap { max-width: 52rem; }
 .era-jump .secnav { margin-top: 0; }
-.era-jump .secnav ul { background: var(--paper); border: 2px solid var(--line); box-shadow: var(--lift); }
 
 /* An era's lead: its first sentence, set to be scanned. The rest of a long stop folds under it. */
 .era-lead { font-size: 1.1rem; line-height: 1.5; font-weight: 600; color: var(--ink); }

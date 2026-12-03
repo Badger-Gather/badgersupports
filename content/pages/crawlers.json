@@ -8,12 +8,16 @@
   "blocks": [
     {
       "id": "b-crawlers",
+      "frame": "panel",
+      "type": "pagehead",
+      "title": "Crawlers and Automated Tools",
+      "lead": "Crawlers may read this site's public pages. Please follow robots.txt, keep to a few requests a minute, and send a working email address in the HTTP From header of each request, so we can reach you if something goes wrong."
+    },
+    {
+      "id": "b-crawlers-more",
       "frame": "quiet",
       "type": "text",
-      "heading": "h1",
-      "title": "Crawlers and Automated Tools",
       "body": [
-        "Crawlers may read this site's public pages. Please follow robots.txt, keep to a few requests a minute, and send a working email address in the HTTP From header of each request, so we can reach you if something goes wrong.",
         "We read that address as given. It is never taken as proof of who is asking, and it changes no limit."
       ]
     }
