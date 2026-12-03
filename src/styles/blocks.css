@@ -2382,26 +2382,14 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 [data-page="pg-ribbons"] [data-block="b-rb-head"] h1,
 [data-page="pg-equity-belonging"] [data-block="b-eb-head"] h1 { font-size: var(--fs-page); text-wrap: balance; }
 
-.staff-setup-launch { margin-bottom: var(--s4); }
-.staff-setup { margin-bottom: var(--s5); padding: var(--s4); border: var(--rule-line); border-radius: var(--r-card); background: var(--paper); min-width: 0; }
-.staff-setup h3 { margin-bottom: var(--s2); }
-.staff-setup h3:focus { outline: none; }
-.staff-setup-step { display: flex; align-items: baseline; gap: var(--s1); margin: 0 0 var(--s2); }
-.staff-setup-step .step-now-count { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
-.staff-setup-step .step-now-name { font: 700 var(--fs-body)/1.3 var(--font-body); color: var(--ink); }
-.staff-setup .field { margin-block: var(--s4); display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
-.staff-setup .field > label { padding-top: .8rem; }
-@media (max-width: 40rem) {
-  .staff-setup .field { grid-template-columns: minmax(0, 1fr); }
-  .staff-setup .field > label { padding-top: 0; }
-}
-.staff-setup .field input, .staff-setup .field textarea, .staff-setup .field select { max-width: 100%; min-width: 0; }
-.staff-setup .staff-actions { margin-top: var(--s4); }
+.staff-guide { margin-bottom: var(--s4); }
+.staff-guide ol { margin: var(--s2) 0 0; padding-left: 1.4rem; display: grid; gap: var(--s1); }
+.staff-form-setup-lines { display: grid; gap: var(--s2); }
+/* The first-open review on a form's card (workflow review P1) reuses the retired wizard's
+   review list shape: field names in bold, values under them, long values wrapped. */
 .staff-setup-review { display: grid; gap: var(--s3); margin-block: var(--s4); overflow-wrap: anywhere; }
 .staff-setup-review dt { font-weight: 700; }
 .staff-setup-review dd { margin: var(--s1) 0 0; white-space: pre-wrap; }
-.staff-setup-before { margin-top: var(--s1); color: var(--muted); white-space: pre-wrap; }
-.staff-setup [role="alert"] { margin-top: var(--s3); }
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }

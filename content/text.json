@@ -146,7 +146,7 @@
     },
     "footer.version": {
       "group": "page",
-      "text": "Version {{version}} \u00b7 commit {{commit}}",
+      "text": "Version {{version}} · commit {{commit}}",
       "where": "The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed."
     },
     "a11y.title": {
@@ -157,7 +157,7 @@
     "a11y.close": {
       "group": "page",
       "text": "Close",
-      "where": "The Accessibility settings panel: the name of its \u00d7 button, read by screen readers."
+      "where": "The Accessibility settings panel: the name of its × button, read by screen readers."
     },
     "a11y.lead": {
       "group": "page",
@@ -1597,6 +1597,26 @@
       "text": "Working through answers — replying, assigning, closing — happens in Connect, under Website Forms.",
       "where": "Staff page, under Website Forms, for someone who may read answers."
     },
+    "staff.forms.guideTitle": {
+      "group": "staff",
+      "text": "Setting Up a Form for the First Time",
+      "where": "Staff page, above Website Forms: the first-time setup guide."
+    },
+    "staff.forms.guideStep1": {
+      "group": "staff",
+      "text": "On the form's card below, open Form Settings.",
+      "where": "Staff page, above Website Forms: the first-time setup guide."
+    },
+    "staff.forms.guideStep2": {
+      "group": "staff",
+      "text": "Fill in the wording, dates and Google Form link the form needs, then choose Save Form Settings. The notes in Form Settings say which team receives the answers and what to check before opening.",
+      "where": "Staff page, above Website Forms: the first-time setup guide."
+    },
+    "staff.forms.guideStep3": {
+      "group": "staff",
+      "text": "Choose Open This Form on the card. Opening asks you to confirm before the form starts taking answers.",
+      "where": "Staff page, above Website Forms: the first-time setup guide."
+    },
     "staff.forms.empty": {
       "group": "staff",
       "text": "No forms to show.",
@@ -1656,6 +1676,16 @@
       "group": "staff",
       "text": "Open {{title}}? Anyone can send it once it opens, and its page shows it within a minute.",
       "where": "Staff page, the second question before a form opens."
+    },
+    "staff.switch.review": {
+      "group": "staff",
+      "text": "How this form will stand when it opens:",
+      "where": "Staff page, above the review of a form's setup fields before it is opened for the first time."
+    },
+    "staff.switch.blank": {
+      "group": "staff",
+      "text": "(not set)",
+      "where": "Staff page, in the first-open review, for a setup field with nothing in it."
     },
     "staff.switch.yes": {
       "group": "staff",
@@ -4759,12 +4789,12 @@
     },
     "search.kind.resource": {
       "group": "search",
-      "text": "Resource \u2014 on the Resources page",
+      "text": "Resource — on the Resources page",
       "where": "On the search page: the label on a result that is a resource, above its name."
     },
     "search.kind.question": {
       "group": "search",
-      "text": "Question \u2014 opens the answer on its page",
+      "text": "Question — opens the answer on its page",
       "where": "On the search page: the label on a result that is a question, above its wording."
     },
     "search.scope": {
@@ -4944,7 +4974,7 @@
     },
     "explore.events.name.others": {
       "group": "explore",
-      "text": "UW\u2013Madison and Wisconsin Union",
+      "text": "UW–Madison and Wisconsin Union",
       "where": "On the Campus Events Explorer: the group heading for the window's events that are not Badger Supports' own, named for the two sources their cards carry."
     },
     "explore.events.more": {
@@ -5400,265 +5430,55 @@
       "text": "Contact Us About Access",
       "where": "Link to the organizational accessibility contact on room pages."
     },
-    "staff.setup.start": {
-      "group": "staff",
-      "text": "Set Up Forms",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.loading": {
-      "group": "staff",
-      "text": "Loading Forms…",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.saving": {
-      "group": "staff",
-      "text": "Saving…",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.title": {
-      "group": "staff",
-      "text": "Form Setup",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.step": {
-      "group": "staff",
-      "text": "Step {{n}} of {{total}} — {{step}}",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.stepCount": {
-      "group": "staff",
-      "text": "Step {{n}} of {{total}}",
-      "where": "Guided form setup on the staff page, the count beside the step's name."
-    },
-    "staff.setup.change": {
-      "group": "staff",
-      "text": "Change",
-      "where": "Guided form setup on the staff page, button on a review row that returns to that setting's step."
-    },
-    "staff.setup.step0": {
-      "group": "staff",
-      "text": "Choose a Form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.step1": {
-      "group": "staff",
-      "text": "Wording",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.step2": {
-      "group": "staff",
-      "text": "Availability and Dates",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.step3": {
-      "group": "staff",
-      "text": "Review Changes",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.complete": {
-      "group": "staff",
-      "text": "Setup Complete",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.intro": {
-      "group": "staff",
-      "text": "Choose any form you may configure. Nothing changes until you review and save.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.choose": {
-      "group": "staff",
-      "text": "Choose a form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.form": {
-      "group": "staff",
-      "text": "Form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.wordsReadOnly": {
-      "group": "staff",
-      "text": "Your account may change availability and dates. Wording is shown here for review.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.datesReadOnly": {
-      "group": "staff",
-      "text": "Your account may change wording. Opening, closing and dates require form-switch access.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.availability": {
-      "group": "staff",
-      "text": "After Saving",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.state.keep": {
-      "group": "staff",
-      "text": "Keep Current Availability",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.state.open": {
-      "group": "staff",
-      "text": "Open Within the Dates Below",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.state.closed": {
-      "group": "staff",
-      "text": "Close This Form",
-      "where": "Guided form setup on the staff page."
-    },
     "staff.setup.warning.membership": {
       "group": "staff",
       "text": "A Google Group manager still handles membership requests. Receiving a request does not add someone to the list.",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.warning.recruitment": {
       "group": "staff",
       "text": "Confirm the current recruitment dates, offered roles and authorized reviewers before opening.",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.warning.materials": {
       "group": "staff",
       "text": "Check current supplies and the fulfillment wording before opening requests.",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.warning.delivery": {
       "group": "staff",
       "text": "Check the receiving workflow in Connect before opening a form for normal intake.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.review": {
-      "group": "staff",
-      "text": "Review the settings below. Back lets you change them before saving.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.reviewOpen": {
-      "group": "staff",
-      "text": "Saving will enable submissions within the dates below. Review the wording and dates before opening.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.blank": {
-      "group": "staff",
-      "text": "Not Set",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.was": {
-      "group": "staff",
-      "text": "Previously: {{value}}",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.receiving": {
       "group": "staff",
       "text": "Listed team: {{owner}}. Destination: {{destination}}. Confirm the receiving owner in Connect.",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.destination.forms": {
       "group": "staff",
       "text": "Website Forms in Connect",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.destination.resources": {
       "group": "staff",
       "text": "Resource Suggestions in Connect",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.destination.wall": {
       "group": "staff",
       "text": "Wall of Support, Awaiting Moderation",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.deliveryNote": {
       "group": "staff",
       "text": "This setup changes wording, dates and intake availability. It does not grant access to answers or enable receipt emails and backup services.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.saved": {
-      "group": "staff",
-      "text": "{{title}} has been saved.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.googleSaved": {
-      "group": "staff",
-      "text": "{{title}} now sends people to the Google Form.",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.setup.viewForm": {
       "group": "staff",
       "text": "View This Form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.another": {
-      "group": "staff",
-      "text": "Set Up Another Form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.done": {
-      "group": "staff",
-      "text": "View Form Settings",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.cancel": {
-      "group": "staff",
-      "text": "Cancel",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.back": {
-      "group": "staff",
-      "text": "Back",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.next": {
-      "group": "staff",
-      "text": "Continue",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.apply": {
-      "group": "staff",
-      "text": "Save Form Settings",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.applyOpen": {
-      "group": "staff",
-      "text": "Save and Open Form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.applyClose": {
-      "group": "staff",
-      "text": "Save and Close Form",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.chooseRequired": {
-      "group": "staff",
-      "text": "Please choose a form.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.conflict": {
-      "group": "staff",
-      "text": "These settings changed while you were working. Your entries are kept. Reload the current settings, review them and save again.",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.discard.ask": {
-      "group": "staff",
-      "text": "You have changes in this setup that are not saved. Discard them?",
-      "where": "Guided form setup on the staff page, when Cancel Setup is pressed after fields were touched."
-    },
-    "staff.setup.discard.keep": {
-      "group": "staff",
-      "text": "Keep Editing",
-      "where": "Guided form setup on the staff page, button that stays in the setup."
-    },
-    "staff.setup.discard.yes": {
-      "group": "staff",
-      "text": "Discard",
-      "where": "Guided form setup on the staff page, button that cancels and discards the draft."
-    },
-    "staff.setup.reload": {
-      "group": "staff",
-      "text": "Reload Current Settings",
-      "where": "Guided form setup on the staff page."
-    },
-    "staff.setup.reloaded": {
-      "group": "staff",
-      "text": "Current settings reloaded. Your edited fields are kept; review the changes before saving.",
-      "where": "Guided form setup on the staff page."
+      "where": "Staff page, in a form's Form Settings on its card."
     },
     "staff.nav.label": {
       "group": "staff",

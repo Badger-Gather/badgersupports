@@ -74,7 +74,6 @@ export const CLIENT_TEXT = {
   "hero.js": ["hero.pause", "hero.play", "hero.youFace", "hero.youWord"],
   "staff-signin.js": ["staff.checking", "staff.tryAgain", "staff.ended", "staff.notConfigured", "staff.loadError"],
   "staff.js": ["staff.*"],
-  "form-setup.js": ["staff.*"],
   "edit.js": ["edit.*"],
   "resources.js": ["resources.count.*", "resources.chip.remove", "resources.loading", "resources.failed"],
   "courses.js": ["classes.count.*", "classes.loading", "classes.failed"],

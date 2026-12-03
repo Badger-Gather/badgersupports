@@ -284,7 +284,7 @@ test("the staff console's code is served only to a signed-in session, with its w
   assert.match(code.headers.get("content-type"), /^text\/javascript/);
   assert.equal(code.headers.get("cache-control"), "no-store");
   assert.match(await code.text(), /export/, "the console module itself");
-  for (const name of ["form-setup.js", "edit.js", "text.js"]) {
+  for (const name of ["edit.js", "text.js"]) {
     assert.equal((await handle(get(`/api/staff/client/${name}`, { cookie, json: false }), ip())).status, 200, name);
   }
   assert.equal((await handle(get("/api/staff/client/nope.js", { cookie, json: false }), ip())).status, 404, "nothing else is served");

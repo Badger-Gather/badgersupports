@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1189 keys. Keys are permanent. Required text cannot be published empty; a
+1153 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1028,7 +1028,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (657)
+### Staff page and edit button (621)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1066,6 +1066,10 @@ the site adds the markup.
 | `staff.programs.turnedOff` | Requesting is off for {{name}}. Its pages are hidden. | Staff page, under a program once its requesting has turned off. | `{{name}}` |
 | `staff.programs.turnedOn` | Requesting is on for {{name}}. | Staff page, under a program once its requesting has turned on. | `{{name}}` |
 | `staff.forms.how` | Working through answers — replying, assigning, closing — happens in Connect, under Website Forms. | Staff page, under Website Forms, for someone who may read answers. |  |
+| `staff.forms.guideTitle` | Setting Up a Form for the First Time | Staff page, above Website Forms: the first-time setup guide. |  |
+| `staff.forms.guideStep1` | On the form's card below, open Form Settings. | Staff page, above Website Forms: the first-time setup guide. |  |
+| `staff.forms.guideStep2` | Fill in the wording, dates and Google Form link the form needs, then choose Save Form Settings. The notes in Form Settings say which team receives the answers and what to check before opening. | Staff page, above Website Forms: the first-time setup guide. |  |
+| `staff.forms.guideStep3` | Choose Open This Form on the card. Opening asks you to confirm before the form starts taking answers. | Staff page, above Website Forms: the first-time setup guide. |  |
 | `staff.forms.empty` | No forms to show. | Staff page, when there are no forms your role can read. |  |
 | `staff.forms.none` | No answers yet. | Staff page, under a form nobody has filled in. |  |
 | `staff.forms.count.one` | {{n}} answer | Staff page, under a form with one answer. | `{{n}}` |
@@ -1078,6 +1082,8 @@ the site adds the markup.
 | `staff.switch.open` | Open This Form | Staff page, button under a closed form, for someone Connect lets open and close it. |  |
 | `staff.switch.close` | Close This Form | Staff page, button under an open form, for someone Connect lets open and close it. |  |
 | `staff.switch.confirm` | Open {{title}}? Anyone can send it once it opens, and its page shows it within a minute. | Staff page, the second question before a form opens. | `{{title}}` |
+| `staff.switch.review` | How this form will stand when it opens: | Staff page, above the review of a form's setup fields before it is opened for the first time. |  |
+| `staff.switch.blank` | (not set) | Staff page, in the first-open review, for a setup field with nothing in it. |  |
 | `staff.switch.yes` | Yes, Open It | Staff page, button that opens the form, under that question. |  |
 | `staff.switch.cancel` | Keep It Closed | Staff page, button beside it that leaves the form closed. |  |
 | `staff.switch.opening` | Opening… | Staff page, on the button while a form is opening. |  |
@@ -1607,58 +1613,16 @@ the site adds the markup.
 | `staff.formSettings.scheduled` | Scheduled | Editable form settings and intake window information. |  |
 | `staff.formSettings.ended` | Closed by Date | Editable form settings and intake window information. |  |
 | `staff.formSettings.enabledLater` | {{title}} is enabled and will open at its start time. | Editable form settings and intake window information. | `{{title}}` |
-| `staff.setup.start` | Set Up Forms | Guided form setup on the staff page. |  |
-| `staff.setup.loading` | Loading Forms… | Guided form setup on the staff page. |  |
-| `staff.setup.saving` | Saving… | Guided form setup on the staff page. |  |
-| `staff.setup.title` | Form Setup | Guided form setup on the staff page. |  |
-| `staff.setup.step` | Step {{n}} of {{total}} — {{step}} | Guided form setup on the staff page. | `{{n}}` `{{total}}` `{{step}}` |
-| `staff.setup.stepCount` | Step {{n}} of {{total}} | Guided form setup on the staff page, the count beside the step's name. | `{{n}}` `{{total}}` |
-| `staff.setup.change` | Change | Guided form setup on the staff page, button on a review row that returns to that setting's step. |  |
-| `staff.setup.step0` | Choose a Form | Guided form setup on the staff page. |  |
-| `staff.setup.step1` | Wording | Guided form setup on the staff page. |  |
-| `staff.setup.step2` | Availability and Dates | Guided form setup on the staff page. |  |
-| `staff.setup.step3` | Review Changes | Guided form setup on the staff page. |  |
-| `staff.setup.complete` | Setup Complete | Guided form setup on the staff page. |  |
-| `staff.setup.intro` | Choose any form you may configure. Nothing changes until you review and save. | Guided form setup on the staff page. |  |
-| `staff.setup.choose` | Choose a form | Guided form setup on the staff page. |  |
-| `staff.setup.form` | Form | Guided form setup on the staff page. |  |
-| `staff.setup.wordsReadOnly` | Your account may change availability and dates. Wording is shown here for review. | Guided form setup on the staff page. |  |
-| `staff.setup.datesReadOnly` | Your account may change wording. Opening, closing and dates require form-switch access. | Guided form setup on the staff page. |  |
-| `staff.setup.availability` | After Saving | Guided form setup on the staff page. |  |
-| `staff.setup.state.keep` | Keep Current Availability | Guided form setup on the staff page. |  |
-| `staff.setup.state.open` | Open Within the Dates Below | Guided form setup on the staff page. |  |
-| `staff.setup.state.closed` | Close This Form | Guided form setup on the staff page. |  |
-| `staff.setup.warning.membership` | A Google Group manager still handles membership requests. Receiving a request does not add someone to the list. | Guided form setup on the staff page. |  |
-| `staff.setup.warning.recruitment` | Confirm the current recruitment dates, offered roles and authorized reviewers before opening. | Guided form setup on the staff page. |  |
-| `staff.setup.warning.materials` | Check current supplies and the fulfillment wording before opening requests. | Guided form setup on the staff page. |  |
-| `staff.setup.warning.delivery` | Check the receiving workflow in Connect before opening a form for normal intake. | Guided form setup on the staff page. |  |
-| `staff.setup.review` | Review the settings below. Back lets you change them before saving. | Guided form setup on the staff page. |  |
-| `staff.setup.reviewOpen` | Saving will enable submissions within the dates below. Review the wording and dates before opening. | Guided form setup on the staff page. |  |
-| `staff.setup.blank` | Not Set | Guided form setup on the staff page. |  |
-| `staff.setup.was` | Previously: {{value}} | Guided form setup on the staff page. | `{{value}}` |
-| `staff.setup.receiving` | Listed team: {{owner}}. Destination: {{destination}}. Confirm the receiving owner in Connect. | Guided form setup on the staff page. | `{{owner}}` `{{destination}}` |
-| `staff.setup.destination.forms` | Website Forms in Connect | Guided form setup on the staff page. |  |
-| `staff.setup.destination.resources` | Resource Suggestions in Connect | Guided form setup on the staff page. |  |
-| `staff.setup.destination.wall` | Wall of Support, Awaiting Moderation | Guided form setup on the staff page. |  |
-| `staff.setup.deliveryNote` | This setup changes wording, dates and intake availability. It does not grant access to answers or enable receipt emails and backup services. | Guided form setup on the staff page. |  |
-| `staff.setup.saved` | {{title}} has been saved. | Guided form setup on the staff page. | `{{title}}` |
-| `staff.setup.googleSaved` | {{title}} now sends people to the Google Form. | Guided form setup on the staff page. | `{{title}}` |
-| `staff.setup.viewForm` | View This Form | Guided form setup on the staff page. |  |
-| `staff.setup.another` | Set Up Another Form | Guided form setup on the staff page. |  |
-| `staff.setup.done` | View Form Settings | Guided form setup on the staff page. |  |
-| `staff.setup.cancel` | Cancel | Guided form setup on the staff page. |  |
-| `staff.setup.back` | Back | Guided form setup on the staff page. |  |
-| `staff.setup.next` | Continue | Guided form setup on the staff page. |  |
-| `staff.setup.apply` | Save Form Settings | Guided form setup on the staff page. |  |
-| `staff.setup.applyOpen` | Save and Open Form | Guided form setup on the staff page. |  |
-| `staff.setup.applyClose` | Save and Close Form | Guided form setup on the staff page. |  |
-| `staff.setup.chooseRequired` | Please choose a form. | Guided form setup on the staff page. |  |
-| `staff.setup.conflict` | These settings changed while you were working. Your entries are kept. Reload the current settings, review them and save again. | Guided form setup on the staff page. |  |
-| `staff.setup.discard.ask` | You have changes in this setup that are not saved. Discard them? | Guided form setup on the staff page, when Cancel Setup is pressed after fields were touched. |  |
-| `staff.setup.discard.keep` | Keep Editing | Guided form setup on the staff page, button that stays in the setup. |  |
-| `staff.setup.discard.yes` | Discard | Guided form setup on the staff page, button that cancels and discards the draft. |  |
-| `staff.setup.reload` | Reload Current Settings | Guided form setup on the staff page. |  |
-| `staff.setup.reloaded` | Current settings reloaded. Your edited fields are kept; review the changes before saving. | Guided form setup on the staff page. |  |
+| `staff.setup.warning.membership` | A Google Group manager still handles membership requests. Receiving a request does not add someone to the list. | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.warning.recruitment` | Confirm the current recruitment dates, offered roles and authorized reviewers before opening. | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.warning.materials` | Check current supplies and the fulfillment wording before opening requests. | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.warning.delivery` | Check the receiving workflow in Connect before opening a form for normal intake. | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.receiving` | Listed team: {{owner}}. Destination: {{destination}}. Confirm the receiving owner in Connect. | Staff page, in a form's Form Settings on its card. | `{{owner}}` `{{destination}}` |
+| `staff.setup.destination.forms` | Website Forms in Connect | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.destination.resources` | Resource Suggestions in Connect | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.destination.wall` | Wall of Support, Awaiting Moderation | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.deliveryNote` | This setup changes wording, dates and intake availability. It does not grant access to answers or enable receipt emails and backup services. | Staff page, in a form's Form Settings on its card. |  |
+| `staff.setup.viewForm` | View This Form | Staff page, in a form's Form Settings on its card. |  |
 | `staff.nav.label` | Staff tools | Staff page, signed in: the name of the menu of views, read aloud by screen readers. |  |
 | `staff.nav.overview` | Overview | Staff page, signed in: the first menu item, and the landing view's heading. |  |
 | `staff.nav.scrollBack` | Scroll the menu back | Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back. |  |

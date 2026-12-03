@@ -1,6 +1,6 @@
 /* The staff page before sign-in, and nothing beyond it. This is the public half of the split the
  * source-exposure audit prescribed (F-1, 15 November 2026): the page ships with only this small
- * shell, and the console (src/client/staff.js, with form-setup.js and edit.js) is held back by the
+ * shell, and the console (src/client/staff.js, with edit.js) is held back by the
  * build (.build/staff-client/, ops/build.mjs) and served by the API only to a signed-in staff
  * session (/api/staff/client/, netlify/lib/router.mjs). The console's words are not in this page
  * either: they arrive with the /api/staff/me answer (staffText) and are laid into the words island

@@ -69,7 +69,7 @@ export function validateFormSettings(input) {
   return value;
 }
 
-/* Both the full controls and setup use this write inside their own transaction. */
+/* The card's Form Settings controls use this write inside their own transaction. */
 export async function writeFormSettings(t, key, input, by) {
   const value = validateFormSettings(input);
   const updated = input.version === 0

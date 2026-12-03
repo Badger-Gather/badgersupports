@@ -28,7 +28,6 @@
  */
 
 import { t } from "./text.js";
-import { formSetupWizard } from "./form-setup.js";
 
 const app = document.querySelector("[data-staff-app]");
 const WHEN = { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" };
@@ -159,12 +158,25 @@ function switchControl(f, chip) {
     button.addEventListener("click", () => (enabled ? send(button, "closed") : ask()));
     box.replaceChildren(el("div", { className: "staff-actions" }, button));
   }
+  /* The seven setup fields as they will stand, for a form being opened for the first time
+     (workflow review P1): the review step the retired Setup wizard ended on, kept on the card
+     now that the card is the only editor. The words fall back to the form's own wording where
+     no changed wording is saved, exactly as the form will show them. */
+  function firstOpenReview() {
+    if (!f.firstOpen || !f.settings || !f.defaults) return null;
+    const value = (k) => ["opensAt", "deadline", "closesAt", "googleFormUrl"].includes(k) ? (f.settings[k] || "") : (f.settings[k] ?? f.defaults[k] ?? "");
+    const label = (k) => k === "deadline" && f.key === "staff-application" ? "priority" : k === "title" ? "titleLabel" : k;
+    const rows = ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt", "googleFormUrl"].map((k) =>
+      el("div", {}, el("dt", { textContent: t(`staff.formSettings.${label(k)}`) }), el("dd", { textContent: value(k) || t("staff.switch.blank") })));
+    return el("div", {}, el("p", { textContent: t("staff.switch.review") }), el("dl", { className: "staff-setup-review" }, ...rows));
+  }
   function ask() {
     const yes = el("button", { type: "button", className: "btn", textContent: t("staff.switch.yes") });
     const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.switch.cancel") });
     yes.addEventListener("click", () => send(yes, "open"));
     no.addEventListener("click", () => { draw(); shown().focus(); });
-    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, no, yes)));
+    const review = firstOpenReview();
+    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), ...(review ? [review] : []), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
   async function send(button, state) {
@@ -211,16 +223,24 @@ function formSettingsControl(f, saved) {
     fields.push(el("div", { className: "field" }, el("label", { htmlFor: input.id, textContent: t(`staff.formSettings.${label}`) }), input));
   }
   const note = el("p", { textContent: t("staff.formSettings.help") });
+  /* What the retired Setup wizard showed around these same fields, kept on the card: the
+     caution for this form's kind, who receives its answers, what saving here does not do, and
+     the form itself. The wizard's caution choice moves with them. */
+  const warning = f.key === "email-list" ? "membership" : ["staff-application", "volunteer-application", "recommendation-letter"].includes(f.key) ? "recruitment" : f.key === "resource-request" ? "materials" : "delivery";
+  const setupLines = el("div", { className: "staff-form-setup-lines" },
+    el("p", { className: "staff-note", textContent: t(`staff.setup.warning.${warning}`) }),
+    f.workflow ? el("p", { textContent: t("staff.setup.receiving", { owner: f.workflow.owner, destination: t(`staff.setup.destination.${f.workflow.destination}`) }) }) : null,
+    el("p", { className: "staff-note", textContent: t("staff.setup.deliveryNote") }),
+    el("p", {}, el("a", { href: `/forms/${encodeURIComponent(f.key)}/`, target: "_blank", rel: "noopener", textContent: t("staff.setup.viewForm") })));
   const error = el("p", { role: "alert", hidden: true });
   const reloadBox = el("div", { className: "staff-actions", hidden: true });
   const button = el("button", { type: "submit", className: "btn", textContent: t("staff.formSettings.save") });
   const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel") });
   cancel.addEventListener("click", () => { for (const [k, input] of Object.entries(inputs)) input.value = initial[k]; error.hidden = true; reloadBox.hidden = true; box.open = false; summary.focus(); });
-  const form = el("form", { noValidate: true }, note, ...fields, error, reloadBox, el("div", { className: "staff-actions" }, cancel, button));
-  /* Each settings code names its field (WF89-85), the way the Setup wizard's steps do: the
-     message names the field and focus goes to it. */
+  const form = el("form", { noValidate: true }, note, setupLines, ...fields, error, reloadBox, el("div", { className: "staff-actions" }, cancel, button));
+  /* Each settings code names its field (WF89-85): the message names the field and focus goes to it. */
   const FIELD_FOR = { "settings.date": ["opensAt", "closesAt", "deadline"], "settings.order": ["closesAt", "opensAt"], "settings.url": ["googleFormUrl"], "settings.words": ["title", "introduction", "closedMessage"] };
-  /* The wizard's in-place reload, for a conflict: the current settings are read again, fields
+  /* The in-place reload, for a conflict: the current settings are read again, fields
      nobody typed in take the new values, and typed entries stay — no page reload. */
   async function reloadSettings(btn) {
     if (isBusy(btn)) return;
@@ -335,20 +355,15 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
 
 function formsSection(me, onData) {
   const list = el("ul", { className: "staff-forms" });
-  const setupPlace = el("div");
-  const setup = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.setup.start"), hidden: true });
-  setup.addEventListener("click", async () => {
-    if (isBusy(setup)) return;
-    const done = busy(setup, t("staff.setup.loading"));
-    const r = await call("/api/staff/forms").catch(offline); done();
-    if (!setup.isConnected) return;
-    if (r.status !== 200) { const [why, words] = refused(r); setupPlace.replaceChildren(why); say(words); return; }
-    setup.hidden = true; list.hidden = true;
-    setupPlace.replaceChildren(formSetupWizard({ forms: r.body.forms, connectUrl: me.connectUrl, call, say, busy,
-      onSaved: updated => { const old = list.querySelector(`[data-form-card="${updated.key}"]`); old?.replaceWith(formCard(updated, r.body.connect, me.connectUrl, r.body.deliveryState)); },
-      onClose: key => { setupPlace.replaceChildren(); list.hidden = false; setup.hidden = false; const card = key ? list.querySelector(`[data-form-card="${key}"]`) : null; const target = card?.querySelector("summary"); if (target) { target.parentElement.open = true; target.focus(); } else setup.focus(); }
-    }));
-  });
+  /* First-time setup, as reading only: the card below is the editor, and this names the order
+     its controls are used in. It edits nothing itself, and it stands only for someone who may
+     configure a form, as the Setup launch it replaces did. */
+  const guide = el("details", { className: "staff-guide", hidden: true },
+    el("summary", { textContent: t("staff.forms.guideTitle") }),
+    el("ol", {},
+      el("li", { textContent: t("staff.forms.guideStep1") }),
+      el("li", { textContent: t("staff.forms.guideStep2") }),
+      el("li", { textContent: t("staff.forms.guideStep3") })));
   /* Show only the forms carrying a failed or stuck delivery. The tick stands only while some
      form does, and a list drawn again with none left clears it, so the filter never hides the
      whole list behind a problem that has gone. */
@@ -375,7 +390,7 @@ function formsSection(me, onData) {
     if (problemsWrap.hidden) onlyProblems = false;
     problemsTick.checked = onlyProblems;
     list.replaceChildren(...r.forms.map((f) => { const card = formCard(f, r.connect, me.connectUrl, r.deliveryState); card.hidden = onlyProblems && !problems.get(f.key); return card; }));
-    setup.hidden = !r.forms.some(f => f.settings && (f.canEdit || f.canSwitch));
+    guide.hidden = !r.forms.some(f => f.settings && (f.canEdit || f.canSwitch));
     if (!r.forms.length) list.replaceChildren(el("li", { textContent: t("staff.forms.empty") }));
     off.hidden = r.connect;
     retry.hidden = !r.connect || !r.forms.some((f) => f.delivery.pending || f.delivery.failed || f.delivery.stuck);
@@ -421,7 +436,7 @@ function formsSection(me, onData) {
   again.addEventListener("click", () => { if (!isBusy(again)) load(); });
 
   const section = el("section", { className: "staff-part" }, el("h2", { id: "staff-forms-h", textContent: t("staff.forms.title") }),
-    el("p", { textContent: t("staff.forms.how") }), me.readAgain ? readAgain() : null, off, el("div", { className: "staff-actions staff-setup-launch" }, setup), setupPlace, problemsWrap, list, retryProblem,
+    el("p", { textContent: t("staff.forms.how") }), me.readAgain ? readAgain() : null, off, guide, problemsWrap, list, retryProblem,
     el("div", { className: "staff-actions" }, retry, ...(work ? [work] : [])));
   section.setAttribute("aria-labelledby", "staff-forms-h");
   load();
