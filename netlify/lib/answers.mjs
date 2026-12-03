@@ -10,12 +10,13 @@ import { many } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { currentForm } from "./intake.mjs";
 import { connectConfig } from "./connect.mjs";
-import { definitionFor, deliveryCounts, ingestPayload } from "./deliver.mjs";
+import { definitionFor, deliveryCounts, ingestPayload, receiptSender } from "./deliver.mjs";
+import { backupConfig } from "./backup.mjs";
 import { can } from "./staff.mjs";
 import { answerColumns, proseText } from "../../src/shared/forms.mjs";
 
 const LATEST = 50;
-const NONE = { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null };
+const NONE = { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null, kinds: {}, heldMail: 0, mailFailed: 0, mailStuck: 0, backupFailed: 0, backupStuck: 0 };
 
 const formOrNull = (key) => currentForm(key).catch(() => null);
 
@@ -42,7 +43,10 @@ export async function formsFor(who) {
       delivery: (canRead && delivery[key]) || NONE,
     });
   }
-  return { connect: !!connectConfig(), forms };
+  /* Why a kind may be sending nothing (WF89-19): receipts and notices wait for a verified
+     sender, backup rows for the workbook. The counts say how many wait; this says whether the
+     door is open at all. */
+  return { connect: !!connectConfig(), deliveryState: { senderVerified: !!receiptSender(), backupSet: !!backupConfig() }, forms };
 }
 
 /* The newest answers to one form, each as the words the person chose, with whether it has reached

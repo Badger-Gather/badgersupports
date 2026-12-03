@@ -282,19 +282,36 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
 /* Tests wait for the run a submission kicked off. */
 export const deliveriesSettled = () => inflight;
 
-/* Per form: how many rows are waiting, sent, failing and parked (stuck). */
+/* Per form: how many rows are waiting, sent, failing and parked (stuck) — for every kind, not
+   only the Connect ingest the staff page first showed (WF89-19). The ingest counts keep their
+   own fields, as before; the other kinds ride in `kinds`, with held mail and the failed/stuck
+   totals of the mail and backup kinds counted out on their own, so the staff page can say
+   "receipts are held" and how many are waiting without opening the database. The last error is
+   kept for stuck rows as well as failed ones (WF89-20): a parked row is the one a person must
+   act on, so its reason is the one the page most needs. */
 export async function deliveryCounts() {
   const rows = await many(
-    `SELECT s.form_key, CASE WHEN o.state = 'sent' AND EXISTS
+    `SELECT s.form_key, o.kind, CASE WHEN o.kind = 'connect.ingest' AND o.state = 'sent' AND EXISTS
        (SELECT 1 FROM uploads u WHERE u.submission_id = s.id AND u.delivered_at IS NULL)
        THEN 'pending' ELSE o.state END AS state, count(*)::int AS n, max(o.last_error) AS last_error
        FROM outbox o JOIN submissions s ON s.id = o.submission_id
-      WHERE o.kind = 'connect.ingest' GROUP BY s.form_key, 2`);
+      GROUP BY s.form_key, o.kind, 3`);
   const out = {};
   for (const r of rows) {
-    const f = (out[r.form_key] ||= { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null });
-    f[r.state] = r.n;
-    if (r.state === "failed") f.lastError = r.last_error;
+    const f = (out[r.form_key] ||= { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null,
+      kinds: {}, heldMail: 0, mailFailed: 0, mailStuck: 0, backupFailed: 0, backupStuck: 0 });
+    const k = (f.kinds[r.kind] ||= { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null });
+    k[r.state] = r.n;
+    if (r.state === "failed" || r.state === "stuck") {
+      if (r.last_error) k.lastError = r.last_error;
+      if (r.kind === "mail.receipt" || r.kind === "mail.notify") { if (r.state === "failed") f.mailFailed += r.n; else f.mailStuck += r.n; }
+      if (r.kind === "sheets.backup") { if (r.state === "failed") f.backupFailed += r.n; else f.backupStuck += r.n; }
+    }
+    if ((r.kind === "mail.receipt" || r.kind === "mail.notify") && r.state === "held") f.heldMail += r.n;
+    if (r.kind === "connect.ingest") {
+      f[r.state] = r.n;
+      if ((r.state === "failed" || r.state === "stuck") && r.last_error) f.lastError = r.last_error;
+    }
   }
   return out;
 }

@@ -390,18 +390,27 @@ function editableWords(built, floor, registry) {
   ]);
   const out = {};
   const shown = [...built.pages.flatMap(pageStrings), ...siteStrings(built.site), ...textStrings(built.text)];
+  /* A page word's section, by the heading its block carries (WF89-87): More words shows it as
+     the word's `where`, so the same sentence in two sections reads as two different rows. */
+  const sectionOf = {};
+  for (const p of built.pages) for (const b of p.blocks || []) {
+    if (!b?.id) continue;
+    const name = typeof b.title === "string" && b.title.trim() ? b.title.trim() : BLOCKS[b.type]?.label || "";
+    if (name) sectionOf[`${p.id}:${b.id}`] = name;
+  }
   for (const s of shown) {
     const f = floorOf.get(s.target);
     if (f === undefined) continue;
     out[s.target] = f === s.value ? { shown: s.value } : { shown: s.value, floor: f };
     if (s.target.startsWith("text:")) out[s.target].where = registry.text[s.target.slice(5)].where;
+    else if (s.block) { const sec = sectionOf[s.target.split(":")[1] + ":" + s.block]; if (sec) out[s.target].where = sec; }
   }
   // values that are not words, each with its kind (src/shared/edits.mjs, kindAt)
   const floorValues = new Map([...floor.pages.flatMap(pageValues), ...siteValues(floor.site)].map((v) => [v.target, v.value]));
   for (const v of [...built.pages.flatMap(pageValues), ...siteValues(built.site)]) {
     const f = floorValues.get(v.target);
     if (f === undefined) continue;
-    out[v.target] = { shown: v.value, ...(f === v.value ? {} : { floor: f }), kind: v.kind, ...(v.options && v.kind !== "icon" ? { options: v.options } : {}) };
+    out[v.target] = { shown: v.value, ...(f === v.value ? {} : { floor: f }), kind: v.kind, ...(v.options ? { options: v.options } : {}) };
   }
   return out;
 }

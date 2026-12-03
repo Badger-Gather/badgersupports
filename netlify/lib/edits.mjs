@@ -32,8 +32,12 @@ export const original = (e) => (e.floor !== undefined ? e.floor : e.shown);
 export function editableFor(doc) {
   const map = { ...buildMap() };
   const add = (page) => {
-    for (const s of pageStrings(page)) map[s.target] = { shown: s.value };
-    for (const v of pageValues(page)) map[v.target] = { shown: v.value, kind: v.kind, ...(v.options && v.kind !== "icon" ? { options: v.options } : {}) };
+    for (const s of pageStrings(page)) {
+      const block = (page.blocks || []).find((b) => b.id === s.block);
+      const sec = typeof block?.title === "string" && block.title.trim() ? block.title.trim() : "";
+      map[s.target] = { shown: s.value, ...(sec ? { where: sec } : {}) };
+    }
+    for (const v of pageValues(page)) map[v.target] = { shown: v.value, kind: v.kind, ...(v.options ? { options: v.options } : {}) };
   };
   for (const [id, r] of Object.entries(doc?.pages || {})) {
     if (r.page) add(r.page);
