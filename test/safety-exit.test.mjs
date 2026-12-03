@@ -98,7 +98,7 @@ test("the pill is styled as a pill in the brand red, at least 44px tall", () => 
   const rule = css.slice(css.indexOf(".safety-exit {"), css.indexOf("}", css.indexOf(".safety-exit {")));
   assert.match(rule, /border-radius: var\(--r-chip\)/);
   assert.match(rule, /background: var\(--red\)/);
-  assert.match(rule, /min-height: 44px/);
+  assert.match(rule, /min-height: 48px/);
   assert.match(rule, /position: fixed/);
   assert.match(rule, /right: 1rem/);
   assert.match(rule, /bottom: 1rem/);

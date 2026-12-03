@@ -88,7 +88,7 @@ function gallery(b, ctx) {
   </div>
   <div class="strip" data-strip>
     <div class="strip-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id) => html`<div><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem" })}</div></div>`)}</div>
-    <div class="strip-controls"><button type="button" data-strip-prev aria-label="${ctx.t("strip.prev")}">${ARROW_L}</button><button type="button" data-strip-next aria-label="${ctx.t("strip.next")}">${ARROW_R}</button><span class="strip-count" data-strip-count aria-live="polite"></span></div>
+    <div class="strip-controls"><button type="button" data-strip-prev aria-label="${ctx.t("strip.prev")}">${ARROW_L}</button><div class="strip-dots">${b.photos.map((id, i) => html`<button${attrs({ type: "button", "data-strip-dot": true, "aria-label": ctx.t("carousel.dot", { n: i + 1 }), "aria-current": i === 0 ? "true" : null })}><span aria-hidden="true"></span></button>`)}</div><button type="button" data-strip-next aria-label="${ctx.t("strip.next")}">${ARROW_R}</button><span class="strip-count sr-only" data-strip-count aria-live="polite"></span></div>
   </div>
 </div>`;
 }

@@ -47,7 +47,7 @@
 .hub-tag {
   position: absolute; left: 50%; bottom: 3%; translate: var(--tx, -50%) 0;
   display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap;
-  padding: .3rem .3rem .3rem .85rem; border-radius: var(--r-chip);
+  padding: .25rem .25rem .25rem 1.05rem; border-radius: var(--r-chip);
   background: var(--cream); color: var(--ink); font-weight: 700; font-size: .975rem; line-height: 1.2;
   transition: background-color var(--t) var(--ease-out);
 }
@@ -200,7 +200,7 @@
 .spill-card {
   display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: var(--s5) var(--s6);
   padding: var(--s5); background: var(--spill-panel); color: var(--spill-ink);
-  border: 3px solid var(--spill-ink); border-radius: var(--r-panel);
+  border: 2px solid var(--spill-ink); border-radius: var(--r-panel);
 }
 .spill-band-logo { width: 100%; max-width: 20rem; height: auto; justify-self: center; }
 .spill-words h2 { color: var(--spill-ink); margin-bottom: var(--s3); }
@@ -290,14 +290,13 @@
 /* The day cards name today in a tag sized to read across a room, and tint today's card. */
 .day-tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; }
 .day-tags:empty { display: none; }
-.day-tags .today-tag, .day-tags .next-tag { margin-top: var(--s2); font-size: 1.0625rem; padding: .3rem .85rem; }
-.day-tags .today-tag { border: 2px solid var(--accent); }
+.day-tags .today-tag, .day-tags .next-tag { margin-top: var(--s2); }
 .cards--days .card.is-today { background: var(--accent-tint); }
 .visit-tags { display: inline-flex; margin-left: var(--s2); vertical-align: middle; }
 .visit-tags:empty { display: none; }
-.visit-tags .today-tag { margin-top: 0; font-size: 1rem; padding: .25rem .8rem; }
+.visit-tags .today-tag { margin-top: 0; }
 .events { list-style: none; display: grid; gap: var(--s2); }
-.ev { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: baseline; padding: .55rem 0; }
+.ev { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: baseline; padding: var(--s1) 0; }
 .ev + .ev { border-top: var(--hairline); }
 .ev-time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ev-what strong { display: block; font-size: 1.0625rem; line-height: 1.35; }
@@ -401,7 +400,7 @@
 }
 
 /* ============ programs: three compositions, one per program ============ */
-.program h2 { color: var(--accent); margin-bottom: var(--s2); }
+.program h2 { color: var(--accent); margin-bottom: var(--s3); }
 .program .lead { font-weight: 600; margin-bottom: var(--s3); }
 .photo { overflow: hidden; background: var(--paper-deep); }
 .photo picture { height: 100%; }
@@ -446,14 +445,29 @@
 }
 .strip-track > * { scroll-snap-align: start; }
 .strip-track .photo { aspect-ratio: 1; }
-.strip-controls { display: none; gap: var(--s2); margin-top: var(--s2); align-items: center; }
-.js .strip-controls { display: flex; }
-.strip-controls button {
+/* the strip takes the week's carousel pattern (consistency H-10, 3 Dec 2026): the arrows lie
+   on the photos' left and right edges and a row of dots under them says where you are */
+.strip-controls { display: none; position: absolute; inset: 0; pointer-events: none; }
+.js .strip-controls { display: block; }
+.strip-controls > button {
+  position: absolute; top: 50%; transform: translateY(-50%); pointer-events: auto;
   width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); background: var(--paper); color: var(--accent);
   cursor: pointer; display: grid; place-items: center;
 }
-.strip-controls button:disabled { opacity: .4; cursor: default; }
-.strip-controls svg { width: 18px; height: 18px; }
+.strip-controls > [data-strip-prev] { left: var(--s2); }
+.strip-controls > [data-strip-next] { right: var(--s2); }
+.strip-controls > button:disabled { opacity: .4; cursor: default; }
+.strip-controls > button svg { width: 16px; height: 16px; }
+.strip-dots { position: absolute; left: 50%; bottom: var(--s1); transform: translateX(-50%); display: flex; gap: var(--s1); pointer-events: auto; }
+.strip-dots button {
+  width: 44px; height: 44px; border: 0; background: none; padding: 0;
+  cursor: pointer; display: grid; place-items: center;
+}
+.strip-dots button span {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent); opacity: .35;
+}
+.strip-dots button[aria-current="true"] span { opacity: 1; }
 .strip-count { font-size: var(--fs-small); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
 /* A program feature's one main button, above its quieter go pills. */
@@ -493,7 +507,7 @@
 .sample-note { margin: 0 0 var(--s4); padding: var(--s2) var(--s3); border: var(--rule-line); border-radius: var(--r-card); background: var(--paper); color: var(--muted); font-size: var(--fs-small); max-width: var(--measure); }
 
 /* ============ get involved: doors, each the whole tile a link ============ */
-.involve h1, .involve h2 { color: var(--accent); margin-bottom: var(--s5); }
+.involve h1, .involve h2 { color: var(--accent); margin-bottom: var(--s3); }
 .doors { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--s4); }
 .door { display: flex; }
 .door-link {
@@ -525,7 +539,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .door.is-primary .door-go { border-color: var(--cream); }
 .door.is-primary .door-link:focus-visible { outline-offset: 2px; }
 /* the homepage's short doors */
-.involve.is-compact .door-link { padding: var(--s3) var(--s4) var(--s4); }
+.involve.is-compact .door-link { padding: var(--s5); }
 /* its own page: the doors stand on the red */
 /* the band is drawn by the heading's own box, so it grows with the photos beside the heading and
    always ends a little way into the doors */
@@ -952,7 +966,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .ws-head.has-photos { grid-template-columns: minmax(0, 1fr); }
   .ws-photos { height: 11rem; }
 }
-.ws-head h2 { color: var(--ws); }
+.ws-head h2 { color: var(--ws); margin-bottom: var(--s3); }
 .ws-head .lead { font-weight: 600; margin: 0; }
 .ws-tabs { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
 .ws:not(.is-tabbed) .ws-tabs { margin-bottom: var(--s4); }
@@ -1486,6 +1500,13 @@ html.a11y-dark [data-program="craft"] .evshot-date { color: var(--craft-mid); }
    60px, so the tops and bottoms of every such row were both 8px out, in thirteen places on
    ten pages. The rule keys on the pairing itself, in every action row that can hold it, so a
    row with no big button keeps the pills at their own height. */
+/* a plain button stands 45px tall (S-13's padding), so a pill beside one stretches to match
+   (consistency H-5, 3 Dec 2026); the big-button rule below stretches it further, to 60px */
+.hero-actions:has(> .btn:not(.btn--big)) .go, .pagehead-actions:has(> .btn:not(.btn--big)) .go,
+.feature-actions:has(> .btn:not(.btn--big)) .go, .statement-actions:has(> .btn:not(.btn--big)) .go,
+.spill-actions:has(> .btn:not(.btn--big)) .go, .cta-actions:has(> .btn:not(.btn--big)) .go,
+.ws-actions:has(> .btn:not(.btn--big)) .go, .dir-actions:has(> .btn:not(.btn--big)) .go,
+.visit-actions:has(> .btn:not(.btn--big)) .go { min-height: 45px; }
 .hero-actions:has(> .btn--big) .go, .pagehead-actions:has(> .btn--big) .go,
 .feature-actions:has(> .btn--big) .go, .statement-actions:has(> .btn--big) .go,
 .spill-actions:has(> .btn--big) .go, .cta-actions:has(> .btn--big) .go,
@@ -2412,6 +2433,13 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 [data-page="pg-home"] [data-block="b-home-groups"],
 [data-page="pg-home"] [data-block="b-home-workshops"],
 [data-page="pg-home"] [data-block="b-home-involved"] { background: var(--tex-deep); background-blend-mode: normal, multiply; }
+/* On the homepage the Groups feature puts its words (and so its action pills) in the left
+   column, like the Craft Nights band beside it, instead of the feature layout's right
+   column (consistency H-13, 3 Dec 2026); the photo takes the right column. */
+@media (min-width: 861px) {
+  [data-page="pg-home"] [data-block="b-home-groups"] > .wrap > .photo { grid-column: 2; grid-row: 1; }
+  [data-page="pg-home"] [data-block="b-home-groups"] > .wrap > div:not(.photo) { grid-column: 1; grid-row: 1; }
+}
 
 /* ============ stranded hero buttons (23 Nov 2026) ============
    Six pages take the team/resources treatment: words and buttons stacked in the left column,
@@ -2852,3 +2880,10 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 .cta + .frame.frame--panel, .cta + .frame.frame--quiet, .cta + .frame.frame--dotted { padding-bottom: var(--s6); }
 .cta + .text-block + .frame.frame--panel, .cta + .text-block + .frame.frame--quiet, .cta + .text-block + .frame.frame--dotted { padding-top: var(--s6); }
 .band + [hidden] + .frame, .directions.is-section + .frame, .program.is-page + .frame, .expect.is-boxed + .frame, .expect + .expect + .frame, .band + .directions.is-section.frame { padding-top: var(--s6); }
+/* On a phone the homepage's framed bands take the one band top value the unframed bands
+   already use there, var(--s7) (48px), instead of the frames' var(--s6) (36px), so the
+   seams down the page run even (consistency H-12, 3 Dec 2026). The give-up-the-top rules
+   above still part two bands that share a ground, as on desktop. */
+@media (max-width: 760px) {
+  [data-page="pg-home"] .frame.frame--panel, [data-page="pg-home"] .frame.frame--quiet, [data-page="pg-home"] .frame.frame--dotted { padding-top: var(--s7); }
+}
