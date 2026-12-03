@@ -81,7 +81,8 @@
         {
           "id": "audience",
           "type": "checkboxes",
-          "label": "Who would most benefit from this resource or card? (Select all that apply)",
+          "label": "Who would most benefit from this resource or card?",
+          "help": "Select all that apply.",
           "required": false,
           "options": [
             {
@@ -117,14 +118,16 @@
         {
           "id": "three_words",
           "type": "short",
-          "label": "If you could describe this resource in 3 words, what would they be? (Example: “Approachable, confidential, inclusive”)",
+          "label": "If you could describe this resource in 3 words, what would they be?",
+          "help": "Example: “Approachable, confidential, inclusive”",
           "required": false,
           "maxLength": 200
         },
         {
           "id": "feel",
           "type": "checkboxes",
-          "label": "How would you want the card to feel when someone reads it? (Select all that apply)",
+          "label": "How would you want the card to feel when someone reads it?",
+          "help": "Select all that apply.",
           "required": false,
           "options": [
             {
@@ -164,7 +167,8 @@
         {
           "id": "most_visible",
           "type": "checkboxes",
-          "label": "What information should be most visible on the card? (Rank or select up to 3)",
+          "label": "What information should be most visible on the card?",
+          "help": "Rank or select up to 3.",
           "required": false,
           "options": [
             {
@@ -211,7 +215,8 @@
         {
           "id": "where_available",
           "type": "checkboxes",
-          "label": "Where would you want to see this card available? (Select all that apply)",
+          "label": "Where would you want to see this card available?",
+          "help": "Select all that apply.",
           "required": false,
           "options": [
             {
@@ -247,7 +252,8 @@
         {
           "id": "design_ideas",
           "type": "long",
-          "label": "Any design ideas, phrases, or visuals you’d love to see included? (Example: “Icons for quick reading,” “Quotes from students,” “Simple, positive tone,” etc.)",
+          "label": "Any design ideas, phrases, or visuals you’d love to see included?",
+          "help": "Example: “Icons for quick reading,” “Quotes from students,” “Simple, positive tone,” etc.",
           "required": false,
           "maxLength": 2000,
           "rows": 3
@@ -255,17 +261,17 @@
         {
           "id": "email",
           "type": "email",
-          "label": "Interested in notifications about this project?",
+          "label": "Email",
           "required": false,
           "autocomplete": "email",
-          "help": "Please provide your @wisc.edu",
-          "review": "Required in the Google Form, though it reads as a choice: someone who wants no updates must still give an address. Kept required as Google has it; making it optional is one word."
+          "help": "Interested in notifications about this project? Please provide your @wisc.edu email address.",
+          "review": "Required in the Google Form, though it reads as a choice. Made optional here so the survey can be sent without it; the label is the standard Email and the question sits in the help text."
         }
       ]
     }
   ],
   "confirmation": {
-    "title": "Thank you!",
+    "title": "Thank You",
     "body": [
       "Thank you for helping shape the Badger Supports Resource Referral Cards!",
       "Your input will guide how we connect students to resources in ways that feel approachable, inclusive, and relevant."

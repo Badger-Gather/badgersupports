@@ -34,7 +34,7 @@ export default {
       ${where(p) ? html`<p class="hubcard-where">${where(p)}</p>` : ""}
       ${sub(p.name, `${b.id}-${p.id}`)}
       <p class="hubcard-addr">${p.address}</p>
-      ${go(ctx, placePath(p.id), ctx.t((p.steps || []).length ? "directions.ticket" : "directions.ticketAddress"), "pin", "go--light")}
+      ${go(ctx, placePath(p.id), (p.steps || []).length ? ctx.t("directions.hubDirections", { place: p.name }) : ctx.t("directions.ticketAddress"), "pin", "go--light")}
     </div>
     ${p.photo ? html`<div class="hubcard-photo">${picture(ctx, p.photo, { sizes: "(max-width: 860px) calc(100vw - 2rem), 30rem", eager: true })}</div>` : ""}
   </article>`);
@@ -46,7 +46,7 @@ export default {
   ${hubs.length && others.length ? sectionNav(ctx, ctx.t("directions.onPage"), [
     ...hubs.map((p) => ({ href: `#${b.id}-${p.id}`, label: p.name, icon: "pin" })),
     { href: `#${b.id}-rooms`, label: b.roomsTitle || ctx.t("directions.eventRooms"), icon: "house" },
-  ]) : ""}
+  ], "stack") : ""}
   ${hubs.length && others.length ? html`<div class="places-cols"><div class="places-hub">${hubCards}</div><div class="places-rooms">${roomList}</div></div>` : html`${hubCards}${roomList}`}
 </div></section>`;
   },

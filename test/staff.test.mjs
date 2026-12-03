@@ -2036,7 +2036,7 @@ test("item 15, settings (a): a publisher's new site name is in every page's titl
     "/about/our-team/": `Our Team — ${SITE_NAME}`,
     "/directions/sac-mhh/": `Directions to Student Mental Health Hub — ${SITE_NAME}`,
     "/about/our-team/avery-example/": `Avery Example, Executive Director — ${SITE_NAME}`,
-    "/forms/email-list/": `Request Email Updates — ${SITE_NAME}`,
+    "/forms/email-list/": `Join Our Email List — ${SITE_NAME}`,
     "/programs/spring-retreat/": `Spring Retreat — ${SITE_NAME}`,
     "/staff/": `Staff Sign-In — ${SITE_NAME}`,
     "/no-such-page-here/": `Page Not Found — ${SITE_NAME}`,
@@ -2163,7 +2163,7 @@ test("item 15, settings (f): one save sets all three, publishes them, and clears
   assert.deepEqual((await currentRevision()).structure.settings, all, "the published revision carries them");
   const list = await pagesNow(publisher);
   assert.deepEqual(list.settings, all);
-  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
+  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "grid" },
     "the three saved, and the Safety Exit destination and the Craft Nights gallery's two at the build's own values, unsaved");
 });
 
@@ -2235,7 +2235,7 @@ test("item 15, settings (i): a stale tab's refusal carries the settings saved si
   const typed = { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL };
   const stale = await saveSettings(mine, typed, v.version);
   assert.deepEqual([stale.status, stale.body.error, stale.body.current], [409, "pages.conflict", other.body.version]);
-  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
+  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "grid" },
     "the refusal carries the settings as saved at the version it names");
   assert.equal(await homeTitle(), "Their Test Name — peer support at UW–Madison", "nothing of mine was saved");
   const page = await change(mine, { action: "add", expected: v.version, title: "Spring Retreat", path: "/programs/spring-retreat/" });

@@ -17,7 +17,7 @@
           "href": "/initiatives/student-activity-center/"
         },
         {
-          "label": "Hub Directions and Map",
+          "label": "Directions to the Student Mental Health Hub",
           "href": "/directions/sac-mhh/"
         },
         {
@@ -56,7 +56,8 @@
           "label": "University Square Parking Information",
           "href": "https://usqmadison.com/parking"
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-us-sides",

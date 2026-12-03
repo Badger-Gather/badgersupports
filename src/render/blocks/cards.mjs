@@ -16,7 +16,7 @@
    of its photos show, and whether they stand in one row of smaller pictures or in the grid. */
 
 import { html, attrs } from "../html.mjs";
-import { go } from "../context.mjs";
+import { go, link } from "../context.mjs";
 import { icon } from "../icons.mjs";
 import { resourceVisible } from "./resources.mjs";
 import { craftGallery } from "../../shared/structure.mjs";
@@ -59,12 +59,12 @@ export default {
           const photo = template?.photo;
           return html`<li class="${[photo ? "card has-photo" : "card", "day-card", date === ctx.today ? "is-today" : date === nextDate ? "is-next" : ""].filter(Boolean).join(" ")}" id="day-${date}" data-date="${date}">
             ${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 860px) 7rem, 9rem" })}</div>` : html`<div class="card-mark">${icon("calendar")}</div>`}
-            <div class="day-head"><h3>${template?.title || day.dowLong}</h3><p class="card-text">${day.monLong} ${day.dom}</p><p class="day-tags">${date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : date === nextDate ? html`<span class="next-tag">${ctx.t("schedule.nextUp")}</span>` : ""}</p></div>
+            <div class="day-head"><h3>${template?.title || day.dowLong}</h3><span class="sr-only">${day.dowLong}, ${day.monLong} ${day.dom}</span><div class="evcard-date day-dateblock" aria-hidden="true"><span class="dow">${day.dow}</span> <span class="dom">${day.dom}</span> <span class="mon">${day.mon}</span></div><p class="day-tags">${date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : date === nextDate ? html`<span class="next-tag">${ctx.t("schedule.nextUp")}</span>` : ""}</p></div>
             <div class="day-sessions">
               ${items.map(r => html`<div class="${eventClass("ev", r, ctx.now)}" data-starts="${r.startsAt}" data-ends="${r.endsAt}" data-date="${r.date}">
                 <p class="card-line ev-time">${timeRange(r.start, r.end, ctx.t)} ${eventTags(ctx, r)}</p>
                 ${r.place ? html`<p class="card-text ev-place">${r.place.name}${r.place.detail ? html`<span class="where-detail">${r.place.detail}</span>` : ""}</p>` : ""}
-                ${r.place?.href ? go(ctx, r.place.href, ctx.t("schedule.directions"), "pin") : ""}
+                ${r.place?.href ? link(ctx, r.place.href, ctx.t("schedule.directions"), { class: "btn", icon: "pin" }) : ""}
               </div>`)}
             </div></li>`;
         })}</ul>` : html`<p class="evlist-none">${ctx.t("schedule.weekEmpty")}</p><p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"))}</p>`}

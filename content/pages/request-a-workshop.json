@@ -23,11 +23,11 @@
       ],
       "links": [
         {
-          "label": "Support Networks",
+          "label": "Building Support Networks",
           "href": "#b-rw-networks"
         },
         {
-          "label": "Stress & Self-Care",
+          "label": "Stress Management & Self-Care",
           "href": "#b-rw-selfcare"
         },
         {
@@ -35,7 +35,7 @@
           "href": "#b-rw-advocacy"
         },
         {
-          "label": "Housing",
+          "label": "Navigating Housing",
           "href": "#b-rw-housing"
         },
         {
@@ -211,7 +211,7 @@
       ],
       "links": [
         {
-          "label": "Request Volunteer Training Here!",
+          "label": "Request This Workshop",
           "href": "/forms/program-request/?topic=volunteer_training",
           "icon": "arrow"
         }
@@ -292,7 +292,7 @@
       ],
       "links": [
         {
-          "label": "accessibility@badgersupports.org",
+          "label": "Contact Us About Access",
           "href": "mailto:accessibility@badgersupports.org",
           "icon": "mail"
         }

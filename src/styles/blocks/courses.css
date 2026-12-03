@@ -1,14 +1,15 @@
 /* ============ courses: Discover Classes by Interest (EXPLORE-F) ============ */
 /* The interest tiles are the front door (redesign, 15 Nov 2026): one per interest, its
    name, its course count, and the way in; the open one wears the accent. */
-.cls-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: var(--s2); margin: var(--s4) 0 var(--s3); }
+.courses h2 { color: var(--accent); margin-bottom: var(--s3); }
+.cls-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--s2); margin: var(--s4) 0 var(--s3); }
 .cls-tile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); min-height: 44px; padding: var(--s3); border: 2px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
 .cls-tile:hover { border-color: var(--accent); }
 .cls-tile[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 .cls-tile-label { font-weight: 800; font-size: var(--fs-lead); }
 .cls-tile-count { color: var(--muted); font-size: var(--fs-small); }
 .cls-tile[aria-pressed="true"] .cls-tile-count { color: var(--cream); }
-.cls-tile-go { font-weight: 700; font-size: var(--fs-small); }
+.cls-tile-go { font-weight: 700; font-size: var(--fs-small); white-space: nowrap; }
 /* The search and the availability chips travel with the list: the bar sticks directly
    under the site header (its height plus its 2px rule) for as long as the section's
    wrap runs, which is the length of the list. It stands on paper, as the header and
@@ -31,11 +32,11 @@
 .cls-hint { margin: var(--s1) 0 var(--s2); color: var(--muted); font-size: var(--fs-small); }
 .cls-field { position: relative; display: flex; align-items: center; }
 .cls-field-ic { position: absolute; left: .9rem; width: 1.25rem; height: 1.25rem; color: var(--muted); pointer-events: none; }
-.cls-field input { width: 100%; min-height: 48px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; appearance: none; }
+.cls-field input { width: 100%; min-height: 48px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); appearance: none; }
 .cls-field input::-webkit-search-cancel-button { display: none; }
 .cls-field input:hover { border-color: var(--accent); }
 .cls-qclear { position: absolute; right: .35rem; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.cls-qclear .ic { width: 1.2rem; height: 1.2rem; }
+.cls-qclear .ic { width: 1.25rem; height: 1.25rem; }
 .cls-qclear:hover { background: var(--cream); color: var(--ink); }
 .cls-none { padding: var(--s4); background: var(--accent-tint); border-radius: var(--r-card); max-width: var(--measure); margin-top: var(--s5); }
 .cls-none h3 { font-size: var(--fs-h3); margin: 0 0 var(--s1); }
@@ -49,7 +50,7 @@
 /* The one column is capped at the list's own width: a card's widest unbreakable
    line must not be able to widen the column, and every card with it, past the screen. */
 .cls-list { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-.cls-card { border: 2px solid var(--line); border-radius: var(--r-card); background: var(--paper); padding: var(--s4); }
+.cls-card { border: var(--hairline); border-radius: var(--r-card); background: var(--paper); padding: var(--s4); }
 .cls-card[hidden] { display: none; }
 .cls-group[hidden] { display: none; }
 /* A pulled title can arrive as one unbroken token. It breaks inside the card

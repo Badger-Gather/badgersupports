@@ -31,7 +31,7 @@
         {
           "id": "email",
           "type": "email",
-          "label": "Your Email",
+          "label": "Email",
           "required": true,
           "autocomplete": "email",
           "help": "Badger Supports may contact you to verify this letter.",
@@ -40,7 +40,7 @@
         {
           "id": "phone",
           "type": "tel",
-          "label": "Your Phone Number",
+          "label": "Phone Number",
           "required": false,
           "autocomplete": "tel",
           "proposed": "The other half of Google's 'Your Contact Information'. Optional, because the email is required."
@@ -63,7 +63,7 @@
         {
           "id": "letter",
           "type": "file",
-          "label": "Upload",
+          "label": "Letter",
           "required": true,
           "help": [
             "PDF only, up to 3 MB.",
@@ -75,7 +75,7 @@
     }
   ],
   "confirmation": {
-    "title": "Thank you!",
+    "title": "Thank You",
     "body": [
       "Badger Supports May Contact You to Verify This Letter of Referral / Recommendation"
     ]

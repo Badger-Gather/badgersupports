@@ -1,15 +1,15 @@
 /* The illustration leads; its caption and opening cue stay together without a second tile. */
-.ribbon-gallery { background: var(--tex-deep); background-blend-mode: normal, multiply; padding-block: var(--s5); }
+.ribbon-gallery { background: var(--tex-deep); background-blend-mode: normal, multiply; padding-block: var(--s6); }
 .ribbon-gallery-head { max-width: 52rem; margin: 0 0 var(--s4); }
-.ribbon-gallery-head h2 { color: var(--accent); margin-bottom: var(--s2); font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); }
+.ribbon-gallery-head h2 { color: var(--accent); margin-bottom: var(--s2); font-size: var(--fs-h2); }
 .ribbon-gallery-head p { color: var(--muted); }
 .ribbon-grid { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--s3); row-gap: var(--s4); padding: 0; }
 .ribbon-grid > li { min-width: 0; }
 /* An open card's draw takes the whole row: the details row (artwork beside copy, the
    dialog's own layout) cannot fit inside one narrow grid column. */
 @media (min-width: 481px) { .ribbon-grid > li:has(> .ribbon-card[open]) { grid-column: 1 / -1; } }
-.ribbon-card { border: 0; border-radius: var(--r-input); background: transparent; box-shadow: none; }
-.ribbon-card > summary { list-style: none; cursor: pointer; padding: var(--s2); display: grid; grid-template-rows: auto auto; gap: var(--s1); border-radius: inherit; transition: background .18s ease; }
+.ribbon-card { border: 0; border-radius: var(--r-card); background: transparent; box-shadow: none; }
+.ribbon-card > summary { list-style: none; cursor: pointer; padding: var(--s2); font-weight: 700; display: grid; grid-template-rows: auto auto; gap: var(--s1); border-radius: inherit; transition: background .18s ease; }
 .ribbon-card > summary::-webkit-details-marker { display: none; }
 .ribbon-card > summary:hover, .ribbon-card > summary:focus-visible { background: var(--paper); }
 .ribbon-card-art { display: grid; place-items: center; }
@@ -19,7 +19,7 @@
 .ribbon-caption { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 2.7em; }
 .ribbon-name { min-width: 0; font: 800 1rem/1.35 var(--font-body); color: var(--ink); text-align: center; }
 .ribbon-open { display: inline-flex; flex-shrink: 0; color: var(--accent); }
-.ribbon-open .ic { width: 1rem; height: 1rem; }
+.ribbon-open .ic { width: 1.25rem; height: 1.25rem; }
 .ribbon-art { --ribbon-fill: var(--ribbon-red); --ribbon-second: var(--ribbon-fill); width: 9rem; height: auto; overflow: visible; filter: drop-shadow(0 .25rem .2rem var(--ribbon-shadow)); transition: transform .18s ease; }
 .ribbon-card > summary:hover .ribbon-art { transform: rotate(-2deg) translateY(-2px); }
 .ribbon-a0, .ribbon-a1, .ribbon-a2, .ribbon-a3, .ribbon-a4, .ribbon-b0, .ribbon-b1, .ribbon-b2, .ribbon-b3, .ribbon-b4 { stroke-width: .7; stroke-linejoin: round; }
@@ -67,7 +67,7 @@
 .ribbon-popup-art { display: grid; place-items: center; margin-bottom: var(--s4); }
 .ribbon-popup-art .ribbon-art { width: 9rem; height: auto; }
 .ribbon-popup-copy h3 { font: 800 1rem/1.4 var(--font-body); color: var(--ink); margin-bottom: var(--s2); }
-.ribbon-local { padding: var(--s3); background: var(--tex-ground); background-blend-mode: normal, multiply; border-radius: var(--r-input); margin-bottom: var(--s4); }
+.ribbon-local { padding: var(--s3); background: var(--tex-ground); background-blend-mode: normal, multiply; border-radius: var(--r-input); margin-bottom: var(--s4); min-height: 10.625rem; }
 .ribbon-local h3 { color: var(--accent); }
 .ribbon-causes { padding-left: 1.2rem; display: grid; gap: var(--s2); }
 .ribbon-context { margin-top: var(--s3); color: var(--muted); font-size: var(--fs-small); }
@@ -75,7 +75,7 @@
 .ribbon-source { color: var(--muted); font-size: var(--fs-small); overflow-wrap: anywhere; }
 .ribbon-source .ic { width: 1em; height: 1em; margin-left: var(--s1); }
 .ribbon-plain { padding: var(--s4); display: grid; place-items: center; }
-.ribbon-dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: var(--hairline); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--note-shadow); margin: auto; overscroll-behavior: contain; }
+.ribbon-dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: var(--hairline); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); margin: auto; overscroll-behavior: contain; }
 .ribbon-dialog::backdrop { background: var(--ribbon-shadow); -webkit-backdrop-filter: var(--glass-blur-backdrop); backdrop-filter: var(--glass-blur-backdrop); }
 /* Liquid glass: this dialog began the site's dialog pattern (its backdrop blurred the page
    first); the pattern is now shared (blocks.css, layout.css), so the panel takes the same
@@ -97,12 +97,12 @@
   .ribbon-dialog { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .ribbon-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-.ribbon-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s4); background: var(--tex-ground); background-blend-mode: normal, multiply; border-bottom: var(--hairline); }
+.ribbon-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s4) var(--s5) var(--s3); background: var(--tex-ground); background-blend-mode: normal, multiply; border-bottom: var(--hairline); }
 .ribbon-dialog-head p { font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
 .ribbon-dialog-head h2 { font: 800 var(--fs-h2)/1.2 var(--font-body); color: var(--accent); margin-top: var(--s1); }
 .ribbon-close { flex-shrink: 0; min-height: 44px; }
-.ribbon-close .ic { width: 1rem; height: 1rem; transform: rotate(45deg); }
-.ribbon-dialog .ribbon-details { border: 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s4); align-items: start; padding: var(--s4); }
+.ribbon-close .ic { width: 1.2rem; height: 1.2rem; transform: rotate(45deg); }
+.ribbon-dialog .ribbon-details { border: 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s4); align-items: start; padding: 0 var(--s5) var(--s5); }
 /* Inside the dialog the local box sits on the paper alone: no ground fill, a hairline edge instead. */
 .ribbon-dialog .ribbon-local { background: transparent; border: var(--hairline); }
 .ribbon-dialog .ribbon-popup-art { position: sticky; top: 0; }

@@ -246,7 +246,8 @@
           "label": "How Badger SPILL Works",
           "href": "https://badgerspill.org/how-it-works/"
         }
-      ]
+      ],
+      "frame": "quiet"
     }
   ]
 }

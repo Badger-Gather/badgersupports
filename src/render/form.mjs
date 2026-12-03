@@ -24,7 +24,7 @@ import { legalParagraphs } from "./blocks/legal.mjs";
 /* The Send button's own words for the forms that name their action (UX placement audit,
    finding 4, 16 Nov 2026): every other form keeps the general form.send. The words live in
    the text registry, so they are edited the same way as every other button. */
-const SEND_KEYS = { "workshop-request": "form.send.workshopRequest", "volunteer-application": "form.send.application", "email-list": "form.send.emailList" };
+const SEND_KEYS = { "workshop-request": "form.send.workshopRequest", "volunteer-application": "form.send.application", "staff-application": "form.send.application" };
 
 const fid = (q) => `f-${q.id}`;
 const eid = (q) => `e-${q.id}`;
@@ -220,7 +220,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
    title and intro; the closing message is for a form that is off, not one that has moved. */
 export function renderClosed(def, t, { title = null, answers = null, elsewhere = def.elsewhere, note = null, level = 1 } = {}) {
   const away = elsewhere ? html`<p><a class="btn btn--big" href="${elsewhere}" data-form-elsewhere><span class="go-label">${t("form.elsewhere.go")}</span>${icon("out", "go-ic")}</a></p>` : "";
-  if (away && !answers) return html`<div class="closed-panel is-elsewhere" data-form-closed="${def.key}">${away}${note}</div>`;
+  if (away && !answers) return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${note}</div>`;
   return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${answers ? html`<p>${t("form.closedNow.copy")}</p><dl class="kept-answers">${answers.map((a) => html`<dt>${a.label}</dt><dd>${a.value}</dd>`)}</dl>` : ""}</div>`;
 }
 
@@ -241,7 +241,7 @@ export function renderDone(def, ref, t, { level = 1 } = {}) {
 /* What the browser is given: enough to show and hide branches and to check answers before
    sending. Words already on the page (help, intros) and internal notes (review, proposed,
    workflow, source) stay out. */
-const Q_KEYS = ["id", "type", "label", "required", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays"];
+const Q_KEYS = ["id", "type", "label", "required", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays", "confirmText"];
 export function publicDefinition(def) {
   return {
     schema: def.schema, key: def.key, version: def.version, title: def.title, state: def.state, stepped: steppedForm(def), draft: draftForm(def),

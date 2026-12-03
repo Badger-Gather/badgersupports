@@ -22,7 +22,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Name",
+          "label": "Your Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -30,7 +30,7 @@
         {
           "id": "email",
           "type": "email",
-          "label": "Email Address",
+          "label": "Email",
           "required": true,
           "autocomplete": "email"
         },
@@ -138,7 +138,6 @@
           "label": "Any accessibility or accommodation needs?",
           "required": false,
           "maxLength": 2000,
-          "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
         },
         {
@@ -147,7 +146,6 @@
           "label": "Anything else you’d like us to know?",
           "required": false,
           "maxLength": 4000,
-          "rows": 4,
           "help": "(e.g., prior experience with wellness programming, comfort level discussing mental health, goals for the session)",
           "review": "Required in the Google Form although it reads as optional."
         }

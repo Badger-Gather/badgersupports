@@ -34,7 +34,8 @@ function shot(ctx, r) {
   const hid = `ev-${r.event}`;
   return html`<li class="evshot" aria-labelledby="${hid}">
     <div class="photo">${picture(ctx, r.media, { sizes: "(max-width: 760px) calc(50vw - 1.5rem), 17rem" })}</div>
-    <h3 id="${hid}"><span class="evshot-date" aria-hidden="true">${days ? days.short : `${p.dow} ${p.mon} ${p.dom}${p.year !== Number(String(ctx.today).slice(0, 4)) ? ` ${p.year}` : ""}`}</span> ${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}</span></h3>
+    <div class="evshot-meta"><div class="evcard-date" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span>${p.year !== Number(String(ctx.today).slice(0, 4)) ? html` <span class="yr">${p.year}</span>` : ""}</div>
+    <div><h3 id="${hid}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}</span></h3>${days ? html`<p class="evcard-days" aria-hidden="true">${days.short}</p>` : ""}</div></div>
   </li>`;
 }
 

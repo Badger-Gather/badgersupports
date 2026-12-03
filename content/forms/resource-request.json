@@ -22,7 +22,8 @@
         {
           "id": "email",
           "type": "email",
-          "label": "Your email (@wisc.edu)",
+          "label": "Email",
+          "help": "Please use your wisc.edu address.",
           "required": true,
           "autocomplete": "email",
           "review": "Google's is a short-answer box that checks nothing; this one checks the address is an email address and, like Google's, does not refuse one outside wisc.edu.",
@@ -131,7 +132,7 @@
     }
   ],
   "confirmation": {
-    "title": "Thank you!",
+    "title": "Thank You",
     "body": [
       "Badger Supports receives many requests for materials, and we do our best to respond quickly once your form comes in. Our goal is to meet every request we receive and make sure you get what you need. If you have any questions or updates, feel free to reach out at hello@badgersupports.org."
     ]

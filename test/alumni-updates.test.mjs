@@ -43,5 +43,5 @@ test('the alumni page carries the form under the page heading, with one h1 on th
  assert.equal((own.match(/<h1[\s>]/g)||[]).length,1);
  assert.match(own,/<h1 id="b-form-alumni-updates-h">Alumni Email Updates<\/h1>/,'the form also has its own page at /forms/alumni-updates/, where it is the heading');
  const list=fs.readFileSync(path.join(out,'forms/email-list/index.html'),'utf8');
- assert.match(list,/<h1 id="b-form-email-list-h">Request Email Updates<\/h1>/,'a form that is the page keeps its h1');
+ assert.match(list,/<h1 id="b-form-email-list-h">Join Our Email List<\/h1>/,'a form that is the page keeps its h1');
 });

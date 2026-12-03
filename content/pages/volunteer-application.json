@@ -2,7 +2,7 @@
   "schema": "bss.page/1",
   "id": "pg-form-volunteer-application",
   "path": "/forms/volunteer-application/",
-  "title": "Volunteer Application",
+  "title": "Badger Supports Volunteer Application",
   "description": "Apply to volunteer with Badger Supports in Spring 2027. Applications close December 18, 2026 at 11:59 PM.",
   "analytics": "none",
   "blocks": [
@@ -10,7 +10,7 @@
       "id": "b-form-volunteer-application",
       "type": "form",
       "form": "volunteer-application",
-      "title": "Volunteer Application",
+      "title": "Badger Supports Volunteer Application",
       "closedIntro": "Volunteers support Badger Supports programs and events."
     }
   ]

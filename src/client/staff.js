@@ -41,13 +41,14 @@ const el = (tag, props = {}, ...kids) => {
 const when = (iso) => new Date(iso).toLocaleString("en-US", WHEN);
 const offline = () => ({ status: 0, body: {} });
 
-/* A button at work: busy at once, so a second press does nothing, and its words change only once
-   the wait is long enough to notice, so a quick answer does not flicker. Returns the undo. */
+/* A button at work: busy at once, so a second press does nothing. Its own words never change:
+   once the wait is long enough to notice, the working words go to the page's status line
+   instead, as a public form's Send keeps its word and puts "Sending…" in its status line.
+   Returns the undo. */
 function busy(button, words) {
-  const label = button.textContent;
   button.setAttribute("aria-busy", "true");
-  const timer = setTimeout(() => { button.textContent = words; }, 200);
-  return () => { clearTimeout(timer); button.removeAttribute("aria-busy"); button.textContent = label; };
+  const timer = setTimeout(() => { say(words); }, 200);
+  return () => { clearTimeout(timer); button.removeAttribute("aria-busy"); };
 }
 const isBusy = (button) => button.getAttribute("aria-busy") === "true";
 
@@ -154,7 +155,7 @@ function switchControl(f, chip) {
     chip.className = `staff-chip is-${f.state}`;
     chip.textContent = t(f.stateReason === "scheduled" ? "staff.formSettings.scheduled" : f.stateReason === "ended" ? "staff.formSettings.ended" : `staff.forms.state.${f.state}`);
     const enabled = (f.manualState || f.state) === "open";
-    const button = el("button", { type: "button", className: "btn btn--quiet", textContent: t(enabled ? "staff.switch.close" : "staff.switch.open") });
+    const button = el("button", { type: "button", className: "btn", textContent: t(enabled ? "staff.switch.close" : "staff.switch.open") });
     button.addEventListener("click", () => (enabled ? send(button, "closed") : ask()));
     box.replaceChildren(el("div", { className: "staff-actions" }, button));
   }
@@ -163,7 +164,7 @@ function switchControl(f, chip) {
     const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.switch.cancel") });
     yes.addEventListener("click", () => send(yes, "open"));
     no.addEventListener("click", () => { draw(); shown().focus(); });
-    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, yes, no)));
+    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
   async function send(button, state) {
@@ -198,7 +199,7 @@ function formSettingsControl(f, saved) {
   const summary = el("summary", { textContent: t("staff.formSettings.title") });
   const box = el("details", { className: "staff-form-settings" }, summary);
   const inputs = {}, initial = {}, fields = [];
-  for (const k of ["opensAt", "deadline", "closesAt", "googleFormUrl", "title", "introduction", "closedMessage"]) {
+  for (const k of ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt", "googleFormUrl"]) {
     const date = ["opensAt", "closesAt", "deadline"].includes(k);
     /* The Google Form link is the switch's field, not the wording's: gated and read like the dates. */
     const switched = date || k === "googleFormUrl";
@@ -213,7 +214,9 @@ function formSettingsControl(f, saved) {
   const error = el("p", { role: "alert", hidden: true });
   const reloadBox = el("div", { className: "staff-actions", hidden: true });
   const button = el("button", { type: "submit", className: "btn", textContent: t("staff.formSettings.save") });
-  const form = el("form", { noValidate: true }, note, ...fields, error, reloadBox, button);
+  const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel") });
+  cancel.addEventListener("click", () => { for (const [k, input] of Object.entries(inputs)) input.value = initial[k]; error.hidden = true; reloadBox.hidden = true; box.open = false; summary.focus(); });
+  const form = el("form", { noValidate: true }, note, ...fields, error, reloadBox, el("div", { className: "staff-actions" }, cancel, button));
   /* Each settings code names its field (WF89-85), the way the Setup wizard's steps do: the
      message names the field and focus goes to it. */
   const FIELD_FOR = { "settings.date": ["opensAt", "closesAt", "deadline"], "settings.order": ["closesAt", "opensAt"], "settings.url": ["googleFormUrl"], "settings.words": ["title", "introduction", "closedMessage"] };
@@ -333,7 +336,7 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
 function formsSection(me, onData) {
   const list = el("ul", { className: "staff-forms" });
   const setupPlace = el("div");
-  const setup = el("button", { type: "button", className: "btn", textContent: t("staff.setup.start"), hidden: true });
+  const setup = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.setup.start"), hidden: true });
   setup.addEventListener("click", async () => {
     if (isBusy(setup)) return;
     const done = busy(setup, t("staff.setup.loading"));
@@ -445,7 +448,7 @@ function programSwitchControl(p, chip) {
     const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.programs.cancel") });
     yes.addEventListener("click", () => send(yes, "off"));
     no.addEventListener("click", () => { draw(); shown().focus(); });
-    box.replaceChildren(noteBox(t("staff.programs.confirm", { name: p.name }), el("div", { className: "staff-actions" }, yes, no)));
+    box.replaceChildren(noteBox(t("staff.programs.confirm", { name: p.name }), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
   async function send(button, state) {
@@ -733,8 +736,9 @@ function sectionsBox(me, changed) {
       mayRetire() && iconButton(t("staff.sections.retire"), t("staff.sections.retireName", { name: named(x) }), () => {
         const yes = el("button", { type: "button", className: "btn", textContent: t("staff.pages.retire.yes") });
         yes.addEventListener("click", () => send(yes, { action: "sectionRetire", section: x.id }, t("staff.sections.done.retire")));
+        const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { confirm.hidden = true; } });
         confirm.replaceChildren(el("p", { textContent: t("staff.sections.retire.confirm", { name: named(x) }) }),
-          el("div", { className: "staff-actions" }, yes, el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { confirm.hidden = true; } })));
+          el("div", { className: "staff-actions" }, no, yes));
         confirm.hidden = false;
         yes.focus();
       }));
@@ -837,7 +841,7 @@ function pagesSection(me, onData) {
     const cancel = () => el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { drawer.hidden = true; } });
     const form = (fields, words, make, done) => {
       const go = el("button", { type: "submit", className: "btn", textContent: words });
-      const f = el("form", {}, ...fields, el("div", { className: "staff-actions" }, go, cancel()));
+      const f = el("form", {}, ...fields, el("div", { className: "staff-actions" }, cancel(), go));
       f.addEventListener("submit", (e) => { e.preventDefault(); send(go, make(), done); });
       return f;
     };
@@ -1085,7 +1089,7 @@ function settingsSection(me) {
      they were filled with, so a set saved elsewhere is picked up; rows a publisher is part-way
      through changing are left alone. */
   const moodRowsBox = el("div", { className: "staff-mood-rows" });
-  const moodAdd = el("button", { type: "button", className: "btn", textContent: t("staff.mood.add") });
+  const moodAdd = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.mood.add") });
   const moodSave = el("button", { type: "submit", className: "btn", textContent: t("staff.mood.save") });
   const moodProblem = el("div", { hidden: true });
   const moodForm = el("form", { className: "staff-form staff-mood", noValidate: true },
@@ -1240,7 +1244,7 @@ function roomsSection() {
     const save = el("button", { type: "submit", className: "btn", textContent: t("staff.rooms.save") });
     const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel") });
     const form = el("form", { className: "staff-room", noValidate: true }, box, ...fields, ...steps.map((x) => x.el), noteField,
-      el("div", { className: "staff-actions" }, save, cancel));
+      el("div", { className: "staff-actions" }, cancel, save));
 
     const typed = () => ({ ...Object.fromEntries([...ROOM_WORDS, "note"].map((k) => [k, inputs[k].value])),
       steps: Object.fromEntries(room.steps.map((s) => [s.id, { text: inputs[`${s.id}/text`].value, photo: inputs[`${s.id}/photo`].value || null }])) });
@@ -1536,7 +1540,7 @@ function eventsSection() {
       field(t("staff.events.field.place"), place),
       field(t("staff.events.field.directionsTitle"), directionsTitle),
       field(t("staff.events.field.shown"), shown),
-      el("div", { className: "staff-actions" }, save, cancel));
+      el("div", { className: "staff-actions" }, cancel, save));
     const read = () => ({ schema: "bss.hubevent/1", ...(ev?.id ? { id: ev.id } : {}),
       ...(path.value.trim() ? { path: path.value.trim() } : {}),
       hidden: !shown.checked, order: ev?.order ?? nextOrder(), title: title.value.trim(),
@@ -1688,7 +1692,7 @@ function versionsSection(me) {
           confirm.replaceChildren(noteBox(words2));
           say(words2);
         });
-        confirm.replaceChildren(el("p", { textContent: t("staff.versions.confirm", { n: v.n }) }), el("div", { className: "staff-actions" }, yes, no));
+        confirm.replaceChildren(el("p", { textContent: t("staff.versions.confirm", { n: v.n }) }), el("div", { className: "staff-actions" }, no, yes));
         confirm.hidden = false;
         yes.focus();
       });

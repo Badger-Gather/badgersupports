@@ -5,7 +5,7 @@
 .announce { background: var(--tex-block); background-blend-mode: normal, multiply; color: var(--cream); font-size: var(--fs-small); }
 .announce .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s1) var(--s3); padding-block: var(--s1); text-align: center; }
 .announce p { margin: 0; max-width: none; font-weight: 600; }
-.announce a { color: var(--cream); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+.announce a { color: var(--cream); font-weight: 700; display: inline-flex; align-items: center; }
 .announce a:hover { color: var(--cream); }
 .announce :focus-visible { outline-color: var(--focus-on-red); }
 
@@ -35,17 +35,18 @@
   transition: transform var(--t) var(--ease-out);
 }
 .nav details[open] > summary::after { transform: rotate(225deg); margin-top: .25rem; }
-/* A sub-menu's chevron keeps the same air inside the right edge as a select's arrow (owner, 12 Nov 2026). */
-.nav summary { padding-right: 1rem; }
+/* A sub-menu summary takes the same inline padding as a plain link, so its word sits in the
+   same place inside the hover bubble; the chevron takes its own gap and drawn width
+   (consistency S-2, 3 Dec 2026 — supersedes the extra right air of 12 Nov 2026). */
 .nav a:hover, .nav summary:hover { background: var(--cream); color: var(--red-deep); }
 /* in dark the hover bubble is the raised ground with ink words, not a cream island (DM-16) */
 html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var(--paper-deep); color: var(--ink); }
 /* the page you are on: a soft bubble behind the word, not a red underline (owner, 12 Nov 2026).
    The bubble is the brand's light red; the word stays ink, stepped up a weight, so the mark is
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
-.site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-chip); }
+.site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
 .site-header .nav a[aria-current="page"]:hover { background: var(--red-tint); color: var(--red-deep); }
-.site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-input); }
+.site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-card); }
 /* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
    the leaf's mark, without the leaf's current-page semantics. */
 .site-header .nav summary.has-current { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-chip); }
@@ -62,7 +63,7 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    menu's own. The word stands in the link still: the phone menu below is a list of words,
    and there the word shows and the icon steps aside. */
 .nav a.nav-search { width: 44px; padding-inline: 0; justify-content: center; }
-.nav-search .ic { width: 1.3rem; height: 1.3rem; }
+.nav-search .ic { width: 1.25rem; height: 1.25rem; }
 .nav-search-word { display: none; }
 .header-action { flex: none; }
 /* The header action as a phone-menu item (WF89-65): out of the desktop row entirely;
@@ -76,13 +77,13 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    red, flat like every button here, always in reach, floating over the page's foot. */
 .safety-exit {
   position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
-  display: inline-flex; align-items: center; gap: .45rem;
-  min-height: 44px; padding: 0 1rem; border-radius: var(--r-chip);
+  display: inline-flex; align-items: center; gap: var(--s1);
+  min-height: 48px; padding: 0 1rem; border-radius: var(--r-chip);
   background: var(--red); color: var(--cream); box-shadow: var(--menu-shadow);
   font: 700 .9375rem var(--font-body); text-decoration: none; white-space: nowrap;
 }
 .safety-exit:hover { background: var(--red-deep); color: var(--cream); text-decoration: none; }
-.safety-exit .ic { width: 1.15rem; height: 1.15rem; }
+.safety-exit .ic { width: 1.4rem; height: 1.4rem; }
 .safety-exit:focus-visible { outline-color: var(--focus-ring); }
 
 /* ---------- accessibility settings: the floating button and the panel ---------- */
@@ -111,27 +112,28 @@ html:not(.js) .a11y-fab { display: none; }
   width: min(30rem, calc(100vw - 2 * var(--s4)));
   max-height: calc(100dvh - 2 * var(--s4));
   overflow-y: auto;
-  padding: var(--s5); border: 2px solid var(--rule-strong); border-radius: var(--r-card);
+  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
   background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
 }
 .a11y-panel::backdrop { background: var(--scrim); }
 .a11y-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.a11y-panel-head h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.2; }
+.a11y-panel-head h2 { margin: 0; font-size: var(--fs-h3); }
 .a11y-close {
   width: 44px; height: 44px; padding: 0; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer;
 }
 .a11y-close-ic { width: 1.2rem; height: 1.2rem; }
-.a11y-lead { margin: var(--s3) 0 0; }
+.a11y-lead { margin: var(--s4) 0 0; }
 .a11y-group { margin: var(--s4) 0 0; padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
 .a11y-group legend { padding: 0 var(--s1); font-weight: 700; }
 .a11y-options { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .a11y-row { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s1); cursor: pointer; }
-.a11y-row input { width: 1.3rem; height: 1.3rem; flex: none; accent-color: var(--red); }
+.a11y-row input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--red); }
 .a11y-switches { margin-top: var(--s4); padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
 .a11y-status { margin: var(--s3) 0 0; min-height: 1.6em; font-weight: 600; }
-.a11y-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.a11y-actions { display: flex; flex-direction: column; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.a11y-actions .btn { width: 100%; }
 .a11y-note { margin: var(--s3) 0 0; font-size: var(--fs-small); color: var(--muted); }
 
 /* The dark theme's bands (tokens.css holds its variables): the footer and the announcement
@@ -152,9 +154,9 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
 }
 .alumni-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.alumni-pop-head h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.2; }
+.alumni-pop-head h2 { margin: 0; font-size: var(--fs-h3); }
 .alumni-pop p { margin: var(--s3) 0 0; }
-.alumni-pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s4); }
+.alumni-pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
 
 /* The Get Involved button leaves the header where the row cannot carry it. The full row
    at the original spacing — brand, five word items, the Search magnifier and the button —
@@ -177,8 +179,8 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   .brand span { font-size: 1.5rem; }
   .nav > ul { gap: 0; }
   .nav a, .nav summary { padding-inline: .4rem; font-size: .9rem; gap: .15rem; }
-  .nav summary { padding-right: .7rem; }
-  .header-action .btn { padding-inline: 1rem; }
+  .nav summary { padding-right: .4rem; }
+  .header-action .btn { padding-inline: var(--s3); }
 }
 /* Between 861 and 1000 the column is narrower than the tightened row, so the row tightens
    one step further: a smaller wordmark and slimmer, smaller nav items. Measured at 861:
@@ -186,7 +188,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 @media (min-width: 861px) and (max-width: 1000px) {
   .brand span { font-size: 1.1rem; }
   .nav a, .nav summary { padding-inline: .1rem; font-size: .875rem; }
-  .nav summary { padding-right: .4rem; }
+  .nav summary { padding-right: .1rem; }
 }
 @media (max-width: 860px) {
   .site-header .wrap { flex-wrap: wrap; gap: 0 var(--s2); }
@@ -198,11 +200,14 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   .nav > ul { flex-wrap: wrap; gap: 0; padding-bottom: var(--s1); }
   .nav .sub { position: static; box-shadow: none; border: 0; background: transparent; padding: 0 0 var(--s1) var(--s3); min-width: 0; }
   .js .menu-toggle {
-    display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .9rem;
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 var(--s3);
     border: 2px solid var(--ink); border-radius: var(--r-chip); background: transparent; color: var(--ink);
     font: 700 1rem var(--font-body); cursor: pointer;
   }
   .js .menu-toggle[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+  /* the Menu button takes the nav items' own treatment — no border, the nav's 12px radius
+     (consistency S-14, 3 Dec 2026) */
+  .js .menu-toggle { border: 0; border-radius: var(--r-card); }
   .js .nav { display: none; }
   .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); }
   .js .nav.is-open > ul { flex-direction: column; align-items: stretch; padding-block: var(--s2) var(--s4); }
@@ -223,12 +228,12 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 
 /* ---------- support line ---------- */
 .support-line { background: var(--ink); color: var(--cream); }
-.support-line .wrap { display: flex; gap: var(--s3); align-items: flex-start; justify-content: center; text-align: center; padding-block: var(--s4); }
+.support-line .wrap { display: flex; gap: var(--s3); align-items: center; justify-content: center; text-align: center; padding-block: var(--s4); }
 .support-line p { margin: 0; max-width: 72ch; font-size: var(--fs-small); line-height: 1.55; }
 .support-line strong { color: var(--cream); }
 .support-line a { color: var(--cream); font-weight: 700; }
 .support-line a:hover { color: var(--cream); }
-.support-line img { width: 22px; flex: none; margin-top: .1rem; }
+.support-line img { width: 22px; flex: none; margin-top: var(--s0); }
 .support-line :focus-visible { outline-color: var(--focus-on-red); }
 
 /* ---------- footer ---------- */
@@ -250,25 +255,25 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 /* Badger SPILL, a Badger Supports program: its logo on a cream chip, so its own colours read on
    the red. The chip stands in the band's Contact group, under the feedback line (owner,
    28 Nov 2026). */
-.footer-bottom .footer-spill { display: inline-flex; align-items: center; gap: var(--s2); margin-top: var(--s2); padding: .3rem 1rem .3rem .5rem;
-  background: var(--spill-panel); color: var(--spill-ink); border-radius: var(--r-card); font-weight: 700; text-decoration: none; box-shadow: 0 3px 0 var(--ink);
-  transition: translate var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
-.footer-bottom .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; box-shadow: 0 5px 0 var(--ink); }
+.footer-bottom .footer-spill { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--s2); margin-top: var(--s2); padding: .3rem 1rem .3rem .5rem;
+  background: var(--spill-panel); color: var(--spill-ink); border: 2px solid var(--spill-ink); border-radius: var(--r-card); font-weight: 700; text-decoration: none;
+  transition: translate var(--t-fast) var(--ease-out); }
+.footer-bottom .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; }
 .footer-bottom .footer-spill-logo { width: 4.5rem; height: auto; }
 .site-footer h2 { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; margin-bottom: var(--s2); color: var(--cream); }
-.site-footer ul { list-style: none; display: grid; gap: .1rem; }
+.site-footer ul { list-style: none; display: grid; gap: var(--s1); }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
 .footer-mail { display: flex; align-items: center; gap: var(--s2); }
 .footer-mail-ic { width: 1.25rem; height: 1.25rem; flex: none; }
 .footer-mail a { font-weight: 700; text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
-.footer-bottom .social a { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; border: 1.5px solid var(--cream); border-radius: 50%; text-decoration: none; }
+.footer-bottom .social a { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; text-decoration: none; }
 .footer-bottom .social-ic { width: 1.4rem; height: 1.4rem; }
 .footer-bottom .social a:hover { background: var(--cream); color: var(--red); }
 /* Director Sign-In: the word Staff beside a circled person icon drawn with the same circle the
    social icons use (owner, 28 Nov 2026), at the end of the legal group. Its class is its own on
    purpose: the staff page's sign-in block (.staff-signin in blocks.css) must not reach it. */
 .footer-bottom .staff-in { gap: var(--s2); }
-.footer-bottom .staff-circle { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1.5px solid var(--cream); border-radius: 50%; flex: none; }
+.footer-bottom .staff-circle { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; flex: none; }
 .footer-bottom .staff-ic { width: 1.4rem; height: 1.4rem; }
 .footer-bottom .staff-in:hover .staff-circle { background: var(--cream); color: var(--red); }
 /* The legal group's links run in a wrapping row under their heading, not a stack: the
@@ -309,7 +314,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   max-height: calc(100dvh - 2 * var(--s4));
   padding: 0; border: 0; border-radius: var(--r-card);
   background: var(--paper); color: var(--ink);
-  box-shadow: .625rem .625rem 0 var(--ink-deep);
+  box-shadow: var(--signin-shadow);
   overflow-y: auto;
 }
 .signin-pop::backdrop { background: var(--scrim); }
@@ -384,13 +389,15 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .email-pop-note { display: flex; align-items: center; gap: var(--s1); margin: 0 var(--s5) var(--s1) 0; font-size: 1rem; font-weight: 700; }
 .email-pop-mark { color: var(--ok); }
 .email-pop-addr { margin: 0 0 var(--s3); overflow-wrap: anywhere; user-select: all; }
-.email-pop-actions { display: flex; flex-wrap: nowrap; gap: var(--s1); }
+.email-pop-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .email-pop-actions .btn { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .email-pop-actions .ic { width: 1.3rem; height: 1.3rem; }
 .email-pop-x {
   position: absolute; top: var(--s1); right: var(--s1); width: 44px; height: 44px; padding: 0;
-  border: 0; background: none; color: var(--muted); font: 400 1.4rem/1 var(--font-body); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
 }
+.email-pop-x .ic { width: 1.2rem; height: 1.2rem; }
 
 /* ---------- liquid glass: the header and this file's dialog panels ---------- */
 /* The header is chrome floating over pages that scroll under it — photos, coloured bands, white

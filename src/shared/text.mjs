@@ -78,7 +78,7 @@ export const CLIENT_TEXT = {
   "edit.js": ["edit.*"],
   "resources.js": ["resources.count.*", "resources.chip.remove", "resources.loading", "resources.failed"],
   "courses.js": ["classes.count.*", "classes.loading", "classes.failed"],
-  "search.js": ["search.loading", "search.failed", "search.count.*", "search.kind.*"],
+  "search.js": ["search.loading", "search.failed", "search.count.*", "search.kind.*", "search.visit"],
   "campus-events.js": ["explore.events.*", "schedule.today", "date.dow.*"],
   "bus-routes.js": ["explore.bus.*"],
   "email.js": ["email.*"],

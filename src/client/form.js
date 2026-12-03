@@ -214,13 +214,14 @@ function makeStepper(form, def) {
     current = id;
     const ids = steps();
     const at = ids.indexOf(id);
+    const total = sections.length + 1;
     for (const s of sections) {
       s.el.classList.toggle("is-current", s.id === id);
       const i = ids.indexOf(s.id);
-      if (i >= 0) s.eyebrow.textContent = t("form.step.of", { n: i + 1, m: ids.length });
+      if (i >= 0) s.eyebrow.textContent = t("form.step.of", { n: i + 1, m: total });
     }
     reviewBox.hidden = id !== REVIEW;
-    reviewEyebrow.textContent = t("form.step.of", { n: ids.length, m: ids.length });
+    reviewEyebrow.textContent = t("form.step.of", { n: ids.length, m: total });
     if (id === REVIEW) buildReview();
     /* A step is finished when Continue's own test finds nothing wanting in it, and the chips
        wear that: a finished step's chip fills with the tint, the step being read wears the
@@ -238,11 +239,11 @@ function makeStepper(form, def) {
       if (mine === id) link.setAttribute("aria-current", "step");
       else link.removeAttribute("aria-current");
     }
-    nowCount.textContent = t("form.step.of", { n: at + 1, m: ids.length });
+    nowCount.textContent = t("form.step.of", { n: at + 1, m: total });
     nowName.textContent = names.get(id) || "";
     progress.style.width = `${Math.round(((at + 1) / ids.length) * 100)}%`;
     back.hidden = at <= 0;
-    next.hidden = id === REVIEW || (lone.has(id) && !loneAnswered());
+    next.hidden = id === REVIEW;
     submit.hidden = id !== REVIEW;
     submit.className = "btn";
     if (focus) {
@@ -261,8 +262,9 @@ function makeStepper(form, def) {
       const text = Object.assign(document.createElement("div"), { className: "review-text" });
       const aEl = Object.assign(document.createElement("p"), { className: "review-a" });
       let words;
-      if (q.type === "file") words = form.querySelector(`[data-upload="${q.id}"] [data-upload-status]`)?.textContent.trim() || "";
-      else if (q.type === "confirm" || q.type === "agree") words = answers[q.id] ? t("form.review.yes") : "";
+      if (q.type === "file") words = form.querySelector(`[data-upload="${q.id}"]`)?.dataset.fileName || "";
+      else if (q.type === "confirm") words = answers[q.id] ? q.confirmText || t("form.review.yes") : "";
+      else if (q.type === "agree") words = answers[q.id] ? q.label : "";
       else {
         const w = answerWords(q, answers[q.id]);
         words = Array.isArray(w) ? w.join(q.type === "rank" || q.type === "links" ? "\n" : ", ") : w;
@@ -412,7 +414,7 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     if (!file) { say(""); return; }
     if (!isPdf(file)) { fail(t("form.upload.notPdf"), "upload-not-pdf"); onSettled(false); return; }
     if (file.size > QUESTION_TYPES.file.maxBytes) { fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big"); onSettled(false); return; }
-    if (preview) { id.value = previewFileId(); say(t("form.preview.file", { name: file.name })); onOk(); return; }
+    if (preview) { id.value = previewFileId(); box.dataset.fileName = file.name; say(t("form.preview.file", { name: file.name })); onOk(); return; }
     say(t("form.upload.uploading", { name: file.name }));
     uploads.add(q);
     const stop = going = new AbortController();
@@ -425,7 +427,7 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
       });
       const body = await res.json().catch(() => ({}));
       if (mine !== turn) return;
-      if (res.ok && body.ok && body.fileId) { ok = true; id.value = body.fileId; say(t("form.upload.done", { name: file.name })); onOk(); return; }
+      if (res.ok && body.ok && body.fileId) { ok = true; id.value = body.fileId; box.dataset.fileName = file.name; say(t("form.upload.done", { name: file.name })); onOk(); return; }
       if (body.error === "form.closed") { fail(""); onClosed(body.closedMessage || ""); return; }
       if (body.error === "file.notPdf") fail(t("form.upload.notPdf"), "upload-not-pdf");
       else if (body.error === "file.tooBig") fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big");
@@ -453,7 +455,7 @@ function swapForm(form, markup) {
   for (const box of next.querySelectorAll("[data-upload]")) {
     const was = form.querySelector(`[data-upload="${box.dataset.upload}"]`);
     const kept = box.querySelector("[data-file-id]").value;
-    if (was && kept && was.querySelector("[data-file-id]").value === kept) box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent;
+    if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
   }
   form.replaceWith(next);
   enhance(next, { started: true });

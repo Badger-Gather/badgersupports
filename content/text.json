@@ -782,7 +782,7 @@
     },
     "form.send.emailList": {
       "group": "forms",
-      "text": "Sign me up",
+      "text": "Send",
       "where": "The Send button on the email updates form."
     },
     "form.trap": {
@@ -1189,7 +1189,7 @@
     },
     "team.all": {
       "group": "team",
-      "text": "Our Team",
+      "text": "Back to Our Team",
       "where": "Link back to the team page at the top of each person's profile page."
     },
     "team.classOf": {
@@ -1306,6 +1306,11 @@
       "group": "rooms",
       "text": "You’re there: {{place}}",
       "where": "End of the route on a room’s directions."
+    },
+    "directions.hubDirections": {
+      "group": "rooms",
+      "text": "Directions to {{place}}",
+      "where": "The way on from the Hub's card on the list of rooms, to the Hub's own directions page."
     },
     "directions.ticket": {
       "group": "rooms",
@@ -1434,7 +1439,7 @@
     },
     "staff.signOut": {
       "group": "staff",
-      "text": "Sign Out",
+      "text": "Sign out",
       "where": "Staff page, button beside the name."
     },
     "staff.checking": {
@@ -1509,7 +1514,7 @@
     },
     "staff.signInAgain": {
       "group": "staff",
-      "text": "Sign In Again",
+      "text": "Sign in again",
       "where": "Staff page, button under the note that reading answers needs a fresh sign-in."
     },
     "staff.find.label": {
@@ -1694,22 +1699,22 @@
     },
     "staff.delivery.sent": {
       "group": "staff",
-      "text": "{{n}} in Connect",
+      "text": "{{n}} In Connect",
       "where": "Staff page, how many answers reached Connect."
     },
     "staff.delivery.waiting": {
       "group": "staff",
-      "text": "{{n}} waiting to send",
+      "text": "{{n}} Waiting",
       "where": "Staff page, how many answers have not gone to Connect yet."
     },
     "staff.delivery.failed": {
       "group": "staff",
-      "text": "{{n}} could not be sent",
+      "text": "{{n}} Not Sent Yet",
       "where": "Staff page, how many answers failed to reach Connect."
     },
     "staff.delivery.stuck": {
       "group": "staff",
-      "text": "{{n}} needs a person",
+      "text": "{{n}} Needs a Person",
       "where": "Staff page, how many answers failed so often that sending them is now a person's to start again."
     },
     "staff.delivery.off": {
@@ -3974,7 +3979,7 @@
     },
     "edit.signInAgain": {
       "group": "staff",
-      "text": "Sign In Again",
+      "text": "Sign in again",
       "where": "Edit button, the link that opens the sign-in in a new tab once the sign-in has ended."
     },
     "edit.more": {
@@ -4717,6 +4722,11 @@
       "text": "Showing {{shown}} of {{total}} Pages",
       "where": "On the search page: the count after words narrow the list."
     },
+    "search.visit": {
+      "group": "search",
+      "text": "View Page",
+      "where": "On the search page: the link under each result title and words, the way on to that page."
+    },
     "search.relaxed": {
       "group": "search",
       "text": "No exact match. Showing pages that begin with your search words.",
@@ -4834,7 +4844,7 @@
     },
     "explore.events.retry": {
       "group": "explore",
-      "text": "Try again",
+      "text": "Try Again",
       "where": "On the Campus Events Explorer: the button that tries loading the events again."
     },
     "explore.events.updated": {
@@ -4931,6 +4941,11 @@
       "group": "explore",
       "text": "Badger Supports",
       "where": "On the Campus Events Explorer: the source menu's name for our own programs, and the name on their cards."
+    },
+    "explore.events.name.others": {
+      "group": "explore",
+      "text": "UW\u2013Madison and Wisconsin Union",
+      "where": "On the Campus Events Explorer: the group heading for the window's events that are not Badger Supports' own, named for the two sources their cards carry."
     },
     "explore.events.more": {
       "group": "explore",
@@ -5029,7 +5044,7 @@
     },
     "form.workshopTopic": {
       "group": "forms",
-      "text": "Workshop from your link: {{topic}}",
+      "text": "Request: {{topic}}",
       "placeholders": [
         "topic"
       ],
@@ -5410,6 +5425,16 @@
       "text": "Step {{n}} of {{total}} — {{step}}",
       "where": "Guided form setup on the staff page."
     },
+    "staff.setup.stepCount": {
+      "group": "staff",
+      "text": "Step {{n}} of {{total}}",
+      "where": "Guided form setup on the staff page, the count beside the step's name."
+    },
+    "staff.setup.change": {
+      "group": "staff",
+      "text": "Change",
+      "where": "Guided form setup on the staff page, button on a review row that returns to that setting's step."
+    },
     "staff.setup.step0": {
       "group": "staff",
       "text": "Choose a Form",
@@ -5572,7 +5597,7 @@
     },
     "staff.setup.cancel": {
       "group": "staff",
-      "text": "Cancel Setup",
+      "text": "Cancel",
       "where": "Guided form setup on the staff page."
     },
     "staff.setup.back": {
@@ -5582,7 +5607,7 @@
     },
     "staff.setup.next": {
       "group": "staff",
-      "text": "Next",
+      "text": "Continue",
       "where": "Guided form setup on the staff page."
     },
     "staff.setup.apply": {

@@ -57,7 +57,7 @@ test('Craft hero room and calendar describe the same current occurrence',()=>{
 test('Craft exact end promotes the next night and captions the ended event without attendance actions',()=>{
  const events=source([visit('Example Ended'),visit('Example Next','2026-11-05','hub')]),options={now:'2026-11-03T18:00:00-06:00'};
  const hero=render('b-cn-hero',events,options);assert.match(hero,/Example Next/);assert.doesNotMatch(hero,/Example Ended/);
- const recent=render('b-cn-recent',events,options);assert.match(recent,/Example Ended/);assert.match(recent,/evshot-date/);assert.match(recent,/m-people-nostalgic/);
+ const recent=render('b-cn-recent',events,options);assert.match(recent,/Example Ended/);assert.match(recent,/evcard-date/);assert.match(recent,/m-people-nostalgic/);
  assert.doesNotMatch(recent,/calendar\/|class="drop"|class="btn/);
  const withoutPhoto=render('b-cn-recent',source([{...visit('Example Text Recap','2026-11-02'),media:null}]),options);assert.match(withoutPhoto,/Example Text Recap/);assert.doesNotMatch(withoutPhoto,/calendar\/|class="drop"/);
 });

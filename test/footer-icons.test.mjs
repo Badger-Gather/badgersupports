@@ -63,7 +63,7 @@ test("Director Sign-In stands in the footer's legal group as a circled icon besi
   }
   const styles = css();
   assert.match(styles, /\.footer-bottom \.staff-in/, "the footer styles its own sign-in class");
-  assert.match(styles, /\.footer-bottom \.staff-circle\{[^}]*border:1\.5px solid var\(--cream\)/, "the icon's circle carries the social circles' outline");
+  assert.match(styles, /\.footer-bottom \.staff-circle\{[^}]*border:2px solid var\(--cream\)/, "the icon's circle carries the social circles' outline");
   assert.match(styles, /\.footer-bottom \.staff-circle\{[^}]*border-radius:50%/, "the icon's frame is a circle, like the social icons'");
   assert.doesNotMatch(styles, /\.footer-bottom \.staff-signin/, "the staff page's class earns no footer circle");
 });
