@@ -28,8 +28,8 @@
    takes the page's tint and the badge its deep shade; the badge's icon makes its own move (below).
    The door tiles wear it as a span. */
 .go, .door-go {
-  display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; max-width: 100%;
-  padding: .25rem .25rem .25rem 1.05rem; border-radius: 1.4rem;
+  display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; max-width: 100%;
+  padding: var(--s0) var(--s0) var(--s0) 1.05rem; border-radius: var(--r-chip);
   background: var(--field); border: 2px solid var(--accent); color: var(--accent);
   font-weight: 700; line-height: 1.2; text-decoration: none;
   transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out);
@@ -49,7 +49,7 @@
 .go:hover, a.door-link:hover .door-go { color: var(--accent-deep); text-decoration: none; background: var(--accent-tint); border-color: var(--accent-deep); }
 .go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-fill-deep); }
 /* back: the badge leads */
-.go--back { padding: .25rem 1.05rem .25rem .25rem; }
+.go--back { padding: var(--s0) 1.05rem var(--s0) var(--s0); }
 .go--back .go-ic { order: -1; }
 /* on the colour: the pill stays cream, and goes white when pointed at */
 .go--light { background: var(--cream); border-color: var(--cream); }

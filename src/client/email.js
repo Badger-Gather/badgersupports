@@ -44,6 +44,7 @@ export async function copyText(text, { clipboard, doc } = {}) {
 const ICON_PARTS = {
   copy: [["rect", { x: "9", y: "9", width: "11.5", height: "11.5", rx: "1.5" }], ["path", { d: "M15.5 9V5.5a1 1 0 0 0-1-1h-10a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1H9" }]],
   mail: [["rect", { x: "3.5", y: "6", width: "17", height: "12.5", rx: "1.2" }], ["path", { d: "m3.8 6.6 8.2 6.4 8.2-6.4" }]],
+  close: [["path", { d: "M6.5 6.5l11 11M17.5 6.5l-11 11" }]],
 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 function iconSvg(name) {
@@ -196,7 +197,7 @@ function build() {
   close.type = "button";
   close.className = "email-pop-x";
   close.setAttribute("aria-label", t("email.close"));
-  close.textContent = "×";
+  close.append(iconSvg("close"));
   close.addEventListener("click", () => pop.close());
 
   pop.append(note, addrLine, actions, close);

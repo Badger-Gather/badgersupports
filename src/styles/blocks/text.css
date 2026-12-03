@@ -19,7 +19,7 @@
    reads as one even run and no year is printed large twice. */
 .era-when { grid-column: 1; text-align: right; font: 800 1.5rem/1.05 var(--font-display); letter-spacing: .01em; white-space: nowrap; color: var(--accent); }
 .era-title { grid-column: 2; font: 800 min(var(--fs-h3), 1.6rem)/1.15 var(--font-display); color: var(--ink); }
-.era-card { grid-column: 2; display: grid; gap: var(--s4); padding: var(--s4) var(--s5); background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-panel); max-width: 48rem; }
+.era-card { grid-column: 2; display: grid; gap: var(--s4); padding: var(--s4) var(--s5); background: var(--paper); border: var(--hairline); border-radius: var(--r-panel); max-width: 48rem; }
 .is-era.has-photo .era-card .photo { border-radius: var(--r-card); aspect-ratio: 16 / 9; }
 .era-card .text-body p { margin: 0 0 var(--s2); }
 .era-card .more-links { margin-top: var(--s3); }
@@ -62,9 +62,9 @@
 /* An era's lead: its first sentence, set to be scanned. The rest of a long stop folds under it. */
 .era-lead { font-size: 1.1rem; line-height: 1.5; font-weight: 600; color: var(--ink); }
 .era-more { margin-top: var(--s3); border-top: var(--hairline); }
-.era-more summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-top: var(--s2); font-weight: 700; color: var(--accent-deep); cursor: pointer; list-style: none; }
+.era-more summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-block: var(--s2); font-weight: 700; color: var(--accent-deep); cursor: pointer; list-style: none; }
 .era-more summary::-webkit-details-marker { display: none; }
-.era-more summary svg { width: 2rem; height: 2rem; padding: .42rem; border-radius: 50%; border: 2px solid currentColor; flex: none; transition: transform .3s ease; }
+.era-more summary svg { width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%; border: 2px solid currentColor; flex: none; transition: transform .3s ease; }
 .era-more[open ] summary svg { transform: rotate(45deg); }
 .era-more-body { padding-top: var(--s2); }
 
@@ -86,8 +86,8 @@
    sits over the same rule the plain block draws, then the paragraphs stand side by side as
    parts, each under its icon in a circle of the program's tint. On a phone the parts stack,
    parted by a hairline. */
-.text-block.is-panel .note-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s5) var(--s6); }
-.note-panel > h2 { margin: 0 0 var(--s4); }
+.text-block.is-panel .note-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s5); }
+.note-panel > h2 { margin: 0 0 var(--s3); }
 .note-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s6); padding-top: var(--s4); border-top: var(--rule-line); }
 .note-part { display: grid; gap: var(--s3); align-content: start; }
 .note-part p { margin: 0; }
@@ -106,7 +106,7 @@
    small plain mark with no badge. The whole card is the link. */
 .svc-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); list-style: none; padding: 0; }
 .svc-cards li { display: flex; }
-.svc-card { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex: 1; min-height: 44px; padding: var(--s3) var(--s4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--lift); color: var(--ink); font: 700 1.05rem/1.25 var(--font-display); text-decoration: none; transition: background-color var(--t) var(--ease-out); }
+.svc-card { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex: 1; min-height: 44px; padding: var(--s3) var(--s4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); color: var(--ink); font: 700 1.05rem/1.25 var(--font-display); text-decoration: none; transition: background-color var(--t) var(--ease-out); }
 .svc-card:hover { background: var(--accent-tint); color: var(--ink); text-decoration: none; }
 .svc-card .go-ic { width: 1.35rem; height: 1.35rem; flex: none; padding: 0; background: none; border-radius: 0; color: var(--accent); stroke-width: 2.3; }
 @media (max-width: 640px) { .svc-cards { grid-template-columns: minmax(0, 1fr); } }

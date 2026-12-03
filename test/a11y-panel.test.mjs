@@ -36,7 +36,7 @@ test("every page carries the panel as a named dialog and the floating button at 
   const styles = asset("css", ".css");
   assert.match(styles, /\.a11y-fab\{[^}]*position:fixed;[^}]*left:1rem;[^}]*bottom:1rem/, "the button is fixed at the bottom left");
   assert.match(styles, /\.safety-exit\{[^}]*right:1rem;[^}]*bottom:1rem/, "the Safety Exit keeps the bottom right");
-  assert.match(styles, /\.a11y-panel\{[^}]*border:2px solid var\(--rule-strong\)/, "the panel is a plain panel with a real edge");
+  assert.match(styles, /\.a11y-panel\{[^}]*border:1px solid var\(--line\)/, "the panel is a plain panel with a real edge");
 });
 
 test("the footer's Accessibility link opens the panel, and the statement stays reachable inside it", () => {

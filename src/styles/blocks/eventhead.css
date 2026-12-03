@@ -11,7 +11,7 @@
 .eventhead h1 { font-size: var(--fs-page); color: var(--accent); margin-bottom: var(--s3); }
 .eventhead-words > .lead { font-weight: 600; }
 .eventhead-details { list-style: none; padding: 0; margin: var(--s3) 0 0; display: grid; gap: var(--s1); font-weight: 600; }
-.eventhead-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s3); }
+.eventhead-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
 .eventhead-photos { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--s2); min-height: 22rem; }
 .eventhead-photos .photo { position: relative; overflow: hidden; border-radius: var(--r-card); min-height: 0; }
 .eventhead-photos .photo picture { position: absolute; inset: 0; }

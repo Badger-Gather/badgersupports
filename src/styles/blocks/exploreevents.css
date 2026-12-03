@@ -38,22 +38,22 @@
 .ce-tools label, .ce-interests legend, .ce-viewlabel { display: block; font-weight: 700; margin-bottom: var(--s1); }
 .ce-searchbox { position: relative; display: flex; align-items: center; }
 .ce-searchbox-ic { position: absolute; left: .9rem; width: 1.25rem; height: 1.25rem; color: var(--muted); pointer-events: none; }
-.ce-searchbox input { width: 100%; min-height: 44px; padding: .5rem 1rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; }
+.ce-searchbox input { width: 100%; min-height: 48px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); }
 .ce-searchbox input:hover, .ce-row select:hover, .ce-row input:hover { border-color: var(--accent); }
 .ce-interests { border: 0; margin: 0; padding: 0; }
 .ce-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.ce-chip { min-height: 44px; padding: .45rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.ce-chip { min-height: 44px; padding: .45rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
 .ce-chip:hover { border-color: var(--accent); }
 .ce-chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 .ce-badger-toggle { min-height: 48px; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
 .ce-badger-toggle:hover { border-color: var(--accent); }
 .ce-badger-toggle[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 .ce-row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
-.ce-row select, .ce-row input[type="date"] { min-height: 48px; padding: .5rem .75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; }
-.ce-row select { appearance: none; -webkit-appearance: none; padding-right: 2.5rem; background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right .9rem center; background-size: 1rem auto; }
+.ce-row select, .ce-row input[type="date"] { min-height: 48px; padding: .5rem .75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); }
+.ce-row select { appearance: none; -webkit-appearance: none; padding-right: 2.75rem; background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem auto; }
 .ce-viewtoggle { display: flex; gap: var(--s1); }
 .ce-viewtoggle button { min-height: 44px; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
-.ce-viewtoggle button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.ce-viewtoggle button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--cream); }
 .ce-group { margin-bottom: var(--s4); }
 .ce-grouphead { font-size: var(--fs-h3); margin: 0 0 var(--s3); color: var(--accent); }
 .ce-status { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: baseline; margin-bottom: var(--s3); }
@@ -63,7 +63,7 @@
 .cecards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
 .ce-more-row { display: flex; justify-content: center; margin-top: var(--s4); }
 .ce-more-row[hidden] { display: none; }
-.cecard { display: flex; gap: var(--s3); padding: var(--s3); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
+.cecard { display: flex; gap: var(--s3); padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
 /* The date block is a calendar square, not a pill: the card's own corner radius, roughly as
    wide as it is tall, the day number large between two calm small-cap lines. At rest it sits
    quiet in the accent tint; today's block takes the full accent fill, and the word "Today"
@@ -77,7 +77,7 @@
 html.a11y-dark [data-program="craft"] .cecard-date { color: var(--craft-mid); }
 .cecard-today { display: inline-block; margin-right: var(--s1); padding: .1rem .6rem; background: var(--accent-fill); color: var(--cream); border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 800; }
 .cecard-body { min-width: 0; }
-.cecard-body h3 { margin: 0 0 var(--s1); font-size: var(--fs-h3); line-height: 1.2; }
+.cecard-body h3 { margin: 0 0 var(--s1); font-size: var(--fs-h3); }
 .cecard-body h3 a { color: var(--accent); }
 .cecard-program { display: inline-block; margin: 0 0 var(--s1); padding: .1rem .6rem; background: var(--accent-tint); color: var(--accent-deep); border-radius: var(--r-chip); font-weight: 700; font-size: var(--fs-small); }
 .cecard-meta { margin: 0 0 var(--s1); font-weight: 700; }
