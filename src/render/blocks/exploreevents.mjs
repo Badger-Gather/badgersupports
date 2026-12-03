@@ -157,7 +157,7 @@ export default {
   <p class="ce-retry" data-ce-retry hidden><button type="button" class="btn btn--quiet" data-ce-retrybtn>${ctx.t("explore.events.retry")}</button></p>
   <div data-ce-list>
     ${badgerTonight.length ? html`<div class="ce-group">${groupHead(`${ctx.t("explore.events.name.badger")} ${ctx.t("explore.events.window.tonight")}`)}<ol class="cecards">${badgerTonight.map((e) => eventCard(ctx, e, ctx.today))}</ol></div>` : ""}
-    ${restTonight.length ? html`<div class="ce-group">${groupHead(ctx.t("explore.events.window.tonight"))}<ol class="cecards">${restTonight.map((e) => eventCard(ctx, e, ctx.today))}</ol></div>` : ""}
+    ${restTonight.length ? html`<div class="ce-group">${groupHead(`${ctx.t("explore.events.name.others")} ${ctx.t("explore.events.window.tonight")}`)}<ol class="cecards">${restTonight.map((e) => eventCard(ctx, e, ctx.today))}</ol></div>` : ""}
   </div>
   <p class="ce-more-row" data-ce-more-row hidden><button type="button" class="btn ce-more-btn" data-ce-more>${ctx.t("explore.events.showMore")}</button></p>
   <div class="cecal" data-ce-cal hidden></div>

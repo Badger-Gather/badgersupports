@@ -1252,6 +1252,11 @@
       "text": "You’re there: {{place}}",
       "where": "End of the route on a room’s directions."
     },
+    "directions.hubDirections": {
+      "group": "rooms",
+      "text": "Directions to {{place}}",
+      "where": "The way on from the Hub's card on the list of rooms, to the Hub's own directions page."
+    },
     "directions.ticket": {
       "group": "rooms",
       "text": "Directions",
@@ -4629,7 +4634,7 @@
     },
     "explore.events.retry": {
       "group": "explore",
-      "text": "Try again",
+      "text": "Try Again",
       "where": "On the Campus Events Explorer: the button that tries loading the events again."
     },
     "explore.events.updated": {
@@ -4711,6 +4716,11 @@
       "group": "explore",
       "text": "Badger Supports",
       "where": "On the Campus Events Explorer: the source menu's name for our own programs, and the name on their cards."
+    },
+    "explore.events.name.others": {
+      "group": "explore",
+      "text": "UW\u2013Madison and Wisconsin Union",
+      "where": "On the Campus Events Explorer: the group heading for the window's events that are not Badger Supports' own, named for the two sources their cards carry."
     },
     "explore.events.more": {
       "group": "explore",
