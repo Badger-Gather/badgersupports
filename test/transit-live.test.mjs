@@ -61,6 +61,7 @@ test("scheduled departures stand alone when the feed is silent", () => {
   assert.equal(deps[0].live, false);
   assert.equal(deps[0].delaySec, null);
   assert.equal(deps[0].cancelled, false);
+  assert.equal(deps[0].stop, "100", "the departure names the stop it leaves from (WF89-5)");
 });
 
 test("a delay moves the departure and marks it live", () => {
