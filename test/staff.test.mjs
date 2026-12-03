@@ -1851,6 +1851,15 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   assert.deepEqual([head.status, head.body.error], [422, "section.head"]);
   const retireFrom = async (page, section) => change(publisher, { action: "sectionRetire", expected: (await sectionsOf(publisher, page)).body.version, page, section });
   const linkTo = async (page, href) => (await sourceOf(publisher, page)).find((e) => e.kind === "link" && e.current === href);
+  // WF89-27 retargeted the hero's circles to the programme pages, so no built-in link lands
+  // on the home Craft Nights section any more. Establish the cross-page anchor link
+  // explicitly (the pattern used for the housing hub below): the 404 page's Home link is
+  // saved pointing at the home page with the craft section's anchor, then retiring the
+  // section must be refused because that link lands on it.
+  const homeLink = await linkTo("pg-not-found", "/");
+  assert.ok(homeLink, "the 404 page links home");
+  const homeSaved = await saveWord(publisher, homeLink.target, homeLink.current, "/#craft");
+  assert.equal(homeSaved.changed, true, JSON.stringify(homeSaved));
   assert.deepEqual((await retireFrom("pg-home", "b-home-craft")).body.error, "section.linked", "the hero's circle lands on its anchor");
   // Establish the cross-page anchor explicitly; referral defaults may link to the whole page.
   const housingLink = await linkTo("pg-referral-cards", "/initiatives/housing-hub/");
