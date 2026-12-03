@@ -434,8 +434,8 @@
 .next-list { list-style: none; margin-top: var(--s4); display: grid; gap: var(--s2); }
 .next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s2) var(--s3); }
 .next-list .dateblock .dom { font-size: 1.9rem; }
-.next-list strong { display: block; line-height: 1.35; }
-.next-list span { display: block; color: var(--muted); font-size: var(--fs-small); }
+.next-list strong { display: inline; line-height: 1.35; }
+.next-list span { display: inline; color: var(--muted); font-size: var(--fs-small); }
 .strip { position: relative; }
 .strip-track {
   display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
@@ -817,7 +817,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .tickets { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--s4); }
 .ticket { display: flex; }
 .ticket-link {
-  display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; width: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; width: 100%;
   color: var(--ink); text-decoration: none; border-radius: var(--r-card); box-shadow: var(--lift);
 }
 .ticket-link:hover { color: var(--ink); text-decoration: none; }
@@ -833,14 +833,14 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    the full-colour stub was one of the curved-bar cases). The deep shade on the tint measures
    6.9-9.5 to 1 (the header-buttons table). */
 .ticket-stub {
-  position: relative; display: grid; place-items: center; align-content: center; gap: .4rem; padding: var(--s3) var(--s2);
+  position: relative; display: grid; grid-auto-flow: column; place-items: center; align-content: center; justify-content: center; gap: .5rem; padding: var(--s3) var(--s2);
   background-color: var(--accent-tint); color: var(--accent-deep); font-weight: 700; text-align: center; border-radius: 0 var(--r-card) var(--r-card) 0;
 }
 .ticket-stub::before {
   content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 16px;
   background: radial-gradient(circle at 50% 9px, var(--ground) 5px, transparent 5.5px) 0 0 / 16px 18px repeat-y;
 }
-.ticket-stub .ic { width: 2.2rem; height: 2.2rem; }
+.ticket-stub .ic { width: 1.5rem; height: 1.5rem; }
 .ticket-link:hover .ticket-stub { background-color: color-mix(in srgb, var(--accent) 18%, var(--accent-tint)); }
 /* on a phone the stub is as wide as its word, so "Directions" never runs past the card's edge */
 @media (max-width: 480px) { .ticket-link { grid-template-columns: minmax(0, 1fr) max-content; } .ticket-stub { padding-inline: var(--s2); } .ticket-name { font-size: 1.5rem; } }
@@ -1090,11 +1090,11 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .flips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .flip { min-height: 9.5rem; border-radius: var(--r-card); background: var(--ws-tint); border: 2px solid var(--ws-tint); perspective: 800px; }
 .flip summary {
-  display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); min-height: 9.5rem; padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 9.5rem; padding: var(--s3) var(--s3) var(--s3) var(--s4);
   list-style: none; cursor: pointer; color: var(--ws);
 }
 .flip summary::-webkit-details-marker { display: none; }
-.flip-term { font: 800 1.3rem/1.1 var(--font-display); text-transform: uppercase; align-self: end; }
+.flip-term { font: 800 1.3rem/1.1 var(--font-display); text-transform: uppercase; align-self: center; }
 .flip summary .ic { width: 2.1rem; height: 2.1rem; padding: .45rem; border-radius: 50%; border: 2px solid currentColor; flex: none; }
 .flip:hover { border-color: var(--ws); }
 .flip[open] { background: var(--ws-fill); border-color: var(--ws-fill); }
@@ -2155,10 +2155,10 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 @media (max-width: 760px) {
   .res-active { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label clear" "chips chips"; }
 }
-.res-status { margin-bottom: var(--s3); }
-.res-again { margin: 0 0 var(--s3); }
+.res-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin-bottom: var(--s3); }
+.res-again { margin: 0; }
 .res-count { margin: 0; font-weight: 700; }
-.res-relaxed { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
+.res-relaxed { flex-basis: 100%; margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
 .res-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--s4); }
 .res-photo { border-radius: var(--r-input); overflow: hidden; }
 .res-more-row { display: flex; justify-content: center; margin-top: var(--s5); }

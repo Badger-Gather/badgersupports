@@ -60,7 +60,7 @@
 .ribbon-pattern-ground { fill: var(--paper); }
 .ribbon-denim .ribbon-pattern-ground { fill: var(--workshops); }
 .ribbon-pattern-thread { fill: none; stroke: var(--ribbon-light-blue); stroke-width: 2; opacity: .5; }
-.ribbon-details { padding: var(--s4); border-top: var(--hairline); }
+.ribbon-details { padding: var(--s4); border-top: var(--hairline); display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .ribbon-popup-art { display: grid; place-items: center; margin-bottom: var(--s4); }
 .ribbon-popup-art .ribbon-art { width: 9rem; height: auto; }
 .ribbon-popup-copy h3 { font: 800 1rem/1.4 var(--font-body); color: var(--ink); margin-bottom: var(--s2); }
@@ -105,7 +105,7 @@
 .ribbon-dialog .ribbon-popup-art { position: sticky; top: 0; }
 @media (max-width: 1100px) { .ribbon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .ribbon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s2); row-gap: var(--s3); } .ribbon-art { width: 7rem; max-width: 100%; } .ribbon-caption { gap: var(--s1); } }
-@media (max-width: 480px) { .ribbon-dialog .ribbon-details { grid-template-columns: minmax(0, 1fr); padding: var(--s4); } .ribbon-dialog .ribbon-popup-art { position: static; margin: 0; } .ribbon-dialog .ribbon-popup-art .ribbon-art { width: 6.5rem; height: auto; } .ribbon-dialog-head { gap: var(--s2); padding: var(--s3); } .ribbon-close .ic { display: none; } }
+@media (max-width: 480px) { .ribbon-details { grid-template-columns: minmax(0, 1fr); } .ribbon-dialog .ribbon-details { grid-template-columns: minmax(0, 1fr); padding: var(--s4); } .ribbon-dialog .ribbon-popup-art { position: static; margin: 0; } .ribbon-dialog .ribbon-popup-art .ribbon-art { width: 6.5rem; height: auto; } .ribbon-dialog-head { gap: var(--s2); padding: var(--s3); } .ribbon-close .ic { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ribbon-card > summary, .ribbon-art { transition: none; } .ribbon-card > summary:hover .ribbon-art { transform: none; } }
 @media (forced-colors: active) { .ribbon-local { background: Canvas; } .ribbon-art { filter: none; } .ribbon-a0, .ribbon-b0 { fill: ButtonText; stroke: ButtonText; } .ribbon-a1, .ribbon-b1, .ribbon-a2, .ribbon-b2 { fill: CanvasText; stroke: CanvasText; } .ribbon-a3, .ribbon-b3, .ribbon-a4, .ribbon-b4 { fill: Canvas; stroke: Canvas; } }
 

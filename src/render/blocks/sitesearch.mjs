@@ -60,7 +60,7 @@ export default {
     <p class="srch-hint" id="${b.id}-qh">${ctx.t("search.hint")}</p>
     <div class="srch-field">${icon("search", "srch-field-ic")}<input id="${b.id}-q" type="search" autocomplete="off" spellcheck="false" aria-describedby="${b.id}-qh" data-srch-q><button type="button" class="srch-qclear" aria-label="${ctx.t("search.clear")}" title="${ctx.t("search.clear")}" data-srch-clear hidden>${icon("close")}</button></div>
   </div>
-  <div class="srch-status" aria-live="polite"><p class="srch-count" data-srch-count>${ctx.t("search.nojs")}</p><p class="srch-relaxed" data-srch-relaxed hidden>${ctx.t("search.relaxed")}</p></div>
+  <div class="srch-status" aria-live="polite"><p class="srch-count" data-srch-count>${ctx.t("search.nojs")}</p><p class="srch-again" data-srch-again hidden><button type="button" class="btn btn--quiet" data-srch-retry>${ctx.t("search.retry")}</button></p><p class="srch-relaxed" data-srch-relaxed hidden>${ctx.t("search.relaxed")}</p></div>
   ${crisis.length ? html`<div class="srch-crisis" data-srch-crisis hidden>
     <h3>${ctx.t("support.label")}</h3>
     <ul>${crisis.map((r) => { const href = r.source?.url || r.action?.url || r.url; return html`<li>
@@ -69,7 +69,6 @@ export default {
       ${r.nextStep ? html`<p>${r.nextStep}</p>` : ""}
     </li>`; })}</ul>
   </div>` : ""}
-  <p class="srch-again" data-srch-again hidden><button type="button" class="btn btn--quiet" data-srch-retry>${ctx.t("search.retry")}</button></p>
   <ul class="srch-list" data-srch-list hidden></ul>
   <div class="srch-none" data-srch-none hidden>
     <h3>${ctx.t("search.none.title")}</h3>

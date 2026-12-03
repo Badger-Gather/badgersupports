@@ -14,10 +14,10 @@
 .srch-qclear { position: absolute; right: .35rem; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .srch-qclear .ic { width: 1.2rem; height: 1.2rem; }
 .srch-qclear:hover { background: var(--cream); color: var(--ink); }
-.srch-status { margin-bottom: var(--s3); }
+.srch-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin-bottom: var(--s3); }
 .srch-count { margin: 0; font-weight: 700; }
-.srch-relaxed { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
-.srch-again { margin: 0 0 var(--s3); }
+.srch-relaxed { flex-basis: 100%; margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
+.srch-again { margin: 0; }
 .srch-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--s4); }
 .srch-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .srch-card h3 { font-size: var(--fs-h3); line-height: 1.2; margin: 0; }
