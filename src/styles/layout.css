@@ -245,7 +245,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-bottom .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; }
 .footer-bottom .footer-spill-logo { width: 4.5rem; height: auto; }
 .site-footer h2 { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; margin-bottom: var(--s2); color: var(--cream); }
-.site-footer ul { list-style: none; display: grid; gap: var(--s0); }
+.site-footer ul { list-style: none; display: grid; gap: var(--s1); }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
 .footer-mail { display: flex; align-items: center; gap: var(--s2); }
 .footer-mail-ic { width: 1.25rem; height: 1.25rem; flex: none; }
