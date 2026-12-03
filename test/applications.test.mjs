@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { freshServer, post, ORIGIN } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { many, one, q } from "../netlify/lib/db.mjs";
-import { serverContent } from "../netlify/lib/content.mjs";
+import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { ingestPayload, definitionFor } from "../netlify/lib/deliver.mjs";
 import { latestAnswers } from "../netlify/lib/answers.mjs";
 import { publicDefinition } from "../src/render/form.mjs";
@@ -270,11 +270,16 @@ test("a resume chosen again: Send claims the replacement, and the first file goe
 
 /* WORK.md item 1b: the application changes while someone has it open, after their resume is up. */
 const NEXT = SHIPPED + 1;
+/* A new version of the application, arriving the way it now does on the live site: the site
+   republished with the changed file (the useContent swap). The shipped version is archived
+   first — form_versions keeps the versions a form has had. */
 async function publishStaff(change) {
-  const next = structuredClone(serverContent().forms[STAFF]);
+  const before = serverContent().forms[STAFF];
+  const next = structuredClone(before);
   next.version = NEXT;
   change(next);
-  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ($1, $2, $3::jsonb, 'test')", [STAFF, NEXT, JSON.stringify(next)]);
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ($1, $2, $3::jsonb, 'test') ON CONFLICT (form_key, version) DO NOTHING", [STAFF, before.version, JSON.stringify(before)]);
+  useContent({ ...serverContent(), forms: { ...serverContent().forms, [STAFF]: next } });
 }
 const staffSection = (def, id) => def.sections.find((s) => s.id === id).questions;
 

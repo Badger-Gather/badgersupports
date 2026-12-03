@@ -28,17 +28,18 @@ const IDEM_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
-/* The form as it stands: the newest definition (published from Connect, or the shipped file if
-   that is newer), its words as changed in Connect (form-wording.mjs), then its switch. A form switched open that has no questions stays closed —
+/* The form as it stands: the shipped definition — the one source of a form's questions since
+   the December 2026 combine (docs/FORM-SOURCE-RECONCILIATION-2026-12-03.md: the reconciliation
+   found the shipped file already held the live questions of every form) — its words as changed
+   in Connect (form-wording.mjs), then its switch. form_versions no longer decides the live
+   form: it is the archive of the versions a form has had, read only so a submission can be read
+   against the questions it answered (deliver.mjs, definitionFor). A form switched open that has no questions stays closed —
    an application cannot open by accident before it has been written. Once a switch row exists the
    launch build's link to the Google Form (`elsewhere`) is dropped: a form a director closed is
    closed, with its own message. The pages draw forms from this too (pages.mjs). */
 export async function currentForm(key, { now = Date.now() } = {}) {
   if (!KEY_RE.test(String(key))) return null;
-  const shipped = serverContent().forms[key] || null;
-  const published = await one("SELECT definition FROM form_versions WHERE form_key = $1 ORDER BY version DESC LIMIT 1", [key]);
-  let def = shipped;
-  if (published && (!shipped || published.definition.version > shipped.version)) def = published.definition;
+  let def = serverContent().forms[key] || null;
   if (!def) return null;
   // Connect's changed words, before the site's own form settings, which still win for title, introduction and closing.
   def = await wordedForm(def, { now });

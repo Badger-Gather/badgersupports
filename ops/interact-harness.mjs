@@ -230,17 +230,22 @@ export const widths = (page) => page.evaluate((compact) => {
 export const { freshServer, ORIGIN } = await import("../test/helpers.mjs");
 export const { handle } = await import("../netlify/lib/router.mjs");
 export const { many, one, q } = await import("../netlify/lib/db.mjs");
-export const { serverContent } = await import("../netlify/lib/content.mjs");
+export const { serverContent, useContent } = await import("../netlify/lib/content.mjs");
 export const WORKSHOP = "/forms/workshop-request/";
 export let ipN = 10;
 // A group cannot increment an imported binding, so the counter is handed out by function.
 export const takeIpN = () => ipN++;
 
+/* A new version of the workshop form, arriving the way it now does on the live site: the
+   site republished with the changed file (the useContent swap). The version already out is
+   archived first — form_versions keeps the versions a form has had. */
 export async function publishWorkshop(change) {
-  const v2 = structuredClone(serverContent().forms["workshop-request"]);
+  const before = serverContent().forms["workshop-request"];
+  const v2 = structuredClone(before);
   v2.version = 2;
   change(v2);
-  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', 2, $1::jsonb, 'harness')", [JSON.stringify(v2)]);
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', $1, $2::jsonb, 'harness') ON CONFLICT (form_key, version) DO NOTHING", [before.version, JSON.stringify(before)]);
+  useContent({ ...serverContent(), forms: { ...serverContent().forms, "workshop-request": v2 } });
 }
 export const questionsOf = (def, id) => def.sections.find((s) => s.id === id).questions;
 

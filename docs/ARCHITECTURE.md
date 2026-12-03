@@ -254,8 +254,11 @@ set independently with Stops Accepting. No current cycle dates are invented or o
 badges) and state replies are no-store so an automatic transition cannot outlive a cached state. Saves/switches also
 purge the existing form/page tags; a failed purge retains the existing visible lag warning.
 
-**Which definition.** The shipped definition in `content/forms/`, unless a newer version is published in
-`form_versions`. A definition that fails `definitionProblems()` answers 503 `form.broken` rather than guess.
+**Which definition.** The shipped definition in `content/forms/` — the one source of a form's questions
+since the December 2026 combine (`docs/FORM-SOURCE-RECONCILIATION-2026-12-03.md`). `form_versions` is the
+archive of the versions a form has had, read only so a submission can be read against the questions it
+answered (`definitionFor`); it no longer decides the live form. A definition that fails
+`definitionProblems()` answers 503 `form.broken` rather than guess.
 
 **Open or closed.** The switch row in `form_state` wins over the definition's own `state`. A form with no questions
 is closed. The closed message comes from the switch row, else from the definition. Once a row exists, the launch
@@ -808,7 +811,7 @@ comment in one describes the day it was written: `001_intake`'s worker "not buil
 | Table | Holds |
 |---|---|
 | `form_state` | the on/off switch per form, its closed message, and who changed it |
-| `form_versions` | published definitions, by form and version |
+| `form_versions` | archived definitions, by form and version — the versions a form has had, kept so submissions stay readable; the shipped file alone decides the live form |
 | `form_settings` / `form_settings_history` | current per-form presentation/window and append-only successful changes |
 | `submissions` | reference, form, version shown and version submitted, answers, anonymous flag, status (`new`, `in_review`, `done`, `spam`, `withdrawn`). Nothing that identifies the sender's connection |
 | `submission_events` | what happened to a submission, by whom (an opaque Connect id) |

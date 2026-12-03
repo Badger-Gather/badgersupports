@@ -45,7 +45,7 @@ export function backupConfig(env = process.env) {
 
 export const includeConfidential = (env = process.env) => env.BACKUP_CONFIDENTIAL === "include";
 
-/* Every column a form has had, across its shipped and published versions, in the order first seen. */
+/* Every column a form has had, across the shipped file and the archived versions, in the order first seen. */
 export async function columnsFor(key) {
   const defs = [serverContent().forms[key], ...(await many("SELECT definition FROM form_versions WHERE form_key = $1 ORDER BY version", [key])).map((r) => r.definition)].filter(Boolean);
   const seen = new Map();

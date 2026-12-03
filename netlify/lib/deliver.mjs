@@ -43,8 +43,10 @@ export const MAX_ATTEMPTS = 5;
 export const CLAIM_SECONDS = 120;
 let inflight = Promise.resolve();
 
-/* The definition a submission was checked against: the published version it names, or the
-   shipped file when that is the same version. */
+/* The definition a submission was checked against: the archived version it names (form_versions
+   keeps the versions a form has had, for exactly this read), or the shipped file when that is
+   the same version. The archive never decides the live form — currentForm (intake.mjs) reads
+   the shipped file alone. */
 export async function definitionFor(key, version) {
   const row = (await many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [key, version]))[0];
   if (row) return row.definition;
