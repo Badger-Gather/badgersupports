@@ -30,6 +30,8 @@ export function dateParts(date, t) {
 }
 
 /* "-05:00" or "-06:00" for a Chicago calendar day (taken at noon, away from the switch hour). */
+export const yearPart = (date, today) => (date && today && date.slice(0, 4) !== String(today).slice(0, 4) ? ', ' + date.slice(0, 4) : '');
+
 export function chicagoOffset(date) {
   const [y, m, d] = date.split("-").map(Number);
   const noon = new Date(Date.UTC(y, m - 1, d, 17));
@@ -69,7 +71,7 @@ export function timeRange(start, end, t) {
 /* The last day a dated event runs: its endDate when it runs over several days, otherwise its own day. */
 export const lastDay = (e) => (e.endDate && e.endDate > e.date ? e.endDate : e.date);
 
-function row(src, e, date) {
+function row(src, e, date, cancelled = false) {
   const place = src.places?.[e.place] || null;
   // a dated event's first and last day; a weekly one's row is its one day
   const dated = e.weekday === undefined;
@@ -81,6 +83,12 @@ function row(src, e, date) {
     title: e.title,
     short: e.short || e.title,
     note: e.note || null,
+    status: e.status || null,
+    cancelled: !!cancelled,
+    recurring: !dated,
+    weekday: dated ? null : e.weekday,
+    seriesFrom: dated ? null : (e.from || null),
+    seriesUntil: dated ? null : (e.until || null),
     date,
     from: dated ? e.date : date,
     until: last,
@@ -105,7 +113,7 @@ function chronological(a, b) {
 }
 
 /* Rows from `from` (inclusive) for `days` days, recurring and dated together, in time order. */
-export function rowsBetween(src, from, days) {
+export function rowsBetween(src, from, days, { includeSkipped = false } = {}) {
   const out = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
@@ -114,7 +122,10 @@ export function rowsBetween(src, from, days) {
       if (e.weekday !== w) continue;
       if (e.from && date < e.from) continue;
       if (e.until && date > e.until) continue;
-      if ((e.skip || []).includes(date)) continue;
+      if ((e.skip || []).includes(date)) {
+        if (includeSkipped) out.push(row(src, e, date, true));
+        continue;
+      }
       out.push(row(src, e, date));
     }
     for (const e of src.dated || []) if (e.date <= date && date <= lastDay(e)) out.push(row(src, e, date));

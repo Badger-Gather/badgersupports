@@ -68,7 +68,7 @@ import { hubEventProblems, hubEventPages, sortHubEvents } from "../src/render/hu
 import { formPreviewPages } from "../src/render/blocks/form.mjs";
 import { teamProblems, personPages, publicPeople, teamRedirects, GROUPS, TEAM_PATH } from "../src/render/team.mjs";
 import { buildMedia, buildLinks, linkPlaceholders, loadManifest } from "./media.mjs";
-import { nextDated } from "../src/render/events.mjs";
+import { nextDated, rowsBetween } from "../src/render/events.mjs";
 import { eventIcs, icsPath, hasCalendarTimes } from "../src/render/ics.mjs";
 import { feedConfig, feedRuleProblems, readConnectFeed, seriesIds } from "./connect-feed.mjs";
 import { wallWithDefaults } from "./wall-defaults.mjs";
@@ -755,6 +755,14 @@ export async function build({ production = false, launch = production, today = n
   const stamp = `${day.replace(/-/g, "")}T000000Z`;
   const calendar = nextDated(content.events, day, Infinity).filter(hasCalendarTimes);
   for (const r of calendar) {
+    const file = path.join(out, icsPath(r.event));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, eventIcs(r, { place: content.places[r.placeId] || (r.place ? { name: r.place.name } : null), origin: content.site.origin, stamp }));
+  }
+
+  const weeklyFiles = new Map();
+  for (const r of rowsBetween(content.events, day, 7)) if (r.recurring && hasCalendarTimes(r) && !weeklyFiles.has(r.event) && !calendar.some((c) => c.event === r.event)) weeklyFiles.set(r.event, r);
+  for (const r of weeklyFiles.values()) {
     const file = path.join(out, icsPath(r.event));
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, eventIcs(r, { place: content.places[r.placeId] || (r.place ? { name: r.place.name } : null), origin: content.site.origin, stamp }));
