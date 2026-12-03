@@ -35,8 +35,7 @@ export default {
     const closed = form && form.state === "closed" && !form.elsewhere;
     const away = it.link && ctx.link(it.link.href).external;
     const inner = html`<span class="door-ic">${icon(it.icon || "arrow")}</span><span class="door-body">
-      <span class="door-title">${it.title}</span>
-      ${closed ? html`<span class="chip chip--closed">${ctx.t("involve.closed")}</span>` : ""}
+      <span class="door-head"><span class="door-title">${it.title}</span>${closed ? html`<span class="chip chip--closed">${ctx.t("involve.closed")}</span>` : ""}</span>
       ${!b.compact && it.text ? html`<span class="door-text">${it.text}</span>` : ""}
       ${!b.compact && closed && form.closedMessage ? html`<span class="door-text door-closed">${breakAtSign(form.closedMessage)}</span>` : ""}
       ${it.link ? html`<span class="door-go"><span class="go-label">${it.link.label}</span>${icon(away ? "out" : "arrow", "go-ic")}</span>` : ""}`;

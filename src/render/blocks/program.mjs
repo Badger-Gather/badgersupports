@@ -32,7 +32,7 @@ function firstVisit(b, ctx) {
   const [next] = rowsBetween(ctx.data.events || {}, ctx.today, 7).filter(r => r.program === b.upcoming.program && eventState(r, ctx.now) !== "ended");
   if (!next) {
     const prog = programForEvents(b.upcoming.program, null);
-    if (prog?.comingSoon) return html`<div data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p>${prog.requestHref ? html`<p>${go(ctx, prog.requestHref, ctx.t(prog.requestLabel))}</p>` : ""}<p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p></div>`;
+    if (prog?.comingSoon) return html`<div data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p><div class="visit-actions">${prog.requestHref ? go(ctx, prog.requestHref, ctx.t(prog.requestLabel)) : ""}${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div></div>`;
     return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
   }
   const p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
@@ -64,8 +64,7 @@ function feature(b, ctx) {
     ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
     ${featureList(b, ctx)}
     ${b.note ? html`<p class="not-therapy">${b.note}</p>` : ""}
-    ${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}
-    ${links(ctx, b.links)}
+    ${b.primary || b.links?.length ? html`<div class="feature-foot">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : ""}
   </div>
   ${b.embed ? media : ""}
 </div>`;

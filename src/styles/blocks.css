@@ -325,15 +325,13 @@
 .is-happening .ongoing-tag { display: inline; }
 /* In a timetable row, Happening Now is a pill of the row's own colour — filled where Drop in
    is outlined, the same height and shape — never loose words trailing the button. The two
-   pills stack in the sign-up cell, Happening Now on top of Drop in, one column stretched
-   to the wider pill's width, so the pair reads as a single unit. */
+   pills sit side by side in the sign-up cell, Happening Now first. */
 .ev .ongoing-tag {
   align-items: center; min-height: 44px; padding: .25rem .95rem;
   border-radius: 1.4rem; background: var(--accent-fill); color: var(--cream);
   font-size: .975rem; line-height: 1.2; white-space: nowrap;
 }
 .ev.is-happening .ongoing-tag { display: inline-flex; }
-.ev.is-happening .ev-sign { flex-direction: column; align-items: stretch; }
 .ev.is-happening .ongoing-tag { order: -1; justify-content: center; text-align: center; }
 .evcard.is-feature.is-happening .feature-label { display: none; }
 .ev.is-past .ended-tag { display: inline; }
@@ -456,9 +454,10 @@
 .strip-controls svg { width: 18px; height: 18px; }
 .strip-count { font-size: var(--fs-small); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-/* A program feature's one main button, above its quieter go pills. */
-.feature-primary { margin: var(--s4) 0 var(--s3); }
-@media (max-width: 560px) { .feature-primary .btn { width: 100%; justify-content: center; } }
+/* A program feature's one main button and its quieter go pills, in a single row, button first. */
+.feature-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s4); }
+.feature-foot .feature-primary { margin: 0; }
+.feature-foot .more-links { margin-top: 0; }
 
 /* topics: a numbered list with a request button, the photo kept small */
 .program--topics .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-rows: auto auto 1fr; gap: var(--s4) var(--s6); }
@@ -511,6 +510,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .door-ic { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--cream); color: var(--accent); }
 .door-ic .ic { width: 2.1rem; height: 2.1rem; }
 .door-ic .ic-hand { height: 2rem; }
+.door-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .door-title { font: 800 1.45rem/1.05 var(--font-display); text-transform: uppercase; padding-top: .35rem; }
 .door-text { line-height: 1.5; }
 .door-closed { color: var(--muted); font-size: var(--fs-small); }
