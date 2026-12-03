@@ -53,7 +53,7 @@ test("old item and link paths plus every new reference target use the existing e
   for(const target of targets)assert.ok(parseTarget(target),target);
   assert.ok(targets.has(key("b-rb-causes/meanings/teal_purple/causes/0")));
   assert.ok(targets.has(key("b-rb-causes/meanings/two_tone_blue/references/0/href")));
-  for(const path of ["b-rb-head/whole","b-rb-making/whole","b-rb-pickup/whole"])assert.equal(values.find(v=>v.target===key(path))?.kind,"boolean",path);
+  for(const path of ["b-rb-head/whole","b-rb-making/whole","b-rb-pickup/quiet","b-rb-pickup/whole"])assert.equal(values.find(v=>v.target===key(path))?.kind,"boolean",path);
 });
 
 test("a multicolor cause saves, rejects stale writes, renders, and restores through immutable history", async () => {
@@ -76,6 +76,6 @@ test("pickup remains an availability inquiry, station hosting is quieter, and al
   assert.equal(head.primary.href,"mailto:hello@badgersupports.org");assert.equal(head.links[0].href,"/directions/sac-mhh/");
   assert.ok(head.body.some(t=>/current pickup locations/.test(t)));
   assert.ok(p.blocks.every(b=>!/coming soon|Free ribbons are available/.test(JSON.stringify(b))));
-  assert.equal(station.primary.href,"/forms/resource-request/");assert.equal(station.quiet,undefined);
+  assert.equal(station.primary.href,"/forms/resource-request/");assert.equal(station.quiet,true);
   assert.deepEqual(p.blocks.flatMap(b=>b.photos||[]),["m-peer-ribbon","m-openhouse-ribbon-bowls","m-ribbons-bowls","m-ribbons-table"]);
 });

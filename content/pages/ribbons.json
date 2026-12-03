@@ -701,6 +701,7 @@
         }
       ],
       "whole": true,
+      "quiet": true,
       "boxed": true
     }
   ]
