@@ -80,6 +80,12 @@ document.addEventListener("keydown", (e) => {
   if (open) { open.open = false; open.querySelector("summary").focus(); }
   else if (menuOpen()) setMenu(false, true);
 });
+/* Focus leaving an open sub-menu closes it (WF89-70), matching the outside-click rule:
+   a menu the visitor has tabbed past does not stay hanging over the page. */
+document.addEventListener("focusout", (e) => {
+  if (!e.relatedTarget) return;
+  for (const d of menus) if (d.open && !d.contains(e.relatedTarget)) d.open = false;
+});
 document.addEventListener("click", (e) => {
   for (const d of menus) if (d.open && !d.contains(e.target)) d.open = false;
   if (menuOpen() && !nav.contains(e.target) && !toggle.contains(e.target)) setMenu(false);

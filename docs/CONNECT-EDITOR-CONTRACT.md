@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1122 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1700,7 +1700,7 @@ the site adds the markup.
 | `resources.retry` | Try Again | On the resource list: the button under the count line when the full resource list does not arrive. |  |
 | `resources.showMore` | Show More | On the resource list: the button that reveals more of the resources that match the current search and filters. |  |
 
-### Site search (17)
+### Site search (19)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1720,7 +1720,9 @@ the site adds the markup.
 | `search.none.reset` | Start Over | On the search page: the button when no page matches, which clears the search box. |  |
 | `search.none.closest` | Closest Matches: | On the search page: the line over the suggested pages in the no-matches block, the pages whose words begin the same way as the words typed. |  |
 | `search.none.resources` | Try Resource Search | On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed. |  |
-| `search.scope` | This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
+| `search.kind.resource` | Resource — on the Resources page | On the search page: the label on a result that is a resource, above its name. |  |
+| `search.kind.question` | Question — opens the answer on its page | On the search page: the label on a result that is a question, above its wording. |  |
+| `search.scope` | This searches the words on this website's pages and its resources. Resources also have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
 ### Explore Campus (79)
 
