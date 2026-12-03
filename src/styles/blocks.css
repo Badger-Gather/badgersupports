@@ -897,6 +897,10 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* Under the doors of Get involved the questions start at the doors' own gap, not a second band's. */
 .involve.is-page + .questions { padding-top: var(--s3); }
 .qa-head .go { margin-top: var(--s1); }
+/* Get Involved's ask pill names the hiring address in full; its head column widens on
+   this page so the pill keeps the standard one-line shape (the answers keep the rest). */
+[data-page="pg-get-involved"] .questions .wrap { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); }
+[data-page="pg-get-involved"] .qa-head .go { white-space: nowrap; }
 .qa-list { border-top: var(--rule-line); }
 .qa-group h3 { margin-block: var(--s3) var(--s1); font-size: var(--fs-h3); color: var(--accent-deep); }
 .qa-group + .qa-group { margin-top: var(--s5); }
