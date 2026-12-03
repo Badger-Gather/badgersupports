@@ -9,8 +9,10 @@
 .share-code {
   background: var(--spill-ink); color: var(--spill-panel);
   border-radius: var(--r-card); padding: var(--s3) var(--s4);
-  margin: 0 0 var(--s2); overflow-x: auto;
+  margin: 0 0 var(--s2); overflow-x: auto; max-width: 100%;
+  white-space: pre-wrap; word-break: break-all;
 }
+.spill-share-card .spill-words { min-width: 0; }
 .share-code code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: .875rem; line-height: 1.55;
