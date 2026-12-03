@@ -173,7 +173,7 @@ test("a new question shown only for one answer: asked when that answer is given,
   assert.equal(notAsked.status, 200);
 });
 
-test("answers sent under version 1 stay as they were sent once version 2 is published, and the staff page reads them with version 1", async () => {
+test("answers sent under version 1 stay as they were sent once version 2 is published, and Connect still receives them read with version 1", async () => {
   await freshServer();
   await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0107-aaaa" })), ip(16));
   const before = await one("SELECT form_version, answers FROM submissions");
@@ -184,9 +184,10 @@ test("answers sent under version 1 stay as they were sent once version 2 is publ
   });
   const after = await one("SELECT form_version, answers FROM submissions");
   assert.deepEqual(after, before);
-  const { latestAnswers } = await import("../netlify/lib/answers.mjs");
-  const latest = await latestAnswers("workshop-request");
-  assert.ok(JSON.stringify(latest).includes("First workshop for the group."), "the retired question's answer is still readable");
+  const { definitionFor, ingestPayload } = await import("../netlify/lib/deliver.mjs");
+  const sub = await one("SELECT * FROM submissions");
+  const payload = ingestPayload(sub, await definitionFor("workshop-request", sub.form_version));
+  assert.ok(JSON.stringify(payload.answers).includes("First workshop for the group."), "the retired question's answer still reaches Connect, read with the version it was sent under");
 });
 
 test("an anonymous form keeps no connection data, and answers from a hidden branch are dropped", async () => {
@@ -292,7 +293,7 @@ test("abuse: what must keep working does — a script with no Origin, the sign-i
 test("every route declares a tier, and every staff route refuses while sign-in does not exist", async () => {
   await freshServer();
   for (const r of ROUTES) assert.ok(TIERS.has(r.tier), r.name);
-  for (const path of ["/api/staff/forms/workshop-request/submissions", "/api/staff/", "/api/staff/anything"]) {
+  for (const path of ["/api/staff/", "/api/staff/anything"]) {
     const res = await handle(new Request(ORIGIN + path), ip());
     assert.equal(res.status, 401, path);
   }

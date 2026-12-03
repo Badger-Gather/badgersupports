@@ -146,7 +146,7 @@
     },
     "footer.version": {
       "group": "page",
-      "text": "Version {{version}} \u00b7 commit {{commit}}",
+      "text": "Version {{version}} · commit {{commit}}",
       "where": "The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed."
     },
     "a11y.title": {
@@ -157,7 +157,7 @@
     "a11y.close": {
       "group": "page",
       "text": "Close",
-      "where": "The Accessibility settings panel: the name of its \u00d7 button, read by screen readers."
+      "where": "The Accessibility settings panel: the name of its × button, read by screen readers."
     },
     "a11y.lead": {
       "group": "page",
@@ -1797,55 +1797,80 @@
       "text": "{{sent}} sent, {{failed}} still waiting.",
       "where": "Staff page, read aloud after pressing the send button."
     },
-    "staff.answers.show": {
+    "staff.receipts.show": {
       "group": "staff",
-      "text": "Show Latest Answers",
+      "text": "Show Delivery Receipts",
       "where": "Staff page, button under a form."
     },
-    "staff.answers.hide": {
+    "staff.receipts.hide": {
       "group": "staff",
-      "text": "Hide Answers",
-      "where": "Staff page, the same button once the answers are showing."
+      "text": "Hide Delivery Receipts",
+      "where": "Staff page, the same button once the receipts are showing."
     },
-    "staff.answers.loading": {
+    "staff.receipts.loading": {
       "group": "staff",
-      "text": "Loading Answers…",
-      "where": "Staff page, on the Show button while a form’s answers load."
+      "text": "Loading Receipts…",
+      "where": "Staff page, on the Show button while a form's receipts load."
     },
-    "staff.answers.caption": {
+    "staff.receipts.caption": {
       "group": "staff",
       "text": "{{title}}: newest {{shown}} of {{total}}",
-      "where": "Staff page, above a table of answers."
+      "where": "Staff page, above a table of delivery receipts."
     },
-    "staff.answers.region": {
+    "staff.receipts.region": {
       "group": "staff",
-      "text": "Answers to {{title}}",
-      "where": "Staff page, read aloud for the scrolling table of answers."
+      "text": "Delivery receipts for {{title}}",
+      "where": "Staff page, read aloud for the scrolling table of delivery receipts."
     },
-    "staff.answers.ref": {
+    "staff.receipts.ref": {
       "group": "staff",
       "text": "Reference",
-      "where": "Staff page, first column of the answers table."
+      "where": "Staff page, first column of the receipts table."
     },
-    "staff.answers.received": {
+    "staff.receipts.received": {
       "group": "staff",
       "text": "Received",
-      "where": "Staff page, column for when an answer came in."
+      "where": "Staff page, column for when a submission came in."
     },
-    "staff.answers.delivery": {
+    "staff.receipts.delivery": {
       "group": "staff",
       "text": "Connect",
-      "where": "Staff page, column for whether an answer reached Connect."
+      "where": "Staff page, column for whether a submission reached Connect."
     },
-    "staff.answers.none": {
+    "staff.receipts.none": {
       "group": "staff",
-      "text": "No answers yet.",
-      "where": "Staff page, when a form's answers are opened and there are none."
+      "text": "No submissions yet.",
+      "where": "Staff page, when a form's receipts are opened and there are none."
     },
-    "staff.answers.withheld": {
+    "staff.receipts.state.sent": {
       "group": "staff",
-      "text": "Some answers are not shown: the form's wording for the version they answered could not be read, so they are withheld rather than risk showing a private answer.",
-      "where": "Staff page, under a form's answers table, when an answer's form definition could not be read and its answers are withheld (PF-10)."
+      "text": "In Connect",
+      "where": "Staff page, receipts table: this submission reached Connect."
+    },
+    "staff.receipts.state.pending": {
+      "group": "staff",
+      "text": "Waiting",
+      "where": "Staff page, receipts table: not sent yet."
+    },
+    "staff.receipts.state.failed": {
+      "group": "staff",
+      "text": "Not Sent Yet",
+      "where": "Staff page, receipts table: sending failed and will be tried again."
+    },
+    "staff.receipts.state.held": {
+      "group": "staff",
+      "text": "Held",
+      "where": "Staff page, receipts table: kept back on purpose."
+    },
+    "staff.receipts.state.cancelled": {
+      "group": "staff",
+      "text": "Not Sent",
+      "where": "Staff page, receipts table: will not be sent."
+    },
+    "staff.receipts.state.stuck": {
+      "group": "staff",
+      "text": "Needs a Person",
+      "where": "Staff page, receipts table: sending failed for the last time; a person starts it again."
     },
     "staff.answers.openConnect": {
       "group": "staff",
@@ -1856,36 +1881,6 @@
       "group": "staff",
       "text": "Work in Connect",
       "where": "Staff page, on a form's card: opens that form's queue in Connect."
-    },
-    "staff.row.sent": {
-      "group": "staff",
-      "text": "In Connect",
-      "where": "Staff page, answers table: this answer reached Connect."
-    },
-    "staff.row.pending": {
-      "group": "staff",
-      "text": "Waiting",
-      "where": "Staff page, answers table: not sent yet."
-    },
-    "staff.row.failed": {
-      "group": "staff",
-      "text": "Not Sent Yet",
-      "where": "Staff page, answers table: sending failed and will be tried again."
-    },
-    "staff.row.held": {
-      "group": "staff",
-      "text": "Held",
-      "where": "Staff page, answers table: kept back on purpose."
-    },
-    "staff.row.cancelled": {
-      "group": "staff",
-      "text": "Not Sent",
-      "where": "Staff page, answers table: will not be sent."
-    },
-    "staff.row.stuck": {
-      "group": "staff",
-      "text": "Needs a Person",
-      "where": "Staff page, answers table: sending failed for the last time; a person starts it again."
     },
     "staff.edit.title": {
       "group": "staff",
@@ -4759,12 +4754,12 @@
     },
     "search.kind.resource": {
       "group": "search",
-      "text": "Resource \u2014 on the Resources page",
+      "text": "Resource — on the Resources page",
       "where": "On the search page: the label on a result that is a resource, above its name."
     },
     "search.kind.question": {
       "group": "search",
-      "text": "Question \u2014 opens the answer on its page",
+      "text": "Question — opens the answer on its page",
       "where": "On the search page: the label on a result that is a question, above its wording."
     },
     "search.scope": {
@@ -4944,7 +4939,7 @@
     },
     "explore.events.name.others": {
       "group": "explore",
-      "text": "UW\u2013Madison and Wisconsin Union",
+      "text": "UW–Madison and Wisconsin Union",
       "where": "On the Campus Events Explorer: the group heading for the window's events that are not Badger Supports' own, named for the two sources their cards carry."
     },
     "explore.events.more": {

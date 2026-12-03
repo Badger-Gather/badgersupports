@@ -11,7 +11,6 @@ import { handle } from "../netlify/lib/router.mjs";
 import { many, one, q } from "../netlify/lib/db.mjs";
 import { serverContent } from "../netlify/lib/content.mjs";
 import { ingestPayload, definitionFor } from "../netlify/lib/deliver.mjs";
-import { latestAnswers } from "../netlify/lib/answers.mjs";
 import { publicDefinition } from "../src/render/form.mjs";
 import { definitionProblems, validateAnswers, readRaw, answerWords, errorText, allQuestions, questionById, QUESTION_TYPES } from "../src/shared/forms.mjs";
 import { makeT, resolveText } from "../src/shared/text.mjs";
@@ -326,7 +325,7 @@ test("a file Send cannot match, from a page older than the form: the reply comes
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions")).n, 0);
 });
 
-test("Connect is told which files to collect and which answers are confidential; the staff page shows neither confidential answer", async () => {
+test("Connect is told which files to collect and which answers are confidential, and it decides who reads them", async () => {
   await freshServer();
   await openStaff();
   const fileId = await fileIdFor();
@@ -348,15 +347,6 @@ test("Connect is told which files to collect and which answers are confidential;
   const conf = payload.columns.filter((c) => c.confidential).map((c) => c.id);
   assert.deepEqual(conf, ["commitments"]);
   assert.equal(payload.answers.commitments, "Made-up commitments.", "Connect gets them; it decides who reads them");
-
-  const page = await latestAnswers(STAFF);
-  assert.equal(page.items.length, 1);
-  for (const id of conf) {
-    assert.equal(page.columns.some((c) => c.id === id), false, id);
-    assert.equal(page.items[0].answers[id], undefined, id);
-  }
-  assert.equal(page.items[0].answers.name, "River Example");
-  assert.equal(page.items[0].answers.resume, "resume.pdf (1 KB)");
 });
 
 /* ------------------------------------------------------------------ the letter of referral / recommendation */

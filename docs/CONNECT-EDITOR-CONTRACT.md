@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1189 keys. Keys are permanent. Required text cannot be published empty; a
+1188 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1028,7 +1028,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (657)
+### Staff page and edit button (656)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1106,24 +1106,23 @@ the site adds the markup.
 | `staff.retry` | Send Waiting Answers Now | Staff page, button under the forms when some have not reached Connect. |  |
 | `staff.retrying` | Sending… | Staff page, on the send button while waiting answers are sent. |  |
 | `staff.retried` | {{sent}} sent, {{failed}} still waiting. | Staff page, read aloud after pressing the send button. | `{{sent}}` `{{failed}}` |
-| `staff.answers.show` | Show Latest Answers | Staff page, button under a form. |  |
-| `staff.answers.hide` | Hide Answers | Staff page, the same button once the answers are showing. |  |
-| `staff.answers.loading` | Loading Answers… | Staff page, on the Show button while a form’s answers load. |  |
-| `staff.answers.caption` | {{title}}: newest {{shown}} of {{total}} | Staff page, above a table of answers. | `{{title}}` `{{shown}}` `{{total}}` |
-| `staff.answers.region` | Answers to {{title}} | Staff page, read aloud for the scrolling table of answers. | `{{title}}` |
-| `staff.answers.ref` | Reference | Staff page, first column of the answers table. |  |
-| `staff.answers.received` | Received | Staff page, column for when an answer came in. |  |
-| `staff.answers.delivery` | Connect | Staff page, column for whether an answer reached Connect. |  |
-| `staff.answers.none` | No answers yet. | Staff page, when a form's answers are opened and there are none. |  |
-| `staff.answers.withheld` | Some answers are not shown: the form's wording for the version they answered could not be read, so they are withheld rather than risk showing a private answer. | Staff page, under a form's answers table, when an answer's form definition could not be read and its answers are withheld (PF-10). |  |
+| `staff.receipts.show` | Show Delivery Receipts | Staff page, button under a form. |  |
+| `staff.receipts.hide` | Hide Delivery Receipts | Staff page, the same button once the receipts are showing. |  |
+| `staff.receipts.loading` | Loading Receipts… | Staff page, on the Show button while a form's receipts load. |  |
+| `staff.receipts.caption` | {{title}}: newest {{shown}} of {{total}} | Staff page, above a table of delivery receipts. | `{{title}}` `{{shown}}` `{{total}}` |
+| `staff.receipts.region` | Delivery receipts for {{title}} | Staff page, read aloud for the scrolling table of delivery receipts. | `{{title}}` |
+| `staff.receipts.ref` | Reference | Staff page, first column of the receipts table. |  |
+| `staff.receipts.received` | Received | Staff page, column for when a submission came in. |  |
+| `staff.receipts.delivery` | Connect | Staff page, column for whether a submission reached Connect. |  |
+| `staff.receipts.none` | No submissions yet. | Staff page, when a form's receipts are opened and there are none. |  |
+| `staff.receipts.state.sent` | In Connect | Staff page, receipts table: this submission reached Connect. |  |
+| `staff.receipts.state.pending` | Waiting | Staff page, receipts table: not sent yet. |  |
+| `staff.receipts.state.failed` | Not Sent Yet | Staff page, receipts table: sending failed and will be tried again. |  |
+| `staff.receipts.state.held` | Held | Staff page, receipts table: kept back on purpose. |  |
+| `staff.receipts.state.cancelled` | Not Sent | Staff page, receipts table: will not be sent. |  |
+| `staff.receipts.state.stuck` | Needs a Person | Staff page, receipts table: sending failed for the last time; a person starts it again. |  |
 | `staff.answers.openConnect` | Work Through Answers in Connect | Staff page, link under the forms. |  |
 | `staff.answers.inConnect` | Work in Connect | Staff page, on a form's card: opens that form's queue in Connect. |  |
-| `staff.row.sent` | In Connect | Staff page, answers table: this answer reached Connect. |  |
-| `staff.row.pending` | Waiting | Staff page, answers table: not sent yet. |  |
-| `staff.row.failed` | Not Sent Yet | Staff page, answers table: sending failed and will be tried again. |  |
-| `staff.row.held` | Held | Staff page, answers table: kept back on purpose. |  |
-| `staff.row.cancelled` | Not Sent | Staff page, answers table: will not be sent. |  |
-| `staff.row.stuck` | Needs a Person | Staff page, answers table: sending failed for the last time; a person starts it again. |  |
 | `staff.edit.title` | Words on the Site | Staff page, heading above the edit tools. |  |
 | `staff.edit.how` | Open any page of this site and press Edit text in the bottom corner. Every word you can change gets a dotted outline; choose one, change it and save. | Staff page, how to use the edit button. |  |
 | `staff.edit.none` | Every saved change is already on the site. | Staff page, when nothing waits to publish. |  |

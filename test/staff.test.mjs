@@ -512,7 +512,6 @@ test("a director reads only the forms Connect lets them read, edits only with si
   const forms = await (await handle(get("/api/staff/forms", { cookie }), ip())).json();
   assert.deepEqual(forms.forms.map((f) => f.key), ["workshop-request"]);
   for (const [req, label] of [
-    [get("/api/staff/forms/programming-feedback/submissions", { cookie }), "another form's answers"],
     [get("/api/staff/edit/source?page=pg-home", { cookie }), "the edit button's words"],
     [get("/api/staff/edit/history?target=text:page.skip", { cookie }), "the versions of some words"],
     [get("/api/staff/edits", { cookie }), "the edits file"],
@@ -522,6 +521,10 @@ test("a director reads only the forms Connect lets them read, edits only with si
     assert.equal(res.status, 403, label);
     assert.equal((await res.json()).error, "staff.forbidden", label);
   }
+  // The answers table's route is retired: answers are read in Connect, so the path is simply gone.
+  const retired = await handle(get("/api/staff/forms/programming-feedback/submissions", { cookie }), ip());
+  assert.equal(retired.status, 404, "the retired answers route");
+  assert.equal((await retired.json()).error, "not.found", "the retired answers route");
 
   const editor = fakeConnect({ scopes: ["site.edit"] });
   useConnect(editor.cfg);
@@ -565,7 +568,13 @@ const meFor = async (cookie) => {
   const r = await handle(get("/api/staff/me", { cookie }), ip());
   return r.status === 200 ? r.json() : r.status;
 };
-const answersFor = (cookie, key = "workshop-request") => handle(get(`/api/staff/forms/${key}/submissions`, { cookie }), ip());
+/* The forms list is the staff page's read surface now: its per-form canRead flags and totals
+   carry the read-freshness and scope rules the retired answers route used to be probed with. */
+const formsList = async (cookie) => {
+  const r = await handle(get("/api/staff/forms", { cookie }), ip());
+  return r.status === 200 ? r.json() : r.status;
+};
+const readOf = async (cookie, key = "workshop-request") => (await formsList(cookie)).forms.find((f) => f.key === key);
 const refusal = async (res) => [res.status, (await res.json()).error];
 const SKIP = { target: "text:page.skip", expected: "Skip to Content", value: "Skip ahead" };
 
@@ -574,14 +583,14 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   const fake = fakeConnect();
   useConnect(fake.cfg);
   const { cookie } = await signIn(fake);
-  assert.equal((await answersFor(cookie)).status, 200);
+  assert.equal((await readOf(cookie)).canRead, true, "a fresh sign-in reads the forms list with its counts");
   await age(59);
   assert.equal((await meFor(cookie)).canRead, true, "59 minutes after signing in, answers can still be read");
 
   await age(2);
   const later = await meFor(cookie);
   assert.deepEqual([later.canRead, later.readAgain, later.canEdit, later.canPublish], [false, true, true, true], "an hour on, reading stops and the page says to sign in again");
-  assert.deepEqual(await refusal(await answersFor(cookie)), [403, "auth.again"], "a direct request for answers is refused");
+  assert.deepEqual([(await readOf(cookie)).canRead, (await readOf(cookie)).total], [false, 0], "an hour on, the forms list shows no counts either");
   assert.deepEqual(await refusal(await handle(staffPost("/api/staff/outbox/retry", {}, cookie), ip())), [403, "auth.again"]);
   const wordingOnly = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
   assert.ok(wordingOnly.length === 14 && wordingOnly.every(f => !f.canRead && f.canEdit && f.total === 0 && f.latest === null), "wording settings remain available without answer access");
@@ -592,7 +601,7 @@ test("with no status check from Connect, reading answers needs a sign-in within 
 
   const again = await signIn(fake);
   assert.equal((await meFor(again.cookie)).canRead, true, "signing in again gives reading back");
-  assert.equal((await answersFor(again.cookie)).status, 200);
+  assert.equal((await readOf(again.cookie)).canRead, true, "and the forms list reads again too");
 
   // A reader of one form is told to sign in again for that form, and never for another.
   const reader = fakeConnect({ scopes: ["forms.read:workshop-request"] });
@@ -601,8 +610,7 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   await age(61);
   const rm = await meFor(r.cookie);
   assert.deepEqual([rm.canRead, rm.readAgain, rm.canEdit], [false, true, false]);
-  assert.deepEqual(await refusal(await answersFor(r.cookie)), [403, "auth.again"]);
-  assert.deepEqual(await refusal(await answersFor(r.cookie, "programming-feedback")), [403, "staff.forbidden"]);
+  assert.equal(await readOf(r.cookie), undefined, "with reading lapsed and nothing else held, the one form leaves the reader's list entirely");
 
   // Someone who never read answers is not asked to sign in again to read them.
   const editor = fakeConnect({ scopes: ["site.edit"] });
@@ -611,7 +619,6 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   await age(61);
   const em = await meFor(e.cookie);
   assert.deepEqual([em.canRead, em.readAgain, em.canEdit], [false, false, true]);
-  assert.deepEqual(await refusal(await answersFor(e.cookie)), [403, "staff.forbidden"]);
 });
 
 test("with Connect's status check on, a session is checked again after ten minutes: fewer scopes take effect, and switched off ends it", async () => {
@@ -630,7 +637,7 @@ test("with Connect's status check on, a session is checked again after ten minut
   const narrowed = await meFor(cookie);
   assert.deepEqual([narrowed.canRead, narrowed.canEdit, narrowed.canPublish, narrowed.readAgain], [false, true, false, false], "Connect took reading and publishing away");
   assert.equal(fake.statusCalls, 1);
-  assert.deepEqual(await refusal(await answersFor(cookie)), [403, "staff.forbidden"]);
+  assert.deepEqual([(await readOf(cookie)).canRead, (await readOf(cookie)).total], [false, 0], "the forms list follows Connect's narrower word");
   assert.equal((await meFor(cookie)).canEdit, true);
   assert.equal(fake.statusCalls, 1, "checked once, then trusted for ten minutes");
 
@@ -645,13 +652,12 @@ test("with Connect's status check on, a session is checked again after ten minut
   const narrowedForms = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
   assert.deepEqual(narrowedForms.filter(f => f.canRead).map(f => f.key), ["workshop-request"]);
   assert.ok(narrowedForms.filter(f => !f.canRead).every(f => f.canEdit && f.total === 0 && f.latest === null), "wording access cannot restore answer access");
-  assert.deepEqual(await refusal(await answersFor(cookie, "programming-feedback")), [403, "staff.forbidden"]);
 
   // Switched off in Connect: the next check ends the session here.
   fake.active = false;
   await age(11);
   assert.equal(await meFor(cookie), 401);
-  assert.equal((await answersFor(cookie)).status, 401, "a direct request for answers is refused");
+  assert.equal(await formsList(cookie), 401, "the forms list is refused with the session gone");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 401);
   assert.equal((await (await handle(get("/api/auth/status", { cookie }), ip())).json()).signedIn, false);
   const id = cookie.match(/bss_staff=([^;]+)/)[1];
@@ -681,7 +687,7 @@ test("a Google-opened Connect session is kept as one, the status check says so, 
   fake.googleOn = false;
   await age(11);
   assert.equal(await meFor(g.cookie), 401, "the Google-opened session ends");
-  assert.equal((await answersFor(g.cookie)).status, 401);
+  assert.equal(await formsList(g.cookie), 401, "and its forms list with it");
   assert.equal((await meFor(p.cookie)).canRead, true, "the password one carries on");
   assert.deepEqual((await many("SELECT method FROM staff_sessions")).map((x) => x.method), ["password"], "only the Google row is gone");
 
@@ -754,7 +760,7 @@ test("with the status check on, Connect not answering keeps a session as it was 
 
     await age(20);
     assert.equal(await meFor(cookie), 401, `${mode}: half an hour on, refused`);
-    assert.equal((await answersFor(cookie)).status, 401, mode);
+    assert.equal(await formsList(cookie), 401, mode);
     assert.equal((await handle(staffPost("/api/staff/outbox/retry", {}, cookie), ip())).status, 401, mode);
     assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 401, mode);
     assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 1, `${mode}: an outage is not a sign-out`);
@@ -919,12 +925,25 @@ test("a delivery that fails waits longer each time, shows as failing, and Try ag
   assert.equal((await row()).state, "sent");
   assert.ok(fake.stored.has(ref));
 
-  const answers = await (await handle(get("/api/staff/forms/workshop-request/submissions", { cookie }), ip())).json();
-  assert.equal(answers.total, 1);
-  assert.equal(answers.items[0].ref, ref);
-  assert.equal(answers.items[0].delivery, "sent");
-  assert.equal(answers.items[0].answers.topics, "Stress management and self-care");
-  assert.ok(answers.columns.some((c) => c.id === "topics"));
+  const after = await (await handle(get("/api/staff/forms", { cookie }), ip())).json();
+  assert.equal(after.forms.find((f) => f.key === "workshop-request").delivery.sent, 1, "the forms list shows the answer reached Connect");
+  assert.deepEqual(fake.stored.get(ref).answers.topics, ["Stress management and self-care"], "and Connect holds the answer itself, where it is read");
+
+  // The receipt list (workflow review P7): form, time and delivery state for the newest
+  // submissions, with no answer content anywhere in the reply.
+  const receipts = await (await handle(get("/api/staff/forms/workshop-request/receipts", { cookie }), ip())).json();
+  assert.equal(receipts.total, 1, "the receipt list counts the form's submissions");
+  assert.deepEqual(Object.keys(receipts.items[0]).sort(), ["delivery", "receivedAt", "ref"], "a receipt carries only its reference, its time and its delivery state");
+  assert.equal(receipts.items[0].ref, ref);
+  assert.equal(receipts.items[0].delivery, "sent");
+  assert.ok(!JSON.stringify(receipts).includes("Stress management"), "no answer content appears in the receipt list");
+  const receiptsRefused = await handle(get("/api/staff/forms/programming-feedback/receipts", { cookie }), ip());
+  assert.equal(receiptsRefused.status, 200, "a reader of every form may read its receipts");
+  const noRead = fakeConnect({ scopes: ["forms.switch:workshop-request"] });
+  useConnect(noRead.cfg);
+  const sw = await signIn(noRead);
+  assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/receipts", { cookie: sw.cookie }), ip())), [403, "staff.forbidden"], "receipts need the form's read permission, not only its switch");
+  useConnect(fake.cfg);
 
   // Connect not answering at all is a failure like any other, never a lost submission.
   fake.ingest = "down";
