@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node ops/build.mjs",
+    "write-back": "node ops/write-back.mjs",
     "dev": "node ops/dev-server.mjs",
     "check": "node ops/check.mjs",
     "check:fast": "node ops/check.mjs --fast",

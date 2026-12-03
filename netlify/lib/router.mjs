@@ -38,7 +38,7 @@ import { geocodeAddress } from "./transit.mjs";
 import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
-import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary } from "./structure.mjs";
+import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
@@ -276,6 +276,7 @@ async function staffMe(req, _m, _c, who) {
     publishAgain: canPublish && (who.authAge ?? 0) > PUBLISH_FRESH_MINUTES,
     connectUrl: connectConfig()?.url || null,
     waiting: canEdit || canPublish ? await waitingCount() : 0,
+    recordsWaiting: canPublish ? await recordsWaiting() : 0,
     ...(canEdit || canPublish ? await publishedNow() : {}),
     text: clientTable(serverContent().text, ["edit.js"]),
     /* The console's words ride this answer, not the page (source-exposure audit, F-1): the shell
@@ -602,6 +603,12 @@ async function notesClearRoute(req, _m, _c, who) {
   return json(200, { ok: true, ...(await clearNotes(who, body)) });
 }
 
+/* A file handed to a publish, as a download: the JSON at two spaces, never cached. */
+const fileDownload = (name, file) => new Response(`${JSON.stringify(file, null, 2)}\n`, { status: 200, headers: {
+  "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
+  "content-disposition": `attachment; filename="${name}"`,
+} });
+
 /* ?download=1 is the file a publish lays over the site: saved as content/edits.json. Changing words
    and handing them to a publish are separate permissions, so this needs site.publish. */
 async function editsFileRoute(req, _m, _c, who) {
@@ -611,10 +618,20 @@ async function editsFileRoute(req, _m, _c, who) {
   /* The download is the publish-level act: the file is what a publish is made from, so it
      passes the publish gate (staff.mjs publishCheck). Reading the waiting count above does not. */
   await publishCheck(req, who);
-  return new Response(`${JSON.stringify(file, null, 2)}\n`, { status: 200, headers: {
-    "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
-    "content-disposition": 'attachment; filename="edits.json"',
-  } });
+  return fileDownload("edits.json", file);
+}
+
+/* ?download=1 is the records file a publish writes back into the content files: saved as
+   content/records.json and run through ops/write-back.mjs, which writes each saved record into
+   the file that holds it. Like the edits file, handing records to a publish is a separate
+   permission from saving them, so this needs site.publish, and the download passes the
+   publish gate. */
+async function recordsFileRoute(req, _m, _c, who) {
+  need(who, "site.publish");
+  const file = await recordsFile();
+  if (new URL(req.url).searchParams.get("download") !== "1") return json(200, { ok: true, ...file, waiting: await recordsWaiting() });
+  await publishCheck(req, who);
+  return fileDownload("records.json", file);
 }
 
 /* The events between publishes (live-events.mjs). The same answer serves everyone, so the CDN holds
@@ -726,6 +743,7 @@ export const ROUTES = [
   { name: "editHistory", method: "GET", pattern: /^\/api\/staff\/edit\/history$/, tier: "director", run: editHistoryRoute },
   { name: "editSave", method: "POST", pattern: /^\/api\/staff\/edit\/save$/, tier: "director", run: editSave },
   { name: "editsFile", method: "GET", pattern: /^\/api\/staff\/edits$/, tier: "director", run: editsFileRoute },
+  { name: "recordsFile", method: "GET", pattern: /^\/api\/staff\/records$/, tier: "director", run: recordsFileRoute },
   { name: "notesList", method: "GET", pattern: /^\/api\/staff\/notes$/, tier: "director", run: notesListRoute },
   { name: "notesSave", method: "POST", pattern: /^\/api\/staff\/notes\/save$/, tier: "director", run: notesSaveRoute },
   { name: "notesRemove", method: "POST", pattern: /^\/api\/staff\/notes\/remove$/, tier: "director", run: notesRemoveRoute },

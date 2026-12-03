@@ -526,6 +526,10 @@ function editSection(me) {
   const refresh = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.edit.refresh") });
   const problem = el("div", { hidden: true });
   const download = me.canPublish && !me.publishAgain && el("a", { className: "btn", href: "/api/staff/edits?download=1", download: "edits.json", textContent: t("staff.edit.download") });
+  /* The records file stands with the edits file: both are handed to a publish, and a publish
+     that misses either leaves saved work out — words out of the site, records out of the files. */
+  const recordsLine = me.recordsWaiting ? el("p", { textContent: t(me.recordsWaiting === 1 ? "staff.edit.recordsWaiting.one" : "staff.edit.recordsWaiting.other", { n: me.recordsWaiting }) }) : null;
+  const recordsDownload = me.canPublish && !me.publishAgain && me.recordsWaiting > 0 && el("a", { className: "btn", href: "/api/staff/records?download=1", download: "records.json", textContent: t("staff.edit.recordsDownload") });
   refresh.addEventListener("click", async () => {
     if (isBusy(refresh)) return;
     const done = busy(refresh, t("staff.edit.refreshing"));
@@ -558,7 +562,10 @@ function editSection(me) {
     problem,
     me.publishAgain && publishAgain(),
     download && el("p", {}, download),
-    download && el("p", { className: "staff-note", textContent: t("staff.edit.publish") }));
+    download && el("p", { className: "staff-note", textContent: t("staff.edit.publish") }),
+    recordsLine,
+    recordsDownload && el("p", {}, recordsDownload),
+    recordsDownload && el("p", { className: "staff-note", textContent: t("staff.edit.recordsPublish") }));
   section.setAttribute("aria-labelledby", "staff-edit-h");
   return section;
 }
