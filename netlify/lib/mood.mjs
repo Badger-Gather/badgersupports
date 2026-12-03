@@ -24,5 +24,5 @@ export async function recordMood(id, now = new Date(), cfg = serverContent().moo
   await q(`INSERT INTO mood_daily (day, mood, n) VALUES ($1, $2, 1)
            ON CONFLICT (day, mood) DO UPDATE SET n = mood_daily.n + 1`, [day, id]);
   const message = mood.messages[crypto.randomInt(mood.messages.length)];
-  return { ok: true, mood: id, message, after: cfg.after, ...(await moodCounts(day, cfg)) };
+  return { ok: true, mood: id, message, after: cfg.after, ...(cfg.afterHref ? { afterHref: cfg.afterHref } : {}), ...(await moodCounts(day, cfg)) };
 }
