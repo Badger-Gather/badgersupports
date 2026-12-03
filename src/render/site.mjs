@@ -38,16 +38,19 @@ export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits =
    event that is shown joins the pages as its own page (src/render/hubevents.mjs).
    Without a revision, use the words the build applied. A supplied map is authoritative, including an empty
    map after Restore, so the source floor remains available. */
-/* A page holding a legal block whose document Connect has published shows its head's title and that document only:
-   the page's own words are the fallback for while nothing is published, never a second version beside it. */
+/* A page holding a legal block shows that document and nothing else of its own: the page head's title and the
+   document, whether Connect has published it or the block is drawing the copy it carries (its `fallback`,
+   refreshed from Connect's published text by ops/refresh-legal.mjs). Legal text is edited only in Connect, so
+   the page's own words are never a second version beside it. A legal block that can draw neither way — nothing
+   published, no stored copy — leaves the page as it was authored. */
 function withLegal(pages, legal) {
-  if (!legal || !Object.keys(legal).length) return pages;
+  const draws = (b) => b.type === "legal" && (!!legal?.[b.doc] || (typeof b.fallback === "string" && b.fallback.trim() !== ""));
   return pages.map((p) => {
     const blocks = p.blocks || [];
-    if (!blocks.some((b) => b.type === "legal" && legal[b.doc])) return p;
-    // The head keeps its title only: its lead and words belong to the site's own version (an effective date, say).
+    if (!blocks.some(draws)) return p;
+    // The head keeps its title only: its lead and words belong to a version of the text that no longer stands here.
     const head = (b) => { const { lead, body, ...rest } = b; return rest; };
-    return { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || (b.type === "legal" && legal[b.doc])).map((b) => (b.type === "pagehead" ? head(b) : b)) };
+    return { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || draws(b)).map((b) => (b.type === "pagehead" ? head(b) : b)) };
   });
 }
 
