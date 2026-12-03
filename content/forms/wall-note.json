@@ -6,7 +6,7 @@
   "audience": "public",
   "anonymous": true,
   "state": "open",
-  "closedMessage": "The Wall of Support form is closed.",
+  "closedMessage": "The Wall of Support form is closed. Email directors@badgersupports.org with questions.",
   "review": "Anonymous notes are reviewed in Connect before they appear on the Wall of Support. Opening the form requires its existing switch permission and confirmation.",
   "sections": [
     {
