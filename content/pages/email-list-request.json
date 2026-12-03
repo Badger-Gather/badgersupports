@@ -9,8 +9,7 @@
     {
       "id": "b-form-email-list",
       "type": "form",
-      "form": "email-list",
-      "title": "Join Our Email List"
+      "form": "email-list"
     }
   ]
 }

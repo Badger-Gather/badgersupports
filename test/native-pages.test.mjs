@@ -117,18 +117,19 @@ test('settings save preserves grants, detects stale versions, and records only s
  const reader=await session(['forms.read:*']),editor=await session(['site.edit']),switcher=await session([`forms.switch:${key}`]),both=await session(['site.edit',`forms.switch:${key}`]);
  const save=(body,cookie)=>handle(post(`/api/staff/forms/${key}/settings`,body,{headers:{cookie}}),{ip:'192.0.2.45'});
  assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},reader)).status,403);
- assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},editor)).status,403);
- assert.equal((await save({...base,title:'Fictional Title'},switcher)).status,403);
+ assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},editor)).status,403,'the wording permission alone cannot save settings');
+ assert.equal((await save({...base,title:'Fictional Title'},switcher)).status,400,'the words of a form are not settings');
+ assert.equal((await save({...base,title:'Fictional Title',introduction:'Fictional introduction.',closedMessage:'Fictional closed message.'},editor)).status,403);
  assert.equal((await readFormSettings(key)).version,0);
- assert.equal((await save({...base,title:'Fictional Title',introduction:'Fictional introduction.',closedMessage:'Fictional closed message.'},editor)).status,200);
+ assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},switcher)).status,200);
  assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},both)).status,409);
  const current=await readFormSettings(key);assert.equal(current.version,1);
- assert.equal((await save({...current,opensAt:'2026-12-01T12:00',deadline:'2026-12-08T12:00'},switcher)).status,200);
+ assert.equal((await save({...current,deadline:'2026-12-08T12:00'},switcher)).status,200);
  assert.equal((await save({...await readFormSettings(key),unexpected:true},both)).status,400);
  assert.equal((await many('SELECT * FROM form_settings_history')).length,2);
  assert.equal((await currentForm(key)).manualState,'closed');
- const html=await(await get('/forms/staff-application/')).text();assert.match(html,/<h1[^>]*>Fictional Title<\/h1>/);assert.match(html,/<title>Fictional Title/);assert.match(html,/Fictional introduction/);assert.match(html,/Fictional closed message/);assert.match(html,/Priority Deadline/);assert.doesNotMatch(html,/April 3|April 26/);
- const posted=await handle(post(`/api/forms/${key}/submit`,{_version:'3'},{json:false}),{ip:'192.0.2.46'});assert.match(await posted.text(),/<h1[^>]*>Fictional Title/);
+ const html=await(await get('/forms/staff-application/')).text();assert.match(html,/<h1[^>]*>Badger Supports Staff Application<\/h1>/);assert.match(html,/<title>Badger Supports Staff Application/);assert.match(html,/Priority Deadline/);assert.doesNotMatch(html,/Fictional Title|Fictional introduction|Fictional closed message/);assert.doesNotMatch(html,/April 3|April 26/);
+ const posted=await handle(post(`/api/forms/${key}/submit`,{_version:'3'},{json:false}),{ip:'192.0.2.46'});assert.match(await posted.text(),/<h1[^>]*>Badger Supports Staff Application/);
  const cards=(await formsFor({scopes:['site.edit']})).forms;assert.equal(cards.length,14);assert.ok(cards.every(f=>!f.canRead&&f.total===0&&f.latest===null));
 });
 

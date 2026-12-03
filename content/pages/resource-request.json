@@ -10,7 +10,6 @@
       "id": "b-form-resource-request",
       "type": "form",
       "form": "resource-request",
-      "title": "Badger Supports Resource Request Form",
       "closedIntro": "Ask about materials for your group or a ribbon distribution station."
     }
   ]

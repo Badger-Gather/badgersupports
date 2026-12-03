@@ -26,10 +26,9 @@ test('every current form is configurable and can open through the atomic setup o
  for(const form of forms){
   assert.ok(form.settings);assert.ok(form.definitionVersion);assert.ok(form.workflow.destination);
   await setSwitch(form.key,'closed','fixture');const body=await bodyFor(form.key,{state:'open',confirm:form.key});
-  body.settings.title=`Fictional ${form.key}`;
   const response=await send(form.key,body,cookie);assert.equal(response.status,200,form.key);
   const result=await response.json(),saved=result.forms.find(f=>f.key===form.key);
-  assert.equal(saved.manualState,'open',form.key);assert.equal(saved.title,body.settings.title,form.key);
+  assert.equal(saved.manualState,'open',form.key);assert.equal(saved.title,form.title,form.key);
   assert.equal((await readFormSettings(form.key)).version,1);
  }
  assert.equal((await many('SELECT * FROM form_settings_history')).length,14);
@@ -37,10 +36,12 @@ test('every current form is configurable and can open through the atomic setup o
 });
 
 test('preview reads and keep-availability saves preserve the original alternate and do not insert a switch',async()=>{
- await freshServer();const key='workshop-request',before=await currentForm(key),cookie=await session(['site.edit']);
+ await freshServer();const key='workshop-request',before=await currentForm(key),cookie=await session(['forms.switch:*']),editor=await session(['site.edit']);
  await formsFor({scopes:['site.edit']});assert.equal((await many('SELECT * FROM form_settings_history')).length,0);
- const body=await bodyFor(key);body.settings.title='Fictional title';
+ const body=await bodyFor(key);
+ assert.equal((await send(key,body,editor)).status,403,'the wording permission alone cannot save setup');
  assert.equal((await send(key,body,cookie)).status,200);
+ assert.equal((await send(key,{...body,settings:{...body.settings,title:'Fictional title'}},cookie)).status,400,'the words of a form are not settings');
  assert.equal((await many('SELECT * FROM form_state')).length,0);
  assert.equal((await currentForm(key)).def.elsewhere,before.def.elsewhere);
 });
@@ -52,11 +53,11 @@ test('setup permissions match full settings and switches; no denied operation pa
  assert.equal((await send(key,open,reader)).status,403);
  assert.equal((await send(key,open,editor)).status,403);
  assert.equal((await send(key,open,other)).status,403);
- assert.equal((await send(key,{...base,settings:{...base.settings,title:'Changed'}},switcher)).status,403);
+ assert.equal((await send(key,{...base,settings:{...base.settings,title:'Changed'}},switcher)).status,400,'the words of a form are not settings');
  assert.equal((await one('SELECT count(*)::int AS n FROM form_settings_history')).n,0);
  assert.equal((await send(key,{...open,settings:{...base.settings,opensAt:'2099-01-01T12:00',closesAt:''}},switcher)).status,200,'a later opening clears the shipped close date with it');
  assert.equal((await currentForm(key)).stateReason,'scheduled');
- const now=await bodyFor(key);assert.equal((await send(key,{...now,settings:{...now.settings,title:'Edited words'}},editor)).status,200);
+ const now=await bodyFor(key);assert.equal((await send(key,now,editor)).status,403,'the wording permission alone cannot save setup');
  assert.equal((await currentForm(key)).manualState,'open');
  assert.equal((await currentForm(key)).settings.opensAt,'2099-01-01T12:00');
 });
@@ -67,15 +68,15 @@ test('invalid, unconfirmed and stale setup requests leave both settings and avai
   const r=await send(key,body,cookie);assert.ok([400,409].includes(r.status));
   assert.equal((await readFormSettings(key)).version,0);assert.equal((await currentForm(key)).manualState,'closed');
  }
- const first=await bodyFor(key);first.settings.title='First edit';assert.equal((await send(key,first,cookie)).status,200);
+ const first=await bodyFor(key);first.settings.deadline='2099-01-01T12:00';assert.equal((await send(key,first,cookie)).status,200);
  assert.equal((await send(key,base,cookie)).status,409);
- assert.equal((await currentForm(key)).manualState,'closed');assert.equal((await readFormSettings(key)).title,'First edit');
+ assert.equal((await currentForm(key)).manualState,'closed');assert.equal((await readFormSettings(key)).deadline,'2099-01-01T12:00');
  assert.equal((await many('SELECT * FROM form_settings_history')).length,1);
 });
 
 test('a switch conflict after the settings write rolls back its version and immutable history',async()=>{
  await freshServer();const key='workshop-request';await setSwitch(key,'closed','fixture');
- const request=await bodyFor(key,{state:'open',confirm:key});request.expectedState='open';request.settings.title='Must roll back';
+ const request=await bodyFor(key,{state:'open',confirm:key});request.expectedState='open';request.settings.opensAt='2099-01-01T12:00';
  await assert.rejects(saveFormSetup(key,request,'fictional'),{code:'settings.conflict'});
  assert.equal((await readFormSettings(key)).version,0);assert.equal((await many('SELECT * FROM form_settings_history')).length,0);
  assert.equal((await currentForm(key)).manualState,'closed');

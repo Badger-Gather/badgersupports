@@ -40,7 +40,7 @@ export async function currentForm(key, { now = Date.now() } = {}) {
   let def = shipped;
   if (published && (!shipped || published.definition.version > shipped.version)) def = published.definition;
   if (!def) return null;
-  // Connect's changed words, before the site's own form settings, which still win for title, introduction and closing.
+  // Connect's changed words are the form's words; the site's own form settings govern only its switch fields.
   def = await wordedForm(def, { now });
   if (allQuestions(def).some(({ q }) => q.type === "agree")) def = withAgreements(def, await legalNow({ now: Number(now) }));
   if (Array.isArray(def.sections) && def.sections.some(s => Array.isArray(s.questions) && s.questions.some(q => q.type === "resource"))) {
@@ -48,7 +48,7 @@ export async function currentForm(key, { now = Date.now() } = {}) {
     if (live?.resources) def = withResources(def, live.resources.value.resources);
   }
   if (definitionProblems({ ...def, state: "closed" }).length) throw new HttpError(503, "form.broken");
-  const sw = await one("SELECT state, closed_message FROM form_state WHERE form_key = $1", [key]);
+  const sw = await one("SELECT state FROM form_state WHERE form_key = $1", [key]);
   if (sw && def.elsewhere) { const { elsewhere, ...own } = def; def = own; }
   const manualState = sw ? sw.state : def.state;
   // A form asking for agreement to a document Connect has not published (or cannot be read) does not open.
@@ -56,7 +56,7 @@ export async function currentForm(key, { now = Date.now() } = {}) {
   const settings = await readFormSettings(key, def);
   const result = effectiveForm(def, settings, manualState, now);
   if (result.state === "open" && unavailable) { result.state = "closed"; result.stateReason = "unavailable"; }
-  return { ...result, closedMessage: settings.closedMessage ?? (sw && sw.closed_message) ?? def.closedMessage };
+  return { ...result, closedMessage: def.closedMessage };
 }
 
 /* Each agreement question with its document's current version laid on, as `current`, on a copy. */

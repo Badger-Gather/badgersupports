@@ -127,6 +127,5 @@ export function renderSitePage(snap, composed, page, today, forms = null, { form
     routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, now,
     googleForms: googleForms || {}, buildInfo: snap.buildInfo || null,
   });
-  const ownForm = (page.blocks || []).find(b => b.type === "form" && forms?.[b.form]?.settingsTitle);
-  return String(renderPage(ctx, ownForm ? { ...page, title: forms[ownForm.form].title } : page));
+  return String(renderPage(ctx, page));
 }

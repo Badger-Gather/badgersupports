@@ -7,6 +7,10 @@
   "analytics": "public",
   "noindex": false,
   "blocks": [
-    { "id": "b-form-workshop", "type": "form", "form": "workshop-request", "title": "Request a Workshop" }
+    {
+      "id": "b-form-workshop",
+      "type": "form",
+      "form": "workshop-request"
+    }
   ]
 }

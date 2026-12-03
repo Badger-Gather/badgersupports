@@ -10,7 +10,6 @@
       "id": "b-form-program-request",
       "type": "form",
       "form": "program-request",
-      "title": "Request a Peer Support Group or Volunteer Training",
       "closedIntro": "Request a Badger Supports program for your group."
     }
   ]

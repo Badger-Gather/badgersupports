@@ -51,7 +51,7 @@ import { hiringContext } from "../../src/shared/identifiers.mjs";
 import { staffClientFile } from "./staff-client.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
 import { composeSite } from "../../src/render/site.mjs";
-import { saveFormSettings, COPY_FIELDS, SWITCH_FIELDS } from "./form-settings.mjs";
+import { saveFormSettings, SWITCH_FIELDS } from "./form-settings.mjs";
 import { programsForStaff, setProgramState } from "./programs.mjs";
 import { programByKey } from "../../src/shared/programs.mjs";
 import { saveFormSetup } from "./form-setup.mjs";
@@ -96,8 +96,8 @@ async function formPage(def) {
 
 const formReply = async (status, def, inner, { closed = false } = {}) => {
   const p = await formPage(def);
-  const introduction = closed && p.closedIntro && !def.settingsIntroduction ? { ...def, intro: [p.closedIntro] } : def;
-  return page(status, def.settingsTitle ? { ...p, title: def.title } : p, (ctx) => formSection(introduction, inner(ctx), { id: p.blockId, title: p.blockTitle, ctx }), ["form.js"]);
+  const introduction = closed && p.closedIntro ? { ...def, intro: [p.closedIntro] } : def;
+  return page(status, p, (ctx) => formSection(introduction, inner(ctx), { id: p.blockId, title: p.blockTitle, ctx }), ["form.js"]);
 };
 
 /* The signed-in person, or 401. configured tells the staff page whether signing in can work on
@@ -374,11 +374,8 @@ async function formSettings(req, [key], _c, who) {
   if (!f) throw new HttpError(404, "form.unknown");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
-  const datesChanged = SWITCH_FIELDS.some(k => body[k] !== f.settings[k]);
-  const wordsChanged = COPY_FIELDS.some(k => body[k] !== f.settings[k]);
-  if (datesChanged) need(who, `forms.switch:${key}`);
-  if (wordsChanged) need(who, "site.edit");
-  if (!datesChanged && !wordsChanged && !can(who, "site.edit")) need(who, `forms.switch:${key}`);
+  /* Every field the settings hold is the switch permission's, so every save is too. */
+  need(who, `forms.switch:${key}`);
   await saveFormSettings(key, body, who.sub);
   let purgeError = null;
   try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
@@ -392,11 +389,8 @@ async function formSetup(req, [key], _c, who) {
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   if (!body?.settings) throw new HttpError(400, "settings.shape");
   if (body.state !== "keep" && (body.formVersion !== f.def.version || body.expectedState !== f.manualState)) throw new HttpError(409, "settings.conflict");
-  const datesChanged = SWITCH_FIELDS.some(k => body.settings[k] !== f.settings[k]);
-  const wordsChanged = COPY_FIELDS.some(k => body.settings[k] !== f.settings[k]);
-  if (datesChanged || body.state !== "keep") need(who, `forms.switch:${key}`);
-  if (wordsChanged) need(who, "site.edit");
-  if (!datesChanged && !wordsChanged && body.state === "keep" && !can(who, "site.edit")) need(who, `forms.switch:${key}`);
+  /* Settings and the switch are both the switch permission's; a setup save is too. */
+  need(who, `forms.switch:${key}`);
   if (body.state === "open" && (!allQuestions(f.def).length || allQuestions(f.def).some(({ q }) => q.type === "resource" && !q.resources?.length))) throw new HttpError(409, "switch.empty");
   await saveFormSetup(key, body, who.sub);
   let purgeError = null;

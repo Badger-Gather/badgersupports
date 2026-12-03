@@ -29,7 +29,7 @@ export function formSection(def, inner, { id = `b-form-${def.key}`, title = null
     return html`<p><strong>${ctx.t(k === "deadline" && def.key === "staff-application" ? "form.window.priority" : `form.window.${k}`)}</strong> ${when} (${ctx.t("form.window.zone")})</p>`;
   }) : [];
   return html`<section class="form-page" id="${anchor || id}" aria-labelledby="${id}-h" data-block="${id}"><div class="wrap">
-  <header class="${proseText(def.intro).join(" ").length > LONG_INTRO ? "form-head is-long" : "form-head"}">${level === 2 ? html`<h2 class="form-title" id="${id}-h">${def.settingsTitle ? def.title : title || def.title}</h2>` : html`<h1 id="${id}-h">${def.settingsTitle ? def.title : title || def.title}</h1>`}${prose(def.intro, { level: level === 2 ? 3 : 2, ctx })}${dates}</header>
+  <header class="${proseText(def.intro).join(" ").length > LONG_INTRO ? "form-head is-long" : "form-head"}">${level === 2 ? html`<h2 class="form-title" id="${id}-h">${title || def.title}</h2>` : html`<h1 id="${id}-h">${title || def.title}</h1>`}${prose(def.intro, { level: level === 2 ? 3 : 2, ctx })}${dates}</header>
   ${inner}
 </div></section>`;
 }
@@ -74,7 +74,7 @@ export default {
     const note = !active && workshopGoogleFallback(def) ? html`<p class="form-elsewhere-note">${ctx.t("form.workshopGoogleSignIn")}</p><p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("form.workshopEmail"), "mail")}</p>` : null;
     const level = b.heading === "h2" ? 2 : 1;
     const inner = html`${selection}${active ? renderForm(def, { t: ctx.t, ctx, preview, level, values: topic ? { [def.key === "program-request" ? "request_type" : "topics"]: [topic.id] } : {} }) : renderClosed(def, ctx.t, { elsewhere, note, level })}`;
-    const introduction = !active && b.closedIntro && !def.settingsIntroduction ? { ...def, intro: [b.closedIntro] } : def;
+    const introduction = !active && b.closedIntro ? { ...def, intro: [b.closedIntro] } : def;
     return formSection(introduction, inner, { id: b.id, title: b.title, ctx, level, anchor: b.anchor || null });
   },
 };

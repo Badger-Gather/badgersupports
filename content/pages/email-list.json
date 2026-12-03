@@ -30,8 +30,7 @@
       "id": "b-form-email-list",
       "type": "form",
       "form": "email-list",
-      "heading": "h2",
-      "title": "Join Our Email List"
+      "heading": "h2"
     },
     {
       "id": "b-el-add",
