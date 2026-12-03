@@ -2068,6 +2068,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-versions { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s2); }
 .edit-versions li { display: grid; gap: var(--s1); justify-items: start; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-input); background: var(--cream-soft); }
 .edit-version-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.edit-version-foot { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: center; justify-content: space-between; justify-self: stretch; }
 .is-editing [data-edit-target] { outline: 2px dashed var(--focus-ring); outline-offset: 3px; cursor: text; }
 .is-editing [data-edit-target]:hover { outline-style: solid; background: var(--cream-soft); }
 .is-editing [data-edit-target]:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
