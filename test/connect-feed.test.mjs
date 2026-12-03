@@ -354,10 +354,13 @@ test("the published site shows Connect's events, each page its own, and no sampl
   const prototype = loadContent();
   assert.ok(prototype.pages.some((p) => p.path.startsWith(TEAM_PATH) && p.path !== TEAM_PATH), "(the prototype has them, so the check above means something)");
 
-  // With nobody published, the team page says so once, and an empty group's heading is left out.
+  // With nobody published, the team page says so once per empty block: WF89-74 deliberately
+  // gives the advisors block its own empty line (team.noneAdvisors) and keeps the block (and
+  // its Advisors heading) on the page, so the pagehead link to its anchor never dangles.
+  // This supersedes the earlier one-notice / no-Advisors-heading expectations.
   const team = read(path.join(TEAM_PATH.slice(1), "index.html"));
-  assert.equal(team.match(/class="team-none"/g)?.length, 1);
-  assert.doesNotMatch(team, /Advisors &amp; Campus Partners<\/h2>/);
+  assert.equal(team.match(/class="team-none"/g)?.length, 2);
+  assert.match(team, /Advisors &amp; Campus Partners<\/h2>/);
   // Profiles are public unless their owner turns them off, so the page never says a person chooses to share one.
   assert.doesNotMatch(team.match(/<p class="team-none">[^<]*<\/p>/)?.[0] ?? "", /choose|opt[- ]in|share theirs/i,
     "the empty team page says profiles are shared by choice");
