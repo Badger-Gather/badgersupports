@@ -5710,69 +5710,44 @@
       "text": "Nothing needs attention right now.",
       "where": "Staff page, the Overview: shown when no tool is waiting on anything."
     },
-    "staff.overview.failedSend.one": {
+    "staff.overview.failedSend": {
       "group": "staff",
-      "text": "{{n}} answer could not be sent to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.failedSend.other": {
-      "group": "staff",
-      "text": "{{n}} answers could not be sent to Connect.",
+      "text": "Answers could not be sent to Connect.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
     "staff.overview.heldMail": {
       "group": "staff",
-      "text": "Receipts and team notices are held: no verified sender is set ({{n}} waiting).",
+      "text": "Receipts and team notices are held: no verified sender is set.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
-    "staff.overview.otherFailed.one": {
+    "staff.overview.otherFailed": {
       "group": "staff",
-      "text": "{{n}} receipt, notice or backup row could not be sent.",
+      "text": "Receipts, notices or backup rows could not be sent.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
-    "staff.overview.otherFailed.other": {
+    "staff.overview.otherStuck": {
       "group": "staff",
-      "text": "{{n}} receipts, notices or backup rows could not be sent.",
+      "text": "Receipts, notices or backup rows could not be sent and will not be tried again.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
-    "staff.overview.otherStuck.one": {
+    "staff.overview.stuckSend": {
       "group": "staff",
-      "text": "{{n}} receipt, notice or backup row could not be sent and will not be tried again.",
+      "text": "Answers could not be sent to Connect and will not be tried again.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
-    "staff.overview.otherStuck.other": {
+    "staff.overview.waitingSend": {
       "group": "staff",
-      "text": "{{n}} receipts, notices or backup rows could not be sent and will not be tried again.",
+      "text": "Answers are waiting to send to Connect.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
-    "staff.overview.stuckSend.one": {
+    "staff.overview.waitingWords": {
       "group": "staff",
-      "text": "{{n}} answer could not be sent and will not be tried again.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
+      "text": "Saved changes are not on the site yet.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Words on the Site."
     },
-    "staff.overview.stuckSend.other": {
+    "staff.overview.drafts": {
       "group": "staff",
-      "text": "{{n}} answers could not be sent and will not be tried again.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.waitingSend.one": {
-      "group": "staff",
-      "text": "{{n}} answer is waiting to send to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.waitingSend.other": {
-      "group": "staff",
-      "text": "{{n}} answers are waiting to send to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.drafts.one": {
-      "group": "staff",
-      "text": "{{n}} draft page is not on the site yet.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site."
-    },
-    "staff.overview.drafts.other": {
-      "group": "staff",
-      "text": "{{n}} draft pages are not on the site yet.",
+      "text": "Draft pages are not on the site yet.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site."
     },
     "staff.overview.tool.forms": {

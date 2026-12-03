@@ -1729,10 +1729,11 @@ export function mount(me, shell) {
 
 /* The landing view, in SPILL's Today shape: what needs attention first, in the order it blocks the
    site, each line the whole way into the view that deals with it; then a card for every other view
-   this account may use. The session note already carries the words state; the forms and pages parts
-   report what they find as they load (answers waiting or failed, pages still drafts) through the
-   two notes returned here, and the list is drawn again whenever one lands. An account with no tool
-   at all gets the standing note instead, where it stood before. */
+   this account may use. The lines name the kind of need only — the count itself lives in the part
+   the line leads to, which states its own position. The session note already carries the words
+   state; the forms and pages parts report what they find as they load (answers waiting or failed,
+   pages still drafts) through the two notes returned here, and the list is drawn again whenever
+   one lands. An account with no tool at all gets the standing note instead, where it stood before. */
 function overviewSection(me, go, offered, bare) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
     rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title" };
@@ -1747,15 +1748,15 @@ function overviewSection(me, go, offered, bare) {
     const d = found.deliveries;
     if (d && !d.connect) items.push(["forms", t("staff.delivery.off")]);
     else if (d) {
-      if (d.stuck) items.push(["forms", t(d.stuck === 1 ? "staff.overview.stuckSend.one" : "staff.overview.stuckSend.other", { n: d.stuck })]);
-      if (d.failed) items.push(["forms", t(d.failed === 1 ? "staff.overview.failedSend.one" : "staff.overview.failedSend.other", { n: d.failed })]);
-      if (d.pending) items.push(["forms", t(d.pending === 1 ? "staff.overview.waitingSend.one" : "staff.overview.waitingSend.other", { n: d.pending })]);
-      if (d.otherStuck) items.push(["forms", t(d.otherStuck === 1 ? "staff.overview.otherStuck.one" : "staff.overview.otherStuck.other", { n: d.otherStuck })]);
-      if (d.otherFailed) items.push(["forms", t(d.otherFailed === 1 ? "staff.overview.otherFailed.one" : "staff.overview.otherFailed.other", { n: d.otherFailed })]);
-      if (d.heldMail && !d.senderVerified) items.push(["forms", t("staff.overview.heldMail", { n: d.heldMail })]);
+      if (d.stuck) items.push(["forms", t("staff.overview.stuckSend")]);
+      if (d.failed) items.push(["forms", t("staff.overview.failedSend")]);
+      if (d.pending) items.push(["forms", t("staff.overview.waitingSend")]);
+      if (d.otherStuck) items.push(["forms", t("staff.overview.otherStuck")]);
+      if (d.otherFailed) items.push(["forms", t("staff.overview.otherFailed")]);
+      if (d.heldMail && !d.senderVerified) items.push(["forms", t("staff.overview.heldMail")]);
     }
-    if (me.waiting) items.push(["words", t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting })]);
-    if (found.drafts) items.push(["pages", t(found.drafts === 1 ? "staff.overview.drafts.one" : "staff.overview.drafts.other", { n: found.drafts })]);
+    if (me.waiting) items.push(["words", t("staff.overview.waitingWords")]);
+    if (found.drafts) items.push(["pages", t("staff.overview.drafts")]);
     needs.replaceChildren(...(items.length ? items.map(([view, line]) => {
       const a = el("a", { className: "staff-need", href: `#${view}` },
         el("span", { textContent: line }), el("span", { className: "staff-need-go", textContent: t(TITLES[view]) }));

@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1189 keys. Keys are permanent. Required text cannot be published empty; a
+1184 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1028,7 +1028,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (657)
+### Staff page and edit button (652)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1669,19 +1669,14 @@ the site adds the markup.
 | `staff.overview.hidden.explore` | Explore Campus | Staff page, the Overview: the link that opens Explore Campus, the switched-off home-page section's second door. |  |
 | `staff.overview.hidden.open` | Open | Staff page, the Overview: the word at the right of each not-on-the-public-site link. |  |
 | `staff.overview.clear` | Nothing needs attention right now. | Staff page, the Overview: shown when no tool is waiting on anything. |  |
-| `staff.overview.failedSend.one` | {{n}} answer could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.failedSend.other` | {{n}} answers could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.heldMail` | Receipts and team notices are held: no verified sender is set ({{n}} waiting). | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.otherFailed.one` | {{n}} receipt, notice or backup row could not be sent. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.otherFailed.other` | {{n}} receipts, notices or backup rows could not be sent. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.otherStuck.one` | {{n}} receipt, notice or backup row could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.otherStuck.other` | {{n}} receipts, notices or backup rows could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.stuckSend.one` | {{n}} answer could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.stuckSend.other` | {{n}} answers could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.waitingSend.one` | {{n}} answer is waiting to send to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.waitingSend.other` | {{n}} answers are waiting to send to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
-| `staff.overview.drafts.one` | {{n}} draft page is not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
-| `staff.overview.drafts.other` | {{n}} draft pages are not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
+| `staff.overview.failedSend` | Answers could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. |  |
+| `staff.overview.heldMail` | Receipts and team notices are held: no verified sender is set. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. |  |
+| `staff.overview.otherFailed` | Receipts, notices or backup rows could not be sent. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. |  |
+| `staff.overview.otherStuck` | Receipts, notices or backup rows could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. |  |
+| `staff.overview.stuckSend` | Answers could not be sent to Connect and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. |  |
+| `staff.overview.waitingSend` | Answers are waiting to send to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. |  |
+| `staff.overview.waitingWords` | Saved changes are not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Words on the Site. |  |
+| `staff.overview.drafts` | Draft pages are not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. |  |
 | `staff.overview.tool.forms` | Answers to the site's forms, and opening and closing each one. | Staff page, the Overview: the Website Forms card. |  |
 | `staff.overview.tool.words` | Saved word changes, when the site last updated, and the edits file. | Staff page, the Overview: the Words on the Site card. |  |
 | `staff.overview.tool.pages` | The site's pages and drafts, their sections, and the menu. | Staff page, the Overview: the Pages on the Site card. |  |
