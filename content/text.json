@@ -380,6 +380,11 @@
       "text": "Ended",
       "where": "Shown on an event once it has finished."
     },
+    "schedule.cancelled": {
+      "group": "home",
+      "text": "Cancelled",
+      "where": "Shown on a session or event that has been cancelled."
+    },
     "schedule.none": {
       "group": "home",
       "text": "Nothing is on the calendar this week.",
@@ -429,6 +434,16 @@
       "group": "home",
       "text": "Next photo",
       "where": "Button that moves the Drop In This Week photo carousel on."
+    },
+    "carousel.pause": {
+      "group": "home",
+      "text": "Pause photos",
+      "where": "Button that stops the Drop In This Week photo carousel advancing on its own."
+    },
+    "carousel.play": {
+      "group": "home",
+      "text": "Play photos",
+      "where": "Button that starts the Drop In This Week photo carousel advancing on its own again."
     },
     "carousel.dot": {
       "group": "home",
@@ -4646,6 +4661,21 @@
       "group": "explore",
       "text": "Last updated {{when}}",
       "where": "On the Campus Events Explorer: when the listings were last read from their sources."
+    },
+    "explore.events.stale": {
+      "group": "explore",
+      "text": "This list may be out of date. We couldn’t confirm the current listings.",
+      "where": "On the Campus Events Explorer: beside the Last updated line when the listings could not be confirmed as current."
+    },
+    "explore.events.noneTonight.title": {
+      "group": "explore",
+      "text": "Nothing on tonight",
+      "where": "On the Campus Events Explorer: the heading when the Tonight window it opens on is empty and no other filter is set."
+    },
+    "explore.events.noneTonight.body": {
+      "group": "explore",
+      "text": "Try today or all dates to see more.",
+      "where": "On the Campus Events Explorer: the line under the Nothing on tonight heading, above buttons that switch the window."
     },
     "explore.events.count.one": {
       "group": "explore",
