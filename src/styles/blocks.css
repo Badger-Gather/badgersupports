@@ -2048,11 +2048,11 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: var(--s2); }
 .edit-bar .btn { box-shadow: var(--menu-shadow); }
 /* The edit button is a circle carrying the pencil alone, as Connect's is (owner, 13 Nov 2026):
-   36px across in the site's ink, the same #393737 as Connect's charcoal, darkening under a
+   44px across in the site's ink, the same #393737 as Connect's charcoal, darkening under a
    pointer to Connect's #242222, its words kept as its label and tooltip. The whole circle is
    the target, under the 44px ideal, the trade Connect's launcher makes too. It rests in the
    Safety Exit's own corner (the pill's 1rem seat, which .edit-ui takes above), at its left. */
-.edit-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--cream); cursor: pointer; box-shadow: var(--menu-shadow); transition: background-color var(--t) var(--ease-out); }
+.edit-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--cream); cursor: pointer; box-shadow: var(--menu-shadow); transition: background-color var(--t) var(--ease-out); }
 .edit-toggle:hover { background: var(--ink-deep); }
 .edit-toggle .ic { width: 18px; height: 18px; }
 .edit-toggle:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -2085,7 +2085,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-more h2 { font-size: var(--fs-h3); margin-bottom: var(--s3); }
 .edit-more h3 { font-size: var(--fs-body); margin: var(--s4) 0 var(--s2); color: var(--accent); }
 .edit-more label { display: block; font-weight: 600; margin-bottom: var(--s1); }
-.edit-find { width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--field-border); border-radius: var(--r-input); background: var(--field); font: inherit; }
+.edit-find { width: 100%; min-height: 48px; padding: .5rem .75rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background: var(--field); font: inherit; }
 .edit-more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .edit-pick { display: block; width: 100%; min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-input); background: var(--cream-soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .edit-pick:hover { border-color: var(--accent); }
@@ -2099,7 +2099,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-where { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .edit-form label { font-weight: 700; }
 .edit-form select { width: 100%; min-height: 48px; padding: .65rem 2.75rem .65rem .8rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background-color: var(--field); background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem auto; color: var(--ink); font: inherit; appearance: none; -webkit-appearance: none; }
-.edit-form textarea { width: 100%; min-height: 8rem; padding: .6rem .75rem; border: 1px solid var(--field-border); border-radius: var(--r-input); background: var(--field); font: inherit; line-height: 1.5; resize: vertical; }
+.edit-form textarea { width: 100%; min-height: 8rem; padding: .65rem .8rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background: var(--field); font: inherit; line-height: 1.5; resize: vertical; }
 .edit-original, .edit-by { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .edit-status { margin: 0; font-weight: 600; }
 .edit-status:empty { display: none; }
@@ -2120,7 +2120,6 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 @media (max-width: 560px) {
   .edit-ui { right: 1rem; bottom: 1rem; left: var(--s2); max-width: none; }
   .edit-bar { justify-content: flex-end; }
-  .edit-bar .btn { flex: 1 1 auto; }
 }
 
 /* the resource list: Connect's Find a Resource card in this site's colours */
@@ -2373,8 +2372,15 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .staff-setup { margin-bottom: var(--s5); padding: var(--s4); border: var(--rule-line); border-radius: var(--r-card); background: var(--paper); min-width: 0; }
 .staff-setup h3 { margin-bottom: var(--s2); }
 .staff-setup h3:focus { outline: none; }
-.staff-setup-step { font-weight: 600; }
-.staff-setup .field { margin-block: var(--s4); }
+.staff-setup-step { display: flex; align-items: baseline; gap: var(--s1); margin: 0 0 var(--s2); }
+.staff-setup-step .step-now-count { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.staff-setup-step .step-now-name { font: 700 var(--fs-body)/1.3 var(--font-body); color: var(--ink); }
+.staff-setup .field { margin-block: var(--s4); display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
+.staff-setup .field > label { padding-top: .8rem; }
+@media (max-width: 40rem) {
+  .staff-setup .field { grid-template-columns: minmax(0, 1fr); }
+  .staff-setup .field > label { padding-top: 0; }
+}
 .staff-setup .field input, .staff-setup .field textarea, .staff-setup .field select { max-width: 100%; min-width: 0; }
 .staff-setup .staff-actions { margin-top: var(--s4); }
 .staff-setup-review { display: grid; gap: var(--s3); margin-block: var(--s4); overflow-wrap: anywhere; }
@@ -2382,6 +2388,8 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .staff-setup-review dd { margin: var(--s1) 0 0; white-space: pre-wrap; }
 .staff-setup-before { margin-top: var(--s1); color: var(--muted); white-space: pre-wrap; }
 .staff-setup [role="alert"] { margin-top: var(--s3); }
+/* A staff inline error takes the public forms' error treatment: danger colour and weight. */
+.staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }
 /* The tools menu: the site's section menu (secnav, above) under the who bar, the view in use filled
    in behind a plain outline, as the header marks the page in use. (The red bar the current pill used

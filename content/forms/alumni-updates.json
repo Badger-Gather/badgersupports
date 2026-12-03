@@ -31,7 +31,7 @@
           "autocomplete": "email",
           "help": "Use an email address you plan to keep, including a personal email address.",
           "id": "email",
-          "label": "Email Address",
+          "label": "Email",
           "required": true,
           "review": "The help is the email-list form's, kept word for word: an alumni address has to outlast a university one.",
           "type": "email"

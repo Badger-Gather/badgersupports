@@ -169,7 +169,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Preferred Full Name",
+          "label": "Your Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -240,7 +240,6 @@
           "type": "long",
           "label": "Tell us about yourself!",
           "required": true,
-          "rows": 8,
           "help": [
             "While this is an open-ended question, please use the prompts below to get started:",
             {
@@ -257,7 +256,6 @@
           "type": "long",
           "label": "What is your favorite underutilized campus resource?",
           "required": true,
-          "rows": 6,
           "help": "In your response, share an underused campus resource you value. Describe it as though you are inviting a friend to join you for the first time, explaining what draws you there, and why it continues to matter to you."
         },
         {
@@ -629,7 +627,6 @@
           "type": "long",
           "label": "Relevant Experience",
           "required": true,
-          "rows": 8,
           "help": "Please describe up to three relevant experiences from high school, college, internships, jobs, or other settings that relate to the skills selected above. As a reminder, prior experience was not required to select a skill."
         },
         {
@@ -637,7 +634,6 @@
           "type": "long",
           "label": "Please share any information you feel is relevant to your interest in Badger Supports.",
           "required": true,
-          "rows": 8,
           "help": [
             "Guiding Prompts:",
             {
@@ -672,7 +668,6 @@
           "type": "long",
           "label": "Alternative Submission(s)",
           "required": false,
-          "rows": 3,
           "help": "If you run into any technical difficulties please feel free to submit Shared Google Drive links here. Send inquiries to hiring@badgersupports.org"
         }
       ]
@@ -695,14 +690,13 @@
           "type": "long",
           "label": "Comments & Questions",
           "required": false,
-          "rows": 4,
           "help": "Please use this space for questions and comments you may have, separate from information provided in your application. Any information relevant to your application should be provided under \"Please share any information you feel is relevant to your interest in Badger Supports.\""
         }
       ]
     }
   ],
   "confirmation": {
-    "title": "Application received",
+    "title": "Application Received",
     "body": [
       "All applicants will receive information about next steps via email.",
       "After you submit an application, you may be invited to interview. Not receiving an interview request does not indicate the outcome of your application.",

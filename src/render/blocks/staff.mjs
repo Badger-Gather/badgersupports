@@ -25,6 +25,6 @@ export default {
   loading: "eager",
   render(b, ctx) {
     const body = Array.isArray(b.body) ? b.body : [b.body];
-    return html`<section${attrs({ class: "staff band", "aria-labelledby": `${b.id}-h`, "data-block": b.id, "data-analytics": "off" })}><div class="wrap"><h1 id="${b.id}-h" tabindex="-1">${b.title}</h1><div class="text-body" data-staff-intro>${body.map((p) => html`<p>${p}</p>`)}</div><p class="staff-checking" data-staff-checking hidden>${ctx.t("staff.checking")}</p><p class="staff-signin" data-staff-signin><a class="btn btn--big" href="/api/auth/start?return=/staff/">${b.signIn}</a></p><p class="staff-quote" data-staff-quote hidden></p><div class="staff-app" data-staff-app hidden></div></div></section>`;
+    return html`<section${attrs({ class: "staff band", "aria-labelledby": `${b.id}-h`, "data-block": b.id, "data-analytics": "off" })}><div class="wrap"><h1 id="${b.id}-h" tabindex="-1">${b.title}</h1><div class="text-body" data-staff-intro>${body.map((p) => html`<p>${p}</p>`)}</div><p class="staff-checking" data-staff-checking hidden>${ctx.t("staff.checking")}</p><p class="staff-signin" data-staff-signin><a class="btn" href="/api/auth/start?return=/staff/">${b.signIn}</a></p><p class="staff-quote" data-staff-quote hidden></p><div class="staff-app" data-staff-app hidden></div></div></section>`;
   },
 };

@@ -2,7 +2,7 @@
   "schema": "bss.page/1",
   "id": "pg-form-referral-card-survey",
   "path": "/forms/referral-card-survey/",
-  "title": "Suggest a Referral Card",
+  "title": "Resource Referral Card Design Survey",
   "description": "Share feedback and ideas for Badger Supports referral cards.",
   "analytics": "none",
   "blocks": [
@@ -10,7 +10,7 @@
       "id": "b-form-referral-card-survey",
       "type": "form",
       "form": "referral-card-survey",
-      "title": "Suggest a Referral Card",
+      "title": "Resource Referral Card Design Survey",
       "closedIntro": "Share your feedback and ideas for referral cards."
     }
   ]
