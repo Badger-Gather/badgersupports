@@ -27,7 +27,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 .form-head p:last-child { margin-bottom: 0; }
 /* An intro written as prose (src/render/form.mjs prose): its headings and lists keep to the rules. */
 .form-head h2, .form-head .prose-h { font: 700 var(--fs-h3)/1.3 var(--font-body); color: var(--ink); margin-bottom: var(--s2); }
-.form-head ul, .form-head ol { line-height: var(--lh-body); margin-bottom: var(--s3); padding-left: 1.4rem; }
+.form-head ul, .form-head ol { line-height: var(--lh-body); margin-bottom: var(--s3); padding-left: var(--list-indent); }
 .form-head ul:last-child, .form-head ol:last-child { margin-bottom: 0; }
 .form-head .more-links { margin: 0 0 var(--s3); padding-left: 0; }
 @media (max-width: 480px) {
@@ -62,7 +62,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 .is-words .section-intro { color: var(--ink); }
 .section-intro h3, .section-intro .prose-h { font: 700 var(--fs-body)/1.4 var(--font-body); color: var(--ink); margin: var(--s4) 0 var(--s1); }
 .section-intro h3:first-child, .section-intro .prose-h:first-child { margin-top: 0; }
-.section-intro ul, .section-intro ol, .field-help ul, .field-help ol { padding-left: 1.4rem; margin: 0 0 var(--s3); display: grid; gap: var(--s0); }
+.section-intro ul, .section-intro ol, .field-help ul, .field-help ol { padding-left: var(--list-indent); margin: 0 0 var(--s3); display: grid; gap: var(--s0); }
 .section-intro ul:last-child, .section-intro ol:last-child, .field-help ul:last-child, .field-help ol:last-child { margin-bottom: 0; }
 .section-intro .more-links, .field-help .more-links { padding-left: 0; margin-top: 0; display: flex; }
 /* Secondary help folded under its label (prose { more, body }), closed until asked for.
@@ -88,10 +88,10 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
    them (render/form.mjs renders them hidden); without it the form is one scroll and there is
    nothing to name. */
 .form-steps { margin-top: var(--s4); }
-.step-now { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 var(--s2); }
+.step-now { display: flex; align-items: baseline; gap: var(--s1); margin: 0 0 var(--s2); }
 .step-now-count { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 .step-now-name { font: 700 var(--fs-body)/1.3 var(--font-body); color: var(--ink); }
-.step-progress { height: .25rem; margin-bottom: var(--s2); background: var(--line); border-radius: 999px; overflow: hidden; }
+.step-progress { height: .25rem; margin-bottom: var(--s2); background: var(--line); border-radius: var(--r-chip); overflow: hidden; }
 .step-progress > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width var(--t) var(--ease-out); }
 .form-steps ol { display: flex; flex-wrap: wrap; gap: var(--s1); list-style: none; margin: 0; padding: 0; }
 .form-steps li[hidden] { display: none; }
@@ -100,8 +100,8 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
   background: none; border: 0; border-radius: 50%; cursor: pointer;
 }
 .step-dot {
-  display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
-  border: 2px solid var(--rule-strong); background: var(--paper); color: var(--ink); font-size: var(--fs-small);
+  display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  border: 2px solid var(--rule-strong); background: var(--paper); color: var(--ink); font: 800 1.15rem/1 var(--font-display);
 }
 .step-link.is-done .step-dot { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-deep); }
 .step-link.is-todo { cursor: default; }
@@ -117,7 +117,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
    A control for a short value (a number, a phone number, a date, an Other) keeps its compact
    width; paragraphs keep the measure. The card is scoped to the form: the staff pages use
    .field for their own plainer fields, and this stylesheet is sent with every page. */
-.bss-form .field { display: grid; gap: .45rem; margin-bottom: var(--s3); padding: var(--s4); min-width: 0; background: var(--cream-soft); border: 2px solid var(--line); border-radius: var(--r-card); }
+.bss-form .field { display: grid; gap: var(--s1); margin-bottom: var(--s3); padding: var(--s4); min-width: 0; background: var(--cream-soft); border: 2px solid var(--line); border-radius: var(--r-card); }
 .field[hidden] { display: none; }
 .field > label, .field > .q-label, .field legend.q-label { font-weight: 700; font-size: 1.0625rem; line-height: 1.4; }
 .optional { font-weight: 400; color: var(--muted); }
@@ -136,15 +136,15 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .field input[type="datetime-local"], .field input[type="date"] { max-width: 20rem; }
 .field textarea { resize: vertical; }
 .field-left { color: var(--muted); font-size: var(--fs-small); margin: 0; }
-.field input:focus-visible, .field textarea:focus-visible, .field select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.field input:focus-visible, .field textarea:focus-visible, .field select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .bss-form fieldset.field { margin-inline: 0; min-width: 0; }
 .choices { display: grid; gap: var(--s1); }
 /* A choice is a bordered row of its own: the whole row is the target, and the chosen one fills
    with the form's tint. */
-.choice { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: .6rem; align-items: center; min-height: 44px; padding: .6rem .8rem; background: var(--field); border: 2px solid var(--field-border); border-radius: var(--r-card); cursor: pointer; }
+.choice { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--s1); align-items: center; min-height: 44px; padding: .6rem .8rem; background: var(--field); border: 2px solid var(--field-border); border-radius: var(--r-card); cursor: pointer; }
 .choice:hover { border-color: var(--accent); }
 .choice:has(> input:checked) { border-color: var(--accent); background: var(--accent-tint); }
-.choice:has(> input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.choice:has(> input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .choice input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 /* A confirmation or an agreement is one consequential tick: a full colour border and bold words,
    so it never reads as one preference among many. */
@@ -174,7 +174,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 /* An error marks the card and the control itself; no bar beside the field. */
 .bss-form .field.has-error { border-color: var(--danger); }
 .field.has-error input, .field.has-error textarea, .field.has-error select { border-color: var(--danger); background: var(--danger-tint); }
-.field-error { color: var(--danger); font-weight: 700; font-size: 1rem; display: flex; gap: .4rem; align-items: baseline; margin: 0; }
+.field-error { color: var(--danger); font-weight: 700; font-size: 1rem; display: flex; gap: var(--s1); align-items: baseline; margin: 0; }
 .field-error::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--danger-fill); color: var(--cream); font-size: .875rem; }
 
 .error-summary { margin: var(--s4) 0; padding: var(--s4); background: var(--danger-tint); border: 2px solid var(--danger); border-radius: var(--r-card); }
@@ -184,12 +184,12 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
    headings and the result count already carry. Keyboard focus on real controls keeps the
    :focus-visible ring in base.css and below. */
 .error-summary:focus { outline: none; }
-.error-summary h2, .error-summary h3 { font: 700 1.25rem/1.3 var(--font-body); color: var(--danger); margin-bottom: var(--s2); }
-.error-summary ul { padding-left: 1.2rem; display: grid; gap: .2rem; }
+.error-summary h2, .error-summary h3 { font: 700 var(--fs-h3)/1.3 var(--font-body); color: var(--danger); margin-bottom: var(--s2); }
+.error-summary ul { padding-left: var(--list-indent); display: grid; gap: .2rem; }
 .error-summary a { color: var(--danger); font-weight: 700; }
 
 .form-notice { margin: var(--s4) 0; padding: var(--s4); border-radius: var(--r-card); background: var(--cream-soft); border: 2px solid var(--line); }
-.form-notice h2, .form-notice h3 { font: 700 1.25rem/1.3 var(--font-body); margin-bottom: var(--s2); }
+.form-notice h2, .form-notice h3 { font: 700 var(--fs-h3)/1.3 var(--font-body); margin-bottom: var(--s2); }
 .form-notice[hidden] { display: none; }
 
 /* The review: every answer the form will send, each with its way back to its question. */
@@ -205,8 +205,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .review-change { flex: none; min-width: 0; padding-inline: 1.1rem; }
 
 /* The sheet's foot: Back at the left, the way on and Send at the right, on the cream. */
-.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s4) calc(-1 * var(--form-pad)) calc(-1 * var(--s5)); padding: var(--s4) var(--form-pad); background: var(--cream-soft); border-top: var(--rule-line); }
-.form-actions .btn { min-width: 10rem; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin: var(--s4) calc(-1 * var(--form-pad)) calc(-1 * var(--s5)); padding: var(--s4) var(--form-pad); background: var(--cream-soft); border-top: var(--rule-line); }
 .form-actions [data-step-back] { margin-right: auto; }
 .form-actions [hidden] { display: none; }
 .form-status { margin: 0; font-weight: 600; }
@@ -215,7 +214,6 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
    Clear, on its own row above the foot bar, shown only while a draft is held on the device. */
 .form-draft { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); margin: 0 0 var(--s3); }
 .form-draft[hidden] { display: none; }
-.form-draft .btn { min-width: 0; }
 
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
@@ -227,8 +225,8 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
   .closed-panel, .done-panel { margin: var(--s3); }
   .closed-panel.is-elsewhere .btn { width: 100%; justify-content: center; }
 }
-.closed-panel h2, .closed-panel h3, .done-panel h2, .done-panel h3 { font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.6rem); color: var(--accent); margin-bottom: var(--s3); }
-.done-panel .ref { display: inline-block; margin: var(--s2) 0 var(--s3); padding: .35rem .8rem; border-radius: var(--r-card); background: var(--cream); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.closed-panel h2, .closed-panel h3, .done-panel h2, .done-panel h3 { font-size: var(--fs-h2); color: var(--accent); margin-bottom: var(--s3); }
+.done-panel .ref { display: inline-block; margin: var(--s2) 0 var(--s3); padding: .15rem .65rem; border-radius: var(--r-chip); background: var(--cream); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 html.a11y-dark .done-panel .ref { color: var(--ink-fixed); }
 .done-panel:focus { outline: none; }
 /* The confirmation heading likewise takes focus only to be announced (form.js focuses it after a

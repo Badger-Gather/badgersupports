@@ -11,7 +11,7 @@
 
 /* the panels */
 .bus-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--s3); }
-.bus-panel { background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-card); padding: var(--s3) var(--s4); }
+.bus-panel { background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s4); }
 .bus-panel h3 { margin: 0 0 var(--s2); font-size: var(--fs-h3); }
 .bus-panel-foot { margin: var(--s3) 0 0; font-size: var(--fs-small); }
 .bus-alerts { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
@@ -22,7 +22,7 @@
 /* one departure row: badge, direction, and the time with what follows it */
 .bus-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; border-top: var(--hairline); }
 .bus-row:first-child { border-top: 0; }
-.bus-badge { display: inline-block; flex: none; min-width: 2rem; text-align: center; border-radius: 8px; font-weight: 800; padding: .14rem .45rem; font-size: var(--fs-lead); background: var(--muted); color: var(--paper); }
+.bus-badge { display: inline-block; flex: none; min-width: 2rem; text-align: center; border-radius: var(--r-input); font-weight: 800; padding: .14rem .45rem; font-size: var(--fs-lead); background: var(--muted); color: var(--paper); }
 .bus-badge--big { min-width: 3.4rem; border-radius: var(--r-chip); padding: .3rem .6rem; font-size: 1.6rem; }
 /* The direction claims its content width first (flex-basis auto): with a
    zero basis it was left whatever the time cell did not take, and a long
@@ -39,7 +39,7 @@
 
 /* one route at a time */
 .bus-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
-.bus-chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s1) var(--s3) var(--s1) var(--s1); border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.bus-chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s1) var(--s3) var(--s1) var(--s1); border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
 .bus-chip:hover { border-color: var(--accent); }
 .bus-chip.is-on { border-color: var(--accent); background: var(--accent-tint); }
 .bus-chip .bus-badge { font-size: var(--fs-body); }
@@ -51,7 +51,7 @@
 /* A select sizes itself to its longest headsign; the head may not push the
    page sideways for it, so the select gives first. */
 .bus-routehead-main { flex: 1 1 auto; min-width: 0; }
-.bus-variant-label select { min-height: 44px; max-width: 100%; min-width: 0; padding: .4rem .8rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; }
+.bus-variant-label select { min-height: 48px; max-width: 100%; min-width: 0; padding: .4rem .8rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); }
 .bus-from { margin: var(--s3) 0 0; color: var(--muted); font-weight: 700; }
 .bus-routegrid { display: grid; grid-template-columns: minmax(15rem, 21rem) 1fr; gap: var(--s4); margin-top: var(--s3); }
 @media (max-width: 720px) { .bus-routegrid { grid-template-columns: 1fr; } }
@@ -79,7 +79,7 @@
 .bus-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin-bottom: var(--s4); padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
 .bus-address label { display: block; font-weight: 700; margin-bottom: var(--s1); }
 .bus-address-line { display: flex; gap: var(--s2); align-items: center; }
-.bus-address-line input { flex: 1; min-height: 48px; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; }
+.bus-address-line input { flex: 1; min-height: 48px; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); }
 .bus-address-line input:hover { border-color: var(--accent); }
 .bus-remove { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .bus-remove:hover { background: var(--cream); color: var(--ink); }

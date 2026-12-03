@@ -266,6 +266,23 @@
   --r-panel: 12px;
   --r-input: 8px;
   --r-chip: 999px;
+  /* date numerals (C-33): the standard event/date block and the feature card's larger one */
+  --fs-date: 2.15rem;
+  --fs-date-feature: 3.25rem;
+  /* bulleted prose lists indent once, here (C-68) */
+  --list-indent: 1.4rem;
+  /* the Director Sign-In pop-up's hard offset shadow: a deliberate brand mark, the one
+     dialog that does not take the shared dialog recipe (C-29) */
+  --signin-shadow: .625rem .625rem 0 var(--ink-deep);
+  /* select dress comes in two stated families (C-46): form selects (a visible label, in a
+     panel or form) take --r-input and --field-border; tool selects (search/filter bars)
+     take --r-chip and --line. The bus variant select is a form select. */
+  /* the workshop tab (C-17) is the named tab exception: 56px tall with a 3px edge, where
+     every other tab/toggle is 44px with a 2px edge. */
+  /* person photos (C-62): square (1/1) everywhere; the hero's circles (.hub-photo) are a
+     distinct named slot, not the person-photo rule. */
+  /* the arrival mark (C-59: .dir-arrive .ic, 3.25rem circle) is its own named slot, larger
+     than the disclosure/section circle (2rem / .44rem). */
   /* the height of SPILL's double wave (src/render/wave.mjs), not drawn on this site since 23 Oct 2026 */
   --wave-h: clamp(22px, 1rem + 1.6vw, 42px);
   /* shadows: a button has none (the design system's Button). A card on the page has the style guide's
@@ -296,7 +313,7 @@
     var(--tex-paper) 0 0 / var(--tex-size) var(--paper-deep);
 
   /* motion */
-  --t-fast: 120ms;
+  --t-fast: 120ms; /* transitions take the named speeds (C-71); keyframe animation durations may stay literal */
   --t: 160ms;
   --t-slow: 200ms;
   --ease-out: cubic-bezier(.2, .7, .3, 1);
