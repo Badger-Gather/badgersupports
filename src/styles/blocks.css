@@ -2110,6 +2110,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-form { display: grid; gap: var(--s3); padding: var(--s5); }
 .edit-form h2 { font-size: var(--fs-h3); }
 .edit-where { margin: 0; color: var(--muted); font-size: var(--fs-small); }
+/* The announcement strips state line in the edit box: a panel of its own, like the boxs other records. */
+.edit-strip { margin: 0; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-input); background: var(--cream-soft); font-size: var(--fs-small); }
 .edit-form label { font-weight: 700; }
 .edit-form select { width: 100%; min-height: 48px; padding: .65rem 2.75rem .65rem .8rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background-color: var(--field); background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem auto; color: var(--ink); font: inherit; appearance: none; -webkit-appearance: none; }
 .edit-form textarea { width: 100%; min-height: 8rem; padding: .65rem .8rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background: var(--field); font: inherit; line-height: 1.5; resize: vertical; }

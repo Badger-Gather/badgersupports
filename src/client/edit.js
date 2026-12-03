@@ -273,6 +273,34 @@ function linkOf(entry, from) {
   return [...entries.values()].find((e) => e.kind === "link" && e.current === a.getAttribute("href") && kindOf(e.target) === kindOf(entry.target) && fits(e.target, a)) || null;
 }
 
+/* Whether the announcement strip is on, read from the same values the box lists for its section:
+   the strip's switch and its dates, as saved now. The renderer applies this rule (registry.mjs,
+   liveBlocks): switched on, and today in Chicago inside the dates, both included. The line is
+   read-only — it adds no control; the switch and dates stay the section's values below. */
+const dayWords = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
+const dayOf = (v) => dayWords.format(new Date(`${v}T00:00:00Z`));
+function stripWords(entry) {
+  const prefix = entry.target.slice(0, entry.target.indexOf("/") + 1);
+  const saved = (name) => entries.get(prefix + name)?.current;
+  const startsOn = saved("startsOn") || null, endsOn = saved("endsOn") || null;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const why = saved("enabled") === "false" ? "off"
+    : startsOn && today < startsOn ? "early"
+    : endsOn && today > endsOn ? "ended" : "on";
+  const head = why === "off" ? t("edit.strip.off")
+    : why === "early" ? t("edit.strip.starts", { date: dayOf(startsOn) })
+    : why === "ended" ? t("edit.strip.ended", { date: dayOf(endsOn) })
+    : t("edit.strip.on");
+  /* A head that already names one date (not started, or ended) is followed by the other date
+     only; the rest are followed by the whole span. */
+  const dates = why === "early" ? (endsOn ? t("edit.strip.until", { date: dayOf(endsOn) }) : "")
+    : why === "ended" ? (startsOn ? t("edit.strip.from", { date: dayOf(startsOn) }) : "")
+    : startsOn && endsOn ? t("edit.strip.dates", { from: dayOf(startsOn), to: dayOf(endsOn) })
+    : startsOn ? t("edit.strip.from", { date: dayOf(startsOn) })
+    : endsOn ? t("edit.strip.until", { date: dayOf(endsOn) }) : "";
+  return [head, dates].filter(Boolean).join(" ");
+}
+
 /* The values of the section an entry is in, other than the entry itself. */
 function sectionValues(entry) {
   if (kindOf(entry.target) === "text") return [];
@@ -296,6 +324,8 @@ function open(entry, from) {
   const where = nameOf(entry);
   d.where.textContent = where;
   d.where.hidden = !where;
+  d.strip.textContent = entry.strip ? stripWords(entry) : "";
+  d.strip.hidden = !entry.strip;
   d.linkTo = linkOf(entry, from);
   d.link.hidden = !d.linkTo;
   const others = sectionValues(entry);
@@ -1050,6 +1080,7 @@ function build() {
   const box = el("dialog", { className: "edit-dialog" });
   box.setAttribute("aria-labelledby", "edit-d-h");
   const where = el("p", { className: "edit-where" });
+  const strip = el("p", { className: "edit-strip", hidden: true });
   const key = el("p", { className: "edit-key" });
   const value = control({});
   const original = el("p", { className: "edit-original" });
@@ -1069,7 +1100,7 @@ function build() {
   const sectionList = el("div", { className: "edit-section-list" });
   const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
   const form = el("form", { className: "edit-form" },
-    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, key,
+    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, strip, key,
     el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
     el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
@@ -1093,7 +1124,7 @@ function build() {
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
   drawBar();
 }
 

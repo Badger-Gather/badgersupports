@@ -47,6 +47,25 @@ export function editableFor(doc) {
 }
 const editable = async () => editableFor((await structureNow()).doc);
 
+/* The announcement strips among the pages the button can reach, as target prefixes
+   ("page:<page>:<block>/"). A strip's switch and dates are values like any other, so the editor
+   already holds them; the flag on its entries (editSource, editEntry) only tells the box which
+   section is the strip, so the box can say whether the strip is on now, from those same values
+   (src/client/edit.js). Read-only: the flag carries no state of its own, and saving is unchanged. */
+export function stripPrefixes(doc) {
+  const out = new Set();
+  const add = (page) => {
+    for (const b of page.blocks || []) if (b?.id && b.type === "announcement") out.add(`page:${page.id}:${b.id}/`);
+  };
+  for (const p of serverContent().render?.floor?.pages || []) add(p);
+  for (const [id, r] of Object.entries(doc?.pages || {})) {
+    if (r.page) add(r.page);
+    if (r.sections?.made) add({ id, blocks: Object.values(r.sections.made) });
+  }
+  return out;
+}
+const isStrip = (prefixes, target) => [...prefixes].some((p) => target.startsWith(p));
+
 async function saved() {
   return new Map((await many("SELECT target, value, edited_name, edited_at FROM content_edits")).map((r) => [r.target, r]));
 }
@@ -82,17 +101,26 @@ export async function editSource(pageId) {
   const { doc } = await structureNow();
   const own = `page:${pageId}:`;
   const retired = new Set(doc?.pages?.[pageId]?.sections?.retired || []);
+  const strips = stripPrefixes(doc);
   const out = [];
   for (const [target, e] of Object.entries(editableFor(doc))) {
     if (target.startsWith(own) && retired.has(target.slice(own.length).split("/")[0])) continue;
-    if (target.startsWith(own) || target.startsWith("site:") || target.startsWith("text:")) out.push(entry(target, e, rows.get(target), live));
+    if (target.startsWith(own) || target.startsWith("site:") || target.startsWith("text:")) {
+      const one = entry(target, e, rows.get(target), live);
+      if (isStrip(strips, target)) one.strip = true;
+      out.push(one);
+    }
   }
   return out;
 }
 
 export async function editEntry(target) {
-  const e = (await editable())[target];
-  return e ? entry(target, e, (await saved()).get(target), await liveWords()) : null;
+  const { doc } = await structureNow();
+  const e = editableFor(doc)[target];
+  if (!e) return null;
+  const one = entry(target, e, (await saved()).get(target), await liveWords());
+  if (isStrip(stripPrefixes(doc), target)) one.strip = true;
+  return one;
 }
 
 /* How many saved edits the pages do not show yet. */
