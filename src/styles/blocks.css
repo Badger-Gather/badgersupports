@@ -1400,7 +1400,7 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .statement-line { margin: 0; font: 800 clamp(1.6rem, 1.2rem + 2vw, 2.6rem)/1.25 var(--font-display); color: var(--accent-deep); text-wrap: balance; }
 /* the points are facts, not actions: outline tags in the card corner, never the filled button pill */
 .statement-points { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin: var(--s5) 0 0; padding: 0; }
-.statement-points li { display: inline-flex; align-items: center; gap: var(--s2); padding: .15rem .65rem; border: 2px solid var(--accent-light); border-radius: var(--r-card); background: transparent; color: var(--accent-deep); font-size: .875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: default; }
+.statement-points li { display: inline-flex; align-items: center; gap: var(--s2); padding: .15rem .65rem; border: 2px solid var(--accent-light); border-radius: var(--r-chip); background: transparent; color: var(--accent-deep); font-size: .875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: default; }
 .statement-ic { width: 1rem; height: 1rem; }
 .statement .wrap > p { max-width: var(--measure); margin-inline: auto; }
 .statement .wrap > p:not(.statement-line) { margin-top: var(--s5); }
@@ -1876,7 +1876,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
    a band of their own, and the rest of the bio under its own heading; below the card, the ways in */
 .profile { padding-block: var(--s5) var(--s7); }
 .crumb { margin-bottom: var(--s5); }
-.profile .crumb { padding-left: calc(var(--s6) + 2px); }
+.profile .crumb { padding-left: calc(var(--s5) + 2px); }
 .profile-card { background: var(--paper); border: var(--rule-line); border-radius: var(--r-card); padding: var(--s5); }
 .profile-main { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: var(--s6); align-items: start; }
 .profile-photo .monogram { font-size: clamp(3.5rem, 2.5rem + 3vw, 6.5rem); }
