@@ -46,6 +46,10 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
 .site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-chip); }
 .site-header .nav a[aria-current="page"]:hover { background: var(--red-tint); color: var(--red-deep); }
 .site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-input); }
+/* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
+   the leaf's mark, without the leaf's current-page semantics. */
+.site-header .nav summary.has-current { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-chip); }
+.site-header .nav summary.has-current:hover { background: var(--red-tint); color: var(--red-deep); }
 .nav details { position: relative; }
 .nav .sub {
   position: absolute; top: calc(100% + .35rem); left: 0; min-width: 15rem; z-index: 30;
@@ -61,6 +65,9 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
 .nav-search .ic { width: 1.3rem; height: 1.3rem; }
 .nav-search-word { display: none; }
 .header-action { flex: none; }
+/* The header action as a phone-menu item (WF89-65): out of the desktop row entirely;
+   the phone band below shows it in the menu's list, where the button is otherwise hidden. */
+.nav-action-item { display: none; }
 .menu-toggle { display: none; }
 
 /* ---------- safety exit ---------- */
@@ -90,6 +97,10 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
   background: var(--red); color: var(--cream); box-shadow: var(--menu-shadow); cursor: pointer;
 }
 .a11y-fab:hover { background: var(--red-deep); }
+/* Without JavaScript the button can do nothing, so it is not drawn (WF89-71): the same
+   script-capable gate the Menu button uses. The footer's Accessibility link to the
+   statement page stays the no-JS route. */
+html:not(.js) .a11y-fab { display: none; }
 .a11y-fab-ic { width: 1.75rem; height: 1.75rem; }
 
 /* The panel itself (layout.mjs draws it, accessibility.js opens it): a dialog, so it stands
@@ -195,6 +206,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); }
   .js .nav.is-open > ul { flex-direction: column; align-items: stretch; padding-block: var(--s2) var(--s4); }
   .js .nav.is-open a, .js .nav.is-open summary { width: 100%; font-size: 1.0625rem; }
+  /* the header action stands as its own item in the open phone menu (WF89-65); without
+     JavaScript the menu is a wrapped list and the item stands there too */
+  .nav-action-item { display: list-item; }
+  .nav-action-item a { font-weight: 700; }
   /* in the phone menu Search is a word in the list again, its icon aside */
   .nav a.nav-search { width: auto; padding-inline: .65rem; justify-content: flex-start; }
   .nav-search .ic { display: none; }

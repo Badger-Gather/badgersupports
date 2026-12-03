@@ -45,7 +45,11 @@ export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');i
 
 function navItem(ctx, item, currentPath) {
   if (item.children) {
-    return html`<li><details data-nav><summary>${item.label}</summary><ul class="sub">${item.children.map((c) => html`<li>${navLink(ctx, c, currentPath)}</li>`)}</ul></details></li>`;
+    /* A sub-menu whose child is the current page marks its summary too (WF89-68), so the
+       header shows the visitor's section while the menu is closed. The leaf keeps the
+       only aria-current; the parent's mark is a class, never a second current page. */
+    const childCurrent = item.children.some((c) => { const r = ctx.link(c.href); return !r.pending && !r.external && r.href === currentPath; });
+    return html`<li><details data-nav${childCurrent ? html` class="has-current"` : ""}><summary${childCurrent ? html` class="has-current"` : ""}>${item.label}</summary><ul class="sub">${item.children.map((c) => html`<li>${navLink(ctx, c, currentPath)}</li>`)}</ul></details></li>`;
   }
   return html`<li>${navLink(ctx, item, currentPath)}</li>`;
 }
@@ -67,7 +71,7 @@ function header(ctx, path) {
   return html`<header class="site-header"><div class="wrap">
   <a class="brand" href="/"><img src="/assets/brand/bss-hand-red.png" width="301" height="440" alt=""><span>${ctx.t("header.wordmark")}</span><span class="sr-only"> ${ctx.t("header.homeSuffix")}</span></a>
   <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>${ctx.t("header.menu")}</button>
-  <nav class="nav" id="site-nav" aria-label="${ctx.t("header.navLabel")}"><ul>${s.nav.map((i) => navItem(ctx, i, path))}</ul></nav>
+  <nav class="nav" id="site-nav" aria-label="${ctx.t("header.navLabel")}"><ul>${s.nav.map((i) => navItem(ctx, i, path))}${s.headerAction ? html`<li class="nav-action-item">${link(ctx, s.headerAction.href, s.headerAction.label)}</li>` : ""}</ul></nav>
   ${s.headerAction ? html`<div class="header-action">${link(ctx, s.headerAction.href, s.headerAction.label, { class: "btn btn--quiet" })}</div>` : ""}
 </div></header>`;
 }
@@ -168,6 +172,7 @@ function footer(ctx) {
       <img class="footer-lockup" src="/assets/brand/bss-lockup-white-redheart.png" width="700" height="415" alt="${ctx.site.name}">
       <div class="footer-brand-text">
       ${f.email ? html`<p class="footer-mail">${icon("mail", "footer-mail-ic")}<a href="${f.email.href}">${f.email.label}</a></p>` : ""}
+      ${f.address ? html`<p class="footer-address">${link(ctx, "/directions/sac-mhh/", f.address)}</p>` : ""}
       <p>${f.affiliation}</p>
       <p>${f.funding}</p>
       </div>
