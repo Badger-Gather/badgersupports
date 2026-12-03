@@ -2,7 +2,7 @@
   "schema": "bss.page/1",
   "id": "pg-form-recommendation-letter",
   "path": "/forms/recommendation-letter/",
-  "title": "Submit a Recommendation Letter",
+  "title": "Letter of Referral / Recommendation Submission",
   "description": "Current recommendation-letter availability and contact information.",
   "analytics": "none",
   "blocks": [
@@ -10,7 +10,7 @@
       "id": "b-form-recommendation-letter",
       "type": "form",
       "form": "recommendation-letter",
-      "title": "Submit a Recommendation Letter",
+      "title": "Letter of Referral / Recommendation Submission",
       "closedIntro": "Letters of referral or recommendation support an applicant’s involvement with Badger Supports."
     }
   ]

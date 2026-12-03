@@ -16,7 +16,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Name",
+          "label": "Your Name",
           "required": true,
           "maxLength": 200
         },

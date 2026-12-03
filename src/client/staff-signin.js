@@ -75,7 +75,7 @@ const forgetHint = () => { document.cookie = `bss_staff_hint=; Path=/; Max-Age=0
    stays on Try again while it checks again. */
 const state = el("div", { className: "staff-state", hidden: true });
 const stateNote = el("p", { className: "staff-note" });
-const tryAgain = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.tryAgain") });
+const tryAgain = el("button", { type: "button", className: "btn", textContent: t("staff.tryAgain") });
 state.append(stateNote, tryAgain);
 signIn?.after(state);
 tryAgain.addEventListener("click", () => { if (!isBusy(tryAgain)) start(); });

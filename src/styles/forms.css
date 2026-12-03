@@ -11,18 +11,14 @@ html:not(.js) .bss-form.has-uploads { display: none; }
   background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-panel);
   box-shadow: var(--lift); overflow: hidden;
 }
-/* A form still on Google Forms: the sheet is only its head and one big button, centred,
-   with no card around them. */
-.form-page .wrap:has(> .closed-panel.is-elsewhere) {
-  max-width: 36rem; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
-}
-.form-page .wrap:has(> .closed-panel.is-elsewhere) .form-head { border: 2px solid var(--line); border-radius: var(--r-panel); }
 
 /* The sheet's head: the title and the instructions on the tint, in the form's own colour. */
 .form-head { background: var(--tex-wash); background-blend-mode: normal, multiply; padding: var(--s5); container-type: inline-size; }
 /* the longest word of a form's name, RECOMMENDATION, is 10.4em wide in capitals, so the name is sized
    to the sheet (9.4% of its width) and that word fits whole on a 320px phone as on a desk */
 .form-head h1, .form-head .form-title { font-size: min(var(--fs-page), 9.4cqi); line-height: 1; color: var(--accent); margin-bottom: var(--s3); }
+/* A form embedded under a page's own h1 (level 2) heads at the page's section-heading scale, not the page-title scale. */
+.form-head .form-title { font-size: var(--fs-h3); line-height: 1.25; }
 .form-head p { line-height: var(--lh-body); margin-bottom: var(--s3); }
 .form-head p:last-child { margin-bottom: 0; }
 /* An intro written as prose (src/render/form.mjs prose): its headings and lists keep to the rules. */
@@ -59,7 +55,6 @@ html:not(.js) .bss-form.has-uploads { display: none; }
    section at a time, so it needs none. */
 .bss-form:not(.is-stepped) > .section ~ .section { border-top: var(--hairline); }
 .section-intro { color: var(--muted); margin-bottom: var(--s3); }
-.is-words .section-intro { color: var(--ink); }
 .section-intro h3, .section-intro .prose-h { font: 700 var(--fs-body)/1.4 var(--font-body); color: var(--ink); margin: var(--s4) 0 var(--s1); }
 .section-intro h3:first-child, .section-intro .prose-h:first-child { margin-top: 0; }
 .section-intro ul, .section-intro ol, .field-help ul, .field-help ol { padding-left: 1.4rem; margin: 0 0 var(--s3); display: grid; gap: var(--s0); }
@@ -149,25 +144,25 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 /* A confirmation or an agreement is one consequential tick: a full colour border and bold words,
    so it never reads as one preference among many. */
 .bss-form .field > .choice { border-color: var(--accent); font-weight: 700; }
-.field input.other-text { margin-left: 2.1rem; width: calc(100% - 2.1rem); max-width: 24rem; min-width: 0; }
+.field input.other-text { width: 100%; min-width: 0; }
 
 /* A ranking: each option's name beside its place. */
 .rank { display: grid; gap: var(--s1); }
-.rank-row { display: grid; grid-template-columns: minmax(0, 1fr) 8rem; gap: var(--s3); align-items: center; }
-.rank-row label { font-weight: 400; }
+.rank-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); align-items: center; }
+.rank-row label { font-weight: 700; }
 
 /* A file question: the browser's own picker, styled as an outlined button, and a line saying where
    the upload has got to. The picker's own width ("No file chosen") must not widen the page on a phone. */
 .upload { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); min-width: 0; }
-.upload input[type="file"] { max-width: 100%; font: 400 var(--fs-body)/1.4 var(--font-body); color: var(--ink); }
+.upload input[type="file"] { max-width: 100%; min-height: 48px; font: 400 var(--fs-body)/1.4 var(--font-body); color: var(--ink); }
 .upload input[type="file"]::file-selector-button {
-  min-height: 44px; margin-right: var(--s3); padding: .55rem 1rem; cursor: pointer;
-  font: 700 1rem/1.2 var(--font-body); color: var(--accent); background: var(--field);
-  border: 2px solid var(--accent); border-radius: var(--r-card);
+  min-height: 48px; margin-right: var(--s3); padding: .55rem 1rem; cursor: pointer;
+  font: 700 1.0625rem/1.2 var(--font-body); color: var(--accent); background: var(--field);
+  border: 2px solid var(--accent); border-radius: var(--r-chip);
 }
 .upload input[type="file"]:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .field.has-error .upload input[type="file"]::file-selector-button { border-color: var(--danger); background: var(--danger-tint); }
-.upload-status { margin: 0; font-weight: 600; }
+.upload-status { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .upload-status:empty { display: none; }
 .upload-note { margin: 0; color: var(--danger); font-weight: 700; }
 
@@ -202,12 +197,13 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .review-q { font: 700 var(--fs-body)/1.4 var(--font-body); margin-bottom: var(--s0); }
 .review-a { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .review-a.is-blank { color: var(--muted); }
-.review-change { flex: none; min-width: 0; padding-inline: 1.1rem; }
+.review-change { flex: none; min-width: 10rem; }
 
 /* The sheet's foot: Back at the left, the way on and Send at the right, on the cream. */
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s4) calc(-1 * var(--form-pad)) calc(-1 * var(--s5)); padding: var(--s4) var(--form-pad); background: var(--cream-soft); border-top: var(--rule-line); }
 .form-actions .btn { min-width: 10rem; }
 .form-actions [data-step-back] { margin-right: auto; }
+.form-actions [data-step-next], .form-actions [data-submit] { margin-left: auto; }
 .form-actions [hidden] { display: none; }
 .form-status { margin: 0; font-weight: 600; }
 
@@ -221,13 +217,10 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 
 /* A closed form's panel and the confirmation sit inside the sheet, under its head. */
 .closed-panel, .done-panel { margin: var(--s5); padding: var(--s5); border-radius: var(--r-card); background: var(--accent-tint); }
-.closed-panel.is-elsewhere { margin-top: var(--s5); padding: 0; background: none; border: 0; box-shadow: none; text-align: center; }
-.closed-panel.is-elsewhere p { margin: 0; }
 @media (max-width: 480px) {
   .closed-panel, .done-panel { margin: var(--s3); }
-  .closed-panel.is-elsewhere .btn { width: 100%; justify-content: center; }
 }
-.closed-panel h2, .closed-panel h3, .done-panel h2, .done-panel h3 { font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.6rem); color: var(--accent); margin-bottom: var(--s3); }
+.closed-panel h2, .closed-panel h3, .done-panel h2, .done-panel h3 { font: 700 var(--fs-h3)/1.25 var(--font-body); color: var(--ink); margin-bottom: var(--s3); }
 .done-panel .ref { display: inline-block; margin: var(--s2) 0 var(--s3); padding: .35rem .8rem; border-radius: var(--r-card); background: var(--cream); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 html.a11y-dark .done-panel .ref { color: var(--ink-fixed); }
 .done-panel:focus { outline: none; }
