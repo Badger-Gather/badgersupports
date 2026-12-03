@@ -170,6 +170,17 @@ if (process.argv.includes("--version-history")) {
   gate("every switch is registered, owned and in date — reported", [], `${found.length} reported; docs/FEATURE-SWITCHES.md`);
 }
 
+/* 5f. Stylesheet brace balance: a closing brace lost from blocks.css put every rule
+   after it behind a desktop-only gate — all of forms.css included — and shipped
+   twice (repaired by hand once, 9f70e7c; found again by the spacing audit,
+   3 Dec 2026). The minifier closes a lost brace silently at the bundle's end, so
+   the balance is read in each source stylesheet, where the loss can be named
+   (ops/css-balance.mjs). */
+{
+  const { cssBalanceProblems } = await import("./css-balance.mjs");
+  gate("every stylesheet's braces balance", cssBalanceProblems(ROOT), "src/styles read file by file, braces counted outside comments and strings");
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {
