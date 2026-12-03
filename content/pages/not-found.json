@@ -9,13 +9,10 @@
   "blocks": [
     {
       "id": "b-404",
-      "frame": "quiet",
-      "type": "text",
-      "heading": "h1",
+      "frame": "panel",
+      "type": "pagehead",
       "title": "We couldn't find that page",
-      "body": [
-        "It may have moved while the site was rebuilt. The menu above has every section, and the homepage has this week's groups and events."
-      ],
+      "lead": "It may have moved while the site was rebuilt. The menu above has every section, and the homepage has this week's groups and events.",
       "links": [
         {
           "label": "Home",

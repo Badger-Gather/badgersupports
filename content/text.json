@@ -1149,7 +1149,7 @@
     },
     "team.all": {
       "group": "team",
-      "text": "Our Team",
+      "text": "Back to Our Team",
       "where": "Link back to the team page at the top of each person's profile page."
     },
     "team.classOf": {
@@ -4521,6 +4521,11 @@
       "group": "search",
       "text": "Showing {{shown}} of {{total}} Pages",
       "where": "On the search page: the count after words narrow the list."
+    },
+    "search.visit": {
+      "group": "search",
+      "text": "View Page",
+      "where": "On the search page: the link under each result title and words, the way on to that page."
     },
     "search.relaxed": {
       "group": "search",

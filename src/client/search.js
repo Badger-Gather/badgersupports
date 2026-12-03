@@ -141,10 +141,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
       const li = document.createElement("li");
       li.className = "srch-card";
       const h = document.createElement("h3");
-      const a = document.createElement("a");
-      a.href = p.path;
-      a.textContent = p.title;
-      h.append(a);
+      h.textContent = p.title;
       li.append(h);
       const ex = excerpt(p.text, q);
       if (ex) {
@@ -153,6 +150,28 @@ for (const box of document.querySelectorAll("[data-search]")) {
         par.textContent = ex;
         li.append(par);
       }
+      const a = document.createElement("a");
+      a.className = "go";
+      a.href = p.path;
+      const label = document.createElement("span");
+      label.className = "go-label";
+      label.textContent = t("search.visit");
+      const ic = document.createElement("span");
+      ic.className = "go-ic";
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ic");
+      svg.setAttribute("data-i", "arrow");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p1.setAttribute("d", "M4.5 12h14");
+      const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p2.setAttribute("d", "m13 6 6 6-6 6");
+      svg.append(p1, p2);
+      ic.append(svg);
+      a.append(label, ic);
+      li.append(a);
       return li;
     }));
     list.hidden = !shown.length;

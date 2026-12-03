@@ -627,6 +627,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
 }
 .card-words { display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
+/* Press cards sit in the same boxed pattern as the resource and search cards (white,
+   card radius, the shared card padding), not on a top rule alone. */
+[data-page="pg-press"] .card { background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s4); }
+[data-page="pg-press"] .card:not(.has-photo) { border-top: var(--hairline); padding-top: var(--s4); }
+[data-page="pg-press"] .card h3 { font-size: var(--fs-h3); }
 .card h3 { font: 700 clamp(1.6rem, 1.3rem + 1vw, 2.1rem)/1.1 var(--font-display); color: var(--accent); margin-bottom: var(--s1); }
 .card-line { margin: 0; font-weight: 700; font-size: var(--fs-lead); }
 .card-text { margin: var(--s1) 0 0; font-size: var(--fs-small); color: var(--muted); }
@@ -889,7 +894,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .involve.is-page + .questions { padding-top: var(--s3); }
 .qa-head .go { margin-top: var(--s1); }
 .qa-list { border-top: var(--rule-line); }
-.qa-group h3 { margin-block: var(--s3) var(--s1); font-size: var(--fs-h3); color: var(--accent-deep); }
+.qa-group h3 { margin-block: var(--s3) var(--s1); font-size: var(--fs-h3); color: var(--accent); }
 .qa-group + .qa-group { margin-top: var(--s5); }
 .qa-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); padding-bottom: var(--s3); }
 .qa-list details { border-bottom: var(--rule-line); }
@@ -1634,13 +1639,15 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .team-group + .team-group { margin-top: var(--s7); }
 .team-group-h {
   margin-bottom: var(--s5); text-align: center; text-wrap: balance;
-  font: 800 clamp(1.875rem, 1.1rem + 2.6vw, 3rem)/1.05 var(--font-body); letter-spacing: .005em; text-transform: uppercase; color: var(--accent);
+  font: 700 var(--fs-h3)/1.15 var(--font-body); letter-spacing: .005em; text-transform: uppercase; color: var(--accent);
 }
 .people { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s6) var(--s4); }
 .person-link {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s2); min-height: 44px;
+  display: flex; flex-direction: column; align-items: center; gap: var(--s2); min-height: 44px; height: 100%;
+  padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card);
   text-align: center; text-decoration: none; color: var(--ink);
 }
+.person-link .person-photo { border-radius: var(--r-card); }
 .person-link:hover { color: var(--ink); }
 .person-link:hover .person-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
 .person-photo, .profile-photo { display: block; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: var(--paper-deep); }
@@ -1657,7 +1664,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .person-role { font-weight: 700; font-size: var(--fs-body); line-height: 1.3; color: var(--muted); }
 /* the role reads over the photo; in the markup it follows the name, so the link says the name first */
 .person.is-role .person-role { order: -1; }
-.person.is-title .person-name { font-weight: 800; font-size: 1.125rem; }
+.person.is-title .person-name { font-weight: 800; font-size: var(--fs-h3); }
 .person.is-title .person-role { font-weight: 600; font-size: var(--fs-small); color: var(--accent-deep); }
 /* The directory keeps its own reading width and quieter paper behind the portrait grid. */
 [data-page="pg-about-team"] .team {
@@ -1665,10 +1672,10 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 }
 [data-page="pg-about-team"] .team .wrap { max-width: 68rem; }
 [data-page="pg-about-team"] .team-head { margin-bottom: var(--s5); }
-[data-page="pg-about-team"] .team-group-h { font-size: clamp(1.875rem, 1.2rem + 1.8vw, 2.5rem); margin-bottom: var(--s5); }
+[data-page="pg-about-team"] .team-group-h { font-size: var(--fs-h3); margin-bottom: var(--s5); }
 [data-page="pg-about-team"] .person-role { font-size: 1rem; overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
-[data-page="pg-about-team"] .person-name { font-size: 1.0625rem; font-weight: 700; }
-[data-page="pg-about-team"] .person.is-role .person-role { min-height: 2.6em; display: grid; align-items: end; }
+[data-page="pg-about-team"] .person-name { font-size: var(--fs-h3); font-weight: 700; }
+[data-page="pg-about-team"] .person.is-role .person-role { display: grid; align-items: end; }
 [data-page="pg-about-team"] [data-block="b-team-head"] { padding-block: var(--s5); }
 [data-page="pg-about-team"] [data-block="b-team-head"] h1 { font-size: clamp(2rem, 1.3rem + 2.1vw, 3rem); }
 [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-photos { grid-template-rows: repeat(2, 8rem); }
@@ -1830,11 +1837,12 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
    a band of their own, and the rest of the bio under its own heading; below the card, the ways in */
 .profile { padding-block: var(--s5) var(--s7); }
 .crumb { margin-bottom: var(--s5); }
+.profile .crumb { padding-left: calc(var(--s6) + 2px); }
 .profile-card { background: var(--paper); border: var(--rule-line); border-radius: var(--r-card); padding: var(--s6); }
 .profile-main { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: var(--s6); align-items: start; }
 .profile-photo .monogram { font-size: 6.5rem; }
 .profile-words .person-title { font-size: var(--fs-body); margin-bottom: var(--s2); }
-.profile h1 { font-size: var(--fs-page); margin-bottom: var(--s3); }
+.profile h1 { font-size: var(--fs-page); color: var(--accent); margin-bottom: var(--s3); }
 .profile-contact { margin-top: var(--s4); }
 .profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--s3) var(--s5); margin: var(--s6) 0 0; padding-top: var(--s5); border-top: var(--rule-line); }
 .profile-fact dt { font-size: var(--fs-small); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--s1); }
@@ -1867,6 +1875,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 }
 @media (max-width: 760px) {
   .profile-card { padding: var(--s4); }
+  .profile .crumb { padding-left: calc(var(--s4) + 2px); }
   .profile-main { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
   .profile-photo { width: 100%; aspect-ratio: 4 / 3; }
   .profile-photo .monogram { font-size: 4.5rem; }
@@ -2101,6 +2110,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .res-hint { margin: var(--s1) 0 var(--s2); color: var(--muted); font-size: var(--fs-small); }
 /* The field takes the row and keeps a usable width; Filters never grows, and drops under the field only when both cannot fit. */
 .res-search-row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.res-search-row .res-field { flex-basis: 100%; }
 .res-field { position: relative; flex: 1 1 10rem; min-width: min(10rem, 100%); display: flex; align-items: center; }
 .res-field-ic { position: absolute; left: .9rem; width: 1.25rem; height: 1.25rem; color: var(--muted); pointer-events: none; }
 .res-field input { width: 100%; min-height: 48px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: inherit; appearance: none; }
@@ -2196,7 +2206,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .res-source { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .res-lead { font-weight: 700; color: var(--ink); }
 .res-tags { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; }
-.res-tag { display: inline-flex; align-items: center; padding: .1rem .6rem; border-radius: var(--r-chip); background: var(--paper-deep); color: var(--muted); font-size: var(--fs-small); font-weight: 700; line-height: 1.6; }
+.res-tag { display: inline-flex; align-items: center; white-space: nowrap; padding: .1rem .6rem; border-radius: var(--r-chip); background: var(--paper-deep); color: var(--muted); font-size: var(--fs-small); font-weight: 700; line-height: 1.6; }
 .res-tag.res-topic { gap: .45rem; background: var(--topic-tint, var(--accent-tint)); color: var(--topic, var(--accent-deep)); }
 .res-tag.res-topic::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--topic, var(--accent-deep)); }
 .res-tag--quiet { background: transparent; outline: 1px solid var(--line); outline-offset: -1px; color: var(--muted); font-weight: 600; }
@@ -2295,8 +2305,7 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 [data-page="pg-about-history"] .pagehead .wrap,
 [data-page="pg-about-history"] .text-block .wrap { max-width: 52rem; }
 [data-page="pg-about-history"] .text-block.has-side .wrap { display: block; }
-[data-page="pg-about-history"] .text-block { padding-block: var(--s5); }
-[data-page="pg-about-history"] .text-block h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.25; margin-bottom: var(--s3); }
+[data-page="pg-about-history"] .text-block h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); line-height: 1.25; margin-bottom: var(--s3); }
 [data-page="pg-about-history"] .text-body { max-width: none; }
 /* The opening follows one rhythm on this page: heading, lead and button step down the scale,
    and the head grid's gap and the actions' own margin no longer stack into a hole before the
@@ -2553,7 +2562,7 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 [data-page="pg-resources"] [data-block="b-res-head"] .wrap { position: relative; }
 .res-float { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; }
 .res-float .res-card { position: absolute; width: 16.5rem; padding: var(--s3); box-shadow: var(--lift); pointer-events: auto; transform: rotate(var(--tilt, 0deg)); animation: res-arc-in .7s ease-out both; }
-.res-float .res-card h3, .res-float .res-card h2 { font-size: 1.125rem; }
+.res-float .res-card h3, .res-float .res-card h2 { font-size: var(--fs-h3); }
 .res-float .res-report, .res-float .res-more, .res-float .res-fit, .res-float .res-tel { display: none; }
 .res-float .res-foot { min-height: 0; }
 .res-float .res-tags .res-tag:last-child { display: none; }
@@ -2564,7 +2573,6 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
    measured the Free chip of the front card at 1.13:1 mid-rise. The rise alone is the entrance;
    the words keep their full colours from the first frame. */
 @media (min-width: 861px) {
-  [data-page="pg-resources"] [data-block="b-res-head"] { padding-bottom: 6rem; }
   /* DOM order is GUTS, The Open Seat, Mental Health Services; in the fan they stand
      GUTS left, Mental Health Services centre-front, The Open Seat right — one level
      top line for all three, the fan tucked up at the left into the empty space
