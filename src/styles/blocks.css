@@ -1922,6 +1922,9 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-form-settings { margin-top: var(--s3); }
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
 .staff-form-dates { color: var(--muted); }
+/* A form's dates and the switch they govern share one row: dates left, switch right. */
+.staff-form-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.staff-form-switch-row .staff-form-dates { margin: 0; }
 /* Find a setting: the box above the tools, its results, and the ring it leaves on what it found. */
 .staff-find { margin-top: var(--s5); display: grid; gap: var(--s2); justify-items: start; }
 .staff-find input { width: min(24rem, 100%); }
@@ -1972,6 +1975,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .photo-tile-none { display: grid; place-items: center; min-height: 6.75rem; }
 .photo-tile.is-chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .staff-preview { margin-top: var(--s5); display: grid; gap: var(--s3); }
+/* The preview's label and its Desktop / Phone / Open controls share one head row: label left, controls right. */
+.staff-preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .staff-preview[hidden] { display: none; }
 .staff-preview-frame { overflow: hidden; border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .staff-preview-frame iframe { display: block; border: 0; transform-origin: 0 0; margin-inline: auto; }
