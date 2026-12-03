@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1162 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -730,7 +730,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (43)
+### Homepage sections (44)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -764,6 +764,7 @@ the site adds the markup.
 | `carousel.label` | {{title}}: photos | The Drop In This Week photo carousel's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `carousel.trackLabel` | {{title}}: photos, scroll sideways for more | The Drop In This Week photo carousel's scrolling row's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `wall.more` | Show Other Notes | Button on the Wall of Support, when the block gives none. |  |
+| `wall.back` | Show Previous Notes | Wall of Support, beside Show Other Notes, once other notes have been shown. |  |
 | `involve.closed` | Applications Closed | Tag on a way to get involved whose application form is switched off. |  |
 | `workshops.inWorkshop` | In the Full Workshop | Above the list of what each workshop covers, beside its preview. |  |
 | `workshops.sceneCount` | Situation {{n}} of {{of}} | Above each situation in a workshop preview that runs through a few, such as Navigating Housing. | `{{n}}` `{{of}}` |
@@ -1014,7 +1015,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (614)
+### Staff page and edit button (655)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1077,6 +1078,18 @@ the site adds the markup.
 | `staff.delivery.failed` | {{n}} could not be sent | Staff page, how many answers failed to reach Connect. | `{{n}}` |
 | `staff.delivery.stuck` | {{n}} needs a person | Staff page, how many answers failed so often that sending them is now a person's to start again. | `{{n}}` |
 | `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are kept here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
+| `staff.delivery.heldMail` | {{n}} held: receipts and team notices wait until a verified sender is set | Staff page, on a form's delivery line, when receipts or notices are held for want of a verified sender. | `{{n}}` |
+| `staff.delivery.heldMail.sent` | {{n}} receipt or team notice held | Staff page, on a form's delivery line, when receipts or notices are held for a reason other than the sender. | `{{n}}` |
+| `staff.delivery.mailFailed` | {{n}} receipt or notice could not be sent | Staff page, on a form's delivery line, when a receipt or team notice failed to send. | `{{n}}` |
+| `staff.delivery.mailStuck` | {{n}} receipt or notice needs a person | Staff page, on a form's delivery line, when a receipt or team notice failed so often that sending it is a person's to start again. | `{{n}}` |
+| `staff.delivery.backupFailed` | {{n}} backup row could not be written | Staff page, on a form's delivery line, when a backup workbook row failed to be written. | `{{n}}` |
+| `staff.delivery.backupStuck` | {{n}} backup row needs a person | Staff page, on a form's delivery line, when a backup row failed so often that writing it is a person's to start again. | `{{n}}` |
+| `staff.delivery.reasonLine` | Why it stopped: {{reason}} | Staff page, on a form's delivery line, when an answer's delivery failed or needs a person. | `{{reason}}` |
+| `staff.delivery.reason.fileChanged` | the attached files no longer match the saved form | Staff page, the delivery reason when the files saved with an answer no longer match it. |  |
+| `staff.delivery.reason.agreementOutOfDate` | an agreement in the answer was published again after it was sent, so the answer waits for a director | Staff page, the delivery reason when Connect refuses an agreement as out of date. |  |
+| `staff.delivery.reason.formUnknown` | the form this answer belongs to can no longer be read | Staff page, the delivery reason when a form's saved definition is missing. |  |
+| `staff.delivery.reason.backupMissing` | the backup workbook did not take the row | Staff page, the delivery reason when a backup row was not written. |  |
+| `staff.delivery.reason.other` | sending failed; Send Waiting Answers Now tries again | Staff page, the delivery reason when the recorded reason has no plainer words. |  |
 | `staff.retry` | Send Waiting Answers Now | Staff page, button under the forms when some have not reached Connect. |  |
 | `staff.retrying` | Sending… | Staff page, on the send button while waiting answers are sent. |  |
 | `staff.retried` | {{sent}} sent, {{failed}} still waiting. | Staff page, read aloud after pressing the send button. | `{{sent}}` `{{failed}}` |
@@ -1110,6 +1123,8 @@ the site adds the markup.
 | `staff.edit.refreshing` | Refreshing… | The Refresh Now button while it works. |  |
 | `staff.edit.refreshed` | Refreshed. Every page shows the newest words and events. | Read by screen readers after Refresh Now worked. |  |
 | `staff.edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Staff page, under Refresh Now, when it was pressed too often. |  |
+| `staff.edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Staff page, under Refresh Now, when another editor refreshed the site a moment ago. | `{{when}}` |
+| `staff.edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Staff page, under Refresh Now, when the reader's own refreshes reach the hourly limit. |  |
 | `backup.start.title` | Start Here | Backup workbook: the first tab's name and its title. |  |
 | `backup.start.what` | A copy of every answer sent through the website's forms. Answers are worked through in Connect, not here. | Backup workbook, Start Here: what the file is. |  |
 | `backup.start.who` | Share this file with directors by name, never with anyone who has the link. | Backup workbook, Start Here: who may open it. |  |
@@ -1407,6 +1422,9 @@ the site adds the markup.
 | `staff.versions.how` | Every save is a new version. Bringing one back puts its words and pages on the site again as the newest version; nothing is deleted. | Staff page, what bringing a version back does. |  |
 | `staff.versions.none` | Nothing has been published from this page yet. | Staff page, when there are no versions. |  |
 | `staff.versions.failed` | The earlier versions could not be read. Try again later. | Staff page, when the versions cannot be read. |  |
+| `staff.versions.words.one` | {{n}} saved word | Staff page, under a published version: how many saved words it carries. | `{{n}}` |
+| `staff.versions.words.other` | {{n}} saved words | Staff page, under a published version: how many saved words it carries. | `{{n}}` |
+| `staff.versions.structure` | includes a pages or structure change | Staff page, under a published version that carries a structure change. |  |
 | `staff.versions.item` | Version {{n}}, {{when}}, by {{by}} | Staff page, one published version. | `{{n}}` `{{when}}` `{{by}}` |
 | `staff.versions.current` | On the site now | Staff page, chip on the newest version. |  |
 | `staff.versions.restore` | Bring Back Version {{n}} | Staff page, button that asks to bring a version back. | `{{n}}` |
@@ -1440,8 +1458,17 @@ the site adds the markup.
 | `edit.refreshing` | Refreshing… | The Refresh Now button in the edit bar while it works. |  |
 | `edit.refreshed` | Refreshed. Every page shows the newest words. | Read aloud after Refresh Now in the edit bar worked. |  |
 | `edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Read aloud when Refresh Now in the edit bar was pressed too often. |  |
+| `edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Read aloud in the edit bar when another editor refreshed the site a moment ago. | `{{when}}` |
+| `edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Read aloud in the edit bar when the reader's own refreshes reach the hourly limit. |  |
 | `edit.waitingNote` | Saved, but not on the site yet. | Edit box, when the words have a change waiting. |  |
-| `edit.conflict` | Someone else changed these words while you were editing. Their words are in the box now; change them again if you need to. | Edit box, when two people edit the same words. |  |
+| `edit.conflict` | Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it. | Edit box, when two people edit the same words. |  |
+| `edit.currentNow` | On the site now: {{words}} | Edit box, under the box after a conflict: the words the other editor saved. | `{{words}}` |
+| `edit.savedFailed` | The last update did not reach the site. Saved words are kept; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
+| `edit.savedReload` | Saved. Visitors see it now; reload this page to see it here. | Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw. |  |
+| `edit.discard.ask` | You have typed words that are not saved. Discard them? | Edit box and note box, when closing with unsaved words. |  |
+| `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
+| `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
+| `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
@@ -1555,7 +1582,14 @@ the site adds the markup.
 | `staff.formSettings.save` | Save Form Settings | Editable form settings and intake window information. |  |
 | `staff.formSettings.saving` | Saving… | Editable form settings and intake window information. |  |
 | `staff.formSettings.saved` | Form settings saved. | Editable form settings and intake window information. |  |
-| `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload the page to review their changes before saving. | Editable form settings and intake window information. |  |
+| `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving. | Editable form settings and intake window information. |  |
+| `staff.formSettings.error.date` | Check the dates: each date must exist in Central Time. | Staff page, Form Settings, when a date cannot be read. |  |
+| `staff.formSettings.error.order` | Check the dates: the stop time must follow the start time. | Staff page, Form Settings, when the stop time is not after the start time. |  |
+| `staff.formSettings.error.url` | Check the Google Form link: it must be a full web address. | Staff page, Form Settings, when the Google Form link cannot be used. |  |
+| `staff.formSettings.error.words` | Check the wording: keep a title and a closed message, and keep each within its length. | Staff page, Form Settings, when the title, introduction or closed message cannot be saved. |  |
+| `staff.formSettings.reload` | Reload Current Settings | Staff page, Form Settings, button after a conflict: reads the settings again in place, keeping typed entries. |  |
+| `staff.formSettings.reloading` | Reloading… | Staff page, Form Settings, the reload button while it works. |  |
+| `staff.formSettings.reloaded` | Current settings loaded. Your entries are still here; save when you are ready. | Staff page, Form Settings, said after a conflict reload. |  |
 | `staff.formSettings.invalid` | Check the dates and wording. Stop time must follow start time; dates must exist in Central Time. Keep a title and closed message. | Editable form settings and intake window information. |  |
 | `staff.formSettings.scheduled` | Scheduled | Editable form settings and intake window information. |  |
 | `staff.formSettings.ended` | Closed by Date | Editable form settings and intake window information. |  |
@@ -1605,6 +1639,9 @@ the site adds the markup.
 | `staff.setup.applyClose` | Save and Close Form | Guided form setup on the staff page. |  |
 | `staff.setup.chooseRequired` | Please choose a form. | Guided form setup on the staff page. |  |
 | `staff.setup.conflict` | These settings changed while you were working. Your entries are kept. Reload the current settings, review them and save again. | Guided form setup on the staff page. |  |
+| `staff.setup.discard.ask` | You have changes in this setup that are not saved. Discard them? | Guided form setup on the staff page, when Cancel Setup is pressed after fields were touched. |  |
+| `staff.setup.discard.keep` | Keep Editing | Guided form setup on the staff page, button that stays in the setup. |  |
+| `staff.setup.discard.yes` | Discard | Guided form setup on the staff page, button that cancels and discards the draft. |  |
 | `staff.setup.reload` | Reload Current Settings | Guided form setup on the staff page. |  |
 | `staff.setup.reloaded` | Current settings reloaded. Your edited fields are kept; review the changes before saving. | Guided form setup on the staff page. |  |
 | `staff.nav.label` | Staff tools | Staff page, signed in: the name of the menu of views, read aloud by screen readers. |  |
@@ -1619,6 +1656,11 @@ the site adds the markup.
 | `staff.overview.clear` | Nothing needs attention right now. | Staff page, the Overview: shown when no tool is waiting on anything. |  |
 | `staff.overview.failedSend.one` | {{n}} answer could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
 | `staff.overview.failedSend.other` | {{n}} answers could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.heldMail` | Receipts and team notices are held: no verified sender is set ({{n}} waiting). | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.otherFailed.one` | {{n}} receipt, notice or backup row could not be sent. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.otherFailed.other` | {{n}} receipts, notices or backup rows could not be sent. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.otherStuck.one` | {{n}} receipt, notice or backup row could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.otherStuck.other` | {{n}} receipts, notices or backup rows could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
 | `staff.overview.stuckSend.one` | {{n}} answer could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
 | `staff.overview.stuckSend.other` | {{n}} answers could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
 | `staff.overview.waitingSend.one` | {{n}} answer is waiting to send to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |

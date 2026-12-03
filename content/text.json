@@ -455,6 +455,11 @@
       "text": "Show Other Notes",
       "where": "Button on the Wall of Support, when the block gives none."
     },
+    "wall.back": {
+      "group": "home",
+      "text": "Show Previous Notes",
+      "where": "Wall of Support, beside Show Other Notes, once other notes have been shown."
+    },
     "involve.closed": {
       "group": "home",
       "text": "Applications Closed",
@@ -1657,6 +1662,66 @@
       "text": "Connect is not set up for this copy of the site, so answers are kept here and sent once it is.",
       "where": "Staff page, above the forms when Connect is not set up."
     },
+    "staff.delivery.heldMail": {
+      "group": "staff",
+      "text": "{{n}} held: receipts and team notices wait until a verified sender is set",
+      "where": "Staff page, on a form's delivery line, when receipts or notices are held for want of a verified sender."
+    },
+    "staff.delivery.heldMail.sent": {
+      "group": "staff",
+      "text": "{{n}} receipt or team notice held",
+      "where": "Staff page, on a form's delivery line, when receipts or notices are held for a reason other than the sender."
+    },
+    "staff.delivery.mailFailed": {
+      "group": "staff",
+      "text": "{{n}} receipt or notice could not be sent",
+      "where": "Staff page, on a form's delivery line, when a receipt or team notice failed to send."
+    },
+    "staff.delivery.mailStuck": {
+      "group": "staff",
+      "text": "{{n}} receipt or notice needs a person",
+      "where": "Staff page, on a form's delivery line, when a receipt or team notice failed so often that sending it is a person's to start again."
+    },
+    "staff.delivery.backupFailed": {
+      "group": "staff",
+      "text": "{{n}} backup row could not be written",
+      "where": "Staff page, on a form's delivery line, when a backup workbook row failed to be written."
+    },
+    "staff.delivery.backupStuck": {
+      "group": "staff",
+      "text": "{{n}} backup row needs a person",
+      "where": "Staff page, on a form's delivery line, when a backup row failed so often that writing it is a person's to start again."
+    },
+    "staff.delivery.reasonLine": {
+      "group": "staff",
+      "text": "Why it stopped: {{reason}}",
+      "where": "Staff page, on a form's delivery line, when an answer's delivery failed or needs a person."
+    },
+    "staff.delivery.reason.fileChanged": {
+      "group": "staff",
+      "text": "the attached files no longer match the saved form",
+      "where": "Staff page, the delivery reason when the files saved with an answer no longer match it."
+    },
+    "staff.delivery.reason.agreementOutOfDate": {
+      "group": "staff",
+      "text": "an agreement in the answer was published again after it was sent, so the answer waits for a director",
+      "where": "Staff page, the delivery reason when Connect refuses an agreement as out of date."
+    },
+    "staff.delivery.reason.formUnknown": {
+      "group": "staff",
+      "text": "the form this answer belongs to can no longer be read",
+      "where": "Staff page, the delivery reason when a form's saved definition is missing."
+    },
+    "staff.delivery.reason.backupMissing": {
+      "group": "staff",
+      "text": "the backup workbook did not take the row",
+      "where": "Staff page, the delivery reason when a backup row was not written."
+    },
+    "staff.delivery.reason.other": {
+      "group": "staff",
+      "text": "sending failed; Send Waiting Answers Now tries again",
+      "where": "Staff page, the delivery reason when the recorded reason has no plainer words."
+    },
     "staff.retry": {
       "group": "staff",
       "text": "Send Waiting Answers Now",
@@ -1821,6 +1886,16 @@
       "group": "staff",
       "text": "The site was refreshed a moment ago. Try again in a minute.",
       "where": "Staff page, under Refresh Now, when it was pressed too often."
+    },
+    "staff.edit.refreshDone": {
+      "group": "staff",
+      "text": "The site was refreshed at {{when}}. Changes saved before then are on the site now.",
+      "where": "Staff page, under Refresh Now, when another editor refreshed the site a moment ago."
+    },
+    "staff.edit.refreshPerson": {
+      "group": "staff",
+      "text": "You have refreshed the site several times in the last hour. Wait before refreshing again.",
+      "where": "Staff page, under Refresh Now, when the reader's own refreshes reach the hourly limit."
     },
     "backup.start.title": {
       "group": "staff",
@@ -3352,6 +3427,21 @@
       "text": "The earlier versions could not be read. Try again later.",
       "where": "Staff page, when the versions cannot be read."
     },
+    "staff.versions.words.one": {
+      "group": "staff",
+      "text": "{{n}} saved word",
+      "where": "Staff page, under a published version: how many saved words it carries."
+    },
+    "staff.versions.words.other": {
+      "group": "staff",
+      "text": "{{n}} saved words",
+      "where": "Staff page, under a published version: how many saved words it carries."
+    },
+    "staff.versions.structure": {
+      "group": "staff",
+      "text": "includes a pages or structure change",
+      "where": "Staff page, under a published version that carries a structure change."
+    },
     "staff.versions.item": {
       "group": "staff",
       "text": "Version {{n}}, {{when}}, by {{by}}",
@@ -3517,6 +3607,16 @@
       "text": "The site was refreshed a moment ago. Try again in a minute.",
       "where": "Read aloud when Refresh Now in the edit bar was pressed too often."
     },
+    "edit.refreshDone": {
+      "group": "staff",
+      "text": "The site was refreshed at {{when}}. Changes saved before then are on the site now.",
+      "where": "Read aloud in the edit bar when another editor refreshed the site a moment ago."
+    },
+    "edit.refreshPerson": {
+      "group": "staff",
+      "text": "You have refreshed the site several times in the last hour. Wait before refreshing again.",
+      "where": "Read aloud in the edit bar when the reader's own refreshes reach the hourly limit."
+    },
     "edit.waitingNote": {
       "group": "staff",
       "text": "Saved, but not on the site yet.",
@@ -3524,8 +3624,43 @@
     },
     "edit.conflict": {
       "group": "staff",
-      "text": "Someone else changed these words while you were editing. Their words are in the box now; change them again if you need to.",
+      "text": "Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it.",
       "where": "Edit box, when two people edit the same words."
+    },
+    "edit.currentNow": {
+      "group": "staff",
+      "text": "On the site now: {{words}}",
+      "where": "Edit box, under the box after a conflict: the words the other editor saved."
+    },
+    "edit.savedFailed": {
+      "group": "staff",
+      "text": "The last update did not reach the site. Saved words are kept; Refresh Now tries again.",
+      "where": "Edit bar, after a save whose publish failed; the same words the staff page uses for this state."
+    },
+    "edit.savedReload": {
+      "group": "staff",
+      "text": "Saved. Visitors see it now; reload this page to see it here.",
+      "where": "Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw."
+    },
+    "edit.discard.ask": {
+      "group": "staff",
+      "text": "You have typed words that are not saved. Discard them?",
+      "where": "Edit box and note box, when closing with unsaved words."
+    },
+    "edit.discard.keep": {
+      "group": "staff",
+      "text": "Keep Editing",
+      "where": "Edit box and note box, button that stays in the box."
+    },
+    "edit.discard.yes": {
+      "group": "staff",
+      "text": "Discard",
+      "where": "Edit box and note box, button that closes and discards the typed words."
+    },
+    "edit.photo.choose": {
+      "group": "staff",
+      "text": "Choose a Photo",
+      "where": "Edit box, button that opens the photo library for a photo value."
     },
     "edit.error.empty": {
       "group": "staff",
@@ -5067,8 +5202,43 @@
     },
     "staff.formSettings.conflict": {
       "group": "staff",
-      "text": "Someone changed these settings. Your entries are still here. Reload the page to review their changes before saving.",
+      "text": "Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving.",
       "where": "Editable form settings and intake window information."
+    },
+    "staff.formSettings.error.date": {
+      "group": "staff",
+      "text": "Check the dates: each date must exist in Central Time.",
+      "where": "Staff page, Form Settings, when a date cannot be read."
+    },
+    "staff.formSettings.error.order": {
+      "group": "staff",
+      "text": "Check the dates: the stop time must follow the start time.",
+      "where": "Staff page, Form Settings, when the stop time is not after the start time."
+    },
+    "staff.formSettings.error.url": {
+      "group": "staff",
+      "text": "Check the Google Form link: it must be a full web address.",
+      "where": "Staff page, Form Settings, when the Google Form link cannot be used."
+    },
+    "staff.formSettings.error.words": {
+      "group": "staff",
+      "text": "Check the wording: keep a title and a closed message, and keep each within its length.",
+      "where": "Staff page, Form Settings, when the title, introduction or closed message cannot be saved."
+    },
+    "staff.formSettings.reload": {
+      "group": "staff",
+      "text": "Reload Current Settings",
+      "where": "Staff page, Form Settings, button after a conflict: reads the settings again in place, keeping typed entries."
+    },
+    "staff.formSettings.reloading": {
+      "group": "staff",
+      "text": "Reloading…",
+      "where": "Staff page, Form Settings, the reload button while it works."
+    },
+    "staff.formSettings.reloaded": {
+      "group": "staff",
+      "text": "Current settings loaded. Your entries are still here; save when you are ready.",
+      "where": "Staff page, Form Settings, said after a conflict reload."
     },
     "staff.formSettings.invalid": {
       "group": "staff",
@@ -5360,6 +5530,21 @@
       "text": "These settings changed while you were working. Your entries are kept. Reload the current settings, review them and save again.",
       "where": "Guided form setup on the staff page."
     },
+    "staff.setup.discard.ask": {
+      "group": "staff",
+      "text": "You have changes in this setup that are not saved. Discard them?",
+      "where": "Guided form setup on the staff page, when Cancel Setup is pressed after fields were touched."
+    },
+    "staff.setup.discard.keep": {
+      "group": "staff",
+      "text": "Keep Editing",
+      "where": "Guided form setup on the staff page, button that stays in the setup."
+    },
+    "staff.setup.discard.yes": {
+      "group": "staff",
+      "text": "Discard",
+      "where": "Guided form setup on the staff page, button that cancels and discards the draft."
+    },
     "staff.setup.reload": {
       "group": "staff",
       "text": "Reload Current Settings",
@@ -5428,6 +5613,31 @@
     "staff.overview.failedSend.other": {
       "group": "staff",
       "text": "{{n}} answers could not be sent to Connect.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
+    },
+    "staff.overview.heldMail": {
+      "group": "staff",
+      "text": "Receipts and team notices are held: no verified sender is set ({{n}} waiting).",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
+    },
+    "staff.overview.otherFailed.one": {
+      "group": "staff",
+      "text": "{{n}} receipt, notice or backup row could not be sent.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
+    },
+    "staff.overview.otherFailed.other": {
+      "group": "staff",
+      "text": "{{n}} receipts, notices or backup rows could not be sent.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
+    },
+    "staff.overview.otherStuck.one": {
+      "group": "staff",
+      "text": "{{n}} receipt, notice or backup row could not be sent and will not be tried again.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
+    },
+    "staff.overview.otherStuck.other": {
+      "group": "staff",
+      "text": "{{n}} receipts, notices or backup rows could not be sent and will not be tried again.",
       "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
     },
     "staff.overview.stuckSend.one": {
