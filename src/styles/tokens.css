@@ -408,6 +408,18 @@ html.a11y-dark [data-program="craft"] { --accent-on-tint: #A7A7D8; }
 html.a11y-dark [data-program="workshops"] { --accent-on-tint: #98BAD5; }
 /* data-program="other" names the brand red itself, which does not flip: in dark it takes the dark red set, like the default accent */
 html.a11y-dark [data-program="other"] { --accent: #E57373; --accent-deep: #EE9B9B; --accent-tint: #4A3436; --accent-wash: #4A3436; }
+/* The hero's panel is the crumpled paper over the accent (--tex-block, declared again
+   below wherever the accent is set), so the dark accent's lightened red made the panel
+   salmon. The hero keeps the brand red itself in dark mode, like the footer and the
+   announcement band (layout.css): the accent is scoped back to the red pair on the
+   hero, and the paper is declared again here so it resolves against those values
+   (owner ruling, 2 December 2026: "just do solid red"). Light mode is untouched. */
+html.a11y-dark .hero {
+  --accent: var(--red); --accent-deep: var(--red-deep);
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent);
+}
 html.a11y-contrast { --muted: var(--ink); --line: var(--rule-strong); --field-border: var(--ink); --link: var(--link-deep); }
 /* A card that sends people to Badger SPILL wears SPILL's milk blue, not a Badger Supports program colour. */
 [data-brand="spill"] { --accent: var(--spill-deep); --accent-deep: var(--spill-ink); --accent-light: var(--spill); --accent-tint: var(--spill-tint); --accent-wash: var(--spill-tint); --accent-fill: var(--spill-fill); --accent-fill-deep: var(--spill-ink); }
