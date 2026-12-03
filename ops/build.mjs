@@ -62,7 +62,7 @@ import { servedForms, windowProblems } from "../src/shared/form-window.mjs";
 import { publicHistory, emptyHistory } from "../src/shared/alumni-history.mjs";
 import { finish } from "./finish.mjs";
 import { textProblems, resolveText, makeT } from "../src/shared/text.mjs";
-import { applyEdits, readEditsFile, pageStrings, siteStrings, textStrings, pageValues, siteValues } from "../src/shared/edits.mjs";
+import { applyEdits, readEditsFile, readEditsFloors, floorOf, pageStrings, siteStrings, textStrings, pageValues, siteValues } from "../src/shared/edits.mjs";
 import { placeProblems, placePages, eventPlaces, eventPlaceProblems } from "../src/render/places.mjs";
 import { hubEventProblems, hubEventPages, sortHubEvents } from "../src/render/hubevents.mjs";
 import { formPreviewPages } from "../src/render/blocks/form.mjs";
@@ -181,10 +181,16 @@ export function shippedEdits() {
   return fs.existsSync(f) ? readEditsFile(JSON.parse(fs.readFileSync(f, "utf8"))) : {};
 }
 
+/* The floors the shipped edits file records for its edits, {} when it records none. */
+export function shippedEditsFloors() {
+  const f = path.join(ROOT, "content/edits.json");
+  return fs.existsSync(f) ? readEditsFloors(JSON.parse(fs.readFileSync(f, "utf8"))) : {};
+}
+
 /* Everything the build and the API read, loaded and checked. Throws with the full list.
    `feed` is Connect's public lists as ops/connect-feed.mjs maps them ({ events, resources }); without
    it the events and resources are the hand-typed fixtures, which a production build refuses. */
-export function loadContent({ production = false, launch = production, textEdits = {}, edits = shippedEdits(), feed = null, now = Date.now() } = {}) {
+export function loadContent({ production = false, launch = production, textEdits = {}, edits = shippedEdits(), editsFloors = shippedEditsFloors(), feed = null, now = Date.now() } = {}) {
   const site = readJson("content/site.json");
   const textRegistry = readJson("content/text.json");
   const routes = readJson("content/routes.json").routes;
@@ -245,6 +251,17 @@ export function loadContent({ production = false, launch = production, textEdits
   const files = readDir("content/pages").map((f) => ({ f, page: readJson(`content/pages/${f}`) }));
   const floorText = Object.fromEntries(Object.entries(textRegistry.text).map(([k, v]) => [k, v.text]));
   const floor = { site: structuredClone(site), pages: files.map((x) => structuredClone(x.page)) };
+  // A saved edit stands on the floor it was saved against, and the edits file records it. Where the
+  // files have changed the same word since, laying the edit over would lose the file change without
+  // a word, so the build refuses and names both words and where the saved edit lives. An edit the
+  // files have since come to agree with loses nothing and is let through (applyEdits drops it).
+  for (const [target, stood] of Object.entries(editsFloors)) {
+    const value = edits[target];
+    if (typeof value !== "string") continue;
+    const fileWords = floorOf(target, { site: floor.site, pages: floor.pages, text: floorText });
+    if (fileWords === undefined || fileWords === stood || value.trim() === fileWords) continue;
+    problems.push(`content/edits.json: ${target}: the files now say "${fileWords}", but the edit saved on the site says "${value.trim()}", and it was saved against "${stood}" — laying this file over the content would silently lose the file change. The saved edit is held on the site, in the edit button's saved words, and carried by this file: change the word on the site, or put the files back to "${stood}" and download the edits file again.`);
+  }
   const overlay = applyEdits(edits, { site, pages: files.map((x) => x.page), text: floorText }, { media: mediaIds });
   const givenTextEdits = textEdits;
   textEdits = { ...textEdits, ...overlay.textEdits };
@@ -601,7 +618,7 @@ export function unnamedLines(unnamed = []) {
   });
 }
 
-export async function build({ production = false, launch = production, today = null, out = path.join(ROOT, "dist"), serverDir = path.join(ROOT, ".build"), media = true, fetchMedia = false, textEdits = {}, edits = undefined, connect = production, connectConfig = undefined, feedRules = null, log = () => {} } = {}) {
+export async function build({ production = false, launch = production, today = null, out = path.join(ROOT, "dist"), serverDir = path.join(ROOT, ".build"), media = true, fetchMedia = false, textEdits = {}, edits = undefined, editsFloors = undefined, connect = production, connectConfig = undefined, feedRules = null, log = () => {} } = {}) {
   const prototype = !production;
   let feed = null;
   if (connect) {
@@ -611,7 +628,7 @@ export async function build({ production = false, launch = production, today = n
     for (const line of unnamedLines(feed.unnamed)) log(`connect: ${line}`);
   }
   const day = today || chicagoDate();
-  const content = loadContent({ production, launch, textEdits, edits, feed, now: today ? Date.parse(`${today}T12:00:00-06:00`) : Date.now() });
+  const content = loadContent({ production, launch, textEdits, edits, editsFloors, feed, now: today ? Date.parse(`${today}T12:00:00-06:00`) : Date.now() });
   /* The Campus Events Explorer's read (item 41): the two public feeds, read here for the page's
    * first rendering and merged with Connect's dated programs. A production build whose feeds
    * cannot be read still builds — Connect was already read above, and /api/campus-events reads
@@ -873,6 +890,7 @@ if (isDirect(import.meta.url)) {
       connect: process.argv.includes("--production") || process.argv.includes("--connect"),
       textEdits: arg("text-edits") ? JSON.parse(fs.readFileSync(path.resolve(arg("text-edits")), "utf8")) : {},
       edits: arg("edits") ? readEditsFile(JSON.parse(fs.readFileSync(path.resolve(arg("edits")), "utf8"))) : undefined,
+      editsFloors: arg("edits") ? readEditsFloors(JSON.parse(fs.readFileSync(path.resolve(arg("edits")), "utf8"))) : undefined,
       log: process.argv.includes("--verbose") ? console.log : () => {},
     });
     console.log(`built ${r.pages.length} pages for ${r.today}${r.prototype ? " (prototype)" : ""}${r.launch ? ", forms checked as published" : ""}`);

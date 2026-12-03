@@ -395,7 +395,9 @@ form rules send those to Connect only, where who may read them is set.
 the bottom right of any page. A change is a row in `content_edits`, the latest per place, with the words it
 replaced. The shipped files stay the floor. Since 25 Oct 2026 (built locally, not deployed) a save publishes:
 "Publishing a save", above. `/api/staff/edits?download=1` is the same words as a file a build can lay over the
-files (`content/edits.json`); it needs `site.publish`.
+files (`content/edits.json`); it needs `site.publish`. The file also records the floor each word
+was saved against; a build that finds the files have changed the same word since refuses and names
+both, rather than laying the saved word over the file change and losing it without a word.
 
 **Trying it on a laptop.** `PORT=8901 node ops/dev-server.mjs --connect=http://127.0.0.1:8903` signs in and
 delivers through a local Connect rig (`PORT=8903 node ops/dev.mjs --seed` in the intranet folder), with that rig's

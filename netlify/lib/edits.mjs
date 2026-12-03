@@ -1,7 +1,9 @@
 /* The edit button's store: words staff changed on the site, kept in content_edits (migration 002).
  * A save publishes them: the router writes every saved word as the next published revision
  * (published.mjs), and the pages are drawn with it (pages.mjs). The edits file (editsFile, below)
- * is the same words, for a build. src/shared/edits.mjs says how either is laid over the content.
+ * is the same words, for a build, with the floor each word was saved against recorded beside it,
+ * so a build can refuse a word the files changed in the meantime instead of losing it silently.
+ * src/shared/edits.mjs says how either is laid over the content.
  *
  * The build's editable map (server.json) says, for every word the button can reach, what the
  * build's pages show (shown) and what the shipped files say where an edit moved it (floor). A row here
@@ -155,19 +157,27 @@ export async function editHistory(target) {
   };
 }
 
-/* The edits a map's pages already show, every saved row over them, and nothing that equals its floor. */
+/* The edits a map's pages already show, every saved row over them, and nothing that equals its floor.
+   Beside each edit, the floor it stands on — the words the files held for it in this map — which the
+   edits file records and a build checks before laying the file over the files. */
+async function editsAndFloors(map) {
+  const edits = {}, floors = {};
+  for (const [target, e] of Object.entries(map)) if (e.floor !== undefined) { edits[target] = e.shown; floors[target] = e.floor; }
+  for (const [target, r] of await saved()) if (map[target]) { edits[target] = r.value; floors[target] = original(map[target]); }
+  for (const [target, words] of Object.entries(edits)) if (words === original(map[target])) { delete edits[target]; delete floors[target]; }
+  const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+  return { edits: sorted(edits), floors: sorted(floors) };
+}
+
 async function editsOver(map) {
-  const edits = {};
-  for (const [target, e] of Object.entries(map)) if (e.floor !== undefined) edits[target] = e.shown;
-  for (const [target, r] of await saved()) if (map[target]) edits[target] = r.value;
-  for (const [target, words] of Object.entries(edits)) if (words === original(map[target])) delete edits[target];
-  return Object.fromEntries(Object.entries(edits).sort(([a], [b]) => a.localeCompare(b)));
+  return (await editsAndFloors(map)).edits;
 }
 
 /* The file a publish needs, as the build reads it. Only the build's own pages: a build knows nothing of a page made on
    the staff page, which lives in the published revision. */
 export async function editsFile() {
-  return { schema: EDITS_SCHEMA, edits: await editsOver(buildMap()) };
+  const { edits, floors } = await editsAndFloors(buildMap());
+  return { schema: EDITS_SCHEMA, edits, floors };
 }
 
 /* Every saved word the published revision carries, the words of pages made on the staff page included. */

@@ -20,7 +20,7 @@ import { deliverDue, deliveriesSettled, MAX_ATTEMPTS } from "../netlify/lib/deli
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { netlifyLocation } from "../ops/dev-server.mjs";
 import { many, one, q, migrate } from "../netlify/lib/db.mjs";
-import { readEditsFile } from "../src/shared/edits.mjs";
+import { readEditsFile, readEditsFloors } from "../src/shared/edits.mjs";
 import { build, loadContent } from "../ops/build.mjs";
 import { currentRevision, useStore, memoryStore, usePurger, noteGet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
@@ -1270,10 +1270,12 @@ test("the download is the file a publish lays over the site, and the built pages
   const file = JSON.parse(await dl.text());
   assert.equal(file.schema, "bss.edits/1");
   assert.deepEqual(file.edits, { [HERO]: "badger supports, together", "site:nav/0/label": "What we run", "text:page.skip": "Skip to the page" });
+  // The file records the floor each edit was saved against: the words the files held when it was saved.
+  assert.deepEqual(file.floors, { [HERO]: shipped[HERO].shown, "site:nav/0/label": shipped["site:nav/0/label"].shown, "text:page.skip": shipped["text:page.skip"].shown });
 
   // The build reads it as content/edits.json would be read.
   const edits = readEditsFile(file);
-  const c = loadContent({ edits });
+  const c = loadContent({ edits, editsFloors: readEditsFloors(file) });
   assert.deepEqual([...c.edits.applied].sort(), Object.keys(file.edits).sort());
   assert.deepEqual(c.edits.skipped, []);
   assert.equal(c.pages.find((p) => p.id === "pg-home").blocks.find((b) => b.id === "b-home-hero").title, "badger supports, together");
