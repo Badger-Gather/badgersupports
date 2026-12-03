@@ -1217,6 +1217,21 @@
       "text": "Profiles of our directors, staff and volunteers will appear here.",
       "where": "Under Our Team when nobody has published a profile on Connect yet; the advisors' heading is left out until one does."
     },
+    "team.unavailableAdvisors": {
+      "group": "team",
+      "text": "Advisor and campus partner profiles are temporarily unavailable. Please try again later.",
+      "where": "Under Advisors & Campus Partners on Our Team when the team source and its recent safe fallback are both unavailable."
+    },
+    "team.noneAdvisors": {
+      "group": "team",
+      "text": "Profiles of our advisors and campus partners will appear here.",
+      "where": "Under Advisors & Campus Partners on Our Team when no advisor has published a profile on Connect yet."
+    },
+    "team.orgContact": {
+      "group": "team",
+      "text": "Contact Badger Supports",
+      "where": "On a profile page whose person published no contact of their own: the link beside where their contact link would stand, writing to Badger Supports, not to the person."
+    },
     "errors.server.title": {
       "group": "system",
       "text": "Something went wrong",
@@ -1256,6 +1271,11 @@
       "group": "rooms",
       "text": "Directions",
       "where": "The stub of each room’s ticket on the list of rooms."
+    },
+    "directions.ticketAddress": {
+      "group": "rooms",
+      "text": "Address & Map",
+      "where": "The stub of a published room's ticket on the list of rooms when the room has no step-by-step route, so its page holds an address and a map only."
     },
     "directions.pageTitle": {
       "group": "rooms",
@@ -4466,6 +4486,11 @@
       "group": "resources",
       "text": "The resources could not be loaded. The first resources are listed below.",
       "where": "On the resource list: the count line when the full resource list does not arrive."
+    },
+    "resources.noscript": {
+      "group": "resources",
+      "text": "Without JavaScript, only the first resources are shown. Use Suggest a Resource below, or email us, for help finding a resource.",
+      "where": "On the resource list: the line shown without JavaScript, stating the list on the page is only its first set."
     },
     "resources.retry": {
       "group": "resources",

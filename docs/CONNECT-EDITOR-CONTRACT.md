@@ -163,7 +163,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 
 ### Directions to a room — `directions`
 
-Reads: `places`, `events`, `eventsState` · analytics: `page` · photos load eager
+Reads: `places`, `events`, `eventsState` · analytics: `page` · photos load eager · browser module `secnav.js`
 
 | Field | Type | |
 |---|---|---|
@@ -173,7 +173,7 @@ Reads: `places`, `events`, `eventsState` · analytics: `page` · photos load eag
 
 ### List of rooms — `places`
 
-Reads: `places` · analytics: `page` · photos load lazy
+Reads: `places` · analytics: `page` · photos load lazy · browser module `secnav.js`
 
 | Field | Type | |
 |---|---|---|
@@ -407,6 +407,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy · br
 | `copyButton` | one line of text |  |
 | `styledLead` | one line of text |  |
 | `copied` | one line of text |  |
+| `copyFailed` | one line of text |  |
 | `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
 
 ### Staff sign-in and tools — `staff`
@@ -669,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1125 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -812,7 +813,7 @@ the site adds the markup.
 | `events.unavailable` | We couldn’t confirm the current event schedule. Please check with us before you visit. | Event hero and upcoming event list when their source is unavailable. |  |
 | `events.askSchedule` | Ask About an Event | Contact action when the current event schedule cannot be confirmed. |  |
 
-### Rooms and directions (17)
+### Rooms and directions (18)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -822,6 +823,7 @@ the site adds the markup.
 | `directions.nextHere` | Next Here | Heading over the next events held in a room. |  |
 | `directions.arrive` | You’re there: {{place}} | End of the route on a room’s directions. | `{{place}}` |
 | `directions.ticket` | Directions | The stub of each room’s ticket on the list of rooms. |  |
+| `directions.ticketAddress` | Address & Map | The stub of a published room's ticket on the list of rooms when the room has no step-by-step route, so its page holds an address and a map only. |  |
 | `directions.pageTitle` | Directions to {{place}} | A room page’s title in the browser tab and in search results; the site’s name is added after it. | `{{place}}` |
 | `directions.pageDescription` | How to find {{place}}: {{address}}. | A room page’s summary in search results and link previews. | `{{place}}` `{{address}}` |
 | `directions.eventRooms` | Event Rooms | Heading over the rooms events are held in, under the Hub on the list of rooms. |  |
@@ -981,7 +983,7 @@ the site adds the markup.
 | `form.window.zone` | Central Time | Editable form settings and intake window information. |  |
 | `form.programType` | Request: {{topic}} | Selected program type carried from a native request link, also preserved in the original Google fallback. | `{{topic}}` |
 
-### Team and profiles (21)
+### Team and profiles (24)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1000,6 +1002,9 @@ the site adds the markup.
 | `team.pageTitle` | {{name}}, {{title}} | Browser tab and search result title of a profile page; the site's name is added after it. | `{{name}}` `{{title}}` |
 | `team.pageDescription` | {{name}} is {{title}} at Badger Supports. | Search result description of a profile page. | `{{name}}` `{{title}}` |
 | `team.none` | Profiles of our directors, staff and volunteers will appear here. | Under Our Team when nobody has published a profile on Connect yet; the advisors' heading is left out until one does. |  |
+| `team.unavailableAdvisors` | Advisor and campus partner profiles are temporarily unavailable. Please try again later. | Under Advisors & Campus Partners on Our Team when the team source and its recent safe fallback are both unavailable. |  |
+| `team.noneAdvisors` | Profiles of our advisors and campus partners will appear here. | Under Advisors & Campus Partners on Our Team when no advisor has published a profile on Connect yet. |  |
+| `team.orgContact` | Contact Badger Supports | On a profile page whose person published no contact of their own: the link beside where their contact link would stand, writing to Badger Supports, not to the person. |  |
 | `team.unnamed` | Team Member | A published profile whose display name is not supplied. |  |
 | `team.pageIncomplete` | Read {{name}}’s Badger Supports profile. | Profile description when no title is supplied. | `{{name}}` |
 | `team.unavailable` | Team profiles are temporarily unavailable. Please try again later. | Team section when the source and recent safe fallback are unavailable. |  |
@@ -1633,7 +1638,7 @@ the site adds the markup.
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
 | `staff.overview.tool.settings` | The site's name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 
-### Resource list (62)
+### Resource list (63)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1697,6 +1702,7 @@ the site adds the markup.
 | `resources.contact` | Email Us | Resource catalogue state or recovery action. |  |
 | `resources.loading` | Loading the resources… | On the resource list: the count line while the full resource list is on its way. |  |
 | `resources.failed` | The resources could not be loaded. The first resources are listed below. | On the resource list: the count line when the full resource list does not arrive. |  |
+| `resources.noscript` | Without JavaScript, only the first resources are shown. Use Suggest a Resource below, or email us, for help finding a resource. | On the resource list: the line shown without JavaScript, stating the list on the page is only its first set. |  |
 | `resources.retry` | Try Again | On the resource list: the button under the count line when the full resource list does not arrive. |  |
 | `resources.showMore` | Show More | On the resource list: the button that reveals more of the resources that match the current search and filters. |  |
 
