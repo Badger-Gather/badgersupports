@@ -160,7 +160,6 @@
     {
       "id": "b-gi-faq",
       "type": "questions",
-      "boxed": true,
       "title": "Questions",
       "items": [
         {
@@ -203,12 +202,12 @@
         "label": "Email Us at hiring@badgersupports.org",
         "href": "mailto:hiring@badgersupports.org"
       },
-      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org."
+      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org.",
+      "frame": "quiet"
     },
     {
       "id": "b-gi-explore",
       "type": "text",
-      "boxed": true,
       "title": "Find your people",
       "body": [
         "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
@@ -222,7 +221,8 @@
           "label": "Explore Campus",
           "href": "/explore/"
         }
-      ]
+      ],
+      "frame": "quiet"
     }
   ]
 }

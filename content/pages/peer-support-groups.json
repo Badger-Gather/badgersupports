@@ -42,7 +42,8 @@
       "embed": {
         "title": "Badger Supports on Instagram: peer support groups",
         "url": "https://www.instagram.com/reel/DecSxrys1OY/"
-      }
+      },
+      "frame": "panel"
     },
     {
       "id": "b-pg-days",
@@ -86,7 +87,8 @@
           "term": "Walk In",
           "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like. Running a little late? That’s okay — just come in."
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-pg-how",
@@ -111,7 +113,7 @@
       "photos": [
         "m-peer-group-circle"
       ],
-      "boxed": true
+      "frame": "panel"
     },
     {
       "id": "b-pg-talk",
@@ -184,7 +186,8 @@
           "text": "Career pressure",
           "quote": "Everyone around me already has an internship lined up, and I have not even started applying."
         }
-      ]
+      ],
+      "frame": "panel"
     },
     {
       "id": "b-pg-activities",
@@ -223,7 +226,8 @@
             "href": "/initiatives/ribbons/"
           }
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-pg-hub",
@@ -231,7 +235,8 @@
       "anchor": "get-directions",
       "heading": "h2",
       "title": "Get Directions",
-      "place": "sac-mhh"
+      "place": "sac-mhh",
+      "frame": "dotted"
     },
     {
       "id": "b-pg-spill",
@@ -250,7 +255,8 @@
           "label": "How Badger SPILL Works",
           "href": "https://badgerspill.org/how-it-works/"
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-pg-request",
@@ -278,7 +284,8 @@
         "Peer support groups are not a substitute for ongoing counseling and do not provide mental health treatment. Facilitators listen to shared concerns, support reflection and problem solving, and help participants experience what peer support can feel like in a supportive, student led setting.",
         "Badger Supports values inclusion and access for all participants. Please contact accessibility@badgersupports.org about an accommodation request or an access question."
       ],
-      "anchor": "b-pg-note"
+      "anchor": "b-pg-note",
+      "frame": "panel"
     }
   ]
 }
