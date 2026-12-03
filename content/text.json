@@ -862,6 +862,16 @@
       "text": "Your reference is {{ref}}",
       "where": "After sending. {{ref}} is the submission's reference."
     },
+    "form.done.saveCopy": {
+      "group": "forms",
+      "text": "Save or print a copy",
+      "where": "The button on the confirmation panel that prints or saves the reference and the answers sent."
+    },
+    "form.done.yourAnswers": {
+      "group": "forms",
+      "text": "What you sent",
+      "where": "Heading above the person's own answers on the confirmation panel."
+    },
     "form.draft.note": {
       "group": "forms",
       "text": "Answers are saved on this device as you type. Files are not saved — attach them again if you return.",
@@ -941,6 +951,11 @@
       "group": "forms",
       "text": "Enter a date and a time.",
       "where": "A date-and-time question missing one."
+    },
+    "form.error.datetimeEarly": {
+      "group": "forms",
+      "text": "Choose a date at least {{days}} days ahead.",
+      "where": "A date-and-time answer inside the lead time its form states."
     },
     "form.error.confirmNeeded": {
       "group": "forms",
@@ -1051,6 +1066,11 @@
       "group": "forms",
       "text": "Wait for your file to finish uploading, then press Send.",
       "where": "When Send is pressed while a file is still going up."
+    },
+    "form.upload.limits": {
+      "group": "forms",
+      "text": "PDF only, up to {{max}} MB.",
+      "where": "Under every file question, stating the upload limit before a file is chosen."
     },
     "form.upload.needsScript": {
       "group": "forms",

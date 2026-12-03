@@ -669,7 +669,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1120 keys. Keys are permanent. Required text cannot be published empty; a
+1124 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -879,7 +879,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (97)
+### Forms (101)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -912,6 +912,8 @@ the site adds the markup.
 | `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept. | When the site failed. |  |
 | `form.done.title` | Received | Heading after sending, when the form gives none of its own. |  |
 | `form.done.ref` | Your reference is {{ref}} | After sending. {{ref}} is the submission's reference. | `{{ref}}` |
+| `form.done.saveCopy` | Save or print a copy | The button on the confirmation panel that prints or saves the reference and the answers sent. |  |
+| `form.done.yourAnswers` | What you sent | Heading above the person's own answers on the confirmation panel. |  |
 | `form.draft.note` | Answers are saved on this device as you type. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
 | `form.draft.clear` | Clear saved answers | The applications, the button beside the draft note: it removes the saved answers and empties the form. |  |
 | `form.draft.cleared` | Saved answers cleared. | The applications, the form's status line after Clear saved answers is pressed. |  |
@@ -928,6 +930,7 @@ the site adds the markup.
 | `form.error.otherMissing` | Describe your “Other” answer. | Other picked with nothing written. |  |
 | `form.error.dateShape` | Enter a date. | A date question with no real date. |  |
 | `form.error.datetimeShape` | Enter a date and a time. | A date-and-time question missing one. |  |
+| `form.error.datetimeEarly` | Choose a date at least {{days}} days ahead. | A date-and-time answer inside the lead time its form states. | `{{days}}` |
 | `form.error.confirmNeeded` | Tick the box to continue. | A box that must be ticked. |  |
 | `form.error.agreementOutOfDate` | These words changed after you opened the page. Read the current version, then tick the box again. | Beside an agreement box when the document was published again before Send. |  |
 | `form.agree.read` | Read the {{title}} | The fold-out holding a legal document's words above its agreement box on a form. | `{{title}}` |
@@ -950,6 +953,7 @@ the site adds the markup.
 | `form.upload.tooBig` | That file is over {{max}} MB. Choose a PDF of {{max}} MB or less. | When the chosen file is too large. | `{{max}}` `{{max}}` |
 | `form.upload.failed` | The upload did not go through. Choose the file again. | When the upload failed for any other reason. |  |
 | `form.upload.wait` | Wait for your file to finish uploading, then press Send. | When Send is pressed while a file is still going up. |  |
+| `form.upload.limits` | PDF only, up to {{max}} MB. | Under every file question, stating the upload limit before a file is chosen. | `{{max}}` |
 | `form.upload.needsScript` | Uploading a file needs JavaScript. Turn it on in your browser, then reload this page. | Under a file question when the browser runs no JavaScript. |  |
 | `form.preview.title` | Preview Only | Heading of the note above a closed form shown for review, on the preview pages of the prototype site. |  |
 | `form.preview.body` | This form is closed. This page shows it as it will look when it opens, so it can be checked. Nothing typed here is sent. | The note above a closed form shown for review, on the preview pages of the prototype site. |  |

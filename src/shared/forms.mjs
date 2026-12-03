@@ -159,6 +159,8 @@ export function definitionProblems(def) {
       // A confirmation's checkbox words, when its label is a heading above it rather than the words.
       if (q.confirmText != null && (q.type !== "confirm" || !words(q.confirmText))) add("confirm-text-shape", qat);
       if (q.type === "links" && q.maxLinks != null && !(Number.isInteger(q.maxLinks) && q.maxLinks >= 1 && q.maxLinks <= 10)) add("max-links-shape", qat);
+      if (q.type === "email" && q.emailDomain != null && !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(String(q.emailDomain))) add("email-domain-shape", qat);
+      if (q.type === "datetime" && q.minAheadDays != null && !(Number.isInteger(q.minAheadDays) && q.minAheadDays >= 0)) add("min-ahead-shape", qat);
       if (q.type === "rank" && (q.options || []).length < 2) add("rank-needs-two-options", qat);
       // An anonymous form keeps no name with its answers; a resume would carry one.
       if (q.type === "file" && def.anonymous) add("file-on-anonymous-form", qat);
@@ -285,12 +287,12 @@ export function steppedForm(def) {
   return sections.length >= 2 && questions >= 10;
 }
 
-/* The applications keep a draft of their text answers on the visitor's own device
-   (src/client/form.js): they are the longest forms on the site and are most often filled in
-   more than one sitting. Named here so the render and the browser agree on which forms they
-   are. A draft never holds a file or a confirmation — form.js keeps those out. */
+/* The applications and the other long forms keep a draft of their text answers on the
+   visitor's own device (src/client/form.js): they are the longest forms on the site and are
+   most often filled in more than one sitting. Named here so the render and the browser agree
+   on which forms they are. A draft never holds a file or a confirmation — form.js keeps those out. */
 export function draftForm(def) {
-  return def.key === "staff-application" || def.key === "volunteer-application";
+  return ["staff-application", "volunteer-application", "workshop-request", "program-request", "programming-feedback", "referral-card-survey"].includes(def.key);
 }
 
 /* ------------------------------------------------------------------ reading raw input */
@@ -388,6 +390,16 @@ function httpsLink(s) {
   } catch { return false; }
 }
 
+/* A link pasted without a scheme gets the scheme the check requires, so the common paste
+   works as pasted. A line that already carries a scheme (https or anything else) is left
+   alone, so a wrong scheme still fails the check below. A host:port line is not a scheme. */
+function withScheme(s) {
+  if (/^https:\/\//i.test(s)) return s;
+  const m = s.match(/^([a-z][a-z0-9+.-]*):(.*)$/i);
+  if (m && !/^\d+(\/|$)/.test(m[2])) return s;
+  return `https://${s}`;
+}
+
 function clean(q, v) {
   if (q.type === "rank") return rankFrom(q, v);
   if (v == null) return ["checkboxes", "file", "links"].includes(q.type) ? [] : "";
@@ -396,7 +408,7 @@ function clean(q, v) {
     return [...new Set(arr)];
   }
   if (q.type === "file") return [...new Set((Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean))];
-  if (q.type === "links") return (Array.isArray(v) ? v.map(String) : String(v).split(/\r\n?|\n/)).map((s) => s.trim()).filter(Boolean);
+  if (q.type === "links") return (Array.isArray(v) ? v.map(String) : String(v).split(/\r\n?|\n/)).map((s) => s.trim()).filter(Boolean).map(withScheme);
   let s = String(v).replace(/\r\n?/g, "\n");
   s = q.type === "long" ? s.replace(/[ \t]+$/gm, "").trim() : s.replace(/\s+/g, " ").trim();
   if (q.type === "email") s = s.toLowerCase();
@@ -413,6 +425,7 @@ function typeProblem(q, v) {
       const max = q.maxLength || t.max;
       if (v.length > max) return "too-long";
       if (q.type === "email" && !EMAIL_RE.test(v)) return "email-shape";
+      if (q.type === "email" && q.emailDomain && v.slice(v.lastIndexOf("@") + 1).toLowerCase() !== String(q.emailDomain).toLowerCase()) return "email-shape";
       return null;
     }
     case "number": {
@@ -433,7 +446,9 @@ function typeProblem(q, v) {
     case "date":
       return DATE_RE.test(v) && realDate(v) ? null : "date-shape";
     case "datetime":
-      return DATETIME_RE.test(v) && realDate(v.slice(0, 10)) ? null : "datetime-shape";
+      if (!(DATETIME_RE.test(v) && realDate(v.slice(0, 10)))) return "datetime-shape";
+      if (q.minAheadDays != null && v.slice(0, 10) < chicagoDatePlus(q.minAheadDays)) return "datetime-early";
+      return null;
     case "confirm":
       return v === "yes" ? null : "confirm-needed";
     case "agree":
@@ -458,6 +473,16 @@ function typeProblem(q, v) {
     default:
       return "type-unknown";
   }
+}
+
+/* The calendar date in Chicago `days` from today, as YYYY-MM-DD, so a date-and-time answer
+   can be held to a lead time stated on the form itself. Both the browser and the server run
+   this same code, so they agree on the earliest day. */
+export function chicagoDatePlus(days, now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const get = (k) => Number(parts.find((p) => p.type === k).value);
+  const dt = new Date(Date.UTC(get("year"), get("month") - 1, get("day") + days));
+  return dt.toISOString().slice(0, 10);
 }
 
 function realDate(s) {
@@ -496,6 +521,11 @@ export function errorText(code, q, t) {
     case "other-missing": return t("form.error.otherMissing");
     case "date-shape": return t("form.error.dateShape");
     case "datetime-shape": return t("form.error.datetimeShape");
+    case "datetime-early": return t("form.error.datetimeEarly", { days: q.minAheadDays });
+    case "upload-not-pdf": return t("form.upload.notPdf");
+    case "upload-too-big": return t("form.upload.tooBig", { max: QUESTION_TYPES.file.maxBytes / (1024 * 1024) });
+    case "upload-failed": return t("form.upload.failed");
+    case "upload-rate": return t("form.status.rateLimited");
     case "confirm-needed": return t("form.error.confirmNeeded");
     case "agreement-out-of-date": return t("form.error.agreementOutOfDate");
     default: return t("form.error.other");
