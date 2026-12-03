@@ -299,7 +299,7 @@ async function versions() {
     const restore = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.restore") });
     restore.setAttribute("aria-describedby", words.id);
     restore.addEventListener("click", () => save(v.value));
-    return el("li", {}, words, by, restore);
+    return el("li", {}, words, el("div", { className: "edit-version-foot" }, by, restore));
   })));
 }
 
@@ -989,7 +989,7 @@ function build() {
   const form = el("form", { className: "edit-form" },
     el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, key,
     el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, by, status,
-    el("div", { className: "edit-actions" }, saveB, revert, cancel), link, section, earlier);
+    el("div", { className: "edit-actions" }, saveB, revert, cancel, link), section, earlier);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
   cancel.addEventListener("click", () => box.close());
