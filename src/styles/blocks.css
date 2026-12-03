@@ -1806,7 +1806,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
    only - on a phone the heading already leads the stack with no side column. */
 @media (min-width: 861px) {
   [data-page="pg-about-faq"] [data-block="b-faq-head"] .pagehead-words { align-self: center; }
-[data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { margin-top: var(--s4); }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .pagehead-actions { margin-top: var(--s4); }
+}
 /* the What We Do opening's words and buttons are one stack at the top of the left column, as
    the team and resources openings' are: the general pagehead puts its actions on a row of
    their own under both columns, which left this page's buttons standing far under the mission

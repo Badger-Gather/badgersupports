@@ -23,6 +23,7 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 /* the longest word of a form's name, RECOMMENDATION, is 10.4em wide in capitals, so the name is sized
    to the sheet (9.4% of its width) and that word fits whole on a 320px phone as on a desk */
 .form-head h1, .form-head .form-title { font-size: min(var(--fs-page), 9.4cqi); line-height: 1; color: var(--accent); margin-bottom: var(--s3); }
+.form-head h1:last-child, .form-head .form-title:last-child { margin-bottom: 0; }
 .form-head p { line-height: var(--lh-body); margin-bottom: var(--s3); }
 .form-head p:last-child { margin-bottom: 0; }
 /* An intro written as prose (src/render/form.mjs prose): its headings and lists keep to the rules. */
@@ -48,7 +49,13 @@ html:not(.js) .bss-form.has-uploads { display: none; }
 
 .bss-form fieldset.section { border: 0; margin: 0; padding: var(--s5) 0 var(--s2); min-width: 0; }
 .bss-form fieldset.section[hidden] { display: none; }
-.bss-form legend { padding: 0; margin-bottom: var(--s2); }
+/* The legend floats the full width of its fieldset: left on the fieldset's top edge, where the
+   browser puts a legend, the fieldset's top padding lands under the words and the border runs
+   through them; floated, the legend sits inside the box like a label, with the padding above it. */
+.bss-form legend { float: left; width: 100%; padding: 0; margin-bottom: var(--s2); }
+/* Inside a question card the card's own grid gap sets the space under the question, as it does
+   under a label; the legend's margin is the section heading's, kept there. */
+.bss-form fieldset.field > legend { margin-bottom: 0; }
 /* A section's title is its heading (h2 inside the legend, h3 when the form sits inside a page
    under that page's h1); a section of words only is not a fieldset. */
 .bss-form .section h2, .bss-form .section h3 { font: 700 var(--fs-h3)/1.25 var(--font-body); letter-spacing: 0; color: var(--ink); }
