@@ -196,7 +196,8 @@
               "label": "Connection to peer or student-led support"
             }
           ],
-          "review": "The label says up to 3; Google's form does not hold anyone to it, and neither does this one. Adding \"maxSelected\": 3 would."
+          "review": "The label says up to 3; Google's form does not hold anyone to it, and neither does this one. Adding \"maxSelected\": 3 would.",
+          "maxSelected": 3
         },
         {
           "id": "trust",
@@ -255,7 +256,7 @@
           "id": "email",
           "type": "email",
           "label": "Interested in notifications about this project?",
-          "required": true,
+          "required": false,
           "autocomplete": "email",
           "help": "Please provide your @wisc.edu",
           "review": "Required in the Google Form, though it reads as a choice: someone who wants no updates must still give an address. Kept required as Google has it; making it optional is one word."

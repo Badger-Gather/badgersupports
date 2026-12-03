@@ -25,7 +25,8 @@
           "label": "Your email (@wisc.edu)",
           "required": true,
           "autocomplete": "email",
-          "review": "Google's is a short-answer box that checks nothing; this one checks the address is an email address and, like Google's, does not refuse one outside wisc.edu."
+          "review": "Google's is a short-answer box that checks nothing; this one checks the address is an email address and, like Google's, does not refuse one outside wisc.edu.",
+          "emailDomain": "wisc.edu"
         },
         {
           "id": "affiliation",
