@@ -166,7 +166,7 @@ test("the window chips open on Tonight, and the first paint is the Tonight windo
   const out = explorerHtml();
   assert.match(out, /<button type="button" class="ce-chip" aria-pressed="true" data-ce-window="tonight">Tonight<\/button>/);
   assert.match(out, /<button type="button" class="ce-chip" aria-pressed="false" data-ce-window="weekend">This Weekend<\/button>/);
-  assert.match(out, /<h3 class="ce-grouphead">Tonight<\/h3>/, "the window's other events stand under the window's name");
+  assert.match(out, /<h3 class="ce-grouphead">UW–Madison and Wisconsin Union Tonight<\/h3>/, "the window's other events stand under their sources' names");
   assert.ok(out.includes("Arboretum Night Walk"), "the fixture's 17:00 event is in Tonight");
   assert.ok(!out.includes("WUD Film Presents"), "tomorrow evening's film is not in Tonight");
 });

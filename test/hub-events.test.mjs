@@ -27,7 +27,7 @@ test("the Open House recap is the first event, carried over word for word", () =
   assert.ok(openHouse, "the seed holds the open-house event");
   assert.equal(openHouse.path, "/initiatives/open-house/");
   assert.equal(openHouse.title, "Student Mental Health Hub Open House");
-  assert.equal(openHouse.label, "September 25, 2026 · Recap");
+  assert.equal(openHouse.label, "Friday, September 25, 2026 · Recap");
   assert.equal(openHouse.lead, "Snacks, therapy dogs, crafts, & FUN!");
   assert.deepEqual(openHouse.body, [
     "A look back at the Student Mental Health Hub Open House on Friday, September 25, 2026.",
@@ -63,7 +63,8 @@ test("the event header: status line over the title, tagline under it, the photos
   assert.ok(at("Past event hours") < at("eventhead-actions"), "the buttons stand under the words");
   assert.match(html, /eventhead-photos[\s\S]*eventhead-actions/, "the buttons stand in one row under the words and the photos");
   assert.match(html, /eventhead band has-photos has-3/, "the three photos are one block");
-  assert.equal([...html.matchAll(/btn btn--big/g)].length, 2, "both buttons wear the big button's height");
+  assert.equal([...html.matchAll(/btn btn--big/g)].length, 1, "the primary wears the big button's height");
+  assert.match(html, /class="go"/, "the second way on is a quiet pill, as the event heroes carry it");
   assert.ok(html.includes("Find a Peer Support Group") && html.includes("Directions to the Student Mental Health Hub"));
 });
 
