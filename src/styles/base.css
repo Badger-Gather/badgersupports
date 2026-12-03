@@ -94,6 +94,10 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
   font: 700 1rem/1.2 var(--font-body); text-decoration: none; cursor: pointer;
   transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out), color var(--t) var(--ease-out);
 }
+/* the standard button lands on the nav's 44px height: its vertical padding steps down from
+   .75rem to .6875rem (consistency S-13, 3 Dec 2026; the big button's own padding below is
+   untouched, and the horizontal padding keeps the tokenised value in the rule above) */
+.btn { padding-block: .6875rem; }
 .btn:hover { color: var(--cream); background: var(--accent-fill-deep); border-color: var(--accent-fill-deep); text-decoration: none; }
 .btn--big { min-height: 60px; padding: 1rem 2.4rem; font-size: 1.25rem; }
 /* the quiet button is the cream pill with a border, for a form's second action */
@@ -128,7 +132,7 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 /* prototype notice: build-flagged, never in a production build */
 .proto {
   background: var(--ink); color: var(--cream); font-size: var(--fs-small); line-height: 1.45;
-  padding: var(--s1) var(--gutter); text-align: left;
+  padding: var(--s1) var(--gutter); text-align: center;
 }
 .proto strong { color: var(--cream); }
 
