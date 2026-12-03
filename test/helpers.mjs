@@ -24,11 +24,13 @@ export async function freshServer({ textEdits = {} } = {}) {
 
 export const ORIGIN = "http://site.test";
 
+/* The workshop dates are far ahead: the form refuses a date inside its two-week lead time
+   (WF89-36), so a fixture date near today would make every request using it invalid. */
 export function workshopAnswers(over = {}) {
   return {
     _form: "workshop-request", _version: "1",
     name: "Avery Example", email: "avery@example.org", affiliation: "Example Hall Council", attendees: "25",
-    topics: ["stress_self_care"], option_1: "2026-11-02T18:00", option_2: "2026-11-03T18:00", option_3: "2026-11-04T18:00",
+    topics: ["stress_self_care"], option_1: "2099-01-02T18:00", option_2: "2099-01-03T18:00", option_3: "2099-01-04T18:00",
     location: "Example Hall lounge", projection: "yes", group_notes: "First workshop for the group.", access_needs: "None known.",
     ...over,
   };

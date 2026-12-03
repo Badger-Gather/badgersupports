@@ -111,8 +111,10 @@ test("links: https only, at most five, one per line, never with a password in th
   const check = (portfolio) => validateAnswers(def, readRaw(def, staffAnswers({ portfolio, resume: SOME_ID })));
   assert.deepEqual(check(" https://example.org/a \r\n\nhttps://example.org/b").answers.portfolio, ["https://example.org/a", "https://example.org/b"]);
   assert.deepEqual(check(["https://example.org/a"]).answers.portfolio, ["https://example.org/a"]);
-  for (const bad of ["http://example.org", "example.org", "javascript:alert(1)", "https://user:pw@example.org", "https://example org", "https://localhost/x"])
+  for (const bad of ["http://example.org", "javascript:alert(1)", "https://user:pw@example.org", "https://example org", "https://localhost/x"])
     assert.equal(check(bad).errors.portfolio, "link-shape", bad);
+  // WF89-39: a link pasted with no scheme is repaired with https:// before it is checked.
+  assert.deepEqual(check("example.org").answers.portfolio, ["https://example.org"]);
   assert.equal(check(Array.from({ length: 6 }, (_, i) => `https://example.org/${i}`).join("\n")).errors.portfolio, "links-too-many");
   assert.equal(check(`https://example.org/${"a".repeat(2001)}`).errors.portfolio, "link-too-long");
   assert.equal(check("").errors.portfolio, undefined, "optional");
@@ -406,8 +408,10 @@ test("a letter goes up as a PDF and Send claims it; Connect is told to collect i
 test("the four request forms ask Google's own questions, shipped open: the same answers required, Connect's directorates as owners", () => {
   const want = {
     "resource-request": { owner: "Engagement", required: ["email", "requesting"], alias: "https://forms.gle/GgfggAR7nRVSXrZPA" },
-    "program-request": { owner: "Programs", required: ["name", "email", "on_behalf", "organization", "request_type", "group_size", "dates", "location", "access_needs", "notes"] },
-    "referral-card-survey": { owner: "Programs", required: ["email"], alias: "https://forms.gle/eYdEzbosWkjfUQyN8" },
+    // WF89-33/34: program-request's organization, access_needs and notes, and the survey's
+    // email, are no longer required; every other required answer is as Google's form has it.
+    "program-request": { owner: "Programs", required: ["name", "email", "on_behalf", "request_type", "group_size", "dates", "location"] },
+    "referral-card-survey": { owner: "Programs", required: [], alias: "https://forms.gle/eYdEzbosWkjfUQyN8" },
     "email-list": { owner: "Executive", required: ["email"], alias: "https://forms.gle/THmnT9QCdeeaoZx38" },
   };
   for (const [key, w] of Object.entries(want)) {
