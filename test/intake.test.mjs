@@ -280,7 +280,11 @@ test("abuse: a refusal says when to try again and nothing more, with or without 
   assert.equal(res.status, 429);
   const wait = Number(res.headers.get("retry-after"));
   assert.ok(Number.isInteger(wait) && wait >= 1 && wait <= 3600, `retry-after ${res.headers.get("retry-after")}`);
-  assert.deepEqual(await res.json(), { ok: false, error: "rate.limited" });
+  const refused = await res.json();
+  assert.deepEqual(Object.keys(refused).sort(), ["error", "ok", "reference"], "the refusal and its error reference, nothing more");
+  assert.equal(refused.ok, false);
+  assert.equal(refused.error, "rate.limited");
+  assert.match(refused.reference, /^E501 · [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
   const page = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-x3-page" }), { json: false }), ip(9));
   assert.equal(page.status, 429);
   assert.ok(Number(page.headers.get("retry-after")) >= 1);

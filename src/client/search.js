@@ -16,6 +16,7 @@
    actually failed. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 import { deadline } from "./fetch-timeout.js";
 
 const words = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -345,7 +346,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
       list.hidden = true;
       if (none) none.hidden = true;
       if (relaxed) relaxed.hidden = true;
-      count.textContent = t("search.failed");
+      count.textContent = `${t("search.failed")} ${t("error.reference", { id: CLIENT_TYPES.load })}`;
       if (again) again.hidden = false;
     } finally { limit.clear(); }
   };

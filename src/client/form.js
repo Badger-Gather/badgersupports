@@ -23,7 +23,11 @@ import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWo
 import { t } from "./text.js";
 import { deadline, combineSignals } from "./fetch-timeout.js";
 import { createIdlePoll } from "./idle-poll.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 
+/* An error's reference closes its line (shared/error-reference.mjs): the server's own, from
+   its answer, or the browser's type alone when no answer came. */
+const withReference = (text, reference) => (reference ? `${text} ${t("error.reference", { id: reference })}` : text);
 const announce = (name, detail) => document.dispatchEvent(new CustomEvent("bss:analytics", { detail: { name, ...detail } }));
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 
@@ -457,10 +461,10 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
       if (body.error === "form.closed") { fail(""); onClosed(body.closedMessage || ""); return; }
       if (body.error === "file.notPdf") fail(t("form.upload.notPdf"), "upload-not-pdf");
       else if (body.error === "file.tooBig") fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big");
-      else if (body.error === "rate.limited") fail(t("form.status.rateLimited"), "upload-rate");
-      else fail(t("form.upload.failed"), "upload-failed");
+      else if (body.error === "rate.limited") fail(withReference(t("form.status.rateLimited"), body.reference), "upload-rate");
+      else fail(withReference(t("form.upload.failed"), body.reference), "upload-failed");
     } catch {
-      if (mine === turn) fail(t("form.upload.failed"), "upload-failed");
+      if (mine === turn) fail(withReference(t("form.upload.failed"), CLIENT_TYPES.network), "upload-failed");
     } finally {
       limit.clear();
       if (mine === turn) { going = null; uploads.delete(q); onSettled(ok); }
@@ -753,10 +757,10 @@ function enhance(form, { started = false } = {}) {
   let closed = false;
   const uploads = new Set(); // file questions with an upload in progress
 
-  const close = (message) => {
+  const close = (message, reference = null) => {
     closed = true;
     submit.disabled = true;
-    notice(form, t("form.closedNow.title"), message, t("form.closedNow.body"));
+    notice(form, t("form.closedNow.title"), reference ? `${message} ${t("error.reference", { id: reference })}` : message, t("form.closedNow.body"));
   };
 
   /* The answer's fingerprint rides back to the idle rhythm (idle-poll.js): the
@@ -924,9 +928,8 @@ function enhance(form, { started = false } = {}) {
       unanswered = body?.error === "rate.limited" ? submitted : null;
     } catch {
       unanswered = submitted;
-      sayStatus(t("form.status.network"), true);
-      sending = false; if (!closed) submit.disabled = false; unlock();
-      return;
+      sayStatus(withReference(t("form.status.network"), CLIENT_TYPES.network), true);
+      sending = false; if (!closed) submit.disabled = false; unlock();      return;
     } finally { limit.clear(); }
     sending = false;
     unlock();
@@ -956,7 +959,7 @@ function enhance(form, { started = false } = {}) {
        Send stays disabled, as close() left it (Q-1405). */
     if (!closed) submit.disabled = false;
     sayStatus("");
-    if (body.error === "form.closed") { close(body.closedMessage || ""); return; }
+    if (body.error === "form.closed") { close(body.closedMessage || "", body.reference); return; }
     if (body.error === "answers.invalid") {
       if (body.form && swapForm(form, body.form)) return;
       if (body.version && body.version !== def.version) notice(form, t("form.updated.title"), t("form.updated.body"));
@@ -966,10 +969,11 @@ function enhance(form, { started = false } = {}) {
         if (box) { box.querySelector("[data-file-id]").value = ""; box.querySelector("[data-file]").value = ""; box.querySelector("[data-upload-status]").textContent = ""; delete box.dataset.fileName; }
       }
       showErrors(form, def, body.errors || {});
+      if (body.reference) sayStatus(t("error.reference", { id: body.reference }), true);
       return;
     }
-    if (body.error === "rate.limited") { sayStatus(t("form.status.rateLimited"), true); return; }
-    sayStatus(t("form.status.serverError"), true);
+    if (body.error === "rate.limited") { sayStatus(withReference(t("form.status.rateLimited"), body.reference), true); return; }
+    sayStatus(withReference(t("form.status.serverError"), body.reference), true);
   });
   /* A preview's Send renders disabled so nothing can submit natively before
      this point; with the submit handler installed it is enabled, and Enter-key
