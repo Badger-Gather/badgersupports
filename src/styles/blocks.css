@@ -1952,6 +1952,9 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-part > p + p { margin-top: var(--s2); }
 .staff-note { padding: var(--s3) var(--s4); border: var(--rule-line); border-radius: var(--r-card); background: var(--cream-soft); color: var(--ink); }
 .staff-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.staff-dialog { width: min(40rem, calc(100vw - 2 * var(--s4))); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
+.staff-dialog::backdrop { background: var(--scrim); }
+.staff-dialog h3 { margin: 0 0 var(--s3); }
 .staff-forms { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
 .staff-form { min-width: 0; padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .staff-form h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
@@ -2385,8 +2388,8 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .staff-guide { margin-bottom: var(--s4); }
 .staff-guide ol { margin: var(--s2) 0 0; padding-left: 1.4rem; display: grid; gap: var(--s1); }
 .staff-form-setup-lines { display: grid; gap: var(--s2); }
-/* The first-open review on a form's card (workflow review P1) reuses the retired wizard's
-   review list shape: field names in bold, values under them, long values wrapped. */
+/* The first-open review (workflow review P1) reuses the retired wizard's review list
+   shape: field names in bold, values under them, long values wrapped. */
 .staff-setup-review { display: grid; gap: var(--s3); margin-block: var(--s4); overflow-wrap: anywhere; }
 .staff-setup-review dt { font-weight: 700; }
 .staff-setup-review dd { margin: var(--s1) 0 0; white-space: pre-wrap; }

@@ -171,12 +171,42 @@ function switchControl(f, chip) {
     return el("div", {}, el("p", { textContent: t("staff.switch.review") }), el("dl", { className: "staff-setup-review" }, ...rows));
   }
   function ask() {
+    const review = firstOpenReview();
+    if (review) { askInPopUp(review); return; }
     const yes = el("button", { type: "button", className: "btn", textContent: t("staff.switch.yes") });
     const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.switch.cancel") });
     yes.addEventListener("click", () => send(yes, "open"));
     no.addEventListener("click", () => { draw(); shown().focus(); });
-    const review = firstOpenReview();
-    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), ...(review ? [review] : []), el("div", { className: "staff-actions" }, no, yes)));
+    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, no, yes)));
+    yes.focus();
+  }
+  /* A first opening is asked in a pop-up (Nicholas, 3 December 2026: "Have this be in a
+     pop up"): the same question, the same review of the seven fields as they will stand, and
+     the same two answers, in the site's dialog pattern — a native dialog shown modal, as the
+     edit box and the delivery pop-up are — so the card keeps its size instead of stretching
+     around the review. The card underneath is not touched while the pop-up stands: Keep It
+     Closed, or Escape, closes it and focus goes back to the button that was pressed; Yes,
+     Open It sends as it does from the card, and the pop-up closes once the server has
+     answered, leaving the card to show the result as it does today. */
+  function askInPopUp(review) {
+    const opener = shown();
+    const yes = el("button", { type: "button", className: "btn", textContent: t("staff.switch.yes") });
+    const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.switch.cancel") });
+    const heading = el("p", { id: `switch-ask-${f.key}`, textContent: t("staff.switch.confirm", { title: f.title }) });
+    const pop = el("dialog", { className: "staff-dialog" }, heading, review, el("div", { className: "staff-actions" }, no, yes));
+    pop.setAttribute("aria-labelledby", heading.id);
+    let sent = false;
+    no.addEventListener("click", () => pop.close());
+    yes.addEventListener("click", async () => {
+      if (isBusy(yes)) return;
+      sent = true;
+      await send(yes, "open");
+      if (pop.open) pop.close();
+      shown()?.focus();
+    });
+    pop.addEventListener("close", () => { pop.remove(); const back = sent ? shown() : opener; if (back?.isConnected) back.focus(); });
+    document.body.append(pop);
+    pop.showModal();
     yes.focus();
   }
   async function send(button, state) {
