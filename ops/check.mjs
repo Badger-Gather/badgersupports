@@ -181,6 +181,20 @@ if (process.argv.includes("--version-history")) {
   gate("every stylesheet's braces balance", cssBalanceProblems(ROOT), "src/styles read file by file, braces counted outside comments and strings");
 }
 
+/* 5g. Split action rows, reported: the owner's ruling of 3 December 2026 — action
+   buttons that belong to one row sit on ONE line. Two stacked action rows, or an
+   action row standing apart from a control that draws its own row (the form card's
+   switch, the fault he photographed that day), are named here
+   (ops/check-button-rows.mjs). Report-only under the same ruling as 5d and 5e:
+   findings print and the gate passes; the rendered probe is the second layer, for
+   what a source scan cannot see. */
+{
+  const { buttonRowFindings } = await import("./check-button-rows.mjs");
+  const found = buttonRowFindings(ROOT);
+  for (const p of found) console.log(`        report: ${p}`);
+  gate("action rows are not split — reported", [], `${found.length} reported; src/client read for stacked action rows and rows standing apart from a control that draws its own`);
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {

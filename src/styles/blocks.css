@@ -1952,6 +1952,9 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-part > p + p { margin-top: var(--s2); }
 .staff-note { padding: var(--s3) var(--s4); border: var(--rule-line); border-radius: var(--r-card); background: var(--cream-soft); color: var(--ink); }
 .staff-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.staff-dialog { width: min(40rem, calc(100vw - 2 * var(--s4))); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
+.staff-dialog::backdrop { background: var(--scrim); }
+.staff-dialog h3 { margin: 0 0 var(--s3); }
 .staff-forms { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
 .staff-form { min-width: 0; padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .staff-form h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
@@ -1986,8 +1989,11 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-program-forms { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .staff-program-forms p { margin: 0; }
 /* A form's dates and the switch they govern share one row: dates left, switch right. */
-.staff-form-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
-.staff-form-switch-row .staff-form-dates { margin: 0; }
+/* The form card's switch box takes no space of its own: its button stands in the card's
+   one action row, and its notes and result lines take the row's full width beneath it. */
+.staff-form .staff-switch { display: contents; }
+.staff-form .staff-actions .staff-note { flex: 1 1 100%; }
+.staff-form .staff-switch > p { flex: 1 1 100%; margin: 0; }
 /* Find a setting: the box above the tools, its results, and the ring it leaves on what it found. */
 .staff-find { margin-top: var(--s5); display: grid; gap: var(--s2); justify-items: start; }
 .staff-find input { width: min(24rem, 100%); min-height: 48px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); appearance: none; }
@@ -2392,26 +2398,16 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 [data-page="pg-ribbons"] [data-block="b-rb-head"] h1,
 [data-page="pg-equity-belonging"] [data-block="b-eb-head"] h1 { font-size: var(--fs-page); text-wrap: balance; }
 
-.staff-setup-launch { margin-bottom: var(--s4); }
-.staff-setup { margin-bottom: var(--s5); padding: var(--s4); border: var(--rule-line); border-radius: var(--r-card); background: var(--paper); min-width: 0; }
-.staff-setup h3 { margin-bottom: var(--s2); }
-.staff-setup h3:focus { outline: none; }
-.staff-setup-step { display: flex; align-items: baseline; gap: var(--s1); margin: 0 0 var(--s2); }
-.staff-setup-step .step-now-count { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
-.staff-setup-step .step-now-name { font: 700 var(--fs-body)/1.3 var(--font-body); color: var(--ink); }
-.staff-setup .field { margin-block: var(--s4); display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
-.staff-setup .field > label { padding-top: .8rem; }
-@media (max-width: 40rem) {
-  .staff-setup .field { grid-template-columns: minmax(0, 1fr); }
-  .staff-setup .field > label { padding-top: 0; }
-}
-.staff-setup .field input, .staff-setup .field textarea, .staff-setup .field select { max-width: 100%; min-width: 0; }
-.staff-setup .staff-actions { margin-top: var(--s4); }
+.staff-guide { margin-bottom: var(--s4); }
+.staff-guide ol { margin: var(--s2) 0 0; padding-left: 1.4rem; display: grid; gap: var(--s1); }
+.staff-form-setup-lines { display: grid; gap: var(--s2); }
+/* The first-open review (workflow review P1) reuses the retired wizard's review list
+   shape: field names in bold, values under them, long values wrapped. The names carry
+   the same red and weight as the delivery pop-up's fact labels (.facts dt), so the two
+   staff pop-ups read the same way (Nicholas, 3 December 2026). */
 .staff-setup-review { display: grid; gap: var(--s3); margin-block: var(--s4); overflow-wrap: anywhere; }
-.staff-setup-review dt { font-weight: 700; }
+.staff-setup-review dt { font-weight: 700; color: var(--accent); }
 .staff-setup-review dd { margin: var(--s1) 0 0; white-space: pre-wrap; }
-.staff-setup-before { margin-top: var(--s1); color: var(--muted); white-space: pre-wrap; }
-.staff-setup [role="alert"] { margin-top: var(--s3); }
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }

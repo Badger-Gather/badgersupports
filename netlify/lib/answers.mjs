@@ -28,6 +28,10 @@ export async function formsFor(who) {
     counts.set(r.form_key, r);
   }
   const delivery = await deliveryCounts();
+  /* A form with no switch row has never been opened or closed by hand: its first opening is
+     its first-time setup's last step, and the card marks it so the opening can be reviewed
+     before it happens (workflow review P1). */
+  const switched = new Set((await many("SELECT form_key FROM form_state")).map((r) => r.form_key));
   const forms = [];
   for (const key of [...keys].sort()) {
     const canRead = can(who, `forms.read:${key}`), canSwitch = can(who, `forms.switch:${key}`);
@@ -37,7 +41,7 @@ export async function formsFor(who) {
     const c = canRead ? counts.get(key) : null;
     forms.push({
       key, title: f?.def.title || key, state: f?.settings?.googleFormUrl ? "elsewhere" : (f?.state || "closed"), canRead, canSwitch,
-      manualState: f?.manualState || "closed", stateReason: f?.stateReason || null, canEdit,
+      manualState: f?.manualState || "closed", stateReason: f?.stateReason || null, canEdit, firstOpen: !switched.has(key),
       ...((canSwitch || canEdit) && f ? { settings: f.settings, definitionVersion: f.def.version, workflow: { owner: f.def.workflow?.owner || "", destination: ["resource-problem", "resource-update", "resource-suggestion"].includes(key) ? "resources" : key === "wall-note" ? "wall" : "forms" }, defaults: { title: f.def.title, introduction: proseText(f.def.intro).join("\n\n"), closedMessage: f.closedMessage } } : {}),
       total: c?.n || 0, latest: c ? new Date(c.latest).toISOString() : null,
       delivery: (canRead && delivery[key]) || NONE,

@@ -142,7 +142,7 @@ test("delivered files: no notes and no maps, only what is on the list; a planted
   assert.match(forms, /export /, "a module keeps its exports");
   assert.ok(!/hc-\[0-9a-f\]|\(\[0-9a-f\]\{64\}\)/.test(forms), "the shipped form rules carry neither internal identifier format (F-2)");
   assert.ok(fs.existsSync(path.join(OUT, "assets/js", js, "staff-signin.js")), "the staff page ships its sign-in shell");
-  for (const gated of ["staff.js", "form-setup.js", "edit.js"]) assert.ok(!fs.existsSync(path.join(OUT, "assets/js", js, gated)), `${gated} is not published (F-1)`);
+  for (const gated of ["staff.js", "edit.js"]) assert.ok(!fs.existsSync(path.join(OUT, "assets/js", js, gated)), `${gated} is not published (F-1)`);
   assert.match(fs.readFileSync(path.join(OUT, "_server", "staff-client", "staff.js"), "utf8"), /from"\.\/text\.js"|from "\.\/text\.js"/, "the held-back console keeps its relative imports");
   const staffPage = read(path.join("staff", "index.html"));
   const island = JSON.parse(staffPage.match(/<script type="application\/json" id="bss-text">(.+?)<\/script>/s)[1]);

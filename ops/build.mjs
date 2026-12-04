@@ -677,8 +677,8 @@ export async function build({ production = false, launch = production, today = n
   // Scripts: every browser module plus the shared form rules, in one directory named by the
   // content of them all, so their relative imports keep working and one change renames them all.
   // The staff console's modules are the exception (source-exposure audit, F-1, 15 November 2026):
-  // the sign-in shell (staff-signin.js) ships with the pages, but the console behind it — staff.js,
-  // its form-setup wizard, and the edit button — is written beside server.json instead, where the
+  // the sign-in shell (staff-signin.js) ships with the pages, but the console behind it — staff.js
+  // and the edit button — is written beside server.json instead, where the
   // functions carry it (netlify.toml, included_files) and the API serves it only to a signed-in
   // staff session (netlify/lib/router.mjs, staffClient). text.js, which both halves import, is
   // written to both places.
@@ -689,7 +689,7 @@ export async function build({ production = false, launch = production, today = n
   for (const f of jsFiles) f.text = await min.js(f.text, f.name);
   const jsDir = hash(jsFiles.map((f) => f.name + "\0" + f.text).join("\0"));
   fs.mkdirSync(path.join(out, "assets/js", jsDir), { recursive: true });
-  const GATED = new Set(["staff.js", "form-setup.js", "edit.js"]);
+  const GATED = new Set(["staff.js", "edit.js"]);
   const gatedDir = path.join(serverDir, "staff-client");
   fs.mkdirSync(gatedDir, { recursive: true });
   const js = {};

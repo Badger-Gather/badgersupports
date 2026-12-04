@@ -284,7 +284,7 @@ test("the staff console's code is served only to a signed-in session, with its w
   assert.match(code.headers.get("content-type"), /^text\/javascript/);
   assert.equal(code.headers.get("cache-control"), "no-store");
   assert.match(await code.text(), /export/, "the console module itself");
-  for (const name of ["form-setup.js", "edit.js", "text.js"]) {
+  for (const name of ["edit.js", "text.js"]) {
     assert.equal((await handle(get(`/api/staff/client/${name}`, { cookie, json: false }), ip())).status, 200, name);
   }
   assert.equal((await handle(get("/api/staff/client/nope.js", { cookie, json: false }), ip())).status, 404, "nothing else is served");
@@ -2591,4 +2591,18 @@ test("History saves, previews and restores narrative and links with existing per
     assert.equal((await handle(staffPost("/api/staff/edit/save",{target,expected:"History of Badger Supports",value:"Unauthorized edit"},limited),ip())).status,403);
   }
   assert.equal((await handle(get(`/api/staff/edit/source?page=${id}`),ip())).status,401);
+});
+
+/* Workflow review P1: the card's first-open review stands on this mark — a form with no
+   switch row has never been opened, so its first opening is reviewed before it happens;
+   once a switch row exists, openings are the ordinary confirmed switch. */
+test("a form that has never been opened is marked firstOpen, and stops being marked once it has a switch row", async () => {
+  await freshServer();
+  const fake = fakeConnect({ scopes: ["forms.read:workshop-request", "forms.switch:workshop-request"] });
+  useConnect(fake.cfg);
+  const { cookie } = await signIn(fake);
+  const list = async () => (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms.find((f) => f.key === "workshop-request");
+  assert.equal((await list()).firstOpen, true, "no switch row yet: the first opening is a first-time setup's last step");
+  await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ('workshop-request', 'closed', 'test')");
+  assert.equal((await list()).firstOpen, false, "a switch row exists: later openings are ordinary");
 });
