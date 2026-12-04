@@ -28,7 +28,7 @@ import { deliverDue } from "./deliver.mjs";
 import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
-import { listNotes, saveNote, removeNote, clearNotes } from "./notes.mjs";
+import { listNotes, saveNote, removeNote, clearNotes, markCopied } from "./notes.mjs";
 import { forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse } from "./live-content.mjs";
 import { eventSections, calendarFile, forgetEventsEverywhere } from "./live-events.mjs";
 import { campusEventsNow } from "./campus-events.mjs";
@@ -619,7 +619,7 @@ async function restoreRoute(req, [n], context, who) {
    to a visitor, and no note is part of a page, an edit or a publish. */
 async function notesListRoute(req, _m, _c, who) {
   need(who, "site.edit");
-  return json(200, { ok: true, ...(await listNotes()) });
+  return json(200, { ok: true, ...(await listNotes(who)) });
 }
 
 async function notesSaveRoute(req, _m, _c, who) {
@@ -648,6 +648,13 @@ const fileDownload = (name, file) => new Response(`${JSON.stringify(file, null, 
   "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
   "content-disposition": `attachment; filename="${name}"`,
 } });
+/* The caller's own copied marker: written when they copy the notes, read back with the list. */
+async function notesCopiedRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await markCopied(who, body)) });
+}
 
 /* ?download=1 is the file a publish lays over the site: saved as content/edits.json. Changing words
    and handing them to a publish are separate permissions, so this needs site.publish. */
@@ -788,6 +795,7 @@ export const ROUTES = [
   { name: "notesSave", method: "POST", pattern: /^\/api\/staff\/notes\/save$/, tier: "director", run: notesSaveRoute },
   { name: "notesRemove", method: "POST", pattern: /^\/api\/staff\/notes\/remove$/, tier: "director", run: notesRemoveRoute },
   { name: "notesClear", method: "POST", pattern: /^\/api\/staff\/notes\/clear$/, tier: "director", run: notesClearRoute },
+  { name: "notesCopied", method: "POST", pattern: /^\/api\/staff\/notes\/copied$/, tier: "director", run: notesCopiedRoute },
   { name: "refresh", method: "POST", pattern: /^\/api\/staff\/refresh$/, tier: "director", run: refreshRoute },
   { name: "pages", method: "GET", pattern: /^\/api\/staff\/pages$/, tier: "director", run: pagesRoute },
   { name: "pagesChange", method: "POST", pattern: /^\/api\/staff\/pages$/, tier: "director", run: pagesChangeRoute },

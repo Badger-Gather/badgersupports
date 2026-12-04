@@ -499,12 +499,28 @@ function copyIcon() {
 
 let notesOn = false;
 let notesDoc = null;          // { version, notes } as the server last answered, or null
+let notesCopied = {};         // this editor's copied marker, as the server last answered: { noteId: hash of the note's words }
 let clearedUnseen = 0;        // notes this visit's checks have cleared, not yet seen in the list or a copy
 let noteOpened = null;        // { note } for a saved note, { draft, pin } for one not yet saved
 let pinLayer = null;
 
 const here = () => location.pathname;
 const openNotes = () => (notesDoc ? notesDoc.notes.filter((n) => n.state === "open") : []);
+
+/* A short hash of a note's words. A note carries no updated-at, and an edit to its words
+   keeps its createdAt, so the copied marker compares the words themselves. FNV-1a: small,
+   and the same answer on every load. */
+function textHash(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+
+/* New to this editor: an open note by someone else that the last copy did not carry in
+   these words — its id is absent from the marker, or its words have changed since. An
+   editor's own notes never count, and neither do cleared ones. */
+const isNewNote = (note) => note.state === "open" && note.author !== (me?.name || "") && notesCopied[note.id] !== textHash(note.text);
+const newNotes = () => openNotes().filter(isNewNote);
 
 /* A note's number: open notes grouped by page, pages in the order they were first noted, notes
    in the order they were made, numbered through — the order Copy notes prints, so a pin's
@@ -586,6 +602,7 @@ async function loadNotes() {
   if (r.status === 401) { say(t("edit.error.ended"), " ", signInAgain(false)); return false; }
   if (r.status !== 200 || !r.body.ok) { say(t("edit.error.failed")); return false; }
   notesDoc = { version: r.body.version, notes: r.body.notes };
+  notesCopied = r.body.copied && typeof r.body.copied === "object" ? r.body.copied : {};
   return true;
 }
 
@@ -810,9 +827,10 @@ async function removeNote() {
 
 function noteItem(note, n) {
   const label = n ? t("edit.notes.title", { n }) : short(note.anchor.text);
-  const b = el("button", { type: "button", className: "edit-pick" },
-    el("span", { textContent: label }),
-    el("span", { className: "edit-pick-where", textContent: short(note.text) }));
+  const kids = [el("span", { textContent: label })];
+  if (isNewNote(note)) kids.push(el("span", { className: "edit-note-new", textContent: t("edit.notes.new") }));
+  kids.push(el("span", { className: "edit-pick-where", textContent: short(note.text) }));
+  const b = el("button", { type: "button", className: "edit-pick" }, ...kids);
   b.addEventListener("click", () => {
     ui.noteList.hidden = true;
     drawBar();
@@ -908,8 +926,23 @@ async function copyNotes() {
     document.execCommand("copy");
     area.remove();
   }
+  await markCopied();
   clearedUnseen = 0;
   drawBar();
+}
+
+/* After a copy, the marker is written: the open notes' ids with a hash of each one's words,
+   kept on the server per editor, so another editor's note — or a note whose words changed —
+   reads as new on the next load, on any device. A failed write leaves the notes reading
+   new; it never blocks the copy. Copying from the open list clears its marks at once. */
+async function markCopied() {
+  const copied = {};
+  for (const note of openNotes()) copied[note.id] = textHash(note.text);
+  const r = await call("/api/staff/notes/copied", { copied }).catch(() => ({ status: 0, body: {} }));
+  if (r.status === 200 && r.body.ok) {
+    notesCopied = r.body.copied && typeof r.body.copied === "object" ? r.body.copied : copied;
+    if (ui && !ui.noteList.hidden) notesList();
+  }
 }
 
 /* ---------- the bar ---------- */
@@ -938,7 +971,8 @@ function drawBar() {
   ui.moreButton.setAttribute("aria-expanded", String(!ui.more.hidden));
   const open = notesDoc ? notesDoc.notes.filter((n) => n.state === "open").length : 0;
   ui.notesPill.hidden = !editing;
-  ui.notesPill.textContent = t("edit.notes", { n: open });
+  const fresh = notesDoc ? newNotes().length : 0;
+  ui.notesPill.textContent = fresh ? t("edit.notes.withNew", { n: open, m: fresh }) : t("edit.notes", { n: open });
   ui.notesPill.setAttribute("aria-pressed", String(notesOn));
   ui.notesCopy.hidden = !(editing && notesOn);
   ui.notesListButton.hidden = !(editing && notesOn);
@@ -992,9 +1026,16 @@ function build() {
   const noteList = el("div", { className: "edit-more edit-notes-list", id: "edit-notes-list", hidden: true },
     el("div", { className: "edit-notes-head" }, el("h2", { textContent: t("edit.notes.list") }), listCopy),
     noteListGroups, clearAll, listClose);
-  notesListButton.addEventListener("click", () => {
+  notesListButton.addEventListener("click", async () => {
     noteList.hidden = !noteList.hidden;
-    if (!noteList.hidden) { notesList(); clearedUnseen = 0; }
+    if (!noteList.hidden) {
+      /* The notes are read again as the list opens, so one another editor added while this
+         page sat open is in the list, marked new against this editor's marker. */
+      await loadNotes();
+      notesList();
+      clearedUnseen = 0;
+      drawPins();
+    }
     drawBar();
   });
   listClose.addEventListener("click", () => { noteList.hidden = true; drawBar(); notesListButton.focus(); });

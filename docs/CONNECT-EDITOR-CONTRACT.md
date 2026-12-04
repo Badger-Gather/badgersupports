@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1231 keys. Keys are permanent. Required text cannot be published empty; a
+1233 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1030,7 +1030,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (685)
+### Staff page and edit button (687)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1566,6 +1566,8 @@ the site adds the markup.
 | `edit.error.date` | Give a date such as 2026-11-01. | Edit box, when a date cannot be saved as written. |  |
 | `edit.error.video` | A video is the address of an Instagram post or reel. | Edit box, when a video address cannot be saved as written. |  |
 | `edit.notes` | Notes ({{n}}) | Edit bar, the Notes mode button beside the pencil, shown while editing: the number is the site's open notes. | `{{n}}` |
+| `edit.notes.withNew` | Notes ({{n}} · {{m}} new) | Edit bar, the Notes mode button beside the pencil, shown while editing when notes are new to this editor since they last copied: the first number is the site's open notes, the second the ones new to this editor. | `{{n}}` `{{m}}` |
+| `edit.notes.new` | New | Notes list, the mark beside a note another editor added, or whose words changed, since this editor last copied the notes. |  |
 | `edit.notes.list` | Notes | Edit bar, the button that opens the list of notes while Notes mode is on; also that list's heading. |  |
 | `edit.notes.copy` | Copy notes | Edit bar and the notes list, while Notes mode is on: copies every open note on the site as one plain-text block. |  |
 | `edit.notes.title` | Note {{n}} | Heading of the note box, and the name of a note's pin and of its line in the notes list. | `{{n}}` |

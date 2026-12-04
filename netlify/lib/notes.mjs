@@ -15,13 +15,20 @@
  * with the document as it now stands — the guard the edit save's `expected` gives one word, given
  * here to the whole list, so two editors noting at once cannot silently drop each other's notes.
  * A note is marked cleared by the client, never here: this file stores the state it is given.
+ *
+ * Beside the document sits one small record per editor (schema "bss.notes-copied/1"): the notes
+ * that editor last copied, as { noteId: short hash of the note's words }. A note carries no
+ * updated-at and an edit to its words keeps its createdAt, so the words are what tell a changed
+ * note from a copied one. The marker holds no note text, is read only by its owner, and a
+ * publish never reads it.
  */
 
 import crypto from "node:crypto";
 import { HttpError } from "./http.mjs";
-import { editorNotesGet, editorNotesSet } from "./published.mjs";
+import { editorNotesGet, editorNotesSet, editorCopiedGet, editorCopiedSet } from "./published.mjs";
 
 export const NOTES_SCHEMA = "bss.notes/1";
+export const COPIED_SCHEMA = "bss.notes-copied/1";
 const NOTES_LIMIT = 1000;
 
 const str = (v, max) => (typeof v === "string" && v.length <= max ? v : null);
@@ -44,10 +51,39 @@ async function write(was, notes) {
   return { version: next.version, notes: next.notes };
 }
 
-/* The whole list, as it stands: every editor sees every note, open and cleared alike. */
-export async function listNotes() {
+/* The whole list, as it stands: every editor sees every note, open and cleared alike. The
+   caller's own copied marker rides along, so their editor can mark what is new to them. */
+export async function listNotes(who) {
   const was = await doc();
-  return { version: was.version, notes: was.notes };
+  return { version: was.version, notes: was.notes, copied: await copiedOf(who) };
+}
+
+/* The marker record's key: a digest of the editor's sign-in subject, so the key carries no
+   name or address, and one editor's record is never another's. */
+const copiedKey = (who) => crypto.createHash("sha256").update(String(who?.sub || who?.name || "")).digest("hex").slice(0, 32);
+
+async function copiedOf(who) {
+  const was = await editorCopiedGet(copiedKey(who)).catch(() => null);
+  if (was && was.schema === COPIED_SCHEMA && was.copied && typeof was.copied === "object" && !Array.isArray(was.copied)) return was.copied;
+  return {};
+}
+
+/* Record what this editor has just copied, replacing the marker whole: the copied block is
+   the whole open list, so the marker is too. An id the document no longer holds is dropped —
+   it can never be new again. A malformed entry refuses the write, as a malformed note does. */
+export async function markCopied(who, body) {
+  const sent = body?.copied;
+  if (!sent || typeof sent !== "object" || Array.isArray(sent)) throw new HttpError(400, "notes.shape");
+  const entries = Object.entries(sent);
+  if (entries.length > NOTES_LIMIT) throw new HttpError(400, "notes.shape");
+  for (const [id, hash] of entries) {
+    if (!/^n[0-9a-f]{12}$/.test(id) || typeof hash !== "string" || !/^[0-9a-f]{8}$/.test(hash)) throw new HttpError(400, "notes.shape");
+  }
+  const was = await doc();
+  const held = new Set(was.notes.map((n) => n.id));
+  const copied = Object.fromEntries(entries.filter(([id]) => held.has(id)));
+  await editorCopiedSet(copiedKey(who), { schema: COPIED_SCHEMA, copied });
+  return { copied };
 }
 
 /* A note's words: required, and no longer than the edit box's own limit. */

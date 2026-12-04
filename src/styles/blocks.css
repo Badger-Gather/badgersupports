@@ -2132,6 +2132,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-pick { display: block; width: 100%; min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-input); background: var(--cream-soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .edit-pick:hover { border-color: var(--accent); }
 .edit-pick-where { display: block; color: var(--muted); font-size: var(--fs-small); }
+.edit-note-new { display: inline-block; margin-left: var(--s2); padding: 0 var(--s1); border-radius: var(--r-input); background: var(--accent); color: var(--cream-soft); font-size: var(--fs-small); font-weight: 700; }
 .edit-more .btn { margin-top: var(--s3); }
 /* The words being edited can be long: the box takes the page's width, less its gutters (owner, 12 Nov 2026). */
 .edit-dialog { width: min(64rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
