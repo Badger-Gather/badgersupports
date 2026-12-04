@@ -21,12 +21,15 @@ import { linkProblem } from "./links.mjs";
 
 export const EDITS_SCHEMA = "bss.edits/1";
 
-/* Keys whose strings are structure, never words. */
+/* Keys whose strings are structure, never words. `fallback` is here on the same ground as the references:
+   on a legal block it holds a stored copy of a document whose words are Connect's to edit, refreshed by
+   ops/refresh-legal.mjs — the site's editing surfaces never offer it, and a saved edit naming it finds no
+   floor here and is refused. */
 const STRUCTURAL = new Set([
   "id", "type", "href", "media", "icon", "anchor", "form", "variant", "heading", "place", "person", "program",
   "path", "schema", "analytics", "photo", "photos", "aliases", "home", "kind", "group", "card", "show", "source",
   "tone", "startsOn", "endsOn", "file", "lang", "connectOrigin", "liveOrigin", "origin", "url", "accessibilityEmail",
-  "description", "category", "series", "questionIds", "topic",
+  "description", "category", "series", "questionIds", "topic", "fallback",
 ]);
 /* The parts of site.json a visitor reads on every page. */
 const SITE_PARTS = ["nav", "headerAction", "supportLine", "footer"];

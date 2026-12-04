@@ -501,6 +501,7 @@ Reads: `legal` · analytics: `none` · photos load lazy
 | Field | Type | |
 |---|---|---|
 | `doc` | one line of text | **required** |
+| `fallback` | one line of text |  |
 
 ### Statement banner — `statement`
 

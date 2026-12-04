@@ -12,6 +12,8 @@ import { legalDocuments, legalNow, forgetLegal } from "../netlify/lib/legal.mjs"
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { useStore, memoryStore } from "../netlify/lib/published.mjs";
 import { legalParagraphs } from "../src/render/blocks/legal.mjs";
+import legalBlock from "../src/render/blocks/legal.mjs";
+import { pageStrings, pageValues, floorValue, editProblem } from "../src/shared/edits.mjs";
 import { renderForm } from "../src/render/form.mjs";
 
 const form = (key) => JSON.parse(fs.readFileSync(path.join(ROOT, "content/forms", `${key}.json`), "utf8"));
@@ -100,4 +102,32 @@ test("the legal reader drops a document whose fingerprint does not match, and fa
     useStore(memoryStore()); forgetLegal();
     assert.equal(await legalNow(), null);
   } finally { console.error = old; useConnect(null); forgetLegal(); }
+});
+
+test("the legal block draws its stored copy while Connect has published nothing, and Connect's version in preference", () => {
+  const block = { id: "b-fiction", type: "legal", doc: "fictional-terms", fallback: "Fictional stored words.\n\n## A stored heading\n\nMore stored words." };
+  const ctx = (legal) => ({ data: { legal }, t });
+  const stored = String(legalBlock.render(block, ctx({})));
+  assert.match(stored, /Fictional stored words\./);
+  assert.match(stored, /<h2>A stored heading<\/h2>/);
+  assert.doesNotMatch(stored, /legal-version/, "the stored copy carries no version line: the version is Connect's to state");
+  const live = String(legalBlock.render(block, ctx({ "fictional-terms": { id: "fictional-terms", version: 4, words: "Fictional published words.", publishedAt: "2026-11-09T12:00:00Z" } })));
+  assert.match(live, /Fictional published words\./);
+  assert.doesNotMatch(live, /stored words/, "Connect's version replaces the stored copy");
+  assert.equal(String(legalBlock.render({ id: "b-fiction", type: "legal", doc: "fictional-terms" }, ctx({}))), "", "no stored copy and nothing published: nothing drawn");
+});
+
+test("the shipped privacy page carries its words only as the legal block's stored copy, which no edit can reach", () => {
+  const page = JSON.parse(fs.readFileSync(path.join(ROOT, "content/pages/privacy-policy.json"), "utf8"));
+  assert.deepEqual(page.blocks.map((b) => b.type), ["pagehead", "legal"], "the page is its head and the document, nothing else");
+  const legal = page.blocks[1];
+  assert.ok(typeof legal.fallback === "string" && legal.fallback.includes("By accessing or using the Services, you consent to this Privacy Policy."), "the stored copy holds the text");
+  assert.ok(!("lead" in page.blocks[0]), "the head's own date line went with the site's retired version");
+  const targets = [...pageStrings(page), ...pageValues(page)].map((x) => x.target);
+  assert.ok(!targets.some((x) => x.includes("fallback")), "the stored copy is offered on no editing surface");
+  assert.ok(!targets.some((x) => x.includes("/body")), "the page has no words of its own left to edit");
+  const target = "page:pg-privacy-policy:b-pp-legal/fallback";
+  const floor = floorValue(target, { site: {}, pages: [page], text: {} });
+  assert.equal(floor, undefined, "the stored copy has no floor a save could name");
+  assert.equal(editProblem(target, "Changed words.", floor), "edit.target", "a save naming it is refused");
 });

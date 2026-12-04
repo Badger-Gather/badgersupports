@@ -318,3 +318,11 @@ test("a form's switch that cannot be read: the page keeps its published words, d
   const faq = await get("/about/faq/");
   assert.equal(faq.headers.get("netlify-cdn-cache-control"), PAGE_CACHE["netlify-cdn-cache-control"], "a page with no form never asks");
 });
+
+test("the privacy page stands on the legal block's stored copy while Connect has published nothing", async () => {
+  await given();
+  const body = await (await get("/operations/privacy-policy/")).text();
+  assert.match(body, /<h2>6\. Confidentiality and Peer Support<\/h2>/, "the stored copy draws, headings and all");
+  assert.match(body, /Peer support depends on trust/);
+  assert.doesNotMatch(body, /Effective date \/ last updated/, "the retired site version's date line does not stand over it");
+});
