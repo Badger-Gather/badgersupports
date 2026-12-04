@@ -859,7 +859,7 @@
     },
     "form.status.network": {
       "group": "forms",
-      "text": "Unable to send — check your connection and press Send again. Your answers are kept, and sending again will not create a second request.",
+      "text": "Couldn’t send — check your connection and press Send again. Your answers are kept.",
       "where": "When the connection failed."
     },
     "form.status.rateLimited": {
