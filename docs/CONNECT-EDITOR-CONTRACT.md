@@ -1098,29 +1098,29 @@ the site adds the markup.
 | `staff.delivery.backupFailed` | {{n}} backup row could not be written | Staff page, on a form's delivery line, when a backup workbook row failed to be written. | `{{n}}` |
 | `staff.delivery.backupStuck` | {{n}} backup row needs a person | Staff page, on a form's delivery line, when a backup row failed so often that writing it is a person's to start again. | `{{n}}` |
 | `staff.delivery.reasonLine` | Why it stopped: {{reason}} | Staff page, on a form's delivery line, when an answer's delivery failed or needs a person. | `{{reason}}` |
-| `staff.delivery.reason.fileChanged` | the attached files no longer match the saved form | Staff page, the delivery reason when the files saved with an answer no longer match it. |  |
-| `staff.delivery.reason.agreementOutOfDate` | an agreement in the answer was published again after it was sent, so the answer waits for a director | Staff page, the delivery reason when Connect refuses an agreement as out of date. |  |
-| `staff.delivery.reason.formUnknown` | the form this answer belongs to can no longer be read | Staff page, the delivery reason when a form's saved definition is missing. |  |
-| `staff.delivery.reason.backupMissing` | the backup workbook did not take the row | Staff page, the delivery reason when a backup row was not written. |  |
+| `staff.delivery.reason.fileChanged` | Files no longer match the saved form | Staff page, the delivery reason when the files saved with an answer no longer match it. |  |
+| `staff.delivery.reason.agreementOutOfDate` | An agreement was republished after it was sent | Staff page, the delivery reason when Connect refuses an agreement as out of date. |  |
+| `staff.delivery.reason.formUnknown` | The form can no longer be read | Staff page, the delivery reason when a form's saved definition is missing. |  |
+| `staff.delivery.reason.backupMissing` | The backup workbook did not take the row | Staff page, the delivery reason when a backup row was not written. |  |
 | `staff.delivery.reason.other` | sending failed; Send Waiting Answers Now tries again | Staff page, the delivery reason when the recorded reason has no plainer words. |  |
 | `staff.delivery.view` | View | Staff page, button on a form's card when a delivery has stopped, opening the delivery details pop-up. |  |
 | `staff.delivery.blockerAgreement` | An answer waits for a director to review its agreements. | Staff page, on a form's card when Connect refused an answer because an agreement in it was published again after it was sent. |  |
 | `staff.delivery.detail.title` | Delivery details | Staff page, the delivery pop-up's heading. |  |
 | `staff.delivery.detail.close` | Close | Staff page, button closing the delivery pop-up. |  |
 | `staff.delivery.detail.loading` | Asking Connect… | Staff page, in the delivery pop-up while the details are fetched. |  |
-| `staff.delivery.detail.noConnect` | Connect could not be asked just now. What this site holds is below. | Staff page, in the delivery pop-up when Connect did not answer. |  |
+| `staff.delivery.detail.noConnect` | Connect could not be asked just now. | Staff page, in the delivery pop-up when Connect did not answer. |  |
 | `staff.delivery.detail.received` | Received {{when}} | Staff page, in the delivery pop-up, under an answer's reference. | `{{when}}` |
 | `staff.delivery.detail.kind.ingest` | Sending to Connect | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
 | `staff.delivery.detail.kind.receipt` | The receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
 | `staff.delivery.detail.kind.notice` | The team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |
 | `staff.delivery.detail.kind.backup` | The backup copy | Staff page, in the delivery pop-up, naming an answer's backup workbook row. |  |
-| `staff.delivery.detail.failed.one` | {{kind}} failed. Tried 1 time. Next try {{when}}. | Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again. | `{{kind}}` `{{when}}` |
-| `staff.delivery.detail.failed.other` | {{kind}} failed. Tried {{n}} times. Next try {{when}}. | Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again. | `{{kind}}` `{{n}}` `{{when}}` |
-| `staff.delivery.detail.stuck` | {{kind}} stopped after {{n}} tries. | Staff page, in the delivery pop-up, for a delivery that failed so often that sending it is a person's to start again. | `{{kind}}` `{{n}}` |
-| `staff.delivery.detail.held` | {{kind}} is held. | Staff page, in the delivery pop-up, for a delivery a person or a setting holds. | `{{kind}}` |
-| `staff.delivery.detail.notHeld` | Connect does not hold this answer. | Staff page, in the delivery pop-up, when Connect has no answer with this reference. |  |
+| `staff.delivery.detail.failed.one` | {{kind}} failed, tried 1 time, next try {{when}} | Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again. | `{{kind}}` `{{when}}` |
+| `staff.delivery.detail.failed.other` | {{kind}} failed, tried {{n}} times, next try {{when}} | Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again. | `{{kind}}` `{{n}}` `{{when}}` |
+| `staff.delivery.detail.stuck` | {{kind}} stopped after {{n}} tries | Staff page, in the delivery pop-up, for a delivery that failed so often that sending it is a person's to start again. | `{{kind}}` `{{n}}` |
+| `staff.delivery.detail.held` | {{kind}} held | Staff page, in the delivery pop-up, for a delivery a person or a setting holds. | `{{kind}}` |
+| `staff.delivery.detail.notHeld` | Not in Connect | Staff page, in the delivery pop-up, when Connect has no answer with this reference. |  |
 | `staff.delivery.detail.holds` | Connect holds this answer. | Staff page, in the delivery pop-up, when Connect has the answer. |  |
-| `staff.delivery.detail.stateLine` | Its state in Connect: {{status}}. Last changed {{when}}. | Staff page, in the delivery pop-up, for an answer Connect holds. | `{{status}}` `{{when}}` |
+| `staff.delivery.detail.stateLine` | In Connect: {{status}}, last changed {{when}} | Staff page, in the delivery pop-up, for an answer Connect holds. | `{{status}}` `{{when}}` |
 | `staff.delivery.detail.status.new` | new | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
 | `staff.delivery.detail.status.seen` | seen | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
 | `staff.delivery.detail.status.done` | done | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
@@ -1129,17 +1129,17 @@ the site adds the markup.
 | `staff.delivery.detail.status.pending` | waiting | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
 | `staff.delivery.detail.status.subscribed` | on the email list | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
 | `staff.delivery.detail.status.notJoined` | not joined | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
-| `staff.delivery.detail.filesAll` | All {{n}} files arrived in Connect. | Staff page, in the delivery pop-up, when every file an answer listed is in Connect whole. | `{{n}}` |
-| `staff.delivery.detail.filesSome` | {{arrived}} of {{n}} files arrived in Connect in full. | Staff page, in the delivery pop-up, when some of an answer's files are not in Connect whole yet. | `{{arrived}}` `{{n}}` |
-| `staff.delivery.detail.filesArriving.one` | One file is still arriving in Connect. | Staff page, in the delivery pop-up, when one of an answer's files has reached Connect in pieces but not whole. |  |
-| `staff.delivery.detail.filesArriving.other` | {{n}} files are still arriving in Connect. | Staff page, in the delivery pop-up, when more than one of an answer's files has reached Connect in pieces but not whole. | `{{n}}` |
+| `staff.delivery.detail.filesAll` | All {{n}} files in Connect | Staff page, in the delivery pop-up, when every file an answer listed is in Connect whole. | `{{n}}` |
+| `staff.delivery.detail.filesSome` | {{arrived}} of {{n}} files in Connect | Staff page, in the delivery pop-up, when some of an answer's files are not in Connect whole yet. | `{{arrived}}` `{{n}}` |
+| `staff.delivery.detail.filesArriving.one` | One file still arriving | Staff page, in the delivery pop-up, when one of an answer's files has reached Connect in pieces but not whole. |  |
+| `staff.delivery.detail.filesArriving.other` | {{n}} files still arriving | Staff page, in the delivery pop-up, when more than one of an answer's files has reached Connect in pieces but not whole. | `{{n}}` |
 | `staff.delivery.detail.ckind.notice` | The team notice in Connect | Staff page, in the delivery pop-up, naming the notice email Connect queued. |  |
 | `staff.delivery.detail.ckind.receipt` | The receipt in Connect | Staff page, in the delivery pop-up, naming the receipt email Connect queued. |  |
-| `staff.delivery.detail.queued` | {{kind}} is queued. | Staff page, in the delivery pop-up, for an email Connect has queued and not sent yet. | `{{kind}}` |
-| `staff.delivery.detail.sending` | {{kind}} is being sent. | Staff page, in the delivery pop-up, for an email Connect is sending. | `{{kind}}` |
-| `staff.delivery.detail.sentAt` | {{kind}} was sent {{when}}. | Staff page, in the delivery pop-up, for an email Connect sent. | `{{kind}}` `{{when}}` |
-| `staff.delivery.detail.cfailed` | {{kind}} failed. | Staff page, in the delivery pop-up, for an email Connect could not send; the recorded reason follows. | `{{kind}}` |
-| `staff.delivery.detail.removed` | {{kind}} was removed. | Staff page, in the delivery pop-up, for an email Connect removed from its queue. | `{{kind}}` |
+| `staff.delivery.detail.queued` | {{kind}} queued | Staff page, in the delivery pop-up, for an email Connect has queued and not sent yet. | `{{kind}}` |
+| `staff.delivery.detail.sending` | {{kind}} sending | Staff page, in the delivery pop-up, for an email Connect is sending. | `{{kind}}` |
+| `staff.delivery.detail.sentAt` | {{kind}} sent {{when}} | Staff page, in the delivery pop-up, for an email Connect sent. | `{{kind}}` `{{when}}` |
+| `staff.delivery.detail.cfailed` | {{kind}} failed | Staff page, in the delivery pop-up, for an email Connect could not send; the recorded reason follows. | `{{kind}}` |
+| `staff.delivery.detail.removed` | {{kind}} removed | Staff page, in the delivery pop-up, for an email Connect removed from its queue. | `{{kind}}` |
 | `staff.delivery.detail.empty` | Nothing is waiting on this form. | Staff page, in the delivery pop-up, when no answer on the form is stopped. |  |
 | `staff.delivery.detail.fixTitle` | What would fix it | Staff page, heading over the fixes at the foot of the delivery pop-up. |  |
 | `staff.delivery.detail.fixSender` | Set a verified sender for this site, and the held receipts and notices will send. | Staff page, in the delivery pop-up, when receipts or notices are held for want of a verified sender. |  |

@@ -94,11 +94,12 @@ function say(words) {
 /* ---------- forms ---------- */
 
 /* A delivery error code in plain words (WF89-20): the codes the outbox keeps are mapped to
-   the registry's lines; a code with no line falls back to the one plain line, never the raw code. */
+   the registry's lines. A code with no line adds no line of its own — the row's state already
+   says the delivery stopped — and the raw code is never shown. */
 function deliveryReason(code) {
   if (!code) return "";
   const key = String(code).replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, "");
-  return t(`staff.delivery.reason.${key}`) || t("staff.delivery.reason.other");
+  return t(`staff.delivery.reason.${key}`) || "";
 }
 
 function deliveryLine(f, connect, deliveryState = {}) {
@@ -291,15 +292,31 @@ let detailBox = null;
 function openDeliveryDetail(f) {
   if (!detailBox) {
     const body = el("div", { className: "staff-detail" });
+    /* The pop-up's actions share one row at its foot: Send Waiting Answers Now stands beside
+       Close from the start, hidden until the fetched detail says a stopped delivery can be
+       tried again — a row's buttons sit on one line, never stacked. */
+    const again = el("button", { type: "button", className: "btn", hidden: true, textContent: t("staff.retry") });
     const close = el("button", { type: "button", className: "btn", textContent: t("staff.delivery.detail.close") });
     const box = el("dialog", { className: "staff-dialog" },
       el("h3", { textContent: t("staff.delivery.detail.title") }), body,
-      el("div", { className: "staff-actions" }, close));
+      el("div", { className: "staff-actions" }, again, close));
     close.addEventListener("click", () => box.close());
+    again.addEventListener("click", async () => {
+      if (isBusy(again)) return;
+      const done = busy(again, t("staff.retrying"));
+      const r = await call("/api/staff/outbox/retry", { method: "POST", body: {} }).catch(offline);
+      done();
+      if (!again.isConnected) return;
+      if (r.status !== 200) { const [, words] = refused(r); say(words); return; }
+      say(t("staff.retried", { sent: r.body.sent || 0, failed: r.body.failed || 0 }));
+      loadDeliveryDetail(detailBox.form, detailBox.body);
+    });
     document.body.append(box);
-    detailBox = { box, body };
+    detailBox = { box, body, again, form: f };
   }
-  const { box, body } = detailBox;
+  const { box, body, again } = detailBox;
+  detailBox.form = f;
+  again.hidden = true;
   body.replaceChildren(el("p", { textContent: t("staff.delivery.detail.loading") }));
   if (!box.open) box.showModal();
   loadDeliveryDetail(f, body);
@@ -308,42 +325,51 @@ function openDeliveryDetail(f) {
 async function loadDeliveryDetail(f, body) {
   const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/delivery`).catch(offline);
   if (!body.isConnected) return;
-  if (r.status !== 200) { const [why, words] = refused(r); body.replaceChildren(why); say(words); return; }
-  body.replaceChildren(...deliveryDetailView(r.body, f));
+  if (r.status !== 200) { const [why, words] = refused(r); detailBox.again.hidden = true; body.replaceChildren(why); say(words); return; }
+  const view = deliveryDetailView(r.body, f);
+  body.replaceChildren(...view.nodes);
+  detailBox.again.hidden = !view.canRetry;
   say(t("staff.delivery.detail.title"));
 }
 
-/* The pop-up's insides: the form's name, then one block per stopped answer — this site's rows
-   first, then what Connect holds for the same reference — and at the foot, what would fix it. */
+/* The pop-up's insides: the form's name, then one block per stopped answer, kept to the facts
+   a director acts on — when it arrived, this site's state in one line, what Connect holds in
+   one line, files still arriving, and a failure reason where one is recorded (Connect's own
+   words, word for word). At the foot, what would fix it, one line per fix. The view also says
+   whether a stopped delivery can be tried again; the retry button itself stands in the
+   pop-up's foot, beside Close. */
 function deliveryDetailView(d, f) {
   const nodes = [el("p", { className: "staff-detail-form", textContent: d.title })];
   if (d.connectAsked && !d.connect) nodes.push(el("p", { textContent: t("staff.delivery.detail.noConnect") }));
   let senderFix = false, agreementFix = false, backupFix = false, canRetry = false;
   for (const a of d.answers) {
     const lines = [];
+    const parts = [];
     for (const row of a.rows) {
       const kind = t(`staff.delivery.detail.kind.${row.kind}`);
-      if (row.state === "failed") { lines.push(t(row.attempts === 1 ? "staff.delivery.detail.failed.one" : "staff.delivery.detail.failed.other", { kind, n: row.attempts, when: when(row.nextAt) })); canRetry = true; }
-      else if (row.state === "stuck") { lines.push(t("staff.delivery.detail.stuck", { kind, n: row.attempts })); canRetry = true; }
+      if (row.state === "failed") { parts.push(t(row.attempts === 1 ? "staff.delivery.detail.failed.one" : "staff.delivery.detail.failed.other", { kind, n: row.attempts, when: when(row.nextAt) })); canRetry = true; }
+      else if (row.state === "stuck") { parts.push(t("staff.delivery.detail.stuck", { kind, n: row.attempts })); canRetry = true; }
       else if (row.state === "held") {
-        lines.push(t("staff.delivery.detail.held", { kind }));
+        parts.push(t("staff.delivery.detail.held", { kind }));
         if (row.holdReason === "sender-unverified") senderFix = true;
       }
       const reason = row.lastError ? deliveryReason(row.lastError)
         : row.holdReason && row.holdReason !== "sender-unverified" ? deliveryReason(row.holdReason) : "";
-      if (reason) lines.push(reason);
+      if (reason) parts.push(reason);
       if (row.lastError === "agreement.out-of-date" || row.holdReason === "agreement.out-of-date") agreementFix = true;
       if (row.kind === "backup" && !d.backupSet) backupFix = true;
     }
+    if (parts.length) lines.push(parts.join(" · "));
     const c = d.connect?.[a.ref];
     if (d.connect) {
       if (!c?.held) lines.push(t("staff.delivery.detail.notHeld"));
       else {
-        lines.push(t("staff.delivery.detail.holds"));
         const statusWord = t(`staff.delivery.detail.status.${DETAIL_STATUS[c.status] || "none"}`) || c.status;
         lines.push(t("staff.delivery.detail.stateLine", { status: statusWord, when: when(c.updatedAt) }));
-        if (c.files?.listed) lines.push(t(c.files.arrived >= c.files.listed ? "staff.delivery.detail.filesAll" : "staff.delivery.detail.filesSome", { n: c.files.listed, arrived: c.files.arrived }));
-        if (c.files?.arriving) lines.push(t(c.files.arriving === 1 ? "staff.delivery.detail.filesArriving.one" : "staff.delivery.detail.filesArriving.other", { n: c.files.arriving }));
+        const fileParts = [];
+        if (c.files?.listed) fileParts.push(t(c.files.arrived >= c.files.listed ? "staff.delivery.detail.filesAll" : "staff.delivery.detail.filesSome", { n: c.files.listed, arrived: c.files.arrived }));
+        if (c.files?.arriving) fileParts.push(t(c.files.arriving === 1 ? "staff.delivery.detail.filesArriving.one" : "staff.delivery.detail.filesArriving.other", { n: c.files.arriving }));
+        if (fileParts.length) lines.push(fileParts.join(" · "));
         for (const m of c.mail || []) {
           const kind = t(`staff.delivery.detail.ckind.${m.kind}`);
           if (m.heldAt) lines.push(t("staff.delivery.detail.held", { kind }));
@@ -365,22 +391,8 @@ function deliveryDetailView(d, f) {
   if (senderFix) fixes.push(el("p", { textContent: t("staff.delivery.detail.fixSender") }));
   if (agreementFix) fixes.push(el("p", { textContent: t("staff.delivery.detail.fixAgreement") }));
   if (backupFix) fixes.push(el("p", { textContent: t("staff.delivery.detail.fixBackup") }));
-  if (canRetry) {
-    const again = el("button", { type: "button", className: "btn", textContent: t("staff.retry") });
-    again.addEventListener("click", async () => {
-      if (isBusy(again)) return;
-      const done = busy(again, t("staff.retrying"));
-      const r = await call("/api/staff/outbox/retry", { method: "POST", body: {} }).catch(offline);
-      done();
-      if (!again.isConnected) return;
-      if (r.status !== 200) { const [, words] = refused(r); say(words); return; }
-      say(t("staff.retried", { sent: r.body.sent || 0, failed: r.body.failed || 0 }));
-      loadDeliveryDetail(f, detailBox.body);
-    });
-    fixes.push(el("div", { className: "staff-actions" }, again));
-  }
   if (fixes.length) nodes.push(el("div", { className: "staff-detail-fixes" }, el("h4", { textContent: t("staff.delivery.detail.fixTitle") }), ...fixes));
-  return nodes;
+  return { nodes, canRetry };
 }
 
 function formCard(f, connect, connectUrl, deliveryState = {}) {

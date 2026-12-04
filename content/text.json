@@ -1759,22 +1759,22 @@
     },
     "staff.delivery.reason.fileChanged": {
       "group": "staff",
-      "text": "the attached files no longer match the saved form",
+      "text": "Files no longer match the saved form",
       "where": "Staff page, the delivery reason when the files saved with an answer no longer match it."
     },
     "staff.delivery.reason.agreementOutOfDate": {
       "group": "staff",
-      "text": "an agreement in the answer was published again after it was sent, so the answer waits for a director",
+      "text": "An agreement was republished after it was sent",
       "where": "Staff page, the delivery reason when Connect refuses an agreement as out of date."
     },
     "staff.delivery.reason.formUnknown": {
       "group": "staff",
-      "text": "the form this answer belongs to can no longer be read",
+      "text": "The form can no longer be read",
       "where": "Staff page, the delivery reason when a form's saved definition is missing."
     },
     "staff.delivery.reason.backupMissing": {
       "group": "staff",
-      "text": "the backup workbook did not take the row",
+      "text": "The backup workbook did not take the row",
       "where": "Staff page, the delivery reason when a backup row was not written."
     },
     "staff.delivery.reason.other": {
@@ -1809,7 +1809,7 @@
     },
     "staff.delivery.detail.noConnect": {
       "group": "staff",
-      "text": "Connect could not be asked just now. What this site holds is below.",
+      "text": "Connect could not be asked just now.",
       "where": "Staff page, in the delivery pop-up when Connect did not answer."
     },
     "staff.delivery.detail.received": {
@@ -1839,27 +1839,27 @@
     },
     "staff.delivery.detail.failed.one": {
       "group": "staff",
-      "text": "{{kind}} failed. Tried 1 time. Next try {{when}}.",
+      "text": "{{kind}} failed, tried 1 time, next try {{when}}",
       "where": "Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again."
     },
     "staff.delivery.detail.failed.other": {
       "group": "staff",
-      "text": "{{kind}} failed. Tried {{n}} times. Next try {{when}}.",
+      "text": "{{kind}} failed, tried {{n}} times, next try {{when}}",
       "where": "Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again."
     },
     "staff.delivery.detail.stuck": {
       "group": "staff",
-      "text": "{{kind}} stopped after {{n}} tries.",
+      "text": "{{kind}} stopped after {{n}} tries",
       "where": "Staff page, in the delivery pop-up, for a delivery that failed so often that sending it is a person's to start again."
     },
     "staff.delivery.detail.held": {
       "group": "staff",
-      "text": "{{kind}} is held.",
+      "text": "{{kind}} held",
       "where": "Staff page, in the delivery pop-up, for a delivery a person or a setting holds."
     },
     "staff.delivery.detail.notHeld": {
       "group": "staff",
-      "text": "Connect does not hold this answer.",
+      "text": "Not in Connect",
       "where": "Staff page, in the delivery pop-up, when Connect has no answer with this reference."
     },
     "staff.delivery.detail.holds": {
@@ -1869,7 +1869,7 @@
     },
     "staff.delivery.detail.stateLine": {
       "group": "staff",
-      "text": "Its state in Connect: {{status}}. Last changed {{when}}.",
+      "text": "In Connect: {{status}}, last changed {{when}}",
       "where": "Staff page, in the delivery pop-up, for an answer Connect holds."
     },
     "staff.delivery.detail.status.new": {
@@ -1914,22 +1914,22 @@
     },
     "staff.delivery.detail.filesAll": {
       "group": "staff",
-      "text": "All {{n}} files arrived in Connect.",
+      "text": "All {{n}} files in Connect",
       "where": "Staff page, in the delivery pop-up, when every file an answer listed is in Connect whole."
     },
     "staff.delivery.detail.filesSome": {
       "group": "staff",
-      "text": "{{arrived}} of {{n}} files arrived in Connect in full.",
+      "text": "{{arrived}} of {{n}} files in Connect",
       "where": "Staff page, in the delivery pop-up, when some of an answer's files are not in Connect whole yet."
     },
     "staff.delivery.detail.filesArriving.one": {
       "group": "staff",
-      "text": "One file is still arriving in Connect.",
+      "text": "One file still arriving",
       "where": "Staff page, in the delivery pop-up, when one of an answer's files has reached Connect in pieces but not whole."
     },
     "staff.delivery.detail.filesArriving.other": {
       "group": "staff",
-      "text": "{{n}} files are still arriving in Connect.",
+      "text": "{{n}} files still arriving",
       "where": "Staff page, in the delivery pop-up, when more than one of an answer's files has reached Connect in pieces but not whole."
     },
     "staff.delivery.detail.ckind.notice": {
@@ -1944,27 +1944,27 @@
     },
     "staff.delivery.detail.queued": {
       "group": "staff",
-      "text": "{{kind}} is queued.",
+      "text": "{{kind}} queued",
       "where": "Staff page, in the delivery pop-up, for an email Connect has queued and not sent yet."
     },
     "staff.delivery.detail.sending": {
       "group": "staff",
-      "text": "{{kind}} is being sent.",
+      "text": "{{kind}} sending",
       "where": "Staff page, in the delivery pop-up, for an email Connect is sending."
     },
     "staff.delivery.detail.sentAt": {
       "group": "staff",
-      "text": "{{kind}} was sent {{when}}.",
+      "text": "{{kind}} sent {{when}}",
       "where": "Staff page, in the delivery pop-up, for an email Connect sent."
     },
     "staff.delivery.detail.cfailed": {
       "group": "staff",
-      "text": "{{kind}} failed.",
+      "text": "{{kind}} failed",
       "where": "Staff page, in the delivery pop-up, for an email Connect could not send; the recorded reason follows."
     },
     "staff.delivery.detail.removed": {
       "group": "staff",
-      "text": "{{kind}} was removed.",
+      "text": "{{kind}} removed",
       "where": "Staff page, in the delivery pop-up, for an email Connect removed from its queue."
     },
     "staff.delivery.detail.empty": {
