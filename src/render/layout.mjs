@@ -164,6 +164,28 @@ function accessibility(ctx) {
   return [words, " ", a];
 }
 
+/* The footer's funding line: its words with the two names it carries linked — Badger Supports
+   to its own home page, and the Associated Students of Madison to the small pop-up the script
+   opens over the page (site.js), which holds the Students' logo. Without the script that link
+   goes to the Students' own site, as it should. A name the words no longer carry is simply not
+   linked, as the accessibility line above treats its address. */
+function fundingLine(ctx) {
+  const marks = [
+    ["Associated Students of Madison", (label) => link(ctx, "https://asm.wisc.edu", label, { attrs: { "data-asm-open": "" } })],
+    ["Badger Supports", (label) => link(ctx, "https://badgersupports.org", label)],
+  ];
+  let parts = [ctx.site.footer.funding];
+  for (const [label, make] of marks) {
+    parts = parts.flatMap((p) => {
+      if (typeof p !== "string") return [p];
+      const i = p.indexOf(label);
+      if (i < 0) return [p];
+      return [p.slice(0, i), make(label), p.slice(i + label.length)];
+    });
+  }
+  return parts;
+}
+
 function footer(ctx) {
   const f = ctx.site.footer;
   return html`<footer class="site-footer"><div class="wrap">
@@ -174,7 +196,7 @@ function footer(ctx) {
       ${f.email ? html`<p class="footer-mail">${icon("mail", "footer-mail-ic")}<a href="${f.email.href}">${f.email.label}</a></p>` : ""}
       ${f.address ? html`<p class="footer-address">${link(ctx, "/directions/sac-mhh/", f.address)}</p>` : ""}
       <p>${f.affiliation}</p>
-      <p>${f.funding}</p>
+      <p>${fundingLine(ctx)}</p>
       </div>
     </div>
     ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></div>`)}
@@ -201,6 +223,10 @@ function footer(ctx) {
          from its stamp (ops/build-info.mjs). Not a link; a render with no build behind it, or no
          version to show, draws no line. */
     ctx.buildInfo?.version ? html`<p class="footer-version">${ctx.t("footer.version", { version: ctx.buildInfo.version, commit: ctx.buildInfo.commit })}</p>` : ""}
+    ${/* The copyright line, the footer's last word: it stands in Badger Gather's name
+         (owner, 4 Dec 2026), and its words are the footer.copyright text key, like every
+         word on the site. */
+    html`<p class="footer-copy">${ctx.t("footer.copyright")}</p>`}
   </div>
 </div></footer>`;
 }
@@ -237,6 +263,16 @@ function signinPop(ctx) {
    Alumni page as they always have. */
 function alumniPop(ctx) {
   return html`<dialog class="alumni-pop" data-alumni-pop data-analytics="off" aria-labelledby="alumni-pop-h"><div class="alumni-pop-head"><h2 id="alumni-pop-h">${ctx.t("alumniPop.title")}</h2><button type="button" class="btn btn--quiet" data-alumni-close>${ctx.t("alumniPop.close")}</button></div><p>${ctx.t("alumniPop.line")}</p><div class="alumni-pop-actions">${link(ctx, "/forms/email-list/", ctx.t("alumniPop.cta"), { class: "btn btn--big", icon: "mail", attrs: { "data-alumni-cta": "" } })}</div></dialog>`;
+}
+
+/* The Associated Students of Madison pop-up: pressing the Students' name in the footer's
+   funding line opens this small card over the page (site.js) — the Students' logo, at a
+   readable size on the cream it needs for its black letters, and the logo itself links on
+   to the Students' own site (owner, 4 Dec 2026: the logo stands in this pop-up, never in
+   the footer itself). Without JavaScript the funding line's link goes to that site
+   directly, as it should. */
+function asmPop(ctx) {
+  return html`<dialog class="asm-pop" data-asm-pop data-analytics="off" aria-labelledby="asm-pop-h"><div class="asm-pop-head"><h2 id="asm-pop-h">${ctx.t("footer.asmTitle")}</h2><button type="button" class="btn btn--quiet" data-asm-close>${ctx.t("footer.asmClose")}</button></div><p class="asm-pop-logo">${link(ctx, "https://asm.wisc.edu", html`<img src="/assets/brand/asm-logo.png" width="997" height="226" alt="${ctx.t("footer.asmLogoAlt")}">`)}</p></dialog>`;
 }
 
 function protoNotice(ctx) {
@@ -338,6 +374,7 @@ ${supportLine(ctx)}
 ${footer(ctx)}
 ${signinPop(ctx)}
 ${alumniPop(ctx)}
+${asmPop(ctx)}
 ${a11yPanel(ctx)}
 ${a11yButton(ctx)}
 ${safetyExit(ctx)}

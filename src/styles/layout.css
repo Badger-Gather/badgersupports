@@ -158,6 +158,25 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .alumni-pop p { margin: var(--s3) 0 0; }
 .alumni-pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
 
+/* The Associated Students of Madison pop-up (layout.mjs draws it, site.js opens it from the
+   footer's funding line): a small centred modal card in the site's paper, the Alumni card's
+   shape with the sign-in pop-up's scrim. The logo stands on a cream panel with its own
+   border — its letters are black, so the cream keeps them readable on the paper in either
+   theme — and the panel is the link on to the Students' site. */
+.asm-pop {
+  width: min(24rem, calc(100vw - 2 * var(--s4)));
+  max-height: calc(100dvh - 2 * var(--s4));
+  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
+  overflow-y: auto;
+}
+.asm-pop::backdrop { background: var(--scrim); }
+.asm-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.asm-pop-head h2 { margin: 0; font-size: var(--fs-h3); }
+.asm-pop-logo { margin: var(--s4) 0 0; }
+.asm-pop-logo a { display: block; padding: var(--s3); background: var(--cream); border: 2px solid var(--ink); border-radius: var(--r-card); }
+.asm-pop-logo img { display: block; width: 100%; height: auto; }
+
 /* The Get Involved button leaves the header where the row cannot carry it. The full row
    at the original spacing — brand, five word items, the Search magnifier and the button —
    fits the page column only from 1116 up (measured on the built home page at every width
@@ -298,6 +317,9 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    it was built from (src/render/layout.mjs, from ops/build-info.mjs). Build data, not wording;
    it closes the strip: in the three-group grid it spans the strip's full width under the groups. */
 .footer-bottom .footer-version { grid-column: 1 / -1; margin: 0; }
+/* The copyright line (owner, 4 Dec 2026): it closes the strip under the version line, in
+   Badger Gather's name, spanning the strip's full width the same way. */
+.footer-bottom .footer-copy { grid-column: 1 / -1; margin: 0; }
 .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; }
 .staff-link { opacity: .9; }
 
