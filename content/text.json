@@ -1411,6 +1411,10 @@
       "text": "Admin sign in",
       "where": "Maintenance page: the name of the brand link an admin uses to sign in. It is read by screen readers only; nothing on the page shows it."
     },
+    "error.reference": {
+      "group": "system",
+      "text": "Reference: {{id}}",
+      "where": "The last line of an error, after the message and anything it offers to do. {{id}} is the error's two-part reference, which the site makes fresh for each error; it is never typed here."    },
     "directions.all": {
       "group": "rooms",
       "text": "All Rooms",

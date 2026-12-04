@@ -27,6 +27,7 @@
  * it with the rest of the tools. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 import { deadline } from "./fetch-timeout.js";
 
 /* A search's words, and a card's: lower case, a space where a letter meets a digit (so
@@ -157,7 +158,7 @@ for (const box of document.querySelectorAll("[data-courses]")) {
     } finally { timer.clear(); }
   };
   const fail = () => {
-    count.textContent = t("classes.failed");
+    count.textContent = `${t("classes.failed")} ${t("error.reference", { id: CLIENT_TYPES.load })}`;
     if (again) again.hidden = false;
   };
   /* One interest's file, fetched at most once: its cards are the build's renderer's
@@ -211,8 +212,7 @@ for (const box of document.querySelectorAll("[data-courses]")) {
   const pokeSearch = () => { loadIndex(); loadGroup(interest); };
   const retry = () => {
     if (again) again.hidden = true;
-    if (words(input.value).length) pokeSearch(); else poke();
-  };
+    if (words(input.value).length) pokeSearch(); else poke();  };
 
   for (const b of tiles) b.addEventListener("click", () => { openInterest(b.dataset.interest); });
   for (const b of availBtns) b.addEventListener("click", () => { avail = b.dataset.avail; apply(); poke(); });
