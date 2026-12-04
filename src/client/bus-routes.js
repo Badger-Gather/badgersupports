@@ -17,6 +17,7 @@
  * text table, and rows are built node by node. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const root = document.querySelector("[data-bus-routes]");
 if (root) {
@@ -104,12 +105,19 @@ if (root) {
       .map((list) => list.sort((a, b) => Date.parse(a.time) - Date.parse(b.time)))
       .sort((a, b) => Date.parse(a[0].time) - Date.parse(b[0].time));
   }
+  /* Every departures read carries the shared deadline (fetch-timeout.js): the panels,
+     the route view and the address results all wait on this one read, and a hang becomes
+     the failure state each caller already has — the load-failed line with its retry —
+     instead of the loading line standing forever. */
   async function fetchDeps(stopIds, routeName) {
     const q = new URLSearchParams({ stops: stopIds.join(",") });
     if (routeName) q.set("route", routeName);
-    const res = await fetch(`/api/transit/departures?${q}`, { headers: { accept: "application/json" } });
-    if (!res.ok) throw new Error("departures");
-    return res.json();
+    const limit = deadline();
+    try {
+      const res = await fetch(`/api/transit/departures?${q}`, { headers: { accept: "application/json" }, signal: limit.signal });
+      if (!res.ok) throw new Error("departures");
+      return await res.json();
+    } finally { limit.clear(); }
   }
   function retryButton(onClick) {
     const p = el("p", "bus-retryline");

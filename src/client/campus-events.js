@@ -23,6 +23,7 @@
  * unpressed — and Clear Filters brings Tonight back. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const TZ = "America/Chicago";
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -277,10 +278,13 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
      carry in a JSON island. When it lands, whatever state the controls already hold is
      rendered, and the live read (refresh) follows as it always has. */
   let asking = null;
+  /* Both reads here carry the shared deadline (fetch-timeout.js): a hang becomes the
+     failure state each read already has, instead of its loading line standing forever. */
   async function load() {
     count.textContent = t("explore.events.loading");
+    const limit = deadline();
     try {
-      const res = await fetch(box.dataset.ceData, { headers: { accept: "application/json" } });
+      const res = await fetch(box.dataset.ceData, { headers: { accept: "application/json" }, signal: limit.signal });
       if (!res.ok) throw new Error("bad answer");
       const got = await res.json();
       if (!got || !Array.isArray(got.events)) throw new Error("bad answer");
@@ -292,13 +296,14 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     } catch {
       retryRow.hidden = false;
       count.textContent = t("explore.events.failed");
-    } finally { asking = null; }
+    } finally { asking = null; limit.clear(); }
   }
   const poke = () => { if (!loaded && !asking) asking = load(); };
 
   async function refresh() {
+    const limit = deadline();
     try {
-      const res = await fetch("/api/campus-events", { headers: { accept: "application/json" } });
+      const res = await fetch("/api/campus-events", { headers: { accept: "application/json" }, signal: limit.signal });
       if (!res.ok) throw new Error("bad answer");
       const got = await res.json();
       if (!got.ok || !Array.isArray(got.events)) throw new Error("bad answer");
@@ -308,7 +313,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     } catch {
       retryRow.hidden = false;
       if (!data.events.length) count.textContent = t("explore.events.failed");
-    }
+    } finally { limit.clear(); }
   }
 
   /* The fold: one button opens the panel holding the interests and the rest of the filters.

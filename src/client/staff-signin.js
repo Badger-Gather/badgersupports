@@ -20,6 +20,7 @@
  */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const app = document.querySelector("[data-staff-app]");
 const signIn = document.querySelector("[data-staff-signin]");
@@ -39,12 +40,20 @@ const offline = () => ({ status: 0, body: {} });
 const isBusy = (button) => button.getAttribute("aria-busy") === "true";
 
 async function call(url, { method = "GET", body } = {}) {
-  const res = await fetch(url, {
-    method, credentials: "same-origin",
-    headers: { accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  return { status: res.status, body: await res.json().catch(() => ({})) };
+  /* Every ask carries a deadline (fetch-timeout.js): a check that hangs would otherwise
+     leave "Checking your sign-in..." standing forever, where a failed one lands on the
+     load-error state with Try again — the deadline turns the hang into the failure, and
+     the callers' own catch takes it from there. */
+  const limit = deadline();
+  try {
+    const res = await fetch(url, {
+      method, credentials: "same-origin",
+      headers: { accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: limit.signal,
+    });
+    return { status: res.status, body: await res.json().catch(() => ({})) };
+  } finally { limit.clear(); }
 }
 
 /* Where Sign in comes back to: ?return= when it names a page on this site, held to the server's

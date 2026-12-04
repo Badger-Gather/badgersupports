@@ -22,6 +22,7 @@
  * it with the rest of the tools. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 /* A search's words, and a card's: lower case, a space where a letter meets a digit (so
    "botany333" reads as "botany 333"), and nothing kept but letters and digits. */
@@ -111,11 +112,14 @@ for (const box of document.querySelectorAll("[data-courses]")) {
     apply();
   }
 
+  /* The catalogue read carries the shared deadline (fetch-timeout.js): a hang becomes
+     the failure line below, with Try Again, instead of the loading line standing. */
   const load = async () => {
     if (again) again.hidden = true;
     count.textContent = t("classes.loading");
+    const limit = deadline();
     try {
-      const r = await fetch(box.dataset.coursesSrc, { headers: { accept: "application/json" } });
+      const r = await fetch(box.dataset.coursesSrc, { headers: { accept: "application/json" }, signal: limit.signal });
       if (!r.ok) throw new Error(String(r.status));
       const got = await r.json();
       const built = new Map();
@@ -132,7 +136,7 @@ for (const box of document.querySelectorAll("[data-courses]")) {
     } catch {
       count.textContent = t("classes.failed");
       if (again) again.hidden = false;
-    } finally { asking = null; }
+    } finally { asking = null; limit.clear(); }
   };
   const poke = () => { if (!full && !asking) asking = load(); };
 

@@ -5,6 +5,7 @@
    their device to reduce motion. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const form = document.querySelector("form[data-mood]");
 const out = document.querySelector("[data-mood-result]");
@@ -378,8 +379,11 @@ if (form && out) {
     out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.sending") }));
     out.hidden = false;
     let body;
+    /* The save carries the shared deadline (fetch-timeout.js): a hang becomes the error
+       line below, with the buttons freed, instead of the sending line standing forever. */
+    const limit = deadline();
     try {
-      const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value }) });
+      const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value }), signal: limit.signal });
       body = await res.json();
       if (!res.ok || !body.ok) throw new Error(body.error || "failed");
     } catch {
@@ -388,7 +392,7 @@ if (form && out) {
       out.focus();
       finish();
       return;
-    }
+    } finally { limit.clear(); }
     /* One frame later, so the burst measures the band with the reply in place: the canvas
        covers the whole band and the reply's top edge is real, not the sending line's. */
     requestAnimationFrame(() => confettiBurst(btn));
