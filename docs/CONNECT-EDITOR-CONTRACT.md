@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1189 keys. Keys are permanent. Required text cannot be published empty; a
+1203 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1690,7 +1690,7 @@ the site adds the markup.
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
 | `staff.overview.tool.settings` | The site's name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 
-### Resource list (63)
+### Resource list (77)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1708,6 +1708,19 @@ the site adds the markup.
 | `resources.none.reset` | Start Over | On the resource list: the button that clears the search and the topic. |  |
 | `resources.none.topics` | Browse by Topic: | On the resource list: the line over the topic buttons in the no-matches block, which offer the list's topics as a next step. |  |
 | `resources.none.sitesearch` | Try Site Search | On the resource list: the link in the no-matches block to the site search, carrying the words that were typed. |  |
+| `resources.audience.students` | Students | Audience filter option: resources for students. |  |
+| `resources.audience.undergraduates` | Undergraduates | Audience filter option: resources for undergraduate students. |  |
+| `resources.audience.graduateStudents` | Graduate Students | Audience filter option: resources for graduate students. |  |
+| `resources.audience.firstGeneration` | First-Generation Students | Audience filter option: resources for first-generation students. |  |
+| `resources.audience.internationalStudents` | International Students | Audience filter option: resources for international students. |  |
+| `resources.audience.lgbtqiaStudents` | LGBTQIA+ Students | Audience filter option: resources for LGBTQIA+ students. |  |
+| `resources.audience.disabledStudents` | Disabled Students | Audience filter option: resources for disabled students. |  |
+| `resources.audience.militaryConnected` | Military-Connected | Audience filter option: resources for military-connected students. |  |
+| `resources.audience.survivors` | Survivors | Audience filter option: resources for survivors. |  |
+| `resources.audience.limitedIncome` | Limited Income | Audience filter option: resources for students with a limited income. |  |
+| `resources.audience.alumni` | Alumni | Audience filter option: resources for alumni. |  |
+| `resources.audience.facultyStaff` | Faculty & Staff | Audience filter option: resources for faculty and staff. |  |
+| `resources.audience.generalPublic` | General Public | Audience filter option: resources for the general public. |  |
 | `resources.cost.free` | Free | On the resource list: the cost chip on a card. |  |
 | `resources.cost.covered` | Free for Students | On the resource list: the cost chip on a card. |  |
 | `resources.cost.reduced` | Reduced Cost | On the resource list: the cost chip on a card. |  |
@@ -1717,7 +1730,8 @@ the site adds the markup.
 | `resources.where.onCampus` | On Campus | On the resource list: the place chip on a card. |  |
 | `resources.where.madison` | In Madison | On the resource list: the place chip on a card. |  |
 | `resources.where.national` | National | On the resource list: the place chip on a card. |  |
-| `resources.filters.toggle` | Filters | The button beside the resource search that opens the Cost, Location and Access filters; they stay closed until it is pressed. |  |
+| `resources.filters.toggle` | Filters | The button beside the resource search that opens the Cost, Location, Access and Audience filters; they stay closed until it is pressed. |  |
+| `resources.filters.audience` | Audience | Heading over the Audience filter on the resource list. |  |
 | `resources.filters.cost` | Cost | Heading over the Cost filter on the resource list. |  |
 | `resources.filters.where` | Location | Heading over the Location filter on the resource list. |  |
 | `resources.filters.how` | Access | Heading over the Access filter (how to reach a resource) on the resource list. |  |
