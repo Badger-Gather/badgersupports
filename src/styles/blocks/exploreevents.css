@@ -16,9 +16,11 @@
 .ce-tools { margin-bottom: var(--s3); }
 .ce-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .ce-when { border: 0; margin: 0; padding: 0; min-width: 0; }
-.ce-seg { display: inline-flex; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); overflow: hidden; }
-.ce-seg .ce-chip { border: 0; border-radius: 0; min-height: 48px; padding: .4rem .85rem; background: transparent; }
-.ce-seg .ce-chip + .ce-chip { border-left: var(--rule-line); }
+/* The window switch in its Treatment 1 form (4 Dec 2026, the shape of the SPILL Directory
+   Cards/List switch): one shared pill outline, the four choices inset as pills of their own
+   inside it with no dividers between them, the chosen one filled with the accent. */
+.ce-seg { display: inline-flex; gap: 2px; padding: 3px; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); }
+.ce-seg .ce-chip { border: 0; border-radius: var(--r-chip); min-height: 44px; padding: .4rem .85rem; background: transparent; }
 .ce-seg .ce-chip:hover { background: var(--accent-tint); }
 .ce-seg .ce-chip[aria-pressed="true"] { background: var(--accent-fill); color: var(--cream); }
 .ce-seg .ce-chip[aria-pressed="true"]:hover { background: var(--accent-fill); }
