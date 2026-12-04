@@ -879,7 +879,7 @@
     },
     "form.status.network": {
       "group": "forms",
-      "text": "Couldn’t send — check your connection and press Send again. Your answers are kept.",
+      "text": "Couldn’t send — check your connection and press Send again. Your answers are saved.",
       "where": "When the connection failed."
     },
     "form.status.rateLimited": {

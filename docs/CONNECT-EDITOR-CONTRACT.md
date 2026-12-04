@@ -920,7 +920,7 @@ the site adds the markup.
 | `form.updated.ahead` | The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be kept. | Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet. |  |
 | `form.updated.gone` | These answers are to questions the form no longer asks, so they will not be sent. They are shown here so you can copy anything you need: | Under that heading, with JavaScript, above any answers to questions the updated form no longer asks. |  |
 | `form.sending` | Sending… | While a form is being sent. |  |
-| `form.status.network` | Couldn’t send — check your connection and press Send again. Your answers are kept. | When the connection failed. |  |
+| `form.status.network` | Couldn’t send — check your connection and press Send again. Your answers are saved. | When the connection failed. |  |
 | `form.status.rateLimited` | Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are kept. | When one connection has sent too many. |  |
 | `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept. | When the site failed. |  |
 | `form.done.title` | Received | Heading after sending, when the form gives none of its own. |  |
