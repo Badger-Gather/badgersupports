@@ -39,6 +39,7 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 const when = (iso) => new Date(iso).toLocaleString("en-US", WHEN);
+const timeOnly = (iso) => new Date(iso).toLocaleTimeString("en-US", { timeZone: WHEN.timeZone, timeStyle: "short" });
 const offline = () => ({ status: 0, body: {} });
 
 /* A button at work: busy at once, so a second press does nothing. Its own words never change:
@@ -332,59 +333,66 @@ async function loadDeliveryDetail(f, body) {
   say(t("staff.delivery.detail.title"));
 }
 
-/* The pop-up's insides: the form's name, then one block per stopped answer, kept to the facts
-   a director acts on — when it arrived, this site's state in one line, what Connect holds in
-   one line, files still arriving, and a failure reason where one is recorded (Connect's own
-   words, word for word). At the foot, what would fix it, one line per fix. The view also says
-   whether a stopped delivery can be tried again; the retry button itself stands in the
+/* The pop-up's insides: the form's name, then one block per stopped answer. Each block is
+   the answer's reference over a facts list — short labelled rows in the site's label-and-value
+   pattern: when it arrived, where it stands here, where it stands in Connect, its files and
+   Connect's mail where there are any, and why it stopped where a reason is recorded (this
+   site's reason in plain words; Connect's recorded reason word for word). A row with no fact
+   behind it is not shown. At the foot, what would fix it, one line per fix. The view also
+   says whether a stopped delivery can be tried again; the retry button itself stands in the
    pop-up's foot, beside Close. */
 function deliveryDetailView(d, f) {
   const nodes = [el("p", { className: "staff-detail-form", textContent: d.title })];
   if (d.connectAsked && !d.connect) nodes.push(el("p", { textContent: t("staff.delivery.detail.noConnect") }));
   let senderFix = false, agreementFix = false, backupFix = false, canRetry = false;
+  const stack = (list) => list.flatMap((line, i) => (i ? [el("br"), line] : [line]));
   for (const a of d.answers) {
-    const lines = [];
-    const parts = [];
+    const here = [], whys = [];
     for (const row of a.rows) {
       const kind = t(`staff.delivery.detail.kind.${row.kind}`);
-      if (row.state === "failed") { parts.push(t(row.attempts === 1 ? "staff.delivery.detail.failed.one" : "staff.delivery.detail.failed.other", { kind, n: row.attempts, when: when(row.nextAt) })); canRetry = true; }
-      else if (row.state === "stuck") { parts.push(t("staff.delivery.detail.stuck", { kind, n: row.attempts })); canRetry = true; }
+      if (row.state === "failed") { here.push(t(row.attempts === 1 ? "staff.delivery.detail.failed.one" : "staff.delivery.detail.failed.other", { kind, n: row.attempts, time: timeOnly(row.nextAt) })); canRetry = true; }
+      else if (row.state === "stuck") { here.push(t("staff.delivery.detail.stuck", { kind, n: row.attempts })); canRetry = true; }
       else if (row.state === "held") {
-        parts.push(t("staff.delivery.detail.held", { kind }));
+        here.push(t("staff.delivery.detail.held", { kind }));
         if (row.holdReason === "sender-unverified") senderFix = true;
       }
       const reason = row.lastError ? deliveryReason(row.lastError)
         : row.holdReason && row.holdReason !== "sender-unverified" ? deliveryReason(row.holdReason) : "";
-      if (reason) parts.push(reason);
+      if (reason && !whys.includes(reason)) whys.push(reason);
       if (row.lastError === "agreement.out-of-date" || row.holdReason === "agreement.out-of-date") agreementFix = true;
       if (row.kind === "backup" && !d.backupSet) backupFix = true;
     }
-    if (parts.length) lines.push(parts.join(" · "));
+    const rows = [];
+    const fact = (label, ...value) => rows.push(el("dt", { textContent: label }), el("dd", {}, ...value));
+    fact(t("staff.delivery.detail.received"), when(a.receivedAt));
+    if (here.length) fact(t("staff.delivery.detail.label.here"), ...stack(here));
     const c = d.connect?.[a.ref];
     if (d.connect) {
-      if (!c?.held) lines.push(t("staff.delivery.detail.notHeld"));
+      if (!c?.held) fact(t("staff.delivery.detail.label.connect"), t("staff.delivery.detail.notHeld"));
       else {
         const statusWord = t(`staff.delivery.detail.status.${DETAIL_STATUS[c.status] || "none"}`) || c.status;
-        lines.push(t("staff.delivery.detail.stateLine", { status: statusWord, when: when(c.updatedAt) }));
+        fact(t("staff.delivery.detail.label.connect"), t("staff.delivery.detail.stateLine", { status: statusWord, time: timeOnly(c.updatedAt) }));
         const fileParts = [];
         if (c.files?.listed) fileParts.push(t(c.files.arrived >= c.files.listed ? "staff.delivery.detail.filesAll" : "staff.delivery.detail.filesSome", { n: c.files.listed, arrived: c.files.arrived }));
         if (c.files?.arriving) fileParts.push(t(c.files.arriving === 1 ? "staff.delivery.detail.filesArriving.one" : "staff.delivery.detail.filesArriving.other", { n: c.files.arriving }));
-        if (fileParts.length) lines.push(fileParts.join(" · "));
+        if (fileParts.length) fact(t("staff.delivery.detail.label.files"), fileParts.join(" · "));
+        const mail = [];
         for (const m of c.mail || []) {
           const kind = t(`staff.delivery.detail.ckind.${m.kind}`);
-          if (m.heldAt) lines.push(t("staff.delivery.detail.held", { kind }));
-          else if (m.state === "sent") lines.push(t("staff.delivery.detail.sentAt", { kind, when: when(m.sentAt) }));
-          else if (m.state === "failed") { lines.push(t("staff.delivery.detail.cfailed", { kind })); if (m.error) lines.push(m.error); }
-          else if (m.state === "sending") lines.push(t("staff.delivery.detail.sending", { kind }));
-          else if (m.state === "removed") lines.push(t("staff.delivery.detail.removed", { kind }));
-          else lines.push(t("staff.delivery.detail.queued", { kind }));
+          if (m.heldAt) mail.push(t("staff.delivery.detail.held", { kind }));
+          else if (m.state === "sent") mail.push(t("staff.delivery.detail.sentAt", { kind, time: timeOnly(m.sentAt) }));
+          else if (m.state === "failed") { mail.push(t("staff.delivery.detail.cfailed", { kind })); if (m.error && !whys.includes(m.error)) whys.push(m.error); }
+          else if (m.state === "sending") mail.push(t("staff.delivery.detail.sending", { kind }));
+          else if (m.state === "removed") mail.push(t("staff.delivery.detail.removed", { kind }));
+          else mail.push(t("staff.delivery.detail.queued", { kind }));
         }
+        if (mail.length) fact(t("staff.delivery.detail.label.mail"), ...stack(mail));
       }
     }
+    if (whys.length) fact(t("staff.delivery.detail.label.why"), ...stack(whys));
     nodes.push(el("div", { className: "staff-detail-answer" },
       el("h4", { textContent: a.ref }),
-      el("p", { textContent: t("staff.delivery.detail.received", { when: when(a.receivedAt) }) }),
-      ...lines.map((line) => el("p", { textContent: line }))));
+      el("dl", { className: "facts" }, ...rows)));
   }
   if (!d.answers.length) nodes.push(el("p", { textContent: t("staff.delivery.detail.empty") }));
   const fixes = [];

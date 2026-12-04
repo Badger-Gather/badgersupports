@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1230 keys. Keys are permanent. Required text cannot be published empty; a
+1235 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1028,7 +1028,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (698)
+### Staff page and edit button (703)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1109,18 +1109,23 @@ the site adds the markup.
 | `staff.delivery.detail.close` | Close | Staff page, button closing the delivery pop-up. |  |
 | `staff.delivery.detail.loading` | Asking Connect… | Staff page, in the delivery pop-up while the details are fetched. |  |
 | `staff.delivery.detail.noConnect` | Connect could not be asked just now. | Staff page, in the delivery pop-up when Connect did not answer. |  |
-| `staff.delivery.detail.received` | Received {{when}} | Staff page, in the delivery pop-up, under an answer's reference. | `{{when}}` |
-| `staff.delivery.detail.kind.ingest` | Sending to Connect | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
-| `staff.delivery.detail.kind.receipt` | The receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
-| `staff.delivery.detail.kind.notice` | The team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |
-| `staff.delivery.detail.kind.backup` | The backup copy | Staff page, in the delivery pop-up, naming an answer's backup workbook row. |  |
-| `staff.delivery.detail.failed.one` | {{kind}} failed, tried 1 time, next try {{when}} | Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again. | `{{kind}}` `{{when}}` |
-| `staff.delivery.detail.failed.other` | {{kind}} failed, tried {{n}} times, next try {{when}} | Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again. | `{{kind}}` `{{n}}` `{{when}}` |
+| `staff.delivery.detail.received` | Received | Staff page, in the delivery pop-up, the label for when an answer arrived. |  |
+| `staff.delivery.detail.label.here` | Here | Staff page, in the delivery pop-up, the label for an answer's state on this site. |  |
+| `staff.delivery.detail.label.connect` | In Connect | Staff page, in the delivery pop-up, the label for an answer's state in Connect. |  |
+| `staff.delivery.detail.label.mail` | Connect mail | Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer. |  |
+| `staff.delivery.detail.label.files` | Files | Staff page, in the delivery pop-up, the label for an answer's files in Connect. |  |
+| `staff.delivery.detail.label.why` | Why | Staff page, in the delivery pop-up, the label for why an answer stopped. |  |
+| `staff.delivery.detail.kind.ingest` | Sending | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
+| `staff.delivery.detail.kind.receipt` | Receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
+| `staff.delivery.detail.kind.notice` | Team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |
+| `staff.delivery.detail.kind.backup` | Backup copy | Staff page, in the delivery pop-up, naming an answer's backup workbook row. |  |
+| `staff.delivery.detail.failed.one` | {{kind}} failed · tried 1 time · next try {{time}} | Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again. | `{{kind}}` `{{time}}` |
+| `staff.delivery.detail.failed.other` | {{kind}} failed · tried {{n}} times · next try {{time}} | Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again. | `{{kind}}` `{{n}}` `{{time}}` |
 | `staff.delivery.detail.stuck` | {{kind}} stopped after {{n}} tries | Staff page, in the delivery pop-up, for a delivery that failed so often that sending it is a person's to start again. | `{{kind}}` `{{n}}` |
 | `staff.delivery.detail.held` | {{kind}} held | Staff page, in the delivery pop-up, for a delivery a person or a setting holds. | `{{kind}}` |
 | `staff.delivery.detail.notHeld` | Not in Connect | Staff page, in the delivery pop-up, when Connect has no answer with this reference. |  |
 | `staff.delivery.detail.holds` | Connect holds this answer. | Staff page, in the delivery pop-up, when Connect has the answer. |  |
-| `staff.delivery.detail.stateLine` | In Connect: {{status}}, last changed {{when}} | Staff page, in the delivery pop-up, for an answer Connect holds. | `{{status}}` `{{when}}` |
+| `staff.delivery.detail.stateLine` | {{status}} · changed {{time}} | Staff page, in the delivery pop-up, an answer's state in Connect and when it last changed there. | `{{status}}` `{{time}}` |
 | `staff.delivery.detail.status.new` | new | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
 | `staff.delivery.detail.status.seen` | seen | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
 | `staff.delivery.detail.status.done` | done | Staff page, in the delivery pop-up, an answer's state in Connect. |  |
@@ -1133,11 +1138,11 @@ the site adds the markup.
 | `staff.delivery.detail.filesSome` | {{arrived}} of {{n}} files in Connect | Staff page, in the delivery pop-up, when some of an answer's files are not in Connect whole yet. | `{{arrived}}` `{{n}}` |
 | `staff.delivery.detail.filesArriving.one` | One file still arriving | Staff page, in the delivery pop-up, when one of an answer's files has reached Connect in pieces but not whole. |  |
 | `staff.delivery.detail.filesArriving.other` | {{n}} files still arriving | Staff page, in the delivery pop-up, when more than one of an answer's files has reached Connect in pieces but not whole. | `{{n}}` |
-| `staff.delivery.detail.ckind.notice` | The team notice in Connect | Staff page, in the delivery pop-up, naming the notice email Connect queued. |  |
-| `staff.delivery.detail.ckind.receipt` | The receipt in Connect | Staff page, in the delivery pop-up, naming the receipt email Connect queued. |  |
+| `staff.delivery.detail.ckind.notice` | Team notice | Staff page, in the delivery pop-up, naming the notice email Connect queued. |  |
+| `staff.delivery.detail.ckind.receipt` | Receipt | Staff page, in the delivery pop-up, naming the receipt email Connect queued. |  |
 | `staff.delivery.detail.queued` | {{kind}} queued | Staff page, in the delivery pop-up, for an email Connect has queued and not sent yet. | `{{kind}}` |
 | `staff.delivery.detail.sending` | {{kind}} sending | Staff page, in the delivery pop-up, for an email Connect is sending. | `{{kind}}` |
-| `staff.delivery.detail.sentAt` | {{kind}} sent {{when}} | Staff page, in the delivery pop-up, for an email Connect sent. | `{{kind}}` `{{when}}` |
+| `staff.delivery.detail.sentAt` | {{kind}} sent {{time}} | Staff page, in the delivery pop-up, for an email Connect sent. | `{{kind}}` `{{time}}` |
 | `staff.delivery.detail.cfailed` | {{kind}} failed | Staff page, in the delivery pop-up, for an email Connect could not send; the recorded reason follows. | `{{kind}}` |
 | `staff.delivery.detail.removed` | {{kind}} removed | Staff page, in the delivery pop-up, for an email Connect removed from its queue. | `{{kind}}` |
 | `staff.delivery.detail.empty` | Nothing is waiting on this form. | Staff page, in the delivery pop-up, when no answer on the form is stopped. |  |

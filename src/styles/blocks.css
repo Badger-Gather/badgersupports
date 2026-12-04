@@ -1969,6 +1969,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-detail-answer { margin-top: var(--s3); padding-top: var(--s3); border-top: var(--hairline); }
 .staff-detail-answer h4 { margin: 0 0 var(--s2); }
 .staff-detail-answer p { margin: 0 0 var(--s2); }
+.staff-detail-answer .facts { margin-top: 0; border-top: 0; }
 .staff-detail-fixes { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); }
 .staff-detail-fixes h4 { margin: 0 0 var(--s2); }
 .staff-detail-fixes p { margin: 0 0 var(--s2); }

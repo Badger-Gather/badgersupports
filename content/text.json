@@ -1814,37 +1814,62 @@
     },
     "staff.delivery.detail.received": {
       "group": "staff",
-      "text": "Received {{when}}",
-      "where": "Staff page, in the delivery pop-up, under an answer's reference."
+      "text": "Received",
+      "where": "Staff page, in the delivery pop-up, the label for when an answer arrived."
+    },
+    "staff.delivery.detail.label.here": {
+      "group": "staff",
+      "text": "Here",
+      "where": "Staff page, in the delivery pop-up, the label for an answer's state on this site."
+    },
+    "staff.delivery.detail.label.connect": {
+      "group": "staff",
+      "text": "In Connect",
+      "where": "Staff page, in the delivery pop-up, the label for an answer's state in Connect."
+    },
+    "staff.delivery.detail.label.mail": {
+      "group": "staff",
+      "text": "Connect mail",
+      "where": "Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer."
+    },
+    "staff.delivery.detail.label.files": {
+      "group": "staff",
+      "text": "Files",
+      "where": "Staff page, in the delivery pop-up, the label for an answer's files in Connect."
+    },
+    "staff.delivery.detail.label.why": {
+      "group": "staff",
+      "text": "Why",
+      "where": "Staff page, in the delivery pop-up, the label for why an answer stopped."
     },
     "staff.delivery.detail.kind.ingest": {
       "group": "staff",
-      "text": "Sending to Connect",
+      "text": "Sending",
       "where": "Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect."
     },
     "staff.delivery.detail.kind.receipt": {
       "group": "staff",
-      "text": "The receipt",
+      "text": "Receipt",
       "where": "Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect."
     },
     "staff.delivery.detail.kind.notice": {
       "group": "staff",
-      "text": "The team notice",
+      "text": "Team notice",
       "where": "Staff page, in the delivery pop-up, naming the notice email this site sends through Connect."
     },
     "staff.delivery.detail.kind.backup": {
       "group": "staff",
-      "text": "The backup copy",
+      "text": "Backup copy",
       "where": "Staff page, in the delivery pop-up, naming an answer's backup workbook row."
     },
     "staff.delivery.detail.failed.one": {
       "group": "staff",
-      "text": "{{kind}} failed, tried 1 time, next try {{when}}",
+      "text": "{{kind}} failed · tried 1 time · next try {{time}}",
       "where": "Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again."
     },
     "staff.delivery.detail.failed.other": {
       "group": "staff",
-      "text": "{{kind}} failed, tried {{n}} times, next try {{when}}",
+      "text": "{{kind}} failed · tried {{n}} times · next try {{time}}",
       "where": "Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again."
     },
     "staff.delivery.detail.stuck": {
@@ -1869,8 +1894,8 @@
     },
     "staff.delivery.detail.stateLine": {
       "group": "staff",
-      "text": "In Connect: {{status}}, last changed {{when}}",
-      "where": "Staff page, in the delivery pop-up, for an answer Connect holds."
+      "text": "{{status}} · changed {{time}}",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect and when it last changed there."
     },
     "staff.delivery.detail.status.new": {
       "group": "staff",
@@ -1934,12 +1959,12 @@
     },
     "staff.delivery.detail.ckind.notice": {
       "group": "staff",
-      "text": "The team notice in Connect",
+      "text": "Team notice",
       "where": "Staff page, in the delivery pop-up, naming the notice email Connect queued."
     },
     "staff.delivery.detail.ckind.receipt": {
       "group": "staff",
-      "text": "The receipt in Connect",
+      "text": "Receipt",
       "where": "Staff page, in the delivery pop-up, naming the receipt email Connect queued."
     },
     "staff.delivery.detail.queued": {
@@ -1954,7 +1979,7 @@
     },
     "staff.delivery.detail.sentAt": {
       "group": "staff",
-      "text": "{{kind}} sent {{when}}",
+      "text": "{{kind}} sent {{time}}",
       "where": "Staff page, in the delivery pop-up, for an email Connect sent."
     },
     "staff.delivery.detail.cfailed": {
