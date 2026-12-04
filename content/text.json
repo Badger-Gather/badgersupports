@@ -1824,28 +1824,263 @@
     },
     "staff.delivery.reason.fileChanged": {
       "group": "staff",
-      "text": "the attached files no longer match the saved form",
+      "text": "Files no longer match the saved form",
       "where": "Staff page, the delivery reason when the files saved with an answer no longer match it."
     },
     "staff.delivery.reason.agreementOutOfDate": {
       "group": "staff",
-      "text": "an agreement in the answer was published again after it was sent, so the answer waits for a director",
+      "text": "An agreement was republished after it was sent",
       "where": "Staff page, the delivery reason when Connect refuses an agreement as out of date."
     },
     "staff.delivery.reason.formUnknown": {
       "group": "staff",
-      "text": "the form this answer belongs to can no longer be read",
+      "text": "The form can no longer be read",
       "where": "Staff page, the delivery reason when a form's saved definition is missing."
     },
     "staff.delivery.reason.backupMissing": {
       "group": "staff",
-      "text": "the backup workbook did not take the row",
+      "text": "The backup workbook did not take the row",
       "where": "Staff page, the delivery reason when a backup row was not written."
     },
     "staff.delivery.reason.other": {
       "group": "staff",
       "text": "sending failed; Send Waiting Answers Now tries again",
       "where": "Staff page, the delivery reason when the recorded reason has no plainer words."
+    },
+    "staff.delivery.view": {
+      "group": "staff",
+      "text": "View",
+      "where": "Staff page, button on a form's card when a delivery has stopped, opening the delivery details pop-up."
+    },
+    "staff.delivery.blockerAgreement": {
+      "group": "staff",
+      "text": "An answer waits for a director to review its agreements.",
+      "where": "Staff page, on a form's card when Connect refused an answer because an agreement in it was published again after it was sent."
+    },
+    "staff.delivery.detail.title": {
+      "group": "staff",
+      "text": "Delivery details",
+      "where": "Staff page, the delivery pop-up's heading."
+    },
+    "staff.delivery.detail.close": {
+      "group": "staff",
+      "text": "Close",
+      "where": "Staff page, button closing the delivery pop-up."
+    },
+    "staff.delivery.detail.loading": {
+      "group": "staff",
+      "text": "Asking Connect…",
+      "where": "Staff page, in the delivery pop-up while the details are fetched."
+    },
+    "staff.delivery.detail.noConnect": {
+      "group": "staff",
+      "text": "Connect could not be asked just now.",
+      "where": "Staff page, in the delivery pop-up when Connect did not answer."
+    },
+    "staff.delivery.detail.received": {
+      "group": "staff",
+      "text": "Received",
+      "where": "Staff page, in the delivery pop-up, the label for when an answer arrived."
+    },
+    "staff.delivery.detail.label.here": {
+      "group": "staff",
+      "text": "Here",
+      "where": "Staff page, in the delivery pop-up, the label for an answer's state on this site."
+    },
+    "staff.delivery.detail.label.connect": {
+      "group": "staff",
+      "text": "In Connect",
+      "where": "Staff page, in the delivery pop-up, the label for an answer's state in Connect."
+    },
+    "staff.delivery.detail.label.mail": {
+      "group": "staff",
+      "text": "Connect mail",
+      "where": "Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer."
+    },
+    "staff.delivery.detail.label.files": {
+      "group": "staff",
+      "text": "Files",
+      "where": "Staff page, in the delivery pop-up, the label for an answer's files in Connect."
+    },
+    "staff.delivery.detail.label.why": {
+      "group": "staff",
+      "text": "Why",
+      "where": "Staff page, in the delivery pop-up, the label for why an answer stopped."
+    },
+    "staff.delivery.detail.kind.ingest": {
+      "group": "staff",
+      "text": "Sending",
+      "where": "Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect."
+    },
+    "staff.delivery.detail.kind.receipt": {
+      "group": "staff",
+      "text": "Receipt",
+      "where": "Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect."
+    },
+    "staff.delivery.detail.kind.notice": {
+      "group": "staff",
+      "text": "Team notice",
+      "where": "Staff page, in the delivery pop-up, naming the notice email this site sends through Connect."
+    },
+    "staff.delivery.detail.kind.backup": {
+      "group": "staff",
+      "text": "Backup copy",
+      "where": "Staff page, in the delivery pop-up, naming an answer's backup workbook row."
+    },
+    "staff.delivery.detail.failed.one": {
+      "group": "staff",
+      "text": "{{kind}} failed · tried 1 time · next try {{time}}",
+      "where": "Staff page, in the delivery pop-up, for a delivery that failed once and will be tried again."
+    },
+    "staff.delivery.detail.failed.other": {
+      "group": "staff",
+      "text": "{{kind}} failed · tried {{n}} times · next try {{time}}",
+      "where": "Staff page, in the delivery pop-up, for a delivery that failed more than once and will be tried again."
+    },
+    "staff.delivery.detail.stuck": {
+      "group": "staff",
+      "text": "{{kind}} stopped after {{n}} tries",
+      "where": "Staff page, in the delivery pop-up, for a delivery that failed so often that sending it is a person's to start again."
+    },
+    "staff.delivery.detail.held": {
+      "group": "staff",
+      "text": "{{kind}} held",
+      "where": "Staff page, in the delivery pop-up, for a delivery a person or a setting holds."
+    },
+    "staff.delivery.detail.notHeld": {
+      "group": "staff",
+      "text": "Not in Connect",
+      "where": "Staff page, in the delivery pop-up, when Connect has no answer with this reference."
+    },
+    "staff.delivery.detail.holds": {
+      "group": "staff",
+      "text": "Connect holds this answer.",
+      "where": "Staff page, in the delivery pop-up, when Connect has the answer."
+    },
+    "staff.delivery.detail.stateLine": {
+      "group": "staff",
+      "text": "{{status}} · changed {{time}}",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect and when it last changed there."
+    },
+    "staff.delivery.detail.status.new": {
+      "group": "staff",
+      "text": "new",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.seen": {
+      "group": "staff",
+      "text": "seen",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.done": {
+      "group": "staff",
+      "text": "done",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.archived": {
+      "group": "staff",
+      "text": "archived",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.sent": {
+      "group": "staff",
+      "text": "sent",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.pending": {
+      "group": "staff",
+      "text": "waiting",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.subscribed": {
+      "group": "staff",
+      "text": "on the email list",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.status.notJoined": {
+      "group": "staff",
+      "text": "not joined",
+      "where": "Staff page, in the delivery pop-up, an answer's state in Connect."
+    },
+    "staff.delivery.detail.filesAll": {
+      "group": "staff",
+      "text": "All {{n}} files in Connect",
+      "where": "Staff page, in the delivery pop-up, when every file an answer listed is in Connect whole."
+    },
+    "staff.delivery.detail.filesSome": {
+      "group": "staff",
+      "text": "{{arrived}} of {{n}} files in Connect",
+      "where": "Staff page, in the delivery pop-up, when some of an answer's files are not in Connect whole yet."
+    },
+    "staff.delivery.detail.filesArriving.one": {
+      "group": "staff",
+      "text": "One file still arriving",
+      "where": "Staff page, in the delivery pop-up, when one of an answer's files has reached Connect in pieces but not whole."
+    },
+    "staff.delivery.detail.filesArriving.other": {
+      "group": "staff",
+      "text": "{{n}} files still arriving",
+      "where": "Staff page, in the delivery pop-up, when more than one of an answer's files has reached Connect in pieces but not whole."
+    },
+    "staff.delivery.detail.ckind.notice": {
+      "group": "staff",
+      "text": "Team notice",
+      "where": "Staff page, in the delivery pop-up, naming the notice email Connect queued."
+    },
+    "staff.delivery.detail.ckind.receipt": {
+      "group": "staff",
+      "text": "Receipt",
+      "where": "Staff page, in the delivery pop-up, naming the receipt email Connect queued."
+    },
+    "staff.delivery.detail.queued": {
+      "group": "staff",
+      "text": "{{kind}} queued",
+      "where": "Staff page, in the delivery pop-up, for an email Connect has queued and not sent yet."
+    },
+    "staff.delivery.detail.sending": {
+      "group": "staff",
+      "text": "{{kind}} sending",
+      "where": "Staff page, in the delivery pop-up, for an email Connect is sending."
+    },
+    "staff.delivery.detail.sentAt": {
+      "group": "staff",
+      "text": "{{kind}} sent {{time}}",
+      "where": "Staff page, in the delivery pop-up, for an email Connect sent."
+    },
+    "staff.delivery.detail.cfailed": {
+      "group": "staff",
+      "text": "{{kind}} failed",
+      "where": "Staff page, in the delivery pop-up, for an email Connect could not send; the recorded reason follows."
+    },
+    "staff.delivery.detail.removed": {
+      "group": "staff",
+      "text": "{{kind}} removed",
+      "where": "Staff page, in the delivery pop-up, for an email Connect removed from its queue."
+    },
+    "staff.delivery.detail.empty": {
+      "group": "staff",
+      "text": "Nothing is waiting on this form.",
+      "where": "Staff page, in the delivery pop-up, when no answer on the form is stopped."
+    },
+    "staff.delivery.detail.fixTitle": {
+      "group": "staff",
+      "text": "What would fix it",
+      "where": "Staff page, heading over the fixes at the foot of the delivery pop-up."
+    },
+    "staff.delivery.detail.fixSender": {
+      "group": "staff",
+      "text": "Set a verified sender for this site, and the held receipts and notices will send.",
+      "where": "Staff page, in the delivery pop-up, when receipts or notices are held for want of a verified sender."
+    },
+    "staff.delivery.detail.fixAgreement": {
+      "group": "staff",
+      "text": "A director must review this answer's agreements in Connect.",
+      "where": "Staff page, in the delivery pop-up, when Connect refused an answer because an agreement in it was published again after it was sent."
+    },
+    "staff.delivery.detail.fixBackup": {
+      "group": "staff",
+      "text": "No backup sheet is set for this site, so the backup copy has nowhere to go.",
+      "where": "Staff page, in the delivery pop-up, when a backup row stopped and no backup sheet is set."
     },
     "staff.retry": {
       "group": "staff",
@@ -1862,55 +2097,80 @@
       "text": "{{sent}} sent, {{failed}} still waiting.",
       "where": "Staff page, read aloud after pressing the send button."
     },
-    "staff.answers.show": {
+    "staff.receipts.show": {
       "group": "staff",
-      "text": "Show Latest Answers",
+      "text": "Show Delivery Receipts",
       "where": "Staff page, button under a form."
     },
-    "staff.answers.hide": {
+    "staff.receipts.hide": {
       "group": "staff",
-      "text": "Hide Answers",
-      "where": "Staff page, the same button once the answers are showing."
+      "text": "Hide Delivery Receipts",
+      "where": "Staff page, the same button once the receipts are showing."
     },
-    "staff.answers.loading": {
+    "staff.receipts.loading": {
       "group": "staff",
-      "text": "Loading Answers…",
-      "where": "Staff page, on the Show button while a form’s answers load."
+      "text": "Loading Receipts…",
+      "where": "Staff page, on the Show button while a form's receipts load."
     },
-    "staff.answers.caption": {
+    "staff.receipts.caption": {
       "group": "staff",
       "text": "{{title}}: newest {{shown}} of {{total}}",
-      "where": "Staff page, above a table of answers."
+      "where": "Staff page, above a table of delivery receipts."
     },
-    "staff.answers.region": {
+    "staff.receipts.region": {
       "group": "staff",
-      "text": "Answers to {{title}}",
-      "where": "Staff page, read aloud for the scrolling table of answers."
+      "text": "Delivery receipts for {{title}}",
+      "where": "Staff page, read aloud for the scrolling table of delivery receipts."
     },
-    "staff.answers.ref": {
+    "staff.receipts.ref": {
       "group": "staff",
       "text": "Reference",
-      "where": "Staff page, first column of the answers table."
+      "where": "Staff page, first column of the receipts table."
     },
-    "staff.answers.received": {
+    "staff.receipts.received": {
       "group": "staff",
       "text": "Received",
-      "where": "Staff page, column for when an answer came in."
+      "where": "Staff page, column for when a submission came in."
     },
-    "staff.answers.delivery": {
+    "staff.receipts.delivery": {
       "group": "staff",
       "text": "Connect",
-      "where": "Staff page, column for whether an answer reached Connect."
+      "where": "Staff page, column for whether a submission reached Connect."
     },
-    "staff.answers.none": {
+    "staff.receipts.none": {
       "group": "staff",
-      "text": "No answers yet.",
-      "where": "Staff page, when a form's answers are opened and there are none."
+      "text": "No submissions yet.",
+      "where": "Staff page, when a form's receipts are opened and there are none."
     },
-    "staff.answers.withheld": {
+    "staff.receipts.state.sent": {
       "group": "staff",
-      "text": "Some answers are not shown: the form's wording for the version they answered could not be read, so they are withheld rather than risk showing a private answer.",
-      "where": "Staff page, under a form's answers table, when an answer's form definition could not be read and its answers are withheld (PF-10)."
+      "text": "In Connect",
+      "where": "Staff page, receipts table: this submission reached Connect."
+    },
+    "staff.receipts.state.pending": {
+      "group": "staff",
+      "text": "Waiting",
+      "where": "Staff page, receipts table: not sent yet."
+    },
+    "staff.receipts.state.failed": {
+      "group": "staff",
+      "text": "Not Sent Yet",
+      "where": "Staff page, receipts table: sending failed and will be tried again."
+    },
+    "staff.receipts.state.held": {
+      "group": "staff",
+      "text": "Held",
+      "where": "Staff page, receipts table: kept back on purpose."
+    },
+    "staff.receipts.state.cancelled": {
+      "group": "staff",
+      "text": "Not Sent",
+      "where": "Staff page, receipts table: will not be sent."
+    },
+    "staff.receipts.state.stuck": {
+      "group": "staff",
+      "text": "Needs a Person",
+      "where": "Staff page, receipts table: sending failed for the last time; a person starts it again."
     },
     "staff.answers.openConnect": {
       "group": "staff",
@@ -1921,36 +2181,6 @@
       "group": "staff",
       "text": "Work in Connect",
       "where": "Staff page, on a form's card: opens that form's queue in Connect."
-    },
-    "staff.row.sent": {
-      "group": "staff",
-      "text": "In Connect",
-      "where": "Staff page, answers table: this answer reached Connect."
-    },
-    "staff.row.pending": {
-      "group": "staff",
-      "text": "Waiting",
-      "where": "Staff page, answers table: not sent yet."
-    },
-    "staff.row.failed": {
-      "group": "staff",
-      "text": "Not Sent Yet",
-      "where": "Staff page, answers table: sending failed and will be tried again."
-    },
-    "staff.row.held": {
-      "group": "staff",
-      "text": "Held",
-      "where": "Staff page, answers table: kept back on purpose."
-    },
-    "staff.row.cancelled": {
-      "group": "staff",
-      "text": "Not Sent",
-      "where": "Staff page, answers table: will not be sent."
-    },
-    "staff.row.stuck": {
-      "group": "staff",
-      "text": "Needs a Person",
-      "where": "Staff page, answers table: sending failed for the last time; a person starts it again."
     },
     "staff.edit.title": {
       "group": "staff",

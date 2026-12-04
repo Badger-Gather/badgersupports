@@ -1,21 +1,21 @@
 /* What a signed-in director reads on the staff page: the forms their Connect role lets them read or
- * switch, how many answers each holds and whether those reached Connect (for a reader only), and the
- * latest answers.
+ * switch, how many answers each holds and whether those reached Connect (for a reader only).
  *
- * Connect's Website Forms queue is where answers are worked on. This is the copy the site kept, so
- * a director can check that nothing is stuck on the way. Nothing records who looked.
+ * Connect's Website Forms queue is where answers are read and worked on — the only place. This
+ * page keeps the counts, the delivery state, and a receipt list (form, time, delivery state —
+ * never answer content), so a director can check that nothing is stuck on the way and that a
+ * submission they are expecting, such as their own test, arrived. Nothing records who looked.
  */
 
 import { many } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { currentForm } from "./intake.mjs";
-import { connectConfig } from "./connect.mjs";
-import { definitionFor, deliveryCounts, ingestPayload, receiptSender } from "./deliver.mjs";
+import { call, connectConfig } from "./connect.mjs";
+import { deliveryCounts, receiptSender } from "./deliver.mjs";
 import { backupConfig } from "./backup.mjs";
 import { can } from "./staff.mjs";
-import { answerColumns, proseText } from "../../src/shared/forms.mjs";
+import { proseText } from "../../src/shared/forms.mjs";
 
-const LATEST = 50;
 const NONE = { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null, kinds: {}, heldMail: 0, mailFailed: 0, mailStuck: 0, backupFailed: 0, backupStuck: 0 };
 
 const formOrNull = (key) => currentForm(key).catch(() => null);
@@ -53,48 +53,60 @@ export async function formsFor(who) {
   return { connect: !!connectConfig(), deliveryState: { senderVerified: !!receiptSender(), backupSet: !!backupConfig() }, forms };
 }
 
-/* The newest answers to one form, each as the words the person chose, with whether it has reached
-   Connect. Columns follow the form as it is now; an answer to a question since retired keeps a
-   column of its own at the end. A confidential answer (an applicant's work study, their other
-   commitments) is not shown here at all: it goes to Connect, whose permissions decide who reads it.
-   An answer whose form definition cannot be read at all is withheld whole (withheld: true). */
-export async function latestAnswers(key) {
+/* The newest submissions to one form as delivery receipts only: each submission's reference,
+   when it arrived, and whether it has reached Connect. No answer content is read here at all —
+   the query never touches the answers column — so this list can stand on the staff page while
+   the answers themselves are read and worked only in Connect's Website Forms queue. It exists
+   for the arrival check: a director who sends a test submission can see that it arrived, and
+   how its delivery stands, without a second surface showing the answers. */
+const RECEIPTS = 50;
+export async function latestReceipts(key) {
   const f = await formOrNull(key);
   const rows = await many(
-    `SELECT s.id, s.ref, s.form_key, s.form_version, s.answers, s.anonymous, s.received_at, o.state AS delivery
+    `SELECT s.ref, s.received_at, o.state AS delivery
        FROM submissions s LEFT JOIN outbox o ON o.submission_id = s.id AND o.kind = 'connect.ingest'
-      WHERE s.form_key = $1 ORDER BY s.received_at DESC, s.id DESC LIMIT $2`, [key, LATEST]);
+      WHERE s.form_key = $1 ORDER BY s.received_at DESC, s.id DESC LIMIT $2`, [key, RECEIPTS]);
   if (!f && !rows.length) return null;
   const total = (await many("SELECT count(*)::int AS n FROM submissions WHERE form_key = $1", [key]))[0].n;
-  const secret = new Set(f ? answerColumns(f.def).filter((c) => c.confidential).map((c) => c.id) : []);
-  const columns = f ? answerColumns(f.def).filter((c) => !secret.has(c.id)).map((c) => ({ id: c.id, label: c.label })) : [];
-  const known = new Set(columns.map((c) => c.id));
-  const defs = new Map();
-  const items = [];
+  return { key, title: f?.def.title || key, total, items: rows.map((r) => ({ ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), delivery: r.delivery || "pending" })) };
+}
+
+/* The delivery detail for one form's answers that have not arrived cleanly, for the staff
+   page's pop-up (Nicholas, 3 December 2026): every answer this site still holds a held, failed
+   or stuck outbox row for, with the row's own facts — its kind, its state, how many times it
+   was tried, when it is next due and the code or hold it kept — and what Connect holds for the
+   same answers, asked for live through Connect's publicDeliveryDetail. The pop-up shows the two
+   sides together, so why a delivery stopped can be read where it is seen. Like the receipts
+   above, this read never touches the answers column: delivery facts only. Connect not
+   answering, or not being set up at all, never fails the read — the pop-up then shows what
+   this site holds and says Connect could not be asked. */
+const DETAIL = 50;
+const DETAIL_KIND = { "connect.ingest": "ingest", "mail.receipt": "receipt", "mail.notify": "notice", "sheets.backup": "backup" };
+export async function deliveryDetail(key) {
+  const f = await formOrNull(key);
+  const rows = await many(
+    `SELECT s.ref, s.received_at, o.kind, o.state, o.attempts, o.next_at, o.last_error, o.hold_reason, o.sent_at
+       FROM outbox o JOIN submissions s ON s.id = o.submission_id
+      WHERE s.form_key = $1 AND o.state IN ('held', 'failed', 'stuck')
+      ORDER BY s.received_at DESC, s.id DESC, o.kind`, [key]);
+  if (!f && !rows.length) return null;
+  const byRef = new Map();
   for (const r of rows) {
-    if (!defs.has(r.form_version)) defs.set(r.form_version, (await definitionFor(key, r.form_version)) || f?.def || null);
-    const def = defs.get(r.form_version);
-    /* No definition for this answer — neither its own version's nor the form's current one —
-       means nothing can say which of its answers are confidential, so every answer is withheld
-       (workflow audit PF-10: this fallback used to render the raw answers unfiltered, failing
-       open on the one path where failing closed costs nothing). The row still stands, marked,
-       so the reader sees an answer arrived and why it is not shown. */
-    if (!def) {
-      items.push({ ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), anonymous: !!r.anonymous, delivery: r.delivery || "pending", answers: {}, withheld: true });
-      continue;
-    }
-    for (const c of answerColumns(def)) if (c.confidential) secret.add(c.id);
-    const answers = ingestPayload(r, def).answers;
-    const words = {};
-    for (const [id, v] of Object.entries(answers || {})) {
-      if (secret.has(id)) continue;
-      words[id] = Array.isArray(v) ? v.join(", ") : String(v);
-      if (!known.has(id)) {
-        known.add(id);
-        columns.push({ id, label: answerColumns(def).find((c) => c.id === id)?.label || id });
-      }
-    }
-    items.push({ ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), anonymous: !!r.anonymous, delivery: r.delivery || "pending", answers: words });
+    if (!byRef.has(r.ref) && byRef.size >= DETAIL) continue;
+    const a = byRef.get(r.ref) || { ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), rows: [] };
+    a.rows.push({ kind: DETAIL_KIND[r.kind] || r.kind, state: r.state, attempts: r.attempts,
+      nextAt: r.next_at ? new Date(r.next_at).toISOString() : null,
+      ...(r.last_error ? { lastError: r.last_error } : {}),
+      ...(r.hold_reason ? { holdReason: r.hold_reason } : {}),
+      ...(r.sent_at ? { sentAt: new Date(r.sent_at).toISOString() } : {}) });
+    byRef.set(r.ref, a);
   }
-  return { key, title: f?.def.title || key, total, columns, items };
+  const answers = [...byRef.values()];
+  let connect = null;
+  const cfg = connectConfig();
+  if (cfg && answers.length) {
+    const reply = await call(cfg, { action: "publicDeliveryDetail", form: key, refs: answers.map((a) => a.ref) }).catch(() => null);
+    if (reply?.ok && Array.isArray(reply.answers)) connect = Object.fromEntries(reply.answers.map((a) => [a.ref, a]));
+  }
+  return { key, title: f?.def.title || key, senderVerified: !!receiptSender(), backupSet: !!backupConfig(), connectAsked: !!cfg, answers, connect };
 }

@@ -8,9 +8,9 @@
  * Sent here with ?return=/some/page/, Sign in comes back to that page. With someone signed in:
  *   - who they are, and Sign out (a plain form, so it works however the page is);
  *   - the forms their Connect role lets them read, each with how many answers it holds and
- *     whether those reached Connect, a button to send any still waiting, and the latest answers
- *     to one form on request; and the forms it lets them open and close, with Open (asked twice)
- *     or Close;
+ *     whether those reached Connect, and a button to send any still waiting; the answers
+ *     themselves are read and worked in Connect, not here; and the forms it lets them open
+ *     and close, with Open (asked twice) or Close;
  *   - for anyone who may change words, how to, and how many saved changes are not on the site yet;
  *   - for anyone who may change or publish words: that changes take up to 30 minutes to show, when
  *     the site last updated (or that the last update failed), and Refresh now (router.mjs, refresh);
@@ -38,6 +38,7 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 const when = (iso) => new Date(iso).toLocaleString("en-US", WHEN);
+const timeOnly = (iso) => new Date(iso).toLocaleTimeString("en-US", { timeZone: WHEN.timeZone, timeStyle: "short" });
 const offline = () => ({ status: 0, body: {} });
 
 /* A button at work: busy at once, so a second press does nothing. Its own words never change:
@@ -64,7 +65,7 @@ const noteBox = (words, ...more) => el("div", { className: "staff-note" }, el("p
 /* Sign in again returns to the view being worked in (WF89-84): the view is the address's
    hash, and the server keeps only a path with a view-name hash (staff.mjs, returnPath). */
 const signInAgain = () => el("p", {}, el("a", { className: "btn", href: `/api/auth/start?return=${encodeURIComponent(`/staff/${location.hash || ""}`)}`, textContent: t("staff.signInAgain") }));
-/* In place of the forms, or of one form's answers, once reading needs a fresh sign-in. */
+/* In place of the forms, once reading needs a fresh sign-in. */
 const readAgain = () => noteBox(t("staff.readAgain"), signInAgain());
 const isAgain = (r) => r.status === 403 && r.body.error === "auth.again";
 /* In place of a publish action, once publishing needs a fresher sign-in (H-P1). */
@@ -93,11 +94,12 @@ function say(words) {
 /* ---------- forms ---------- */
 
 /* A delivery error code in plain words (WF89-20): the codes the outbox keeps are mapped to
-   the registry's lines; a code with no line falls back to the one plain line, never the raw code. */
+   the registry's lines. A code with no line adds no line of its own — the row's state already
+   says the delivery stopped — and the raw code is never shown. */
 function deliveryReason(code) {
   if (!code) return "";
   const key = String(code).replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, "");
-  return t(`staff.delivery.reason.${key}`) || t("staff.delivery.reason.other");
+  return t(`staff.delivery.reason.${key}`) || "";
 }
 
 function deliveryLine(f, connect, deliveryState = {}) {
@@ -120,29 +122,13 @@ function deliveryLine(f, connect, deliveryState = {}) {
   const lines = [];
   if (parts.length) lines.push(el("p", { className: d.failed || d.stuck ? "staff-delivery is-failing" : "staff-delivery", textContent: parts.join(" · ") }));
   if (others.length) lines.push(el("p", { className: d.mailFailed || d.mailStuck || d.backupFailed || d.backupStuck ? "staff-delivery is-failing" : "staff-delivery", textContent: others.join(" · ") }));
-  /* The reason, on the line, when a delivery needs a person (WF89-20). */
-  const reason = (d.failed || d.stuck) ? deliveryReason(d.lastError) : "";
-  if (reason) lines.push(el("p", { className: "staff-delivery", textContent: t("staff.delivery.reasonLine", { reason }) }));
+  /* The one blocker the counts cannot name (3 December 2026): an answer Connect refused for
+     its agreements waits for a director, and the card says so plainly. Every other stop is per
+     answer, and the delivery pop-up behind View carries it, fetched live from Connect — the
+     old line here, which could only repeat the one kept code in plainer words, is gone. */
+  if ((d.failed || d.stuck) && d.lastError === "agreement.out-of-date")
+    lines.push(el("p", { className: "staff-delivery is-failing", textContent: t("staff.delivery.blockerAgreement") }));
   return lines.length ? el("div", {}, ...lines) : null;
-}
-
-function answersTable(r) {
-  const cols = [{ id: "#ref", label: t("staff.answers.ref") }, { id: "#at", label: t("staff.answers.received") }, { id: "#to", label: t("staff.answers.delivery") }, ...r.columns];
-  const head = el("tr", {}, ...cols.map((c) => el("th", { scope: "col", textContent: c.label })));
-  const rows = r.items.map((it) => el("tr", {}, ...cols.map((c) => {
-    if (c.id === "#ref") return el("th", { scope: "row", textContent: it.ref });
-    if (c.id === "#at") return el("td", { textContent: when(it.receivedAt) });
-    if (c.id === "#to") return el("td", { textContent: t(`staff.row.${it.delivery}`) });
-    return el("td", { textContent: it.answers[c.id] ?? "" });
-  })));
-  const caption = el("caption", { textContent: t("staff.answers.caption", { title: r.title, shown: r.items.length, total: r.total }) });
-  const box = el("div", { className: "staff-table", tabIndex: 0 }, el("table", {}, caption, el("thead", {}, head), el("tbody", {}, ...rows)));
-  box.setAttribute("role", "region");
-  box.setAttribute("aria-label", t("staff.answers.region", { title: r.title }));
-  /* An answer whose form definition could not be read stands in the table with its answers
-     withheld (PF-10); the note under the table says why its row is empty. */
-  if (!r.items.some((it) => it.withheld)) return box;
-  return el("div", {}, box, noteBox(t("staff.answers.withheld")));
 }
 
 /* Open or Close for one form (router.mjs, formSwitch). Open asks again, naming the form, before anything is
@@ -327,9 +313,151 @@ const whenLocal = (v) => {
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
 };
 
+/* The delivery receipts for one form: reference, time, and delivery state — never the answers
+   themselves, which are read and worked only in Connect. This is the arrival check: a director
+   who sends a test submission can see that it arrived and how its delivery stands. */
+function receiptsTable(r) {
+  const cols = [{ id: "#ref", label: t("staff.receipts.ref") }, { id: "#at", label: t("staff.receipts.received") }, { id: "#to", label: t("staff.receipts.delivery") }];
+  const head = el("tr", {}, ...cols.map((c) => el("th", { scope: "col", textContent: c.label })));
+  const rows = r.items.map((it) => el("tr", {},
+    el("th", { scope: "row", textContent: it.ref }),
+    el("td", { textContent: when(it.receivedAt) }),
+    el("td", { textContent: t(`staff.receipts.state.${it.delivery}`) })));
+  const caption = el("caption", { textContent: t("staff.receipts.caption", { title: r.title, shown: r.items.length, total: r.total }) });
+  const box = el("div", { className: "staff-table", tabIndex: 0 }, el("table", {}, caption, el("thead", {}, head), el("tbody", {}, ...rows)));
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-label", t("staff.receipts.region", { title: r.title }));
+  return box;
+}
+
+/* ---------- the delivery pop-up ---------- */
+
+/* Why a form's answers stopped, in a pop-up on this page (Nicholas, 3 December 2026: "working
+   in Connect doesn't make sense, have Public talk to Connect"). View fetches the detail live:
+   this site's own held, failed and stuck rows for the form, and what Connect holds for the same
+   answers — its state there, its files, and the mail Connect queued for it, with the failure
+   reason Connect's mailer recorded, word for word. No answer content is in either read. Where
+   the fix is this site's to make, the pop-up offers it (Send Waiting Answers Now); where the
+   fix is a person's elsewhere — a verified sender the owner sets, agreements a director reviews
+   in Connect — the pop-up says so in plain words and offers no button away. */
+const DETAIL_STATUS = { new: "new", seen: "seen", done: "done", archived: "archived", sent: "sent", pending: "pending", subscribed: "subscribed", not_joined: "notJoined" };
+let detailBox = null;
+function openDeliveryDetail(f) {
+  if (!detailBox) {
+    const body = el("div", { className: "staff-detail" });
+    /* The pop-up's actions share one row at its foot: Send Waiting Answers Now stands beside
+       Close from the start, hidden until the fetched detail says a stopped delivery can be
+       tried again — a row's buttons sit on one line, never stacked. */
+    const again = el("button", { type: "button", className: "btn", hidden: true, textContent: t("staff.retry") });
+    const close = el("button", { type: "button", className: "btn", textContent: t("staff.delivery.detail.close") });
+    const box = el("dialog", { className: "staff-dialog" },
+      el("h3", { textContent: t("staff.delivery.detail.title") }), body,
+      el("div", { className: "staff-actions" }, again, close));
+    close.addEventListener("click", () => box.close());
+    again.addEventListener("click", async () => {
+      if (isBusy(again)) return;
+      const done = busy(again, t("staff.retrying"));
+      const r = await call("/api/staff/outbox/retry", { method: "POST", body: {} }).catch(offline);
+      done();
+      if (!again.isConnected) return;
+      if (r.status !== 200) { const [, words] = refused(r); say(words); return; }
+      say(t("staff.retried", { sent: r.body.sent || 0, failed: r.body.failed || 0 }));
+      loadDeliveryDetail(detailBox.form, detailBox.body);
+    });
+    document.body.append(box);
+    detailBox = { box, body, again, form: f };
+  }
+  const { box, body, again } = detailBox;
+  detailBox.form = f;
+  again.hidden = true;
+  body.replaceChildren(el("p", { textContent: t("staff.delivery.detail.loading") }));
+  if (!box.open) box.showModal();
+  loadDeliveryDetail(f, body);
+}
+
+async function loadDeliveryDetail(f, body) {
+  const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/delivery`).catch(offline);
+  if (!body.isConnected) return;
+  if (r.status !== 200) { const [why, words] = refused(r); detailBox.again.hidden = true; body.replaceChildren(why); say(words); return; }
+  const view = deliveryDetailView(r.body, f);
+  body.replaceChildren(...view.nodes);
+  detailBox.again.hidden = !view.canRetry;
+  say(t("staff.delivery.detail.title"));
+}
+
+/* The pop-up's insides: the form's name, then one block per stopped answer. Each block is
+   the answer's reference over a facts list — short labelled rows in the site's label-and-value
+   pattern: when it arrived, where it stands here, where it stands in Connect, its files and
+   Connect's mail where there are any, and why it stopped where a reason is recorded (this
+   site's reason in plain words; Connect's recorded reason word for word). A row with no fact
+   behind it is not shown. At the foot, what would fix it, one line per fix. The view also
+   says whether a stopped delivery can be tried again; the retry button itself stands in the
+   pop-up's foot, beside Close. */
+function deliveryDetailView(d, f) {
+  const nodes = [el("p", { className: "staff-detail-form", textContent: d.title })];
+  if (d.connectAsked && !d.connect) nodes.push(el("p", { textContent: t("staff.delivery.detail.noConnect") }));
+  let senderFix = false, agreementFix = false, backupFix = false, canRetry = false;
+  const stack = (list) => list.flatMap((line, i) => (i ? [el("br"), line] : [line]));
+  for (const a of d.answers) {
+    const here = [], whys = [];
+    for (const row of a.rows) {
+      const kind = t(`staff.delivery.detail.kind.${row.kind}`);
+      if (row.state === "failed") { here.push(t(row.attempts === 1 ? "staff.delivery.detail.failed.one" : "staff.delivery.detail.failed.other", { kind, n: row.attempts, time: timeOnly(row.nextAt) })); canRetry = true; }
+      else if (row.state === "stuck") { here.push(t("staff.delivery.detail.stuck", { kind, n: row.attempts })); canRetry = true; }
+      else if (row.state === "held") {
+        here.push(t("staff.delivery.detail.held", { kind }));
+        if (row.holdReason === "sender-unverified") senderFix = true;
+      }
+      const reason = row.lastError ? deliveryReason(row.lastError)
+        : row.holdReason && row.holdReason !== "sender-unverified" ? deliveryReason(row.holdReason) : "";
+      if (reason && !whys.includes(reason)) whys.push(reason);
+      if (row.lastError === "agreement.out-of-date" || row.holdReason === "agreement.out-of-date") agreementFix = true;
+      if (row.kind === "backup" && !d.backupSet) backupFix = true;
+    }
+    const rows = [];
+    const fact = (label, ...value) => rows.push(el("dt", { textContent: label }), el("dd", {}, ...value));
+    fact(t("staff.delivery.detail.received"), when(a.receivedAt));
+    if (here.length) fact(t("staff.delivery.detail.label.here"), ...stack(here));
+    const c = d.connect?.[a.ref];
+    if (d.connect) {
+      if (!c?.held) fact(t("staff.delivery.detail.label.connect"), t("staff.delivery.detail.notHeld"));
+      else {
+        const statusWord = t(`staff.delivery.detail.status.${DETAIL_STATUS[c.status] || "none"}`) || c.status;
+        fact(t("staff.delivery.detail.label.connect"), t("staff.delivery.detail.stateLine", { status: statusWord, time: timeOnly(c.updatedAt) }));
+        const fileParts = [];
+        if (c.files?.listed) fileParts.push(t(c.files.arrived >= c.files.listed ? "staff.delivery.detail.filesAll" : "staff.delivery.detail.filesSome", { n: c.files.listed, arrived: c.files.arrived }));
+        if (c.files?.arriving) fileParts.push(t(c.files.arriving === 1 ? "staff.delivery.detail.filesArriving.one" : "staff.delivery.detail.filesArriving.other", { n: c.files.arriving }));
+        if (fileParts.length) fact(t("staff.delivery.detail.label.files"), fileParts.join(" · "));
+        const mail = [];
+        for (const m of c.mail || []) {
+          const kind = t(`staff.delivery.detail.ckind.${m.kind}`);
+          if (m.heldAt) mail.push(t("staff.delivery.detail.held", { kind }));
+          else if (m.state === "sent") mail.push(t("staff.delivery.detail.sentAt", { kind, time: timeOnly(m.sentAt) }));
+          else if (m.state === "failed") { mail.push(t("staff.delivery.detail.cfailed", { kind })); if (m.error && !whys.includes(m.error)) whys.push(m.error); }
+          else if (m.state === "sending") mail.push(t("staff.delivery.detail.sending", { kind }));
+          else if (m.state === "removed") mail.push(t("staff.delivery.detail.removed", { kind }));
+          else mail.push(t("staff.delivery.detail.queued", { kind }));
+        }
+        if (mail.length) fact(t("staff.delivery.detail.label.mail"), ...stack(mail));
+      }
+    }
+    if (whys.length) fact(t("staff.delivery.detail.label.why"), ...stack(whys));
+    nodes.push(el("div", { className: "staff-detail-answer" },
+      el("h4", { textContent: a.ref }),
+      el("dl", { className: "facts" }, ...rows)));
+  }
+  if (!d.answers.length) nodes.push(el("p", { textContent: t("staff.delivery.detail.empty") }));
+  const fixes = [];
+  if (senderFix) fixes.push(el("p", { textContent: t("staff.delivery.detail.fixSender") }));
+  if (agreementFix) fixes.push(el("p", { textContent: t("staff.delivery.detail.fixAgreement") }));
+  if (backupFix) fixes.push(el("p", { textContent: t("staff.delivery.detail.fixBackup") }));
+  if (fixes.length) nodes.push(el("div", { className: "staff-detail-fixes" }, el("h4", { textContent: t("staff.delivery.detail.fixTitle") }), ...fixes));
+  return { nodes, canRetry };
+}
+
 function formCard(f, connect, connectUrl, deliveryState = {}) {
-  const panel = el("div", { className: "staff-answers", id: `answers-${f.key}`, hidden: true });
-  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.answers.show") });
+  const panel = el("div", { className: "staff-answers", id: `receipts-${f.key}`, hidden: true });
+  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.receipts.show") });
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", panel.id);
   toggle.addEventListener("click", async () => {
@@ -338,32 +466,36 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
     if (open) {
       panel.hidden = true;
       toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = t("staff.answers.show");
+      toggle.textContent = t("staff.receipts.show");
       return;
     }
-    const done = busy(toggle, t("staff.answers.loading"));
-    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/submissions`).catch(offline);
+    const done = busy(toggle, t("staff.receipts.loading"));
+    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/receipts`).catch(offline);
     done();
     if (!toggle.isConnected) return; // the page was left or drawn again meanwhile
     if (r.status !== 200) {
-      // The reason shows where the answers would be; Show answers again tries again.
+      // The reason shows where the receipts would be; Show receipts again tries again.
       const [box, words] = refused(r);
       panel.replaceChildren(box);
       panel.hidden = false;
       say(words);
       return;
     }
-    panel.replaceChildren(r.body.items.length ? answersTable(r.body) : el("p", { textContent: t("staff.answers.none") }));
+    panel.replaceChildren(r.body.items.length ? receiptsTable(r.body) : el("p", { textContent: t("staff.receipts.none") }));
     panel.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
-    toggle.textContent = t("staff.answers.hide");
+    toggle.textContent = t("staff.receipts.hide");
   });
   const state = el("span", { className: `staff-chip is-${f.state}`, textContent: t(`staff.forms.state.${f.state}`) });
-  // A form someone may switch but not read shows its title and switch only: no counts, no answers.
+  // A form someone may switch but not read shows its title and switch only: no counts.
   const read = f.canRead !== false;
-  /* This form's queue in Connect (its Website Forms pane, scoped to the form), in a new tab so
-     the console keeps its place. The section's own link at the foot stays for the whole queue. */
-  const inConnect = read && connectUrl ? el("a", { className: "btn btn--quiet", href: `${connectUrl}/#/admin/webforms/${encodeURIComponent(f.key)}`, target: "_blank", rel: "noopener", textContent: t("staff.answers.inConnect") }) : null;
+  /* View, when any delivery on this form has stopped: the pop-up above, which asks Connect
+     itself. There is no Work in Connect button on this card any more (Nicholas, 3 December
+     2026); the section's own link at the foot stays for the whole queue. */
+  const d = f.delivery || {};
+  const stopped = (d.failed || 0) + (d.stuck || 0) + (d.held || 0) + (d.heldMail || 0) + (d.mailFailed || 0) + (d.mailStuck || 0) + (d.backupFailed || 0) + (d.backupStuck || 0);
+  const view = read && stopped > 0 ? el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.delivery.view") }) : null;
+  view?.addEventListener("click", () => openDeliveryDetail(f));
   /* The saved start and stop on the card's face, beside the switch they govern, so neither has
      to be opened out of the fold to be checked. Only for a form whose dates are set. */
   const dates = f.settings && (f.settings.opensAt || f.settings.closesAt)
@@ -372,11 +504,11 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
   /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
   const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
   /* One action row for the card (the owner's ruling, 3 December 2026: action buttons that
-     belong to one row sit on ONE line): the answers toggle, Work in Connect and the switch
-     stand together. The switch used to stand in its own row under the Connect link, so the
+     belong to one row sit on ONE line): the answers toggle, Work in Connect, the delivery
+     view button and the switch stand together. The switch used to stand in its own row under the Connect link, so the
      two read as one stacked pair. The saved dates keep their own line under the panel. */
-  const actionsRow = (read && (f.total || inConnect)) || switchEl
-    ? el("div", { className: "staff-actions" }, read && f.total ? toggle : null, inConnect, switchEl) : null;
+  const actionsRow = (read && (f.total || inConnect || view)) || switchEl
+    ? el("div", { className: "staff-actions" }, read && f.total ? toggle : null, inConnect, view, switchEl) : null;
   const card = el("li", { className: "staff-form" },
     el("h3", {}, el("span", { textContent: f.title }), " ", state),
     read ? el("p", { textContent: f.total ? `${t(f.total === 1 ? "staff.forms.count.one" : "staff.forms.count.other", { n: f.total })} · ${t("staff.forms.latest", { when: when(f.latest) })}` : t("staff.forms.none") }) : null,

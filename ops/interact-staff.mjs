@@ -113,8 +113,8 @@ await part("staff page: editor only", async () => {
     const s = await staffState(page);
     headings.push(...s.headings); buttons.push(...s.buttons);
   }
-  check(who && headings.includes(words("staff.forms.title")) && headings.includes(words("staff.edit.title")) && !buttons.includes(words("staff.answers.show")) && !buttons.includes(words("staff.switch.open")) && !buttons.includes(words("staff.edit.download")),
-    `staff editor only: form wording and page tools without answers, intake controls or publishing (headings ${JSON.stringify(headings)})`);
+  check(who && headings.includes(words("staff.forms.title")) && headings.includes(words("staff.edit.title")) && !buttons.includes(words("staff.answers.inConnect")) && !buttons.includes(words("staff.switch.open")) && !buttons.includes(words("staff.edit.download")),
+    `staff editor only: form wording and page tools without answer counts, intake controls or publishing (headings ${JSON.stringify(headings)})`);
   await ctx.close();
 });
 
@@ -140,20 +140,19 @@ await part("staff page: when the words last reached the site, and Refresh Now", 
   await ctx.close();
 });
 
-await part("staff page: answers the account may no longer read", async () => {
+await part("staff page: counts the account may no longer read", async () => {
   await freshServer();
   await handle(post("/api/forms/workshop-request/submit", workshopAnswers(), { json: false }), { ip: "198.51.100.201" });
-  const { ctx, page } = await openStaff({ session: ["forms.read:workshop-request"], slow: 500 });
+  const { ctx, page } = await openStaff({ session: ["forms.read:workshop-request"] });
   await goStaff(page, "staff.forms.title");
+  const count = words("staff.forms.count.one").replace("{{n}}", "1");
+  let s = await staffState(page);
+  check(s.text.includes(count) && !s.buttons.includes(words("staff.answers.inConnect")), `staff counts: a reader sees the form's count, and no button on the card leads into Connect (buttons ${JSON.stringify(s.buttons)})`);
   await q("UPDATE staff_sessions SET scopes = '[\"site.edit\"]'::jsonb");
-  const show = page.getByRole("button", { name: words("staff.answers.show") });
-  await show.click({ timeout: 3000 });
-  await sleep(350); // the words change after 200 ms; the answer takes 500
-  const waiting = await page.evaluate(() => { const b = document.querySelector(".staff-form button"); return { text: b.textContent, busy: b.getAttribute("aria-busy") }; });
-  check(waiting.text === words("staff.answers.loading") && waiting.busy === "true", `staff answers: while they load the button says so (${JSON.stringify(waiting)})`);
-  await sleep(700);
-  const s = await staffState(page);
-  check(s.notes.includes(words("staff.forbidden")) && !s.tables, `staff answers refused: the reason shows where the answers would be (notes ${JSON.stringify(s.notes)})`);
+  await page.reload();
+  await goStaff(page, "staff.forms.title");
+  s = await staffState(page);
+  check(!s.text.includes(count) && !s.buttons.includes(words("staff.answers.inConnect")) && !s.tables, `staff counts: once the account may no longer read the form, its count goes too (buttons ${JSON.stringify(s.buttons)})`);
   await ctx.close();
 });
 
@@ -198,19 +197,19 @@ await part("staff page: Back after signing out", async () => {
   await handle(post("/api/forms/workshop-request/submit", workshopAnswers(), { json: false }), { ip: "198.51.100.202" });
   const { ctx, page } = await openStaff({ session: ["forms.read:*"] });
   await goStaff(page, "staff.forms.title");
-  await page.getByRole("button", { name: words("staff.answers.show") }).click();
-  await page.waitForSelector(".staff-table");
+  const count = words("staff.forms.count.one").replace("{{n}}", "1");
+  check((await staffState(page)).text.includes(count), "staff Back: the count is on the page before leaving");
   /* Headless Chromium here keeps no page in the back-forward cache (measured), so the events a
      browser fires when it stores and restores one are fired by hand. */
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
   const stored = await staffState(page);
-  check(!stored.tables && !stored.who, `staff Back: leaving the page takes the answers off it before a browser stores it (tables ${stored.tables})`);
+  check(!stored.text.includes(count) && !stored.who, `staff Back: leaving the page takes the counts off it before a browser stores it`);
   await q("DELETE FROM staff_sessions");
   await ctx.clearCookies();
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await sleep(400);
   const back = await staffState(page);
-  check(back.signIn && !back.who && !back.tables, `staff Back: coming back to a stored page checks again, and a signed-out browser sees Sign in (who "${back.who}")`);
+  check(back.signIn && !back.who && !back.text.includes(count), `staff Back: coming back to a stored page checks again, and a signed-out browser sees Sign in (who "${back.who}")`);
   await ctx.close();
 });
 
