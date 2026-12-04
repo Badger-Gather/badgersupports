@@ -6,7 +6,7 @@
 
 import { t } from "./text.js";
 import { deadline, runAction } from "./fetch-timeout.js";
-
+import { CLIENT_TYPES } from "./error-reference.mjs";
 const form = document.querySelector("form[data-mood]");
 const out = document.querySelector("[data-mood-result]");
 if (form && out) {
@@ -455,7 +455,7 @@ if (form && out) {
     if (answered) clearPending();
     if (!outcome.ok) {
       out.hidden = false;
-      out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.error") }));
+      out.replaceChildren(Object.assign(document.createElement("p"), { textContent: `${t("mood.error")} ${t("error.reference", { id: body?.reference || CLIENT_TYPES.network })}` }));
       out.focus();
       finish();
       return;
