@@ -147,12 +147,12 @@ await part("staff page: counts the account may no longer read", async () => {
   await goStaff(page, "staff.forms.title");
   const count = words("staff.forms.count.one").replace("{{n}}", "1");
   let s = await staffState(page);
-  check(s.text.includes(count) && s.buttons.includes(words("staff.answers.inConnect")), `staff counts: a reader sees the form's count and its way into Connect (buttons ${JSON.stringify(s.buttons)})`);
+  check(s.text.includes(count) && !s.buttons.includes(words("staff.answers.inConnect")), `staff counts: a reader sees the form's count, and no button on the card leads into Connect (buttons ${JSON.stringify(s.buttons)})`);
   await q("UPDATE staff_sessions SET scopes = '[\"site.edit\"]'::jsonb");
   await page.reload();
   await goStaff(page, "staff.forms.title");
   s = await staffState(page);
-  check(!s.text.includes(count) && !s.buttons.includes(words("staff.answers.inConnect")) && !s.tables, `staff counts: once the account may no longer read the form, its count and its Connect link go too (buttons ${JSON.stringify(s.buttons)})`);
+  check(!s.text.includes(count) && !s.buttons.includes(words("staff.answers.inConnect")) && !s.tables, `staff counts: once the account may no longer read the form, its count goes too (buttons ${JSON.stringify(s.buttons)})`);
   await ctx.close();
 });
 

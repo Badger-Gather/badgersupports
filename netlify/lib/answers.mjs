@@ -10,7 +10,7 @@
 import { many } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { currentForm } from "./intake.mjs";
-import { connectConfig } from "./connect.mjs";
+import { call, connectConfig } from "./connect.mjs";
 import { deliveryCounts, receiptSender } from "./deliver.mjs";
 import { backupConfig } from "./backup.mjs";
 import { can } from "./staff.mjs";
@@ -65,4 +65,44 @@ export async function latestReceipts(key) {
   if (!f && !rows.length) return null;
   const total = (await many("SELECT count(*)::int AS n FROM submissions WHERE form_key = $1", [key]))[0].n;
   return { key, title: f?.def.title || key, total, items: rows.map((r) => ({ ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), delivery: r.delivery || "pending" })) };
+}
+
+/* The delivery detail for one form's answers that have not arrived cleanly, for the staff
+   page's pop-up (Nicholas, 3 December 2026): every answer this site still holds a held, failed
+   or stuck outbox row for, with the row's own facts — its kind, its state, how many times it
+   was tried, when it is next due and the code or hold it kept — and what Connect holds for the
+   same answers, asked for live through Connect's publicDeliveryDetail. The pop-up shows the two
+   sides together, so why a delivery stopped can be read where it is seen. Like the receipts
+   above, this read never touches the answers column: delivery facts only. Connect not
+   answering, or not being set up at all, never fails the read — the pop-up then shows what
+   this site holds and says Connect could not be asked. */
+const DETAIL = 50;
+const DETAIL_KIND = { "connect.ingest": "ingest", "mail.receipt": "receipt", "mail.notify": "notice", "sheets.backup": "backup" };
+export async function deliveryDetail(key) {
+  const f = await formOrNull(key);
+  const rows = await many(
+    `SELECT s.ref, s.received_at, o.kind, o.state, o.attempts, o.next_at, o.last_error, o.hold_reason, o.sent_at
+       FROM outbox o JOIN submissions s ON s.id = o.submission_id
+      WHERE s.form_key = $1 AND o.state IN ('held', 'failed', 'stuck')
+      ORDER BY s.received_at DESC, s.id DESC, o.kind`, [key]);
+  if (!f && !rows.length) return null;
+  const byRef = new Map();
+  for (const r of rows) {
+    if (!byRef.has(r.ref) && byRef.size >= DETAIL) continue;
+    const a = byRef.get(r.ref) || { ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), rows: [] };
+    a.rows.push({ kind: DETAIL_KIND[r.kind] || r.kind, state: r.state, attempts: r.attempts,
+      nextAt: r.next_at ? new Date(r.next_at).toISOString() : null,
+      ...(r.last_error ? { lastError: r.last_error } : {}),
+      ...(r.hold_reason ? { holdReason: r.hold_reason } : {}),
+      ...(r.sent_at ? { sentAt: new Date(r.sent_at).toISOString() } : {}) });
+    byRef.set(r.ref, a);
+  }
+  const answers = [...byRef.values()];
+  let connect = null;
+  const cfg = connectConfig();
+  if (cfg && answers.length) {
+    const reply = await call(cfg, { action: "publicDeliveryDetail", form: key, refs: answers.map((a) => a.ref) }).catch(() => null);
+    if (reply?.ok && Array.isArray(reply.answers)) connect = Object.fromEntries(reply.answers.map((a) => [a.ref, a]));
+  }
+  return { key, title: f?.def.title || key, senderVerified: !!receiptSender(), backupSet: !!backupConfig(), connectAsked: !!cfg, answers, connect };
 }

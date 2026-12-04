@@ -26,7 +26,7 @@ import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
 import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
-import { formsFor, latestReceipts } from "./answers.mjs";
+import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
 import { listNotes, saveNote, removeNote, clearNotes } from "./notes.mjs";
 import { forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse } from "./live-content.mjs";
@@ -304,6 +304,15 @@ async function staffForms(req, _m, _c, who) {
 async function staffReceipts(req, [key], _c, who) {
   need(who, `forms.read:${key}`);
   const r = await latestReceipts(key);
+  if (!r) throw new HttpError(404, "form.unknown");
+  return json(200, { ok: true, ...r });
+}
+
+/* The delivery pop-up's read: this site's own held, failed and stuck rows for one form, with
+   what Connect holds for the same answers, asked for live (answers.mjs, deliveryDetail). */
+async function staffDelivery(req, [key], _c, who) {
+  need(who, `forms.read:${key}`);
+  const r = await deliveryDetail(key);
   if (!r) throw new HttpError(404, "form.unknown");
   return json(200, { ok: true, ...r });
 }
@@ -716,6 +725,7 @@ export const ROUTES = [
   { name: "staffClient", method: "GET", pattern: /^\/api\/staff\/client\/([a-z-]+)\.js$/, tier: "director", run: staffClient },
   { name: "staffForms", method: "GET", pattern: /^\/api\/staff\/forms$/, tier: "director", run: staffForms },
   { name: "staffReceipts", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/receipts$/, tier: "director", run: staffReceipts },
+  { name: "staffDelivery", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/delivery$/, tier: "director", run: staffDelivery },
   { name: "formSwitch", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/switch$/, tier: "director", run: formSwitch },
   { name: "formSetup", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/setup$/, tier: "director", run: formSetup },
   { name: "formSettings", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/settings$/, tier: "director", run: formSettings },

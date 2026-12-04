@@ -67,6 +67,8 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
     statusMethods: [],
     quotes: [],       // publicSigninQuotes: Connect's one shared list, [] when its Show switch is off
     quoteCalls: 0,
+    delivery: {},       // publicDeliveryDetail: per-ref detail the fake Connect answers with
+    deliveryDown: false,
     /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. The page is
        served at this address with or without a query; what Connect takes direction from is the fragment.
        The one query value it may be handed is a return path on the site that sent it (P-3: Public
@@ -131,6 +133,11 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
 
     /* Connect's status action (docs/ARCHITECTURE.md, "Staying signed in"): a fresh note for one
        person, signed like a sign-in note, with active false and no scopes once they are switched off. */
+    if (body.action === "publicDeliveryDetail") {
+      if (fake.deliveryDown) return unknown();
+      return reply({ ok: true, form: body.form, answers: (body.refs || []).map((ref) => (fake.delivery || {})[ref] || { ref, held: fake.stored.has(ref) }) });
+    }
+
     if (body.action === "publicSsoStatus") {
       fake.statusCalls += 1;
       if (fake.status === "refuse") return unknown();
@@ -2610,4 +2617,69 @@ test("History saves, previews and restores narrative and links with existing per
     assert.equal((await handle(staffPost("/api/staff/edit/save",{target,expected:"History of Badger Supports",value:"Unauthorized edit"},limited),ip())).status,403);
   }
   assert.equal((await handle(get(`/api/staff/edit/source?page=${id}`),ip())).status,401);
+});
+
+test("the delivery detail read: this site's stopped rows and what Connect holds, and no answer content", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  fake.ingest = "refuse";
+  useConnect(fake.cfg);
+  // Answer A never reached Connect: its ingest row failed and keeps the code.
+  const a = await (await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0401-aaaa" })), ip())).json();
+  await deliveriesSettled();
+  // Answer B reached Connect; this site still holds a held receipt and a failed notice for it,
+  // and Connect's own queue holds a notice that failed with its recorded reason.
+  fake.ingest = "ok";
+  const b = await (await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0402-bbbb", affiliation: "Second Example Hall" })), ip())).json();
+  await deliveriesSettled();
+  const bId = (await one("SELECT id FROM submissions WHERE ref = $1", [b.ref])).id;
+  await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state, hold_reason) VALUES ('mail.receipt', $1, $2, 'held', 'sender-unverified')", [bId, `mail.receipt:${b.ref}:test`]);
+  await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state, attempts, last_error) VALUES ('mail.notify', $1, $2, 'failed', 2, 'connect.refused')", [bId, `mail.notify:${b.ref}:test`]);
+  fake.delivery = {
+    [b.ref]: { ref: b.ref, held: true, status: "new", receivedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      files: { listed: 0, arrived: 0, arriving: 0 },
+      mail: [{ kind: "notice", state: "failed", tries: 3, error: "fictional recorded reason from Connect's mailer" }] },
+  };
+
+  const { cookie } = await signIn(fake);
+  const res = await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip());
+  assert.equal(res.status, 200);
+  const detail = await res.json();
+  const da = detail.answers.find((x) => x.ref === a.ref);
+  const db = detail.answers.find((x) => x.ref === b.ref);
+  assert.ok(da && db, "both stopped answers are in the detail");
+  const aIngest = da.rows.find((r) => r.kind === "ingest");
+  assert.deepEqual([aIngest.state, aIngest.lastError], ["failed", "connect.refused"], "answer A: the failed ingest row, with the code it kept");
+  assert.ok(da.rows.some((r) => r.kind === "notice" && r.state === "held"), "answer A: its notice waits here too");
+  assert.equal(detail.connect[a.ref].held, false, "Connect does not hold answer A");
+  assert.ok(db.rows.some((r) => r.kind === "receipt" && r.state === "held" && r.holdReason === "sender-unverified"), "answer B: the held receipt, with its hold");
+  assert.ok(db.rows.some((r) => r.kind === "notice" && r.state === "failed" && r.attempts === 2), "answer B: the failed notice, with its tries");
+  assert.equal(detail.connect[b.ref].held, true, "Connect holds answer B");
+  assert.equal(detail.connect[b.ref].mail[0].error, "fictional recorded reason from Connect's mailer", "Connect's recorded reason crosses word for word");
+  assert.ok(!JSON.stringify(detail).includes("Stress management"), "no answer content appears in the detail");
+  assert.ok(!JSON.stringify(detail).includes("Second Example Hall"), "no answer content appears in the detail");
+
+  // The read needs the form's read permission, like the receipts.
+  const noRead = fakeConnect({ scopes: ["forms.switch:workshop-request"] });
+  useConnect(noRead.cfg);
+  const sw = await signIn(noRead);
+  assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/delivery", { cookie: sw.cookie }), ip())), [403, "staff.forbidden"], "the detail needs the form's read permission, not only its switch");
+  useConnect(fake.cfg);
+
+  // Connect not answering the detail call leaves this site's rows standing, marked unasked.
+  fake.deliveryDown = true;
+  const down = await (await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())).json();
+  assert.equal(down.connect, null, "Connect could not be asked");
+  assert.equal(down.connectAsked, true);
+  assert.ok(down.answers.some((x) => x.ref === a.ref), "this site's rows still show");
+  fake.deliveryDown = false;
+
+  // A form that does not exist answers 404.
+  const missing = await handle(get("/api/staff/forms/made-up-form/delivery", { cookie }), ip());
+  assert.equal(missing.status, 404);
+
+  // An hour on, with no status check from Connect, reading has lapsed: the read answers
+  // auth.again, like the receipts, so the pop-up offers a fresh sign-in and shows nothing.
+  await age(61);
+  assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())), [403, "auth.again"], "once reading lapses, the detail read asks for a fresh sign-in");
 });
