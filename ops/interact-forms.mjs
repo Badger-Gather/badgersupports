@@ -165,7 +165,10 @@ await part("Ribbons: cards, cause dialogs and whole photos", async () => {
 
 await part("Equity: unchanged statement and quiet contacts", async () => {
   const statement = JSON.parse(fs.readFileSync(path.join(ROOT, "content/pages/equity-belonging.json")));
-  const paragraphs = statement.blocks.slice(0, 2).flatMap(b => b.body || []);
+  /* The statement's paragraphs, from every block that carries them: the spacing pass split
+     the one long text block into boxed sections (4 December 2026 set), and the protection is
+     on the words, not on the block they sit in. */
+  const paragraphs = statement.blocks.filter(b => b.type === "pagehead" || b.type === "text").flatMap(b => b.body || []);
   const proof = path.join(ROOT, "local/ribbons-proof"); fs.mkdirSync(proof, { recursive: true });
   for (const width of [1280, 390, 320]) for (const javaScriptEnabled of [true, false]) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled, reducedMotion: "reduce" });
