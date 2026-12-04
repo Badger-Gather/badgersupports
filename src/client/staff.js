@@ -156,7 +156,9 @@ function switchControl(f, chip) {
     const enabled = (f.manualState || f.state) === "open";
     const button = el("button", { type: "button", className: "btn", textContent: t(enabled ? "staff.switch.close" : "staff.switch.open") });
     button.addEventListener("click", () => (enabled ? send(button, "closed") : ask()));
-    box.replaceChildren(el("div", { className: "staff-actions" }, button));
+    /* The button stands straight in the box: in the card the box is display:contents, so the
+       button takes its place in the card's one action row, beside Work in Connect. */
+    box.replaceChildren(button);
   }
   /* The seven setup fields as they will stand, for a form being opened for the first time
      (workflow review P1): the review step the retired Setup wizard ended on, kept on the card
@@ -369,15 +371,19 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
     : null;
   /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
   const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
-  /* The dates and the switch they govern share one row: dates left, switch right. */
-  const datesRow = dates || switchEl ? el("div", { className: "staff-form-switch-row" }, dates, switchEl) : null;
+  /* One action row for the card (the owner's ruling, 3 December 2026: action buttons that
+     belong to one row sit on ONE line): the answers toggle, Work in Connect and the switch
+     stand together. The switch used to stand in its own row under the Connect link, so the
+     two read as one stacked pair. The saved dates keep their own line under the panel. */
+  const actionsRow = (read && (f.total || inConnect)) || switchEl
+    ? el("div", { className: "staff-actions" }, read && f.total ? toggle : null, inConnect, switchEl) : null;
   const card = el("li", { className: "staff-form" },
     el("h3", {}, el("span", { textContent: f.title }), " ", state),
     read ? el("p", { textContent: f.total ? `${t(f.total === 1 ? "staff.forms.count.one" : "staff.forms.count.other", { n: f.total })} · ${t("staff.forms.latest", { when: when(f.latest) })}` : t("staff.forms.none") }) : null,
     read ? deliveryLine(f, connect, deliveryState) : null,
-    read && (f.total || inConnect) ? el("div", { className: "staff-actions" }, f.total ? toggle : null, inConnect) : null,
+    actionsRow,
     read ? panel : null,
-    datesRow,
+    dates,
     formSettingsControl(f, updated => { const next = formCard(updated, connect, connectUrl, deliveryState); card.replaceWith(next); next.querySelector("summary")?.focus(); }));
   card.dataset.formCard = f.key;
   return card;

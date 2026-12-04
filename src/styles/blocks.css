@@ -1981,8 +1981,11 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
 .staff-form-dates { color: var(--muted); }
 /* A form's dates and the switch they govern share one row: dates left, switch right. */
-.staff-form-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
-.staff-form-switch-row .staff-form-dates { margin: 0; }
+/* The form card's switch box takes no space of its own: its button stands in the card's
+   one action row, and its notes and result lines take the row's full width beneath it. */
+.staff-form .staff-switch { display: contents; }
+.staff-form .staff-actions .staff-note { flex: 1 1 100%; }
+.staff-form .staff-switch > p { flex: 1 1 100%; margin: 0; }
 /* Find a setting: the box above the tools, its results, and the ring it leaves on what it found. */
 .staff-find { margin-top: var(--s5); display: grid; gap: var(--s2); justify-items: start; }
 .staff-find input { width: min(24rem, 100%); min-height: 48px; padding: .5rem 2.9rem .5rem 2.75rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.4 var(--font-body); appearance: none; }
