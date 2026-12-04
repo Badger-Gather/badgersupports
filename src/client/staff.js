@@ -511,11 +511,12 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
   /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
   const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
   /* One action row for the card (the owner's ruling, 3 December 2026: action buttons that
-     belong to one row sit on ONE line): the answers toggle, Work in Connect, the delivery
-     view button and the switch stand together. The switch used to stand in its own row under the Connect link, so the
-     two read as one stacked pair. The saved dates keep their own line under the panel. */
-  const actionsRow = (read && (f.total || inConnect || view)) || switchEl
-    ? el("div", { className: "staff-actions" }, read && f.total ? toggle : null, inConnect, view, switchEl) : null;
+     belong to one row sit on ONE line): the answers toggle, the delivery view button and
+     the switch stand together. The switch used to stand in its own row under the Connect
+     link, so the two read as one stacked pair. The saved dates keep their own line under
+     the panel. */
+  const actionsRow = (read && (f.total || view)) || switchEl
+    ? el("div", { className: "staff-actions" }, read && f.total ? toggle : null, view, switchEl) : null;
   const card = el("li", { className: "staff-form" },
     el("h3", {}, el("span", { textContent: f.title }), " ", state),
     read ? el("p", { textContent: f.total ? `${t(f.total === 1 ? "staff.forms.count.one" : "staff.forms.count.other", { n: f.total })} · ${t("staff.forms.latest", { when: when(f.latest) })}` : t("staff.forms.none") }) : null,
