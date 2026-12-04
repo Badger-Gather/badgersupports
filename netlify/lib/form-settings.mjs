@@ -2,11 +2,13 @@ import { one, tx } from "./db.mjs";
 import { HttpError } from "./http.mjs";
 import { chicagoInstant } from "../../src/shared/chicago-time.mjs";
 
-export const emptyFormSettings = () => ({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "", title: null, introduction: null, closedMessage: null });
-export const COPY_FIELDS = ["title", "introduction", "closedMessage"];
-/* The settings a form's switch permission governs: its dates, and the Google Form link that
-   sends people to a Google Form instead of the built-in form while it is set. */
+/* A form's settings are only what its switch permission governs: its dates, and the Google
+   Form link that sends people to a Google Form instead of the built-in form while it is set.
+   A form's words — its title, introduction and closed message — are not settings: they are
+   the definition's words as changed in Connect (form-wording.mjs), and no other store on
+   this site carries a copy of them. */
 export const SWITCH_FIELDS = ["opensAt", "closesAt", "deadline", "googleFormUrl"];
+export const emptyFormSettings = () => ({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" });
 export function formInstant(value) {
   if (!value) return null;
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new HttpError(400, "settings.date");
@@ -19,24 +21,26 @@ export function formInstant(value) {
 export async function readFormSettings(key, def = null) {
   const row = await one("SELECT version, settings FROM form_settings WHERE form_key=$1", [key]);
   const shipped = !row && def?.intakeWindow ? Object.fromEntries(["opensAt", "closesAt", "deadline"].filter(k => typeof def.intakeWindow[k] === "string").map(k => [k, def.intakeWindow[k]])) : {};
-  return { version: row?.version || 0, ...emptyFormSettings(), ...shipped, ...row?.settings };
+  /* Only the switch fields are read back: a row saved before the words moved to Connect may
+     still carry them, and they are not settings any more. */
+  const stored = Object.fromEntries(SWITCH_FIELDS.filter(k => typeof row?.settings?.[k] === "string").map(k => [k, row.settings[k]]));
+  return { version: row?.version || 0, ...emptyFormSettings(), ...shipped, ...stored };
 }
 export function effectiveForm(def, settings, manualState, now = Date.now()) {
-  const overlaid = { ...def, ...(settings.title !== null ? { title: settings.title, settingsTitle: true } : {}), ...(settings.introduction !== null ? { intro: settings.introduction.split(/\n\s*\n/).filter(Boolean), settingsIntroduction: true } : {}), ...(settings.closedMessage !== null ? { closedMessage: settings.closedMessage } : {}) };
   /* A form with a Google Form link set sends people there instead: its own intake is closed and
      its window blanked, and the link rides on the definition as `elsewhere` (the way onward
      where a page still draws the form) and as `googleForm` (the mark the pages function and the
      link policy send people straight to). The definition's questions and the form's other
      settings are untouched, and clearing the link restores the form below exactly as it was. */
   if (settings.googleFormUrl) return {
-    def: { ...overlaid, elsewhere: settings.googleFormUrl, googleForm: settings.googleFormUrl, intakeWindow: { opensAt: "", closesAt: "", deadline: "" } },
+    def: { ...def, elsewhere: settings.googleFormUrl, googleForm: settings.googleFormUrl, intakeWindow: { opensAt: "", closesAt: "", deadline: "" } },
     state: "closed", manualState, stateReason: "elsewhere", settings,
   };
   const opens = formInstant(settings.opensAt), closes = formInstant(settings.closesAt), at = Number(now);
   const before = opens !== null && at < opens, after = closes !== null && at >= closes;
   const reason = manualState !== "open" ? "manual" : before ? "scheduled" : after ? "ended" : null;
   return {
-    def: { ...overlaid, intakeWindow: { opensAt: settings.opensAt, closesAt: settings.closesAt, deadline: settings.deadline } },
+    def: { ...def, intakeWindow: { opensAt: settings.opensAt, closesAt: settings.closesAt, deadline: settings.deadline } },
     state: reason ? "closed" : "open", manualState, stateReason: reason, settings,
   };
 }
@@ -49,7 +53,7 @@ function googleFormUrlOk(url) {
   return parsed.protocol === "https:" && !parsed.username && !parsed.password;
 }
 export function validateFormSettings(input) {
-  const keys = ["version", ...SWITCH_FIELDS, ...COPY_FIELDS];
+  const keys = ["version", ...SWITCH_FIELDS];
   if (!input || Object.keys(input).some(k => !keys.includes(k)) || !Number.isInteger(input.version) || input.version < 0) throw new HttpError(400, "settings.shape");
   const value = {};
   for (const k of ["opensAt", "closesAt", "deadline"]) {
@@ -61,11 +65,6 @@ export function validateFormSettings(input) {
   if (value.googleFormUrl && !googleFormUrlOk(value.googleFormUrl)) throw new HttpError(400, "settings.url");
   const opens = formInstant(value.opensAt), closes = formInstant(value.closesAt);
   if (opens !== null && closes !== null && opens >= closes) throw new HttpError(400, "settings.order");
-  for (const k of COPY_FIELDS) {
-    const v = input[k];
-    if (v !== null && (typeof v !== "string" || (k !== "introduction" && !v.trim()) || v.length > (k === "title" ? 200 : 8000))) throw new HttpError(400, "settings.words");
-    value[k] = v === null ? null : v.trim();
-  }
   return value;
 }
 

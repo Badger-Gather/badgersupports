@@ -6,6 +6,10 @@
   "description": "Tell the Badger Supports program team how a workshop, craft night or peer support group went. Your name is optional.",
   "analytics": "public",
   "blocks": [
-    { "id": "b-form-feedback", "type": "form", "form": "programming-feedback", "title": "Programming Feedback" }
+    {
+      "id": "b-form-feedback",
+      "type": "form",
+      "form": "programming-feedback"
+    }
   ]
 }

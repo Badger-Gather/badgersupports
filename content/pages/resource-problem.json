@@ -10,8 +10,7 @@
     {
       "id": "b-form-resource-problem",
       "type": "form",
-      "form": "resource-problem",
-      "title": "Report a Problem"
+      "form": "resource-problem"
     }
   ]
 }

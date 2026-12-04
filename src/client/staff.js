@@ -225,19 +225,17 @@ function switchControl(f, chip) {
 }
 
 function formSettingsControl(f, saved) {
-  if (!f.settings || (!f.canSwitch && !f.canEdit)) return null;
+  if (!f.settings || !f.canSwitch) return null;
   const summary = el("summary", { textContent: t("staff.formSettings.title") });
   const box = el("details", { className: "staff-form-settings" }, summary);
   const inputs = {}, initial = {}, fields = [];
-  for (const k of ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt", "googleFormUrl"]) {
+  /* The settings are the switch's fields — dates and the Google Form link. A form's words
+     are changed in Connect, not here. */
+  for (const k of ["opensAt", "deadline", "closesAt", "googleFormUrl"]) {
     const date = ["opensAt", "closesAt", "deadline"].includes(k);
-    /* The Google Form link is the switch's field, not the wording's: gated and read like the dates. */
-    const switched = date || k === "googleFormUrl";
-    if (switched ? !f.canSwitch : !f.canEdit) continue;
-    const value = switched ? f.settings[k] : f.settings[k] ?? f.defaults[k];
-    const input = el(date || k === "title" || k === "googleFormUrl" ? "input" : "textarea", { ...(date ? { type: "datetime-local" } : k === "title" ? { type: "text", maxLength: 200 } : k === "googleFormUrl" ? { type: "text", maxLength: 2000 } : { rows: 4, maxLength: 8000 }), value: value || "" });
+    const input = el("input", { ...(date ? { type: "datetime-local" } : { type: "text", maxLength: 2000 }), value: f.settings[k] || "" });
     input.id = `settings-${f.key}-${k}`; inputs[k] = input; initial[k] = input.value;
-    const label = k === "deadline" && f.key === "staff-application" ? "priority" : k === "title" ? "titleLabel" : k;
+    const label = k === "deadline" && f.key === "staff-application" ? "priority" : k;
     fields.push(el("div", { className: "field" }, el("label", { htmlFor: input.id, textContent: t(`staff.formSettings.${label}`) }), input));
   }
   const note = el("p", { textContent: t("staff.formSettings.help") });
@@ -257,7 +255,7 @@ function formSettingsControl(f, saved) {
   cancel.addEventListener("click", () => { for (const [k, input] of Object.entries(inputs)) input.value = initial[k]; error.hidden = true; reloadBox.hidden = true; box.open = false; summary.focus(); });
   const form = el("form", { noValidate: true }, note, setupLines, ...fields, error, reloadBox, el("div", { className: "staff-actions" }, cancel, button));
   /* Each settings code names its field (WF89-85): the message names the field and focus goes to it. */
-  const FIELD_FOR = { "settings.date": ["opensAt", "closesAt", "deadline"], "settings.order": ["closesAt", "opensAt"], "settings.url": ["googleFormUrl"], "settings.words": ["title", "introduction", "closedMessage"] };
+  const FIELD_FOR = { "settings.date": ["opensAt", "closesAt", "deadline"], "settings.order": ["closesAt", "opensAt"], "settings.url": ["googleFormUrl"] };
   /* The in-place reload, for a conflict: the current settings are read again, fields
      nobody typed in take the new values, and typed entries stay — no page reload. */
   async function reloadSettings(btn) {
@@ -268,8 +266,7 @@ function formSettingsControl(f, saved) {
     const fresh = r.status === 200 && r.body.forms?.find(x => x.key === f.key);
     if (!fresh?.settings) { error.textContent = t("staff.loadError"); say(error.textContent); return; }
     for (const [k, input] of Object.entries(inputs)) {
-      const switched = ["opensAt", "closesAt", "deadline", "googleFormUrl"].includes(k);
-      const freshValue = (switched ? fresh.settings[k] : fresh.settings[k] ?? fresh.defaults?.[k]) || "";
+      const freshValue = fresh.settings[k] || "";
       if (input.value === initial[k]) input.value = freshValue;
       initial[k] = freshValue;
     }
