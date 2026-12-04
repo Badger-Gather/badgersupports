@@ -104,26 +104,27 @@ function deliveryReason(code) {
 function deliveryLine(f, connect, deliveryState = {}) {
   const d = f.delivery;
   if (!connect) return null;
-  const parts = [];
-  if (d.sent) parts.push(t("staff.delivery.sent", { n: d.sent }));
-  if (d.pending) parts.push(t("staff.delivery.waiting", { n: d.pending }));
-  if (d.failed) parts.push(t("staff.delivery.failed", { n: d.failed }));
-  if (d.stuck) parts.push(t("staff.delivery.stuck", { n: d.stuck }));
-  /* The other kinds beside the ingest line (WF89-19): receipts and notices held for want of a
-     verified sender, with how many wait; and failed or stuck mail and backup rows, counted the
-     same way as the ingest's. */
-  const others = [];
-  if (d.heldMail) others.push(t(deliveryState.senderVerified ? "staff.delivery.heldMail.sent" : "staff.delivery.heldMail", { n: d.heldMail }));
-  if (d.mailFailed) others.push(t("staff.delivery.mailFailed", { n: d.mailFailed }));
-  if (d.mailStuck) others.push(t("staff.delivery.mailStuck", { n: d.mailStuck }));
-  if (d.backupFailed) others.push(t("staff.delivery.backupFailed", { n: d.backupFailed }));
-  if (d.backupStuck) others.push(t("staff.delivery.backupStuck", { n: d.backupStuck }));
+  /* Every count its own chip, in the card's own chip shape (the form's state chip on its
+     heading): green for what went out, plain for what waits, the danger tint for what needs
+     a person — never counts joined into one prose line. The other kinds ride in the same
+     row (WF89-19): receipts and notices held for want of a verified sender, with how many
+     wait; and failed or stuck mail and backup rows, counted the same way as the ingest's. */
+  const chips = [];
+  const chip = (words, cls) => chips.push(el("span", { className: `staff-chip ${cls}`, textContent: words }));
+  if (d.sent) chip(t("staff.delivery.sent", { n: d.sent }), "is-open");
+  if (d.pending) chip(t("staff.delivery.waiting", { n: d.pending }), "is-waiting");
+  if (d.failed) chip(t("staff.delivery.failed", { n: d.failed }), "is-failing");
+  if (d.stuck) chip(t("staff.delivery.stuck", { n: d.stuck }), "is-failing");
+  if (d.heldMail) chip(t(deliveryState.senderVerified ? "staff.delivery.heldMail.sent" : "staff.delivery.heldMail", { n: d.heldMail }), "is-waiting");
+  if (d.mailFailed) chip(t("staff.delivery.mailFailed", { n: d.mailFailed }), "is-failing");
+  if (d.mailStuck) chip(t("staff.delivery.mailStuck", { n: d.mailStuck }), "is-failing");
+  if (d.backupFailed) chip(t("staff.delivery.backupFailed", { n: d.backupFailed }), "is-failing");
+  if (d.backupStuck) chip(t("staff.delivery.backupStuck", { n: d.backupStuck }), "is-failing");
   const lines = [];
-  if (parts.length) lines.push(el("p", { className: d.failed || d.stuck ? "staff-delivery is-failing" : "staff-delivery", textContent: parts.join(" · ") }));
-  if (others.length) lines.push(el("p", { className: d.mailFailed || d.mailStuck || d.backupFailed || d.backupStuck ? "staff-delivery is-failing" : "staff-delivery", textContent: others.join(" · ") }));
+  if (chips.length) lines.push(el("p", { className: "staff-delivery-chips" }, ...chips));
   /* The reason, on the line, when a delivery needs a person (WF89-20). */
   const reason = (d.failed || d.stuck) ? deliveryReason(d.lastError) : "";
-  if (reason) lines.push(el("p", { className: "staff-delivery", textContent: t("staff.delivery.reasonLine", { reason }) }));
+  if (reason) lines.push(el("p", { className: "staff-delivery is-failing", textContent: t("staff.delivery.reasonLine", { reason }) }));
   return lines.length ? el("div", {}, ...lines) : null;
 }
 
@@ -314,8 +315,13 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
   const inConnect = read && connectUrl ? el("a", { className: "btn btn--quiet", href: `${connectUrl}/#/admin/webforms/${encodeURIComponent(f.key)}`, target: "_blank", rel: "noopener", textContent: t("staff.answers.inConnect") }) : null;
   /* The saved start and stop on the card's face, beside the switch they govern, so neither has
      to be opened out of the fold to be checked. Only for a form whose dates are set. */
+  /* Each date a labelled fact — its name in bold, then the date — never two dates joined
+     into one prose line. */
+  const dateFact = (label, v) => el("span", { className: "staff-fact" }, el("span", { className: "staff-fact-label", textContent: `${label}:` }), ` ${whenLocal(v)}`);
   const dates = f.settings && (f.settings.opensAt || f.settings.closesAt)
-    ? el("p", { className: "staff-form-dates", textContent: [f.settings.opensAt && `${t("staff.formSettings.opensAt")}: ${whenLocal(f.settings.opensAt)}`, f.settings.closesAt && `${t("staff.formSettings.closesAt")}: ${whenLocal(f.settings.closesAt)}`].filter(Boolean).join(" · ") })
+    ? el("p", { className: "staff-form-dates" },
+        ...(f.settings.opensAt ? [dateFact(t("staff.formSettings.opensAt"), f.settings.opensAt)] : []),
+        ...(f.settings.closesAt ? [dateFact(t("staff.formSettings.closesAt"), f.settings.closesAt)] : []))
     : null;
   /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
   const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
@@ -366,7 +372,7 @@ function formsSection(me, onData) {
   const retry = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.retry"), hidden: true });
   const retryProblem = el("div", { hidden: true });
   const again = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.tryAgain") });
-  const work = me.connectUrl ? el("a", { href: `${me.connectUrl}/`, textContent: t("staff.answers.openConnect") }) : null;
+  const work = me.connectUrl ? el("a", { className: "btn btn--quiet", href: `${me.connectUrl}/`, textContent: t("staff.answers.openConnect") }) : null;
 
   function draw(r) {
     problems.clear();

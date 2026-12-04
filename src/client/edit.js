@@ -894,7 +894,7 @@ function say(...words) {
    it opens a new tab, so the words typed there are still there to save. */
 function signInAgain(newTab) {
   const path = /^\/(?!\/)[A-Za-z0-9\-._~/]*$/.test(location.pathname) && location.pathname.length <= 200 ? location.pathname : "/staff/";
-  return el("a", { href: `/api/auth/start?return=${encodeURIComponent(path)}`, textContent: t("edit.signInAgain"), ...(newTab ? { target: "_blank", rel: "noopener" } : {}) });
+  return el("a", { className: "btn", href: `/api/auth/start?return=${encodeURIComponent(path)}`, textContent: t("edit.signInAgain"), ...(newTab ? { target: "_blank", rel: "noopener" } : {}) });
 }
 
 function drawBar() {

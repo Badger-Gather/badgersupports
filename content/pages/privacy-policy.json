@@ -20,7 +20,8 @@
       "body": [
         "Thank you for visiting badgersupports.org. Badger Supports (“we,” “us,” or “our”) is a registered student organization (RSO) at the University of Wisconsin–Madison. We are committed to protecting your privacy and, for that reason, have adopted this Privacy Policy to explain our data collection, use, and disclosure practices for badgersupports.org and the programs, events, and services we operate (collectively, the “Services”).",
         "As used in this Privacy Policy, “Personal Information” means information that can identify, or reasonably be linked to, an individual — for example, your name, email address, or the contents of a form you submit. “Non-Personal Information” means information that does not, on its own, identify an individual, such as aggregated usage statistics."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-legal",
@@ -35,7 +36,8 @@
       "title": "1. Consent",
       "body": [
         "By accessing or using the Services, you consent to this Privacy Policy. If you do not agree with this Privacy Policy, please do not access or use the Services."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-collection",
@@ -48,7 +50,8 @@
         "Submit a form through the Services (such as a workshop request, feedback, or get-involved form), in which case we collect the information you enter, which may include your name, email address, campus affiliation, and the contents of your message;",
         "Provide photos, videos, or other content to us for use in our programs or communications.",
         "We do not require you to create an account to use the Services, and we do not collect payment information through the Services."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-automated",
@@ -73,7 +76,8 @@
           "href": "https://policies.google.com/privacy",
           "icon": "out"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-use",
@@ -89,7 +93,8 @@
         "Protect the security and integrity of the Services and the safety of our members and community;",
         "Meet our obligations as a registered student organization at the University of Wisconsin–Madison; and",
         "Comply with applicable legal obligations."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-disclosure",
@@ -111,7 +116,8 @@
           "href": "https://policies.google.com/privacy",
           "icon": "out"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-confidentiality",
@@ -120,7 +126,8 @@
       "title": "6. Confidentiality and Peer Support",
       "body": [
         "Peer support depends on trust. Information shared within a Badger Supports peer-support group is treated as confidential within the group, subject to narrow exceptions on which our peer supporters are trained: risk of harm to yourself or others, or circumstances in which university policy or law requires action. Peer supporters are students, not clinicians, and the Services are not a substitute for professional medical or mental-health care."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-cookies",
@@ -139,7 +146,8 @@
           "href": "https://tools.google.com/dlpage/gaoptout",
           "icon": "out"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-choices",
@@ -155,7 +163,8 @@
           "href": "mailto:hello@badgersupports.org",
           "icon": "mail"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-states",
@@ -164,7 +173,8 @@
       "title": "9. Residents of Certain States",
       "body": [
         "Some U.S. states have enacted consumer privacy laws (such as the California Consumer Privacy Act) that grant residents specific rights with respect to their personal information. Those laws generally apply to businesses that exceed revenue or data-volume thresholds. As a student organization, we do not believe the Services are currently subject to those laws. Regardless of where you live, you may exercise the choices described in Section 8, and we will honor reasonable requests."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-children",
@@ -173,7 +183,8 @@
       "title": "10. Children’s Privacy",
       "body": [
         "The Services are directed to university students and the campus community and are not directed to children under 13 years of age. We do not knowingly collect Personal Information from children under 13. In accordance with the Children’s Online Privacy Protection Act (COPPA), if you believe a child under 13 has provided us Personal Information, please contact us and we will promptly delete it."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-security",
@@ -182,7 +193,8 @@
       "title": "11. Information Security",
       "body": [
         "We use reasonable administrative, technical, and physical measures designed to protect Personal Information, including transmission of data over encrypted connections (HTTPS/TLS) and access limited to organization leaders who need it. However, no method of transmission or storage is completely secure, and we cannot guarantee absolute security."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-third-party",
@@ -191,7 +203,8 @@
       "title": "12. Third-Party Websites",
       "body": [
         "The Services contain links to third-party websites, including campus and community resources. Any information you provide on a linked site is provided directly to that third party and is subject to that third party’s privacy policy. We are not responsible for the content or the privacy and security practices of third-party websites, and we encourage you to review their policies before providing them with information."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-us-processing",
@@ -200,7 +213,8 @@
       "title": "13. United States Processing",
       "body": [
         "We are based in the United States, and the Services are directed to the UW–Madison campus community. Information we collect is processed and stored in the United States and is governed by U.S. and Wisconsin law. If you access the Services from outside the United States, you consent to the processing and storage of your information in the United States."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-changes",
@@ -209,7 +223,8 @@
       "title": "14. Changes to This Privacy Policy",
       "body": [
         "We may update this Privacy Policy from time to time by posting the updated policy on this page with a new “Last updated” date. Material changes will be noted on the Services. We encourage you to review this page periodically. Your continued use of the Services after an updated policy is posted constitutes your acceptance of the changes."
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-contact",
@@ -226,7 +241,8 @@
           "href": "mailto:hello@badgersupports.org",
           "icon": "mail"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pp-safety-exit",
@@ -236,7 +252,8 @@
       "body": [
         "Every page of this site carries a Safety Exit button in the header. Pressing it — or pressing the Escape key three times in quick succession — opens Google in a new tab straight away, and replaces this page in your browser's Back history with Google in this tab too, so the Back button does not bring this page back.",
         "The button cannot erase your browser history, and no website can. If you need to leave as little trace as possible, view this site in a private or incognito window, and clear your browser history afterwards if it is safe for you to do so."
-      ]
+      ],
+      "boxed": true
     }
   ]
 }

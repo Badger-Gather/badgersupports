@@ -27,6 +27,11 @@
           "label": "Contact Us About Access",
           "href": "mailto:accessibility@badgersupports.org",
           "icon": "mail"
+        },
+        {
+          "label": "accessibility@badgersupports.org",
+          "href": "mailto:accessibility@badgersupports.org",
+          "icon": "mail"
         }
       ]
     }

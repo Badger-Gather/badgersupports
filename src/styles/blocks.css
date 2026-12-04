@@ -1962,6 +1962,9 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-chip.is-elsewhere { background: var(--workshops-tint); color: var(--workshops-deep); }
 .staff-delivery { color: var(--ok); font-weight: 600; }
 .staff-delivery.is-failing { color: var(--danger); }
+.staff-chip.is-waiting { background: var(--cream-soft); color: var(--ink); }
+.staff-chip.is-failing { background: var(--danger-tint); color: var(--danger); }
+.staff-delivery-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .staff-answers { margin-top: var(--s3); }
 .staff-table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
 .staff-table:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -1976,7 +1979,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-form .field + .field { margin-top: var(--s3); }
 .staff-form-settings { margin-top: var(--s3); }
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
-.staff-form-dates { color: var(--muted); }
+.staff-form-dates { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--muted); }
+.staff-fact-label { font-weight: 700; color: var(--ink); }
 /* A form's dates and the switch they govern share one row: dates left, switch right. */
 .staff-form-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .staff-form-switch-row .staff-form-dates { margin: 0; }

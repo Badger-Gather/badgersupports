@@ -2,15 +2,34 @@
    something else. Built on <details>, so it works with no script and a screen reader announces
    each one as a button that expands; its plus turns into a minus while it is open. A note, when there
    is one, closes the list: a line every reader should meet without opening anything. A block marked
-   boxed draws its wrap as the site's card, the owner's containers of 12 Nov 2026. */
+   boxed draws its wrap as the site's card, the owner's containers of 12 Nov 2026. An address or a
+   web link an answer names is drawn as a link in its sentence, as the legal documents draw theirs. */
 
 import { html } from "../html.mjs";
 import { go } from "../context.mjs";
 import { icon } from "../icons.mjs";
 import { linkProblem } from "../../shared/links.mjs";
 
+/* The legal block's linking, for an answer's words (blocks/legal.mjs): web addresses (https)
+   and email addresses become links; nothing in the words is read as markup. */
+const LINKABLE = /(https:\/\/[^\s<>"]+[^\s<>".,;:!?)]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
+
+function linked(line) {
+  if (typeof line !== "string") return line;
+  const parts = [];
+  let at = 0;
+  for (const m of line.matchAll(LINKABLE)) {
+    if (m.index > at) parts.push(line.slice(at, m.index));
+    const href = m[0].startsWith("https://") ? m[0] : `mailto:${m[0]}`;
+    parts.push(html`<a href="${href}">${m[0]}</a>`);
+    at = m.index + m[0].length;
+  }
+  parts.push(line.slice(at));
+  return parts;
+}
+
 function answer(q, ctx) {
-  return html`<details id="${q.id}"><summary><span>${q.q}</span>${icon("plus")}</summary>${(Array.isArray(q.a) ? q.a : [q.a]).map(p => html`<p>${p}</p>`)}${q.links?.length ? html`<ul class="qa-links">${q.links.map(l => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</details>`;
+  return html`<details id="${q.id}"><summary><span>${q.q}</span>${icon("plus")}</summary>${(Array.isArray(q.a) ? q.a : [q.a]).map(p => html`<p>${linked(p)}</p>`)}${q.links?.length ? html`<ul class="qa-links">${q.links.map(l => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</details>`;
 }
 
 /* Display groups reference stable questions; moving a display group never moves saved answer paths. */

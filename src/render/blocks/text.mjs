@@ -11,7 +11,12 @@
 
    variant "panel" sets the words in a card: the heading over a rule, then the paragraphs side by side
    as parts, each with its icon in a tinted circle (icons names one icon per paragraph, in order) —
-   for a page's closing notes, where the plain side-by-side reads as an afterthought. */
+   for a page's closing notes, where the plain side-by-side reads as an afterthought.
+
+   A block may also carry facts (a termlist): labelled facts under the words, drawn as a person's
+   profile draws theirs (blocks/person.mjs) — a term and its value in their own cells, never joined
+   into a sentence. And a link the words themselves name is spliced into its sentence in every
+   variant, the panel included; only a link the words do not name stands as a pill. */
 
 import { html, attrs } from "../html.mjs";
 import { go, link } from "../context.mjs";
@@ -21,7 +26,7 @@ import { icon } from "../icons.mjs";
 export default {
   type: "text",
   label: "Text",
-  fields: { title: "text", heading: "choice:h1|h2", variant: "choice:plain|era|panel", body: "paragraphs!", links: "link[]", linksStyle: "choice:pills|cards", photos: "media[]", icons: "list", boxed: "boolean" },
+  fields: { title: "text", heading: "choice:h1|h2", variant: "choice:plain|era|panel", body: "paragraphs!", facts: "termlist", links: "link[]", linksStyle: "choice:pills|cards", photos: "media[]", icons: "list", boxed: "boolean" },
   data: [],
   styles: "text.css",
   analytics: "page",
@@ -31,7 +36,7 @@ export default {
     if (b.variant === "era" && b.title) return era(b, body, ctx);
     if (b.variant === "panel" && b.title) return panel(b, body, ctx);
     const { paras, rest } = inlineLinks(body, b.links, ctx);
-    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${linksRow(b, ctx, rest)}</div></div></section>`;
+    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${factsList(b)}${linksRow(b, ctx, rest)}</div></div></section>`;
   },
 };
 
@@ -69,6 +74,13 @@ function inlineLinks(body, links, ctx) {
   return { paras, rest: (links || []).filter((l) => !used.has(l)) };
 }
 
+/* Labelled facts under a block's words, in the shape a person's profile draws theirs
+   (blocks/person.mjs): each fact a term and its value in their own cells. */
+function factsList(b) {
+  if (!b.facts?.length) return "";
+  return html`<dl class="profile-facts">${b.facts.map((f) => html`<div class="profile-fact"><dt>${f.term}</dt><dd>${f.text}</dd></div>`)}</dl>`;
+}
+
 const ERA_SPLIT = /^(.+?)\s+[—–-]\s+(.+)$/;
 /* The first sentence of an era's first paragraph, and what follows it. */
 const FIRST_SENTENCE = /^([\s\S]*?[.!?])\s+(?=[A-Z"“])([\s\S]*)$/;
@@ -97,9 +109,10 @@ function era(b, body, ctx) {
 
 function panel(b, body, ctx) {
   const icons = Array.isArray(b.icons) ? b.icons : [];
+  const { paras, rest } = inlineLinks(body, b.links, ctx);
   return html`<section${attrs({ class: "text-block band is-panel", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap"><div class="note-panel">
   <h2 id="${b.id}-h">${b.title}</h2>
-  <div class="note-parts">${body.map((p, i) => html`<div class="note-part">${icons[i] ? html`<span class="note-ic">${icon(icons[i])}</span>` : ""}<p>${p}</p></div>`)}</div>
-  ${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}
+  <div class="note-parts">${paras.map((p, i) => html`<div class="note-part">${icons[i] ? html`<span class="note-ic">${icon(icons[i])}</span>` : ""}${p}</div>`)}</div>
+  ${rest.length ? html`<ul class="more-links">${rest.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}
 </div></div></section>`;
 }

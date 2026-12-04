@@ -91,10 +91,10 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
       content.append(dl);
       if (form.workflow) content.append(el("p", { textContent: t("staff.setup.receiving", { owner: form.workflow.owner, destination: t(`staff.setup.destination.${form.workflow.destination}`) }) }));
       content.append(el("p", { className: "staff-note", textContent: t("staff.setup.deliveryNote") }));
-      if (connectUrl) content.append(el("p", {}, el("a", { href: `${connectUrl}/`, target: "_blank", rel: "noopener", textContent: t("staff.answers.openConnect") })));
+      if (connectUrl) content.append(el("p", {}, el("a", { className: "btn btn--quiet", href: `${connectUrl}/`, target: "_blank", rel: "noopener", textContent: t("staff.answers.openConnect") })));
     } else {
       content.append(el("p", { textContent: t("staff.setup.saved", { title: form.title }) }), el("p", { textContent: t(form.settings?.googleFormUrl ? "staff.setup.googleSaved" : form.stateReason === "scheduled" ? "staff.formSettings.enabledLater" : form.stateReason === "ended" ? "staff.formSettings.ended" : form.state === "open" ? "staff.switch.opened" : "staff.switch.closed", { title: form.title }) }),
-        el("p", {}, el("a", { href: `/forms/${encodeURIComponent(form.key)}/`, target: "_blank", rel: "noopener", textContent: t("staff.setup.viewForm") })));
+        el("p", {}, el("a", { className: "btn btn--quiet", href: `/forms/${encodeURIComponent(form.key)}/`, target: "_blank", rel: "noopener", textContent: t("staff.setup.viewForm") })));
       actions.append(button("staff.setup.done", () => onClose(form.key), true), button("staff.setup.another", () => { index = 0; chosen = ""; form = null; draft = null; render(); }));
       if (focus) title.focus(); return;
     }

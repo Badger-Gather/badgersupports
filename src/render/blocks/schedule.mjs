@@ -40,11 +40,12 @@ function dateBlock(ctx, date, today) {
 /* An event anyone can walk into gets a Drop in button: to the program's own page when the block
    names one (peer support groups: what a group is, then the way to the Hub), otherwise to the
    room's directions. With neither, the cell stays blank: needing no sign-up needs no words
-   (owner, 12 Nov 2026). */
+   (owner, 12 Nov 2026). An event that needs a sign-up on Connect gets the same pill in its
+   own words, so the cell's one action is the same shape either way. */
 function signup(ctx, r, dropIn) {
   if (r.cancelled) return "";
   if (timeUnconfirmed(r)) return timeContact(ctx);
-  if (r.signup === "connect" && r.signupUrl) return link(ctx, r.signupUrl, ctx.t("schedule.signup.connect"));
+  if (r.signup === "connect" && r.signupUrl) return link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.title}</span>`, { class: "drop", icon: "arrow" });
   if (r.signup === "none") {
     const to = dropIn?.[r.program] || r.place?.href;
     if (to) return link(ctx, to, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.title}</span>`, { class: "drop", icon: "pin" });
