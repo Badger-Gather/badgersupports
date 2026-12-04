@@ -12,6 +12,11 @@
  *
  * The shipped files stay the floor. An edits file ({ schema: "bss.edits/1", edits: { target:
  * words } }) is laid over them at build time, and an edit equal to the floor is simply dropped.
+ * The file also records, in `floors`, the floor each edit was saved against. A build compares
+ * the two before laying anything over: where the files have changed a word since its edit was
+ * saved, the file change would be lost without a word, so the build refuses and names it
+ * (ops/build.mjs). A file with no `floors` — every file carried before the record began — is
+ * read as it always was.
  */
 
 import { BLOCKS } from "../render/registry.mjs";
@@ -214,6 +219,14 @@ export function floorTyped(target, { site, pages }) {
   return page ? pageValues(page).find((x) => x.target === target) || null : null;
 }
 
+/* The words a target names in the shipped content, as the overlay reads them: a typed value's
+   text where the target is one of those, else the word itself. undefined where the files hold
+   no such target. */
+export function floorOf(target, { site, pages, text }) {
+  const typed = floorTyped(target, { site, pages });
+  return typed ? typed.value : floorValue(target, { site, pages, text });
+}
+
 function setTyped(target, { site, pages }, kind, value) {
   const t = parseTarget(target);
   const root = t.kind === "site" ? site : pages.find((p) => p.id === t.page).blocks.find((x) => x.id === t.block);
@@ -253,8 +266,16 @@ export function applyEdits(edits, { site, pages, text }, { media = null } = {}) 
   return { textEdits, applied, problems };
 }
 
-/* An edits file, checked. */
+/* An edits file, checked: its schema and its edits, and its floors where it carries them. */
+function checkedEditsFile(json) {
+  if (!json || json.schema !== EDITS_SCHEMA || typeof json.edits !== "object" || json.edits === null || Array.isArray(json.edits)) throw new Error(`an edits file must be { "schema": "${EDITS_SCHEMA}", "edits": { target: words } }`);
+  if (json.floors !== undefined && (typeof json.floors !== "object" || json.floors === null || Array.isArray(json.floors) || Object.values(json.floors).some((v) => typeof v !== "string"))) throw new Error(`an edits file's floors must be { target: words }`);
+  return json;
+}
 export function readEditsFile(json) {
-  if (!json || json.schema !== EDITS_SCHEMA || typeof json.edits !== "object" || Array.isArray(json.edits)) throw new Error(`an edits file must be { "schema": "${EDITS_SCHEMA}", "edits": { target: words } }`);
-  return json.edits;
+  return checkedEditsFile(json).edits;
+}
+/* The floor each edit in the file was saved against, {} when the file records none. */
+export function readEditsFloors(json) {
+  return checkedEditsFile(json).floors || {};
 }
