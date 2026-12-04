@@ -1976,6 +1976,9 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-detail-fixes { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); }
 .staff-detail-fixes h4 { margin: 0 0 var(--s2); }
 .staff-detail-fixes p { margin: 0 0 var(--s2); }
+.staff-chip.is-waiting { background: var(--cream-soft); color: var(--ink); }
+.staff-chip.is-failing { background: var(--danger-tint); color: var(--danger); }
+.staff-delivery-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .staff-answers { margin-top: var(--s3); }
 .staff-table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
 .staff-table:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -1990,7 +1993,6 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-form .field + .field { margin-top: var(--s3); }
 .staff-form-settings { margin-top: var(--s3); }
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
-.staff-form-dates { color: var(--muted); }
 /* A program's form layer (Programs view): under the switch, the line that answers whether the
    program can be requested now, then the forms it is requested through with their own states. */
 .staff-program-layers { margin-top: var(--s3); }
@@ -1999,6 +2001,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-program-through { color: var(--muted); font-size: var(--fs-small); }
 .staff-program-forms { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .staff-program-forms p { margin: 0; }
+.staff-form-dates { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--muted); }
+.staff-fact-label { font-weight: 700; color: var(--ink); }
 /* A form's dates and the switch they govern share one row: dates left, switch right. */
 /* The form card's switch box takes no space of its own: its button stands in the card's
    one action row, and its notes and result lines take the row's full width beneath it. */
@@ -2462,6 +2466,25 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 @media (max-width: 860px) {
   .expect.is-boxed .wrap, .program.is-boxed .wrap, .cta.is-boxed .wrap, .questions.is-boxed .wrap, .text-block.is-boxed .wrap { padding: var(--s4); }
 }
+/* A text block that is both framed and boxed carries two containers on one wrap:
+   the frame already draws the card, so the boxed padding must not move the wrap's
+   words off the frame's own steps — the inline padding stays the gutter every
+   framed wrap uses, and the block padding stays the frame's (panel --s5, quiet
+   --s4). Without this the boxed shorthand set all four sides to --s5, and a boxed
+   section's words sat in from its framed neighbours' on the same page, by 6px at
+   desktop widths (spacing pass, 3 December 2026). */
+.text-block.is-boxed.frame--panel > .wrap, .text-block.is-boxed.frame--quiet > .wrap { padding-inline: var(--gutter); }
+.text-block.is-boxed.frame--quiet > .wrap { padding-block: var(--s4); }
+/* The equity page's run of sections mixes the two container rhythms: its framed
+   sections pad --s6 above and below, which puts 72px of open page between their
+   cards, while the two boxed sections the statement splits into follow the band
+   rhythm (no top padding, --s7 below). Side by side, the gaps between the page's
+   cards read 36, 48 and 84px. The tops below put every junction in the run at
+   the page's own 72px (spacing pass, 3 December 2026); everything inside the
+   cards stays as the boxed and frame rules leave it. */
+body[data-page="pg-equity-belonging"] [data-block="b-eb-equity"] { padding-top: var(--s6); }
+body[data-page="pg-equity-belonging"] [data-block="b-eb-belonging"] { padding-top: var(--s4); }
+body[data-page="pg-equity-belonging"] [data-block="b-eb-close"] { padding-top: var(--s4); }
 /* The ribbons page's two boxed sections stand together at the foot of the page, and
    there their section padding drops one step — --s6 in place of the band's --s7 — so
    the pair sits at the page's own tighter rhythm (the page head pads at --s6, the

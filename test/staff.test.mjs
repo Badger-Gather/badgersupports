@@ -1922,7 +1922,7 @@ test("item 15: a new section is a Text section with the words typed in; bad word
   assert.equal(add.status, 200, JSON.stringify(add.body));
   assert.equal(add.body.section, "b-equity-belonging-s1");
   const html = await (await visit("/about/equity-belonging/")).text();
-  assert.deepEqual(blockOrder(html).filter((x) => /^b-(eb|equity)/.test(x)), ["b-eb-head", "b-eb-body", "b-equity-belonging-s1", "b-eb-cta"]);
+  assert.deepEqual(blockOrder(html).filter((x) => /^b-(eb|equity)/.test(x)), ["b-eb-head", "b-eb-body", "b-equity-belonging-s1", "b-eb-equity", "b-eb-belonging", "b-eb-close", "b-eb-cta"]);
   assert.match(html, /<h2 id="b-equity-belonging-s1-h">Our Commitments<\/h2>/);
   assert.match(html, /<p>We listen first\.<\/p><p>We follow up\.<\/p>/);
   const words = (await sourceOf(editor, P)).map((e) => e.target);

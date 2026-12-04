@@ -182,7 +182,14 @@
       ],
       "title": "Access and Accommodations",
       "anchor": "b-cn-access",
-      "frame": "quiet"
+      "frame": "quiet",
+      "links": [
+        {
+          "label": "accessibility@badgersupports.org",
+          "href": "mailto:accessibility@badgersupports.org",
+          "icon": "mail"
+        }
+      ]
     }
   ]
 }

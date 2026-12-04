@@ -285,7 +285,14 @@
         "Badger Supports values inclusion and access for all participants. Please contact accessibility@badgersupports.org about an accommodation request or an access question."
       ],
       "anchor": "b-pg-note",
-      "frame": "panel"
+      "frame": "panel",
+      "links": [
+        {
+          "label": "accessibility@badgersupports.org",
+          "href": "mailto:accessibility@badgersupports.org",
+          "icon": "mail"
+        }
+      ]
     }
   ]
 }

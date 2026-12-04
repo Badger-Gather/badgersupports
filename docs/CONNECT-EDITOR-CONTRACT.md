@@ -145,6 +145,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | `heading` | one of `h1`, `h2` |  |
 | `variant` | one of `plain`, `era`, `panel` |  |
 | `body` | one or more paragraphs | **required** |
+| `facts` | rows of a term and its text (and, for topics, an optional link) |  |
 | `links` | several links, in order |  |
 | `linksStyle` | one of `pills`, `cards` |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
@@ -748,7 +749,7 @@ the site adds the markup.
 | `schedule.placeLink` | How to Find It | Link under the usual place in the timetable. |  |
 | `schedule.laterTitle` | Coming Up | Heading over later events, when the timetable block gives none. |  |
 | `schedule.dropIn` | Drop In | Button beside an event anyone can walk into. Opens the program’s page (peer support groups) or the room’s directions. |  |
-| `schedule.signup.connect` | Sign Up on Connect | Link beside an event that needs a sign-up on Connect. |  |
+| `schedule.signup.connect` | Sign Up on Connect | Button beside an event that needs a sign-up on Connect. |  |
 | `schedule.signup.link` | Sign-Up Needed | Beside an event that needs a sign-up somewhere else. |  |
 | `schedule.ended` | Ended | Shown on an event once it has finished. |  |
 | `schedule.cancelled` | Cancelled | Shown on a session or event that has been cancelled. |  |

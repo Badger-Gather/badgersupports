@@ -195,6 +195,21 @@ if (process.argv.includes("--version-history")) {
   gate("action rows are not split — reported", [], `${found.length} reported; src/client read for stacked action rows and rows standing apart from a control that draws its own`);
 }
 
+/* 5h. Section spacing, reported: the two shapes the spacing pass of 3 December
+   2026 found in the similar-improvements batch — a text block carrying both a
+   frame and boxed (the boxed shorthand moved its wrap's padding off the frame's
+   steps), and a page mixing framed and unframed boxed text sections (their
+   junctions follow two different rhythms unless the page carries its own
+   junction rules). ops/check-spacing.mjs reads the content and the stylesheet.
+   Report-only, under the owner's ruling of 28 November 2026: checks report,
+   they never block, so the findings print and the gate passes. */
+{
+  const { spacingProblems } = await import("./check-spacing.mjs");
+  const found = spacingProblems(ROOT);
+  for (const p of found) console.log(`        report: ${p}`);
+  gate("section spacing shapes are reported", [], `${found.length} reported; framed-and-boxed text blocks and mixed-rhythm text runs, from content/pages and src/styles/blocks.css`);
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {

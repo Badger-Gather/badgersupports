@@ -368,7 +368,7 @@
     "schedule.signup.connect": {
       "group": "home",
       "text": "Sign Up on Connect",
-      "where": "Link beside an event that needs a sign-up on Connect."
+      "where": "Button beside an event that needs a sign-up on Connect."
     },
     "schedule.signup.link": {
       "group": "home",
