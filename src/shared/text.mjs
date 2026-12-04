@@ -66,8 +66,8 @@ export const fill = (s, vars = {}) => String(s).replace(/\{\{(\w+)\}\}/g, (m, v)
    JSON island; ops/editable.mjs checks every t("…") in src/client/ is listed here. A key ending
    in ".*" takes every key under it. */
 export const CLIENT_TEXT = {
-  "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.*", "form.draft.*", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left", "form.step.of", "form.review.yes", "form.review.blank", "form.review.change", "form.review.changeFor"],
-  "mood.js": ["mood.error", "mood.sending", "mood.count.one", "mood.count.other"],
+  "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.*", "form.draft.*", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left", "form.step.of", "form.review.yes", "form.review.blank", "form.review.change", "form.review.changeFor", "error.reference"],
+  "mood.js": ["mood.error", "mood.sending", "mood.count.one", "mood.count.other", "error.reference"],
   "strip.js": ["strip.count"],
   "carousel.js": ["carousel.count", "carousel.pause", "carousel.play"],
   "schedule.js": ["schedule.today", "schedule.happening", "schedule.nextUp"],
@@ -75,10 +75,10 @@ export const CLIENT_TEXT = {
   "staff-signin.js": ["staff.checking", "staff.tryAgain", "staff.ended", "staff.notConfigured", "staff.loadError"],
   "staff.js": ["staff.*"],
   "edit.js": ["edit.*"],
-  "resources.js": ["resources.count.*", "resources.chip.remove", "resources.loading", "resources.failed"],
-  "courses.js": ["classes.count.*", "classes.loading", "classes.failed"],
-  "search.js": ["search.loading", "search.failed", "search.count.*", "search.kind.*", "search.visit"],
-  "campus-events.js": ["explore.events.*", "schedule.today", "date.dow.*"],
+  "resources.js": ["resources.count.*", "resources.chip.remove", "resources.loading", "resources.failed", "error.reference"],
+  "courses.js": ["classes.count.*", "classes.loading", "classes.failed", "error.reference"],
+  "search.js": ["search.loading", "search.failed", "search.count.*", "search.kind.*", "search.visit", "error.reference"],
+  "campus-events.js": ["explore.events.*", "schedule.today", "date.dow.*", "error.reference"],
   "bus-routes.js": ["explore.bus.*"],
   "email.js": ["email.*"],
   "accessibility.js": ["a11y.statusSaved", "a11y.statusReset", "a11y.statusSession"],

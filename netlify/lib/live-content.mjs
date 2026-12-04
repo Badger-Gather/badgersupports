@@ -11,6 +11,7 @@
 import crypto from 'node:crypto';
 import { call, serviceConfigNow, hmacB64u, signatureBase } from './connect.mjs';
 import { noteGet, noteSet, purgeTags } from './published.mjs';
+import { errorReference } from './error-reference.mjs';
 import { mapResources, mapWall, WALL_EXPORT } from '../../ops/connect-feed.mjs';
 import { wallWithDefaults } from '../../ops/wall-defaults.mjs';
 import { serverContent } from './content.mjs';
@@ -192,7 +193,7 @@ const REFRESH_SKEW_SECONDS = 300;
 const REFRESH_MAX_BODY = 64 * 1024;
 const VERSION_RE = /^[0-9a-f]{32}$/;
 
-const refreshReply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "x-content-type-options": "nosniff" } });
+const refreshReply = (status, body) => new Response(JSON.stringify(body.error ? { ...body, reference: errorReference(body.error, status, "teamPhotoRefresh") } : body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "x-content-type-options": "nosniff" } });
 const refreshRefused = () => refreshReply(403, { ok: false, error: "refresh.refused" });
 
 function refreshSigned(req, raw, cfg, now = Date.now()) {

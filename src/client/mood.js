@@ -5,6 +5,7 @@
    their device to reduce motion. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 import { deadline } from "./fetch-timeout.js";
 
 const form = document.querySelector("form[data-mood]");
@@ -388,7 +389,7 @@ if (form && out) {
       if (!res.ok || !body.ok) throw new Error(body.error || "failed");
     } catch {
       out.hidden = false;
-      out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.error") }));
+      out.replaceChildren(Object.assign(document.createElement("p"), { textContent: `${t("mood.error")} ${t("error.reference", { id: body?.reference || CLIENT_TYPES.network })}` }));
       out.focus();
       finish();
       return;

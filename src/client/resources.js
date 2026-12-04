@@ -29,6 +29,7 @@
    searchable words, as before. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 
 const words = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 /* A card's own words: its name, what it is, who it suits, its chips and its details, without the
@@ -324,7 +325,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       /* WF89-16: index the cards already on the page so search, topics and filters work
          over the visible first set; the count line still says the list is partial. */
       if (!items) { try { buildItems(); partial = true; apply(); } catch { /* the first set stays as drawn */ } }
-      count.textContent = t("resources.failed");
+      count.textContent = `${t("resources.failed")} ${t("error.reference", { id: CLIENT_TYPES.load })}`;
       if (again) again.hidden = false;
     } finally { asking = null; }
   };

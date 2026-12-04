@@ -19,6 +19,7 @@
  */
 
 import { json, htmlResponse, wantsJson, readBody, readBytes, sameOrigin, connectionHash, rateLimit, HttpError } from "./http.mjs";
+import { errorReference } from "./error-reference.mjs";
 import { currentForm, submit, answersForPerson, setSwitch } from "./intake.mjs";
 import { fileQuestion, fileName, isPdfType, storeFile } from "./files.mjs";
 import { recordMood, moodCounts } from "./mood.mjs";
@@ -160,29 +161,32 @@ async function formSubmit(req, [key], context) {
     if (e.code !== "rate.limited" || asJson) throw e;
     const f = await currentForm(key);
     if (!f) throw new HttpError(404, "form.unknown");
-    const reply = await formReply(429, f.def, (ctx) => renderForm(f.def, { t: ctx.t, ctx, values: readRaw(f.def, body), notice: { title: ctx.t("form.errors.title"), text: ctx.t("form.status.rateLimited") }, idemKey: body.get("_key") || "", nonce: body.get("_nonce") || "", submissionContext: hiringContext(key, body) }));
+    const reference = errorReference("rate.limited", 429, "formSubmit");
+    const reply = await formReply(429, f.def, (ctx) => renderForm(f.def, { t: ctx.t, ctx, values: readRaw(f.def, body), notice: { title: ctx.t("form.errors.title"), text: `${ctx.t("form.status.rateLimited")} ${ctx.t("error.reference", { id: reference })}` }, idemKey: body.get("_key") || "", nonce: body.get("_nonce") || "", submissionContext: hiringContext(key, body) }));
     for (const [k, v] of Object.entries(e.headers || {})) reply.headers.set(k, v);
     return reply;
   }
   const r = await submit(key, body);
   if (r.ok && !r.duplicate && !r.trapped) afterReply(context, () => deliverDue({ limit: 5 }));
+  const reference = r.ok ? null : errorReference(r.error, r.error === "form.closed" ? 409 : 422, "formSubmit");
   const changed = r.versionSeen && r.versionSeen !== r.version;
   const corrected = (ctx) => renderForm(r.def, {
     t: ctx.t, ctx, values: r.raw, errors: r.errors, submissionContext: r.context,
+    errorReference: reference,
     notice: changed ? { title: ctx.t("form.updated.title"), text: ctx.t("form.updated.body"), kept: r.gone, keptText: ctx.t("form.updated.gone") } : null,
     idemKey: typeof body.get === "function" ? body.get("_key") || "" : body._key || "",
     nonce: typeof body.get === "function" ? body.get("_nonce") || "" : body._nonce || "",
   });
   if (asJson) {
     if (r.ok) return json(200, { ok: true, ref: r.ref });
-    if (r.error === "form.closed") return json(409, { ok: false, error: r.error, closedMessage: r.closedMessage });
+    if (r.error === "form.closed") return json(409, { ok: false, error: r.error, reference, closedMessage: r.closedMessage });
     // The questions changed since the page was loaded: the reply carries the form as it now stands,
     // with the answers that still fit and each problem marked, for the page to put in place of its
     // own (src/client/form.js). The page's copy cannot mark a question it has never heard of.
-    return json(422, { ok: false, error: r.error, errors: r.errors, version: r.version, ...(changed ? { form: String(corrected(renderContext())) } : {}) });
+    return json(422, { ok: false, error: r.error, reference, errors: r.errors, version: r.version, ...(changed ? { form: String(corrected(renderContext())) } : {}) });
   }
   if (r.ok) return formReply(200, r.def, (ctx) => renderDone(r.def, r.ref, ctx.t));
-  if (r.error === "form.closed") return formReply(409, r.def, (ctx) => renderClosed(r.def, ctx.t, { title: ctx.t("form.closedNow.title"), answers: answersForPerson(r.def, r.raw) }), { closed: true });
+  if (r.error === "form.closed") return formReply(409, r.def, (ctx) => renderClosed(r.def, ctx.t, { title: ctx.t("form.closedNow.title"), answers: answersForPerson(r.def, r.raw), note: html`<p class="error-reference">${ctx.t("error.reference", { id: reference })}</p>` }), { closed: true });
   return formReply(422, r.def, corrected);
 }
 
@@ -507,14 +511,14 @@ async function refreshRoute(req, _m, context, who) {
     await rateLimit(`refresh:${who.sub}`, REFRESH_PER_PERSON, 3600);
   } catch (e) {
     if (e.status !== 429) throw e;
-    return json(429, { ok: false, error: "refresh.soon", scope: "person" });
+    return json(429, { ok: false, error: "refresh.soon", reference: errorReference("refresh.soon", 429, "refresh"), scope: "person" });
   }
   try {
     await rateLimit("refresh:site", 1, REFRESH_SITE_SECONDS);
   } catch (e) {
     if (e.status !== 429) throw e;
     const last = await noteGet("last-refresh").catch(() => null);
-    return json(429, { ok: false, error: "refresh.soon", scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
+    return json(429, { ok: false, error: "refresh.soon", reference: errorReference("refresh.soon", 429, "refresh"), scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
   }
   let publishError = null, purgeError = null;
   try { await publishRevision(who); await refreshSearchIndex(); } catch (e) { publishError = e.code || "publish.unavailable"; }
@@ -722,7 +726,7 @@ async function campusEventsRoute(req) {
    client's fallback is the build's file, as before. */
 async function resourcesDataRoute() {
   const r = await resourcesDataNow();
-  if (!r) return json(404, { ok: false, error: "not.found" });
+  if (!r) return json(404, { ok: false, error: "not.found", reference: errorReference("not.found", 404, "resourcesData") });
   return json(200, r, { ...LIVE_CACHE, "netlify-cache-tag": "resources-data" });
 }
 
@@ -813,14 +817,15 @@ for (const r of ROUTES) if (!TIERS.has(r.tier)) throw new Error(`route ${r.name}
 /* What a person reads when signing in goes wrong, by error code. */
 const AUTH_WHY = { "auth.unavailable": "unavailable", "auth.state": "state", "auth.expired": "expired", "auth.unreachable": "unreachable", "auth.refused": "refused", "rate.limited": "rateLimited" };
 
-async function errorReply(req, status, code, extra = {}, headers = {}) {
+async function errorReply(req, status, code, extra = {}, headers = {}, reference = null) {
   const { pathname } = new URL(req.url);
-  if (wantsJson(req) || pathname.startsWith("/api/staff") || pathname.startsWith("/api/events/") || /^\/api\/forms\/[^/]+\/files$/.test(pathname)) return json(status, { ok: false, error: code, ...extra }, headers);
+  if (wantsJson(req) || pathname.startsWith("/api/staff") || pathname.startsWith("/api/events/") || /^\/api\/forms\/[^/]+\/files$/.test(pathname)) return json(status, { ok: false, error: code, ...extra, reference }, headers);
   if (pathname.startsWith("/api/calendar/") && status === 404) {
     return page(status, { id: "pg-calendar-gone", path: "/", titleKey: "calendar.gone.title" }, (ctx) => html`<section class="band" aria-labelledby="cal-h"><div class="wrap">
   <h1 id="cal-h">${ctx.t("calendar.gone.title")}</h1>
   <p>${ctx.t("calendar.gone.body")}</p>
   <p><a href="/">${ctx.t("calendar.gone.back")}</a></p>
+  <p class="error-reference">${ctx.t("error.reference", { id: reference })}</p>
 </div></section>`);
   }
   if (pathname.startsWith("/api/auth/")) {
@@ -832,11 +837,13 @@ async function errorReply(req, status, code, extra = {}, headers = {}) {
   <h1 id="auth-h">${ctx.t("auth.error.title")}</h1>
   <p>${ctx.t(`auth.error.${why}`)}</p>
   <p><a href="${back}">${ctx.t("auth.error.back")}</a></p>
+  <p class="error-reference">${ctx.t("error.reference", { id: reference })}</p>
 </div></section>`);
   }
   return page(status, { id: "pg-error", path: "/", titleKey: "errors.server.title" }, (ctx) => html`<section class="band" aria-labelledby="err-h"><div class="wrap">
   <h1 id="err-h">${ctx.t("errors.server.title")}</h1>
   <p>${ctx.t("errors.server.body")}</p>
+  <p class="error-reference">${ctx.t("error.reference", { id: reference })}</p>
 </div></section>`);
 }
 
@@ -844,19 +851,23 @@ export async function handle(req, context) {
   const { pathname } = new URL(req.url);
   const matches = ROUTES.filter((r) => r.pattern.test(pathname));
   const route = matches.find((r) => r.method === "*" || r.method === req.method);
-  if (!route) return json(matches.length ? 405 : 404, { ok: false, error: matches.length ? "method.not-allowed" : "not.found" });
+  if (!route) {
+    const status = matches.length ? 405 : 404;
+    const code = matches.length ? "method.not-allowed" : "not.found";
+    return json(status, { ok: false, error: code, reference: errorReference(code, status, null) });
+  }
   try {
     if (route.method === "POST" && !route.formReturn && !sameOrigin(req)) throw new HttpError(403, "origin.refused");
     const who = route.tier === "director" ? await requireDirector(req) : null;
     return await route.run(req, pathname.match(route.pattern).slice(1), context, who);
   } catch (e) {
     if (e instanceof HttpError) {
-      const reply = await errorReply(req, e.status, e.code, e.extra, e.headers);
+      const reply = await errorReply(req, e.status, e.code, e.extra, e.headers, errorReference(e.code, e.status, route.name));
       for (const [k, v] of Object.entries(e.headers || {})) reply.headers.set(k, v);
       return reply;
     }
-    if (e?.code === "config.missing") return await errorReply(req, 503, "config.missing");
+    if (e?.code === "config.missing") return await errorReply(req, 503, "config.missing", {}, {}, errorReference("config.missing", 503, route.name));
     console.error(`api ${route.name}:`, e);
-    return await errorReply(req, 500, "server.error");
+    return await errorReply(req, 500, "server.error", {}, {}, errorReference("server.error", 500, route.name));
   }
 }

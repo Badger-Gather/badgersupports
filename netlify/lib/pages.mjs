@@ -26,6 +26,8 @@ import { searchIndexAnswer } from "./search-index.mjs";
 import { currentForm } from "./intake.mjs";
 import { composeSite, renderSitePage, formsOn, hidePrograms } from "../../src/render/site.mjs";
 import { trimSlash as dropSlash } from "../../src/shared/structure.mjs";
+import { makeT } from "../../src/shared/text.mjs";
+import { errorReference } from "./error-reference.mjs";
 import { programsOff } from "./programs.mjs";
 import { programForPage, programForTopic, withoutProgramOptions } from "../../src/shared/programs.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
@@ -264,7 +266,17 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     const away = page && !topicOff && forms ? Object.entries(forms).find(([k, f]) => f.googleForm && trimSlash(pathname) === `/forms/${k}`) : null;
     if (away) return new Response(null, { status: 302, headers: { location: away[1].googleForm, ...base, ...PAGE_CACHE, "netlify-cache-tag": `form:${away[0]},page:${page.id}` } });
     const shownForms = forms && offPrograms.size ? Object.fromEntries(Object.entries(forms).map(([k, f]) => [k, withoutProgramOptions(f, offPrograms)])) : forms;
-    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    const drawn = renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms });
+    if (notFound) {
+      /* The 404 page carries an error reference like every other error (shared/error-reference.mjs):
+         minted for this visit and logged with it, so the answer is never held — a held copy would
+         hand this visit's incident code to the next visitor who misses a page. */
+      const label = makeT(site.text)("error.reference", { id: errorReference("not.found", 404, "page") });
+      const line = `<p class="error-reference">${label}</p>`;
+      const marked = drawn.includes("</main>") ? drawn.replace("</main>", `${line}</main>`) : drawn.replace("</body>", `${line}</body>`);
+      return html(404, marked, { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    }
+    return html(200, drawn, { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {

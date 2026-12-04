@@ -22,6 +22,7 @@
  * it with the rest of the tools. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 import { deadline } from "./fetch-timeout.js";
 
 /* A search's words, and a card's: lower case, a space where a letter meets a digit (so
@@ -134,7 +135,7 @@ for (const box of document.querySelectorAll("[data-courses]")) {
       full = true;
       openInterest(interest);
     } catch {
-      count.textContent = t("classes.failed");
+      count.textContent = `${t("classes.failed")} ${t("error.reference", { id: CLIENT_TYPES.load })}`;
       if (again) again.hidden = false;
     } finally { asking = null; limit.clear(); }
   };
