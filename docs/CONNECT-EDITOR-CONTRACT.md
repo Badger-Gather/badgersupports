@@ -672,10 +672,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1233 keys. Keys are permanent. Required text cannot be published empty; a
+1237 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (53)
+### Every page (57)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -696,6 +696,10 @@ the site adds the markup.
 | `footer.socialLabel` | Badger Supports elsewhere | The heading over the social links in the footer's lower band. |  |
 | `footer.legalLabel` | Legal and staff | The heading over the privacy and sign-in links in the footer's lower band. |  |
 | `footer.version` | Version {{version}} · commit {{commit}} | The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed. | `{{version}}` `{{commit}}` |
+| `footer.copyright` | © Badger Gather | The closing line of every page's footer, under the version line: the name the site's copyright stands in. |  |
+| `footer.asmTitle` | Associated Students of Madison | The heading of the small pop-up that opens from the Associated Students of Madison link in the footer's funding line. |  |
+| `footer.asmLogoAlt` | Associated Students of Madison | The Associated Students of Madison logo in that pop-up: its name, read by screen readers and shown if the picture cannot load. |  |
+| `footer.asmClose` | Close | The Associated Students of Madison pop-up: the button that closes it. |  |
 | `a11y.title` | Accessibility settings | The Accessibility settings panel, on every page: its heading, and the floating button's name, read by screen readers. |  |
 | `a11y.close` | Close | The Accessibility settings panel: the name of its × button, read by screen readers. |  |
 | `a11y.lead` | Change how this site looks and moves. Every choice applies at once. | The Accessibility settings panel: the line under its heading. |  |

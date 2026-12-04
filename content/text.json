@@ -149,6 +149,26 @@
       "text": "Version {{version}} · commit {{commit}}",
       "where": "The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed."
     },
+    "footer.copyright": {
+      "group": "page",
+      "text": "\u00a9 Badger Gather",
+      "where": "The closing line of every page's footer, under the version line: the name the site's copyright stands in."
+    },
+    "footer.asmTitle": {
+      "group": "page",
+      "text": "Associated Students of Madison",
+      "where": "The heading of the small pop-up that opens from the Associated Students of Madison link in the footer's funding line."
+    },
+    "footer.asmLogoAlt": {
+      "group": "page",
+      "text": "Associated Students of Madison",
+      "where": "The Associated Students of Madison logo in that pop-up: its name, read by screen readers and shown if the picture cannot load."
+    },
+    "footer.asmClose": {
+      "group": "page",
+      "text": "Close",
+      "where": "The Associated Students of Madison pop-up: the button that closes it."
+    },
     "a11y.title": {
       "group": "page",
       "text": "Accessibility settings",

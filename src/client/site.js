@@ -243,3 +243,22 @@ if (alumniPop && window.self === window.top && typeof alumniPop.show === "functi
   });
   window.addEventListener("pageshow", (e) => { if (e.persisted && alumniPop.open) { viaCta = true; alumniPop.close(); } });
 }
+
+/* The Associated Students of Madison pop-up (layout.mjs): pressing the Students' name in the
+   footer's funding line opens the small card holding their logo, and the logo links on to
+   the Students' own site. Closing the pop-up — its Close button, Escape, or a press on the
+   scrim behind it — just closes it; nothing else follows from it. Without a working dialog
+   the link is left alone: it goes to the Students' site, as it should. Coming Back to a page
+   the browser kept closes a pop-up left open. */
+const asmLink = document.querySelector("[data-asm-open]");
+const asmPopEl = document.querySelector("[data-asm-pop]");
+if (asmLink && asmPopEl && typeof asmPopEl.showModal === "function") {
+  asmLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (asmPopEl.open) return;
+    asmPopEl.showModal();
+  });
+  asmPopEl.querySelector("[data-asm-close]")?.addEventListener("click", () => asmPopEl.close());
+  asmPopEl.addEventListener("click", (e) => { if (e.target === asmPopEl) asmPopEl.close(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted && asmPopEl.open) asmPopEl.close(); });
+}
