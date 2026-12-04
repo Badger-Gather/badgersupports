@@ -2392,9 +2392,11 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .staff-guide ol { margin: var(--s2) 0 0; padding-left: 1.4rem; display: grid; gap: var(--s1); }
 .staff-form-setup-lines { display: grid; gap: var(--s2); }
 /* The first-open review (workflow review P1) reuses the retired wizard's review list
-   shape: field names in bold, values under them, long values wrapped. */
+   shape: field names in bold, values under them, long values wrapped. The names carry
+   the same red and weight as the delivery pop-up's fact labels (.facts dt), so the two
+   staff pop-ups read the same way (Nicholas, 3 December 2026). */
 .staff-setup-review { display: grid; gap: var(--s3); margin-block: var(--s4); overflow-wrap: anywhere; }
-.staff-setup-review dt { font-weight: 700; }
+.staff-setup-review dt { font-weight: 700; color: var(--accent); }
 .staff-setup-review dd { margin: var(--s1) 0 0; white-space: pre-wrap; }
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
