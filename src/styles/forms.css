@@ -206,12 +206,23 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .review-a.is-blank { color: var(--muted); }
 .review-change { flex: none; min-width: 10rem; }
 
-/* The sheet's foot: Back at the left, the way on and Send at the right, on the cream. */
+/* The sheet's foot: Back at the left, the way on and Send at the right, on the cream. The
+   status line is rendered immediately before Send (src/render/form.mjs) and belongs to it:
+   while it has words it takes the row's spare room and ends at Send, so "Sending…" and a
+   failed send's message read as one piece with the button they name — never as loose text
+   past the button, and never as a block dropped below it. Empty, it takes no room and the
+   buttons keep the row as they always have. */
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin: var(--s4) calc(-1 * var(--form-pad)) calc(-1 * var(--s5)); padding: var(--s4) var(--form-pad); background: var(--cream-soft); border-top: var(--rule-line); }
 .form-actions [data-step-back] { margin-right: auto; }
 .form-actions [data-step-next], .form-actions [data-submit] { margin-left: auto; }
 .form-actions [hidden] { display: none; }
-.form-status { margin: 0; font-weight: 600; }
+.form-status { margin: 0; font-weight: 600; min-width: 0; text-align: right; }
+.form-status:not(:empty) { flex: 1 1 0; }
+/* A failed send's line wears the field errors' treatment — the danger colour, the weight
+   and the same "!" disc, riding inline at the head of the first line so it stays with the
+   words however they wrap — so the foot's error reads as the form's errors do. */
+.form-status.is-error { color: var(--danger); font-weight: 700; }
+.form-status.is-error::before { content: "!"; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin-right: var(--s1); border-radius: 50%; background: var(--danger-fill); color: var(--cream); font-size: .875rem; }
 
 /* The applications' on-device draft (src/client/form.js builds this row): the note and its
    Clear, on its own row above the foot bar, shown only while a draft is held on the device. */
