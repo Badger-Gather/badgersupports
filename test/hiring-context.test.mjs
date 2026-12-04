@@ -9,7 +9,7 @@ import { freshServer, post, ORIGIN, workshopAnswers } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { q, one, many } from "../netlify/lib/db.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
-import { serverContent } from "../netlify/lib/content.mjs";
+import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { ingestPayload } from "../netlify/lib/deliver.mjs";
 
 const LETTER = "recommendation-letter";
@@ -75,8 +75,10 @@ test("accepted context is separate, immutable on replay, and retained through st
   const ordinary = await one("SELECT * FROM submissions WHERE ref=$1", [(await workshop.json()).ref]);
   assert.deepEqual(ordinary.context, {});
   assert.equal(Object.hasOwn(ingestPayload(ordinary, serverContent().forms["workshop-request"]), "context"), false);
-  const newer = structuredClone(serverContent().forms[LETTER]); newer.version = 2;
-  await q("INSERT INTO form_versions(form_key,version,definition,published_by) VALUES($1,2,$2::jsonb,'fixture')", [LETTER, JSON.stringify(newer)]);
+  const before = serverContent().forms[LETTER];
+  const newer = structuredClone(before); newer.version = 2;
+  await q("INSERT INTO form_versions(form_key,version,definition,published_by) VALUES($1,$2,$3::jsonb,'fixture') ON CONFLICT (form_key, version) DO NOTHING", [LETTER, before.version, JSON.stringify(before)]);
+  useContent({ ...serverContent(), forms: { ...serverContent().forms, [LETTER]: newer } });
   const stale = await handle(post(`/api/forms/${LETTER}/submit`, { _form: LETTER, _version: "1", _key: "fictional-cycle-stale", _cycle: CYCLE_A }), { ip: "192.0.2.67" });
   assert.equal(stale.status, 422);
   const correction = await stale.json();
