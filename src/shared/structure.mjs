@@ -214,7 +214,7 @@ export function craftGallery(site) {
   try { layout = craftLayout(site?.craftLayout); } catch { /* the default stands */ }
   return { count, layout };
 }
-const SETTING_CHECKS = { name: siteName, description: siteDescription, accessibilityEmail: siteEmail, safetyExitUrl: siteSafetyExit, moodCheckin, craftPhotoCount: craftCount, craftLayout: craftLayout };
+export const SETTING_CHECKS = { name: siteName, description: siteDescription, accessibilityEmail: siteEmail, safetyExitUrl: siteSafetyExit, moodCheckin, craftPhotoCount: craftCount, craftLayout: craftLayout };
 
 /* The settings a change saves, merged over the saved ones. Refuses any key but the seven, and a change naming none. */
 function settingsChange(doc, change) {
@@ -253,6 +253,15 @@ export function layMood(mood, settings) {
   let v;
   try { v = SETTING_CHECKS.moodCheckin(settings.moodCheckin); } catch { return mood; }
   return { ...mood, moods: v.moods };
+}
+
+/* The feeling check-in's set as saved, checked as a save checks it: { moods }, or null when no
+   set is saved. A saved set that no longer passes throws the check's problem, as a save would
+   refuse it — the records file (netlify/lib/structure.mjs) reads the set this way, so a set
+   that cannot be drawn is never handed to a publish. */
+export function checkedMood(settings) {
+  if (settings?.moodCheckin === undefined) return null;
+  return SETTING_CHECKS.moodCheckin(settings.moodCheckin);
 }
 
 /* ---------- rooms: their words and photos ---------- */

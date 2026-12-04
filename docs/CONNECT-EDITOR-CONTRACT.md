@@ -670,7 +670,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1189 keys. Keys are permanent. Required text cannot be published empty; a
+1193 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1028,7 +1028,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (657)
+### Staff page and edit button (661)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1160,6 +1160,10 @@ the site adds the markup.
 | `backup.closed` | Closed | Backup workbook, Dashboard: a form not taking answers. |  |
 | `staff.edit.download` | Download the Edits File | Staff page, button that saves every change as one file. |  |
 | `staff.edit.publish` | Save this file in the site as content/edits.json before you publish, or saved changes are left out. | Staff page, under the download button. |  |
+| `staff.edit.recordsWaiting.one` | {{n}} saved record is not in the files yet. | Staff page, when one saved event, room, settings change or feeling set waits to be written into the content files at a publish. | `{{n}}` |
+| `staff.edit.recordsWaiting.other` | {{n}} saved records are not in the files yet. | Staff page, when several saved records wait to be written into the content files at a publish. | `{{n}}` |
+| `staff.edit.recordsDownload` | Download the Records File | Staff page, button that saves the saved events, rooms, settings and feelings as one file. |  |
+| `staff.edit.recordsPublish` | Save this file in the site as content/records.json and run the write-back (node ops/write-back.mjs) before you publish, or the files keep their older records. | Staff page, under the records download button. |  |
 | `staff.pages.title` | Pages on the Site | Staff page, heading above the page tools. |  |
 | `staff.pages.how` | A new page or a copy starts as a draft, which only staff can see. Open its Preview and use Edit Text there to change its words; someone who may publish then puts it on the site. | Staff page, what a draft is. |  |
 | `staff.pages.loading` | Loading… | Staff page, while the pages or versions load. |  |

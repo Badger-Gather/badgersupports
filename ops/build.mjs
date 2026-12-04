@@ -14,6 +14,10 @@ import { isDirect } from "./direct.mjs";
  *   node ops/build.mjs --edits=FILE          # lay words changed with the edit button over the
  *                                            # content (src/shared/edits.mjs); without the flag the
  *                                            # build reads content/edits.json when there is one
+ *                                            # A build also refuses to start while
+ *                                            # content/records.json stands in the site: its
+ *                                            # records belong in the content files first
+ *                                            # (ops/write-back.mjs), never laid over them.
  *   node ops/build.mjs --connect             # read the events and resources from Connect, as
  *                                            # --production always does (ops/connect-feed.mjs)
  *   node ops/build.mjs --fetch-media         # download any photo original missing from local/
@@ -68,6 +72,7 @@ import { hubEventProblems, hubEventPages, sortHubEvents } from "../src/render/hu
 import { formPreviewPages } from "../src/render/blocks/form.mjs";
 import { teamProblems, personPages, publicPeople, teamRedirects, GROUPS, TEAM_PATH } from "../src/render/team.mjs";
 import { buildMedia, buildLinks, linkPlaceholders, loadManifest } from "./media.mjs";
+import { recordsStandingProblems } from "./write-back.mjs";
 import { nextDated, rowsBetween } from "../src/render/events.mjs";
 import { eventIcs, icsPath, hasCalendarTimes } from "../src/render/ics.mjs";
 import { feedConfig, feedRuleProblems, readConnectFeed, seriesIds } from "./connect-feed.mjs";
@@ -602,6 +607,12 @@ export function unnamedLines(unnamed = []) {
 }
 
 export async function build({ production = false, launch = production, today = null, out = path.join(ROOT, "dist"), serverDir = path.join(ROOT, ".build"), media = true, fetchMedia = false, textEdits = {}, edits = undefined, connect = production, connectConfig = undefined, feedRules = null, log = () => {} } = {}) {
+  /* A records file still standing in content/ means a publish was assembled without its
+   * write-back (ops/write-back.mjs): the build would ship files that do not hold the records
+   * the staff page saved, and say nothing about it. Refuse, naming them, before anything is
+   * built — a file silently stale is the one outcome the write-back exists to prevent. */
+  const standing = recordsStandingProblems(ROOT);
+  if (standing.length) throw Object.assign(new Error(standing.join("\n")), { problems: standing });
   const prototype = !production;
   let feed = null;
   if (connect) {

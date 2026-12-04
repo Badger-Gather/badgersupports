@@ -2067,6 +2067,26 @@
       "text": "Save this file in the site as content/edits.json before you publish, or saved changes are left out.",
       "where": "Staff page, under the download button."
     },
+    "staff.edit.recordsWaiting.one": {
+      "group": "staff",
+      "text": "{{n}} saved record is not in the files yet.",
+      "where": "Staff page, when one saved event, room, settings change or feeling set waits to be written into the content files at a publish."
+    },
+    "staff.edit.recordsWaiting.other": {
+      "group": "staff",
+      "text": "{{n}} saved records are not in the files yet.",
+      "where": "Staff page, when several saved records wait to be written into the content files at a publish."
+    },
+    "staff.edit.recordsDownload": {
+      "group": "staff",
+      "text": "Download the Records File",
+      "where": "Staff page, button that saves the saved events, rooms, settings and feelings as one file."
+    },
+    "staff.edit.recordsPublish": {
+      "group": "staff",
+      "text": "Save this file in the site as content/records.json and run the write-back (node ops/write-back.mjs) before you publish, or the files keep their older records.",
+      "where": "Staff page, under the records download button."
+    },
     "staff.pages.title": {
       "group": "staff",
       "text": "Pages on the Site",
