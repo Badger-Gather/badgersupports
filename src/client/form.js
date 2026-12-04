@@ -561,7 +561,7 @@ function formDraft(form, def) {
     held = false;
     show();
     applyVisibility(form, def);
-    if (status) status.textContent = t("form.draft.cleared");
+    if (status) { status.textContent = t("form.draft.cleared"); status.classList.remove("is-error"); }
   });
   return { save, restore, drop: store.drop };
 }
@@ -583,6 +583,10 @@ function enhance(form, { started = false } = {}) {
   const status = form.querySelector("[data-form-status]");
   const idem = form.querySelector("[data-idem]");
   const preview = "preview" in form.dataset;
+  /* Every write to the foot bar's status line goes through here: a failed send's line wears
+     the error dress (forms.css .form-status.is-error, the field errors' own), every other
+     line the plain one. The words never change — only which class rides along. */
+  const sayStatus = (text, isError = false) => { status.textContent = text; status.classList.toggle("is-error", isError); };
   if (key === "recommendation-letter" && !form.querySelector('input[name="_cycle"]')) {
     const params = new URLSearchParams(location.search);
     if (params.has("cycle")) {
@@ -632,7 +636,7 @@ function enhance(form, { started = false } = {}) {
   // successfully that same send continues on its own; a failed upload leaves the form unsent.
   let pendingSend = false;
   const settled = (ok) => {
-    if (!uploads.size && status.textContent === t("form.upload.wait")) status.textContent = "";
+    if (!uploads.size && status.textContent === t("form.upload.wait")) sayStatus("");
     if (ok === false) pendingSend = false;
     else if (ok === true && pendingSend && !uploads.size && !closed) { pendingSend = false; form.requestSubmit(); }
   };
@@ -688,14 +692,14 @@ function enhance(form, { started = false } = {}) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sending || closed) return;
-    if (uploads.size) { pendingSend = true; status.textContent = t("form.upload.wait"); return; }
+    if (uploads.size) { pendingSend = true; sayStatus(t("form.upload.wait")); return; }
     const check = validateAnswers(def, rawFrom(form, def));
     if (!check.ok) { showErrors(form, def, check.errors); return; }
     clearErrors(form);
-    if (preview) { status.textContent = t("form.preview.sent"); return; }
+    if (preview) { sayStatus(t("form.preview.sent")); return; }
     sending = true;
     submit.disabled = true;
-    status.textContent = t("form.sending");
+    sayStatus(t("form.sending"));
     let res, body;
     /* A send that hangs strands this person mid-action — Send disabled, no way forward —
        so the send carries a deadline (fetch-timeout.js): when it passes, the send fails
@@ -707,7 +711,7 @@ function enhance(form, { started = false } = {}) {
       res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
       body = await res.json();
     } catch {
-      status.textContent = t("form.status.network");
+      sayStatus(t("form.status.network"), true);
       sending = false; submit.disabled = false;
       return;
     } finally { limit.clear(); }
@@ -719,7 +723,7 @@ function enhance(form, { started = false } = {}) {
       return;
     }
     submit.disabled = false;
-    status.textContent = "";
+    sayStatus("");
     if (body.error === "form.closed") { close(body.closedMessage || ""); return; }
     if (body.error === "answers.invalid") {
       if (body.form && swapForm(form, body.form)) return;
@@ -732,8 +736,8 @@ function enhance(form, { started = false } = {}) {
       showErrors(form, def, body.errors || {});
       return;
     }
-    if (body.error === "rate.limited") { status.textContent = t("form.status.rateLimited"); return; }
-    status.textContent = t("form.status.serverError");
+    if (body.error === "rate.limited") { sayStatus(t("form.status.rateLimited"), true); return; }
+    sayStatus(t("form.status.serverError"), true);
   });
 }
 

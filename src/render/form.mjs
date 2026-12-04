@@ -210,7 +210,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   ${stepNav}
   ${def.sections.map((s) => section(def, s, values, errors, t, ctx, inner))}
   ${review}
-  <div class="form-actions">${stepped ? html`<button type="button" class="btn btn--quiet" data-step-back hidden>${t("form.step.back")}</button><button type="button" class="btn" data-step-next hidden>${t("form.step.continue")}</button>` : ""}<button type="submit" class="btn" data-submit>${def.submitLabel || t(SEND_KEYS[def.key] || "form.send")}</button><p class="form-status" role="status" aria-live="polite" data-form-status></p></div>
+  <div class="form-actions">${stepped ? html`<button type="button" class="btn btn--quiet" data-step-back hidden>${t("form.step.back")}</button><button type="button" class="btn" data-step-next hidden>${t("form.step.continue")}</button>` : ""}<p class="form-status" role="status" aria-live="polite" data-form-status></p><button type="submit" class="btn" data-submit>${def.submitLabel || t(SEND_KEYS[def.key] || "form.send")}</button></div>
   ${def.after ? html`<div class="form-after">${prose(def.after, { level: inner, ctx })}</div>` : ""}
   ${jsonIsland(`form-def-${def.key}`, publicDefinition(def))}
 </form>`;
