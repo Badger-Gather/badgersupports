@@ -108,6 +108,7 @@ const SHORT_EXITS = {
   "contract.mjs": "one line",
   "courses.mjs": "one failure line on a failed pull",
   "known-failures.mjs": "its report, ending in the summary line",
+  "refresh-legal.mjs": "one line when the Connect service configuration is not set",
 };
 const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs", "build.mjs", "write-back.mjs",
   /* The behaviour suite's twelve group files (C-40): each prints a report and ends through

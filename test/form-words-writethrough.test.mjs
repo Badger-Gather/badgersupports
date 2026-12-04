@@ -16,7 +16,6 @@ async function session(scopes) {
   return `bss_staff=${id}`;
 }
 const sendSettings=(key,body,cookie)=>handle(post(`/api/staff/forms/${key}/settings`,body,{headers:{cookie}}),{ip:'192.0.2.96'});
-const sendSetup=(key,body,cookie)=>handle(post(`/api/staff/forms/${key}/setup`,body,{headers:{cookie}}),{ip:'192.0.2.96'});
 
 /* A fictional Connect that keeps the wording store the way the real one does: a base is accepted,
    the current overrides are listed, and a save applies its changes and moves the version. */
@@ -62,18 +61,16 @@ test('a word change on the settings route saves through to Connect and the local
   } finally { useConnect(null); }
 });
 
-test('a words-only setup save writes through, and an unchanged word field is not sent again', async () => {
+test('a words-only settings save writes through, and an unchanged word field is not sent again', async () => {
   await freshServer();
   const fake = fakeConnect(); useConnect(fake.cfg);
   try {
     const key = 'workshop-request', cookie = await session([`forms.switch:${key}`]);
     const f = await currentForm(key);
-    const setup = { settings: { ...f.settings, closedMessage: 'Fictional closed words.' }, state: 'keep', expectedState: f.manualState, formVersion: f.def.version };
-    assert.equal((await sendSetup(key, setup, cookie)).status, 200);
+    assert.equal((await sendSettings(key, { ...f.settings, closedMessage: 'Fictional closed words.' }, cookie)).status, 200);
     assert.deepEqual(fake.calls.filter(c => c.action === 'publicSaveFormWording').map(c => c.changes), [{ closedMessage: 'Fictional closed words.' }]);
     const again = await currentForm(key);
-    const repeat = { settings: { ...again.settings, closedMessage: 'Fictional closed words.' }, state: 'keep', expectedState: again.manualState, formVersion: again.def.version };
-    assert.equal((await sendSetup(key, repeat, cookie)).status, 200);
+    assert.equal((await sendSettings(key, { ...again.settings, closedMessage: 'Fictional closed words.' }, cookie)).status, 200);
     assert.equal(fake.calls.filter(c => c.action === 'publicSaveFormWording').length, 1, 'words that already read as asked are not saved again');
   } finally { useConnect(null); }
 });
