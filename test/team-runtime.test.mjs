@@ -29,18 +29,18 @@ test('production keeps public people out of immutable HTML, sitemap, person path
  }
  assert.ok(!fs.existsSync(path.join(OUT,'about/our-team',PERSON.slug,'index.html')));
 });
-test('each origin profile draw uses current eligibility without a warm roster fallback',async()=>{
+test('a successful read settles eligibility at once, including an empty roster',async()=>{
  await get('/about/our-team/');people=[];
  assert.equal((await get('/about/our-team/fixture-profile/')).status,404);
  assert.ok(!(await(await get('/about/our-team/')).text()).includes(PERSON.name));
 });
-test('public and private team views fail safely with truthful status while unrelated pages remain available',async()=>{
+test('public and private team views serve the kept roster while Connect is down and unrelated pages remain available',async()=>{
  await get('/about/our-team/');down=true;
  const old=console.error;console.error=()=>{};
  try {
-  for(const url of ['/about/our-team/','/about/our-team/fixture-profile/']){const r=await get(url);assert.equal(r.status,503);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(PERSON.name));}
+  for(const url of ['/about/our-team/','/about/our-team/fixture-profile/']){const r=await get(url);assert.equal(r.status,200);assert.ok((await r.text()).includes(PERSON.name));}
   const r=await previewResponse('pg-about-team',{edits:{'page:pg-about-team:b-team/title':'Draft Team Heading'},structure:null,today:'2026-11-03'});
-  assert.equal(r.status,503);assert.equal(r.headers.get('cache-control'),'no-store');assert.match(await r.text(),/Draft Team Heading/);
+  assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.match(await r.text(),/Draft Team Heading/);
   assert.equal((await get('/about/faq/')).status,200);
  } finally{console.error=old;}
 });

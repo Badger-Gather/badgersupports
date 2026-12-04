@@ -1,8 +1,10 @@
-/* Alumni history on a page draw. With Connect set up, its signed publicAlumniHistory is the source, read on every draw
-   and never cached, so a removal in Connect shows on the next request. Its reply passes the same publicHistory check a
-   local record does. A failed or invalid read shows the unavailable state, never an older roster. Without Connect (the
-   local rig, the tests), the approved record in the publication store is read instead. */
-import { noteGet } from "./published.mjs";
+/* Alumni history on a page draw. With Connect set up, its signed publicAlumniHistory is the source, asked on every draw
+   so a removal in Connect shows on the next request, and every successful read also replaces the record this site keeps
+   in the publication store (owner's direction, 3 December 2026: the Connect-fed lists keep a copy to fall back on). A
+   failed or invalid read serves that kept record as the history, with no unavailable message; only when no copy has
+   ever been kept does a failed read show the unavailable state. Without Connect (the local rig, the tests), the kept
+   record in the publication store is read directly. Its reply passes the same publicHistory check a local record does. */
+import { noteGet, noteSet } from "./published.mjs";
 import { call, serviceConfigNow } from "./connect.mjs";
 import { publicHistory, emptyHistory, ALUMNI_SCHEMA } from "../../src/shared/alumni-history.mjs";
 
@@ -13,16 +15,28 @@ async function fromConnect(cfg) {
   return reply.approved === undefined && !reply.groups.length ? null : reply;
 }
 
+const settled = record => {
+  const value = publicHistory(record);
+  return { value, state: value.groups.some(g => g.people.length) ? "ready" : "empty", stale: false, unavailable: false };
+};
+
 export async function alumniNow(config) {
   if (config?.enabled !== true) return { value: emptyHistory(), state: "disabled", stale: false, unavailable: false };
+  const cfg = serviceConfigNow();
   try {
-    const cfg = serviceConfigNow();
     const record = cfg ? await fromConnect(cfg) : await noteGet("public-alumni-history");
     if (!record) return { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
-    const value = publicHistory(record);
-    return { value, state: value.groups.some(g => g.people.length) ? "ready" : "empty", stale: false, unavailable: false };
+    // Storage failure must not turn a successful public read into an unavailable service.
+    if (cfg) await noteSet("public-alumni-history", record).catch(() => {});
+    return settled(record);
   } catch (e) {
     console.error(`public content: alumni history could not be read (${e.code || "error"})`);
+    if (cfg) {
+      try {
+        const kept = await noteGet("public-alumni-history");
+        if (kept) return settled(kept);
+      } catch { /* no kept copy could be read: the unavailable state below stands */ }
+    }
     return { value: emptyHistory(), state: "unavailable", stale: true, unavailable: true };
   }
 }

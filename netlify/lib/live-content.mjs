@@ -1,8 +1,13 @@
 /* Approved public catalogues between publishes. Resources and Wall notes use bounded last-good
-   records in the existing publication store; current profile eligibility is read without a roster cache; one failed catalogue never replaces another with an empty
-   success. Only mapped public data is persisted — and, since 23 November 2026, the team photos
-   themselves, as validated copies under each upload's current version (team-photo-cache.mjs).
-   Prototype pages never contact Connect. */
+   records in the existing publication store; the team roster is kept in the same store since the
+   owner's direction of 3 December 2026, but without an expiry and without ever being presented
+   as stale or unavailable — a failed or slow read from Connect shows the last roster this site
+   received, and no visitor is told it may be out of date. Until a first roster has been
+   received there is no copy to show, and a failed read reports unavailable as it did before.
+   One failed catalogue never replaces
+   another with an empty success. Only mapped public data is persisted — and, since 23 November
+   2026, the team photos themselves, as validated copies under each upload's current version
+   (team-photo-cache.mjs). Prototype pages never contact Connect. */
 import crypto from 'node:crypto';
 import { call, serviceConfigNow, hmacB64u, signatureBase } from './connect.mjs';
 import { noteGet, noteSet, purgeTags } from './published.mjs';
@@ -89,6 +94,47 @@ async function oneCatalogue(snap, kind, now, token) {
   return promise;
 }
 
+/* How long a draw waits for Connect's roster before it shows the kept copy instead. A healthy
+   Connect answers well inside this; the signed call's own timeout stays 8 seconds, and a slow
+   answer that lands after the fuse still replaces the kept copy for the next draw. */
+export const TEAM_FUSE_MS = 2_000;
+
+/* The team roster's kept copy (owner's direction, 3 December 2026). Every draw asks Connect
+   first, so an edit or a removal in Connect shows at once while Connect answers; a read that
+   fails — or does not answer within the fuse — serves the roster from the last successful read.
+   Unlike resources and the wall, the kept roster never expires and is never labelled stale or
+   unavailable: the team sections show it as the roster, with no unavailable message and no
+   out-of-date notice, and a removal in Connect takes effect on the next successful read. Only
+   the mapped public roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is
+   not a published public field before teamNow returns it. */
+async function teamCatalogue(now) {
+  const cfg = serviceConfigNow();
+  const source = cfg?.url || '';
+  const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
+  /* A store failure never turns a successful read into an unavailable section. */
+  const persist = async value => { try { await noteSet(storeKey, { source, at: now, value }); } catch { /* the read itself already succeeded */ } };
+  const attempt = teamNow();
+  try {
+    const value = await Promise.race([
+      attempt,
+      new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
+    ]);
+    await persist(value);
+    return { value, stale: false, unavailable: false };
+  } catch (e) {
+    /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
+       kept copy for the next draw; a failed one is reported here, once. */
+    attempt.then(persist, () => {});
+    console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
+    let previous = null;
+    try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
+    if (previous?.source === source && previous.value && Array.isArray(previous.value.people)) return { value: previous.value, stale: false, unavailable: false };
+    /* No roster has ever been received, so there is no copy to fall back on: the unavailable
+       state stands, as it did before the roster was kept. */
+    return { value: empty('team'), stale: true, unavailable: true };
+  }
+}
+
 export function combineShared(...parts) {
   const value = Object.assign({}, ...parts.filter(Boolean).map(({ key, ...rest }) => rest));
   value.key = hash(Object.entries(value));
@@ -103,11 +149,7 @@ export async function sharedNow(snap, { now = Date.now(), kinds = ['team', 'reso
     if (kind === 'alumni') return [kind, await alumniNow(snap.alumniSource)];
     if (kind === 'legal') return [kind, { value: await legalNow({ now }), stale: false, unavailable: false }];
     if (kind !== 'team') return [kind, await oneCatalogue(snap, kind, now, token)];
-    try { return [kind, { value: await teamNow(), stale: false, unavailable: false }]; }
-    catch (e) {
-      console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
-      return [kind, { value: empty('team'), stale: true, unavailable: true }];
-    }
+    return [kind, await teamCatalogue(now)];
   }));
   return combineShared(Object.fromEntries(entries));
 }
