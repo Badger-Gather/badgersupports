@@ -703,6 +703,7 @@ export async function build({ production = false, launch = production, today = n
     .map((f) => ({ name: f, text: fs.readFileSync(path.join(ROOT, "src/client", f), "utf8") }));
   jsFiles.push({ name: "forms.mjs", text: fs.readFileSync(path.join(ROOT, "src/shared/forms.mjs"), "utf8") });
   jsFiles.push({ name: "event-state.mjs", text: fs.readFileSync(path.join(ROOT, "src/shared/event-state.mjs"), "utf8") });
+  jsFiles.push({ name: "error-reference.mjs", text: fs.readFileSync(path.join(ROOT, "src/shared/error-reference.mjs"), "utf8") });
   for (const f of jsFiles) f.text = await min.js(f.text, f.name);
   const jsDir = hash(jsFiles.map((f) => f.name + "\0" + f.text).join("\0"));
   fs.mkdirSync(path.join(out, "assets/js", jsDir), { recursive: true });
