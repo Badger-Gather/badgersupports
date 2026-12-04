@@ -21,6 +21,7 @@
 
 import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const STALE_MS = 10 * 60 * 1000;
 
@@ -696,14 +697,20 @@ function enhance(form, { started = false } = {}) {
     submit.disabled = true;
     status.textContent = t("form.sending");
     let res, body;
+    /* A send that hangs strands this person mid-action — Send disabled, no way forward —
+       so the send carries a deadline (fetch-timeout.js): when it passes, the send fails
+       the way a refused one does, into the network line below, with the answers kept and
+       Send free to press again. Twenty seconds, longer than a read's: a send carries
+       more, and the database it wakes can take a while to stir. */
+    const limit = deadline(20000);
     try {
-      res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)) });
+      res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
       body = await res.json();
     } catch {
       status.textContent = t("form.status.network");
       sending = false; submit.disabled = false;
       return;
-    }
+    } finally { limit.clear(); }
     sending = false;
     if (res.ok && body.ok) {
       draft?.drop();

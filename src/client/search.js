@@ -12,6 +12,7 @@
    The Try Again button appears only when the index load has actually failed. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const words = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 /* "psychologist" -> "psycholog": the start a word must share with a page's word on the second try. */
@@ -218,11 +219,15 @@ for (const box of document.querySelectorAll("[data-search]")) {
     if (url.href !== location.href) history.replaceState(history.state, "", url);
   };
 
+  /* The index read carries the shared deadline (fetch-timeout.js): this page's whole
+     list is the read, so a hang becomes the failure line below, with Try Again, instead
+     of the loading line standing over nothing. */
   const load = async () => {
     if (again) again.hidden = true;
     count.textContent = t("search.loading");
+    const limit = deadline();
     try {
-      const r = await fetch("/search-index.json", { headers: { accept: "application/json" } });
+      const r = await fetch("/search-index.json", { headers: { accept: "application/json" }, signal: limit.signal });
       if (!r.ok) throw new Error(String(r.status));
       const got = await r.json();
       pages = (got.pages || []).filter((p) => p && p.path && p.title).map((p) => {
@@ -246,7 +251,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
       if (relaxed) relaxed.hidden = true;
       count.textContent = t("search.failed");
       if (again) again.hidden = false;
-    }
+    } finally { limit.clear(); }
   };
 
   input.addEventListener("input", apply);
