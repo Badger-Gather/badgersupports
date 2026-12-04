@@ -46,12 +46,13 @@ import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
 import { html } from "../../src/render/html.mjs";
-import { readRaw, allQuestions, QUESTION_TYPES } from "../../src/shared/forms.mjs";
+import { readRaw, allQuestions, QUESTION_TYPES, proseText } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
 import { staffClientFile } from "./staff-client.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
 import { composeSite } from "../../src/render/site.mjs";
 import { saveFormSettings, SWITCH_FIELDS } from "./form-settings.mjs";
+import { saveStaffWords, WORD_FIELDS } from "./form-wording.mjs";
 import { programsForStaff, setProgramState } from "./programs.mjs";
 import { programByKey } from "../../src/shared/programs.mjs";
 import { saveFormSetup } from "./form-setup.mjs";
@@ -369,6 +370,24 @@ async function programSwitch(req, [key], _c, who) {
   return json(200, { ok: true, canSwitch: true, programs: await programsForStaff(), ...(purgeError ? { purgeError } : {}) });
 }
 
+/* A save may carry a form's three word fields next to its settings. They are not settings: they
+   are pulled out here and saved through Connect (form-wording.mjs), the one place a form's words
+   live; what is left must be settings alone. A word field that only repeats the words the form
+   already reads is not a change and is not sent. */
+function pullWordFields(body, f) {
+  const fields = {};
+  if (!body || typeof body !== "object") return fields;
+  const current = { title: f.def.title, introduction: proseText(f.def.intro).join("\n\n"), closedMessage: f.def.closedMessage };
+  for (const k of WORD_FIELDS) {
+    if (!(k in body)) continue;
+    const v = body[k]; delete body[k];
+    if (v === null || v === undefined) continue;
+    if (typeof v === "string" && v.trim() === (current[k] || "").trim()) continue;
+    fields[k] = v;
+  }
+  return fields;
+}
+
 async function formSettings(req, [key], _c, who) {
   const f = await currentForm(key);
   if (!f) throw new HttpError(404, "form.unknown");
@@ -376,6 +395,8 @@ async function formSettings(req, [key], _c, who) {
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   /* Every field the settings hold is the switch permission's, so every save is too. */
   need(who, `forms.switch:${key}`);
+  const words = pullWordFields(body, f);
+  if (Object.keys(words).length) await saveStaffWords(key, words, who);
   await saveFormSettings(key, body, who.sub);
   let purgeError = null;
   try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
@@ -392,6 +413,8 @@ async function formSetup(req, [key], _c, who) {
   /* Settings and the switch are both the switch permission's; a setup save is too. */
   need(who, `forms.switch:${key}`);
   if (body.state === "open" && (!allQuestions(f.def).length || allQuestions(f.def).some(({ q }) => q.type === "resource" && !q.resources?.length))) throw new HttpError(409, "switch.empty");
+  const words = pullWordFields(body.settings, f);
+  if (Object.keys(words).length) await saveStaffWords(key, words, who);
   await saveFormSetup(key, body, who.sub);
   let purgeError = null;
   try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }

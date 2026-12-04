@@ -5,10 +5,9 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children.filter(x => x !== null && x !== false && x !== undefined));
   return node;
 };
-const fields = ["opensAt", "deadline", "closesAt", "googleFormUrl"];
+const fields = ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt", "googleFormUrl"];
 const dates = new Set(["opensAt", "deadline", "closesAt"]);
-const labelKey = (key, form) => key === "deadline" && form.key === "staff-application" ? "priority" : key;
-const wordLabel = (key) => key === "title" ? "titleLabel" : key;
+const labelKey = (key, form) => key === "deadline" && form.key === "staff-application" ? "priority" : key === "title" ? "titleLabel" : key;
 
 /* The draft lives only in this component. Back preserves it; Cancel writes nothing. */
 export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, onClose, initialKey = "" }) {
@@ -41,8 +40,8 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
     b.addEventListener("click", () => { if (!pending) run(b); }); return b;
   };
   const addField = key => {
-    const date = dates.has(key), input = el("input", {
-      ...(date ? { type: "datetime-local" } : { type: "text", maxLength: 2000 }),
+    const date = dates.has(key), input = el(date || key === "title" || key === "googleFormUrl" ? "input" : "textarea", {
+      ...(date ? { type: "datetime-local" } : key === "title" ? { type: "text", maxLength: 200, required: true } : key === "googleFormUrl" ? { type: "text", maxLength: 2000 } : { rows: 4, maxLength: 8000, required: key === "closedMessage" }),
       value: (date ? draft[key] : draft[key] ?? form.defaults[key]) || "",
       id: `setup-${form.key}-${key}`,
     });
@@ -66,8 +65,10 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
       content.append(el("div", { className: "field" }, el("label", { htmlFor: select.id, textContent: t("staff.setup.form") }), select));
     } else if (index === 1) {
       content.append(el("h4", { textContent: form.title }));
-      /* The words are shown for review only: they are changed in Connect, not in this wizard. */
-      content.append(el("p", { textContent: t("staff.setup.wordsReadOnly") }), el("dl", { className: "staff-setup-review" }, ...["title", "introduction", "closedMessage"].map(k => row(t(`staff.formSettings.${wordLabel(k)}`), desiredValue(k)))));
+      /* The word fields are editable while Connect is on: they save through to Connect's wording
+         store, the one place a form's words live. Without Connect they are shown for review. */
+      if (connectUrl) content.append(...["title", "introduction", "closedMessage"].map(addField));
+      else content.append(el("p", { textContent: t("staff.setup.wordsReadOnly") }), el("dl", { className: "staff-setup-review" }, ...["title", "introduction", "closedMessage"].map(k => row(t(`staff.formSettings.${labelKey(k, form)}`), desiredValue(k)))));
     } else if (index === 2) {
       content.append(el("p", { textContent: t("staff.formSettings.help") }));
       if (form.canSwitch) {
@@ -85,7 +86,7 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
         const part = row(t(`staff.formSettings.${labelKey(key, form)}`), desiredValue(key));
         if (change) part.append(el("p", { className: "staff-setup-before", textContent: t("staff.setup.was", { value: currentValue(key) || t("staff.setup.blank") }) }));
         const jump = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.setup.change") });
-        jump.addEventListener("click", () => { index = 2; render(); });
+        jump.addEventListener("click", () => { index = ["title", "introduction", "closedMessage"].includes(key) ? 1 : 2; render(); });
         part.append(jump);
         dl.append(part);
       }
@@ -143,7 +144,7 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
     const response = await call(`/api/staff/forms/${encodeURIComponent(form.key)}/setup`, { method: "POST", body: { settings: draft, state: availability, expectedState: form.manualState || form.state, formVersion: form.definitionVersion, ...(availability === "open" ? { confirm: form.key } : {}) } }).catch(() => ({ status: 0, body: {} }));
     done(); pending = false; box.removeAttribute("aria-busy");
     if (!box.isConnected) return;
-    if (response.status !== 200) { if (["settings.date", "settings.order", "settings.url"].includes(response.body.error)) index = 2; render(false); showError(response); return; }
+    if (response.status !== 200) { if (["settings.date", "settings.order", "settings.url"].includes(response.body.error)) index = 2; else if (response.body.error === "settings.words") index = 1; render(false); showError(response); return; }
     form = response.body.forms.find(f => f.key === form.key); allowed[allowed.findIndex(f => f.key === form.key)] = form; onSaved(form); index = 4; render();
     if (response.body.purgeError) content.append(el("p", { textContent: t("staff.switch.slow") }));
     say(t("staff.setup.saved", { title: form.title }));

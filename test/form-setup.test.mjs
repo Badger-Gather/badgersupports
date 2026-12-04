@@ -41,7 +41,7 @@ test('preview reads and keep-availability saves preserve the original alternate 
  const body=await bodyFor(key);
  assert.equal((await send(key,body,editor)).status,403,'the wording permission alone cannot save setup');
  assert.equal((await send(key,body,cookie)).status,200);
- assert.equal((await send(key,{...body,settings:{...body.settings,title:'Fictional title'}},cookie)).status,400,'the words of a form are not settings');
+ assert.equal((await send(key,{...body,settings:{...body.settings,title:'Fictional title'}},cookie)).status,503,'word fields save through to Connect, and no Connect is configured here');
  assert.equal((await many('SELECT * FROM form_state')).length,0);
  assert.equal((await currentForm(key)).def.elsewhere,before.def.elsewhere);
 });
@@ -53,7 +53,7 @@ test('setup permissions match full settings and switches; no denied operation pa
  assert.equal((await send(key,open,reader)).status,403);
  assert.equal((await send(key,open,editor)).status,403);
  assert.equal((await send(key,open,other)).status,403);
- assert.equal((await send(key,{...base,settings:{...base.settings,title:'Changed'}},switcher)).status,400,'the words of a form are not settings');
+ assert.equal((await send(key,{...base,settings:{...base.settings,title:'Changed'}},switcher)).status,503,'word fields save through to Connect, and no Connect is configured here');
  assert.equal((await one('SELECT count(*)::int AS n FROM form_settings_history')).n,0);
  assert.equal((await send(key,{...open,settings:{...base.settings,opensAt:'2099-01-01T12:00',closesAt:''}},switcher)).status,200,'a later opening clears the shipped close date with it');
  assert.equal((await currentForm(key)).stateReason,'scheduled');
