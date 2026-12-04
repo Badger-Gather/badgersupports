@@ -671,7 +671,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1200 keys. Keys are permanent. Required text cannot be published empty; a
+1207 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (53)
@@ -1029,7 +1029,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (668)
+### Staff page and edit button (675)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1470,6 +1470,13 @@ the site adds the markup.
 | `edit.original` | Original: {{words}} | Edit box, the words the site shipped with. | `{{words}}` |
 | `edit.lastBy` | Last changed by {{name}}, {{when}} | Edit box, who saved these words last. | `{{name}}` `{{when}}` |
 | `edit.key` | Key: | Edit box, before the permanent key of these words: the name the edits file and Connect use for them. |  |
+| `edit.strip.on` | The announcement strip is on now. | Edit box, state line shown when the announcement strip's words or values are edited and the strip is showing. |  |
+| `edit.strip.off` | The announcement strip is off. | Edit box, state line shown when the announcement strip's words or values are edited and the strip is switched off. |  |
+| `edit.strip.starts` | The announcement strip is off. It starts showing on {{date}}. | Edit box, state line shown when the announcement strip's words or values are edited and its first day is still to come. | `{{date}}` |
+| `edit.strip.ended` | The announcement strip is off. It stopped showing after {{date}}. | Edit box, state line shown when the announcement strip's words or values are edited and its last day has passed. | `{{date}}` |
+| `edit.strip.dates` | Set to show from {{from}} to {{to}}. | Edit box, the announcement strip's dates, after its state line, when it has a first and a last day. | `{{from}}` `{{to}}` |
+| `edit.strip.from` | Set to show from {{date}}. | Edit box, the announcement strip's dates, after its state line, when it has a first day and no last day. | `{{date}}` |
+| `edit.strip.until` | Set to show until {{date}}. | Edit box, the announcement strip's dates, after its state line, when it has a last day and no first day. | `{{date}}` |
 | `edit.history.title` | Earlier Versions | Edit box, the list that opens to show other words saved here before. |  |
 | `edit.history.loading` | Loading… | Edit box, Earlier versions, while the list loads. |  |
 | `edit.history.none` | No earlier versions. | Edit box, Earlier versions, when no other words have been saved here. |  |

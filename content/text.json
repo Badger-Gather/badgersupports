@@ -3657,6 +3657,41 @@
       "text": "Key:",
       "where": "Edit box, before the permanent key of these words: the name the edits file and Connect use for them."
     },
+    "edit.strip.on": {
+      "group": "staff",
+      "text": "The announcement strip is on now.",
+      "where": "Edit box, state line shown when the announcement strip's words or values are edited and the strip is showing."
+    },
+    "edit.strip.off": {
+      "group": "staff",
+      "text": "The announcement strip is off.",
+      "where": "Edit box, state line shown when the announcement strip's words or values are edited and the strip is switched off."
+    },
+    "edit.strip.starts": {
+      "group": "staff",
+      "text": "The announcement strip is off. It starts showing on {{date}}.",
+      "where": "Edit box, state line shown when the announcement strip's words or values are edited and its first day is still to come."
+    },
+    "edit.strip.ended": {
+      "group": "staff",
+      "text": "The announcement strip is off. It stopped showing after {{date}}.",
+      "where": "Edit box, state line shown when the announcement strip's words or values are edited and its last day has passed."
+    },
+    "edit.strip.dates": {
+      "group": "staff",
+      "text": "Set to show from {{from}} to {{to}}.",
+      "where": "Edit box, the announcement strip's dates, after its state line, when it has a first and a last day."
+    },
+    "edit.strip.from": {
+      "group": "staff",
+      "text": "Set to show from {{date}}.",
+      "where": "Edit box, the announcement strip's dates, after its state line, when it has a first day and no last day."
+    },
+    "edit.strip.until": {
+      "group": "staff",
+      "text": "Set to show until {{date}}.",
+      "where": "Edit box, the announcement strip's dates, after its state line, when it has a last day and no first day."
+    },
     "edit.history.title": {
       "group": "staff",
       "text": "Earlier Versions",
