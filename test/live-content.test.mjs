@@ -86,14 +86,15 @@ test('the successful shared-page cache stays inside thirty minutes', async () =>
   const cache = (await get('/about/our-team/')).headers.get('netlify-cdn-cache-control');
   assert.ok(Number(cache.match(/s-maxage=(\d+)/)[1]) + Number(cache.match(/stale-while-revalidate=(\d+)/)[1]) <= 1800);
 });
-test('resources and Wall notes retain bounded last-good reads but team eligibility is never persisted', async () => {
-  await sharedNow(SERVER.render); assert.ok(writes.length); assert.ok(!JSON.stringify(writes).includes(PERSON.name));
+test('resources and Wall notes retain bounded last-good reads and the team roster keeps its last good copy without expiring', async () => {
+  await sharedNow(SERVER.render); assert.ok(writes.length); assert.ok(JSON.stringify(writes).includes(PERSON.name), 'the mapped public roster is what the store keeps');
   offline = true; clock += SHARED_FRESH_MS + 1; forgetShared();
   const old = await quietly(() => sharedNow(SERVER.render));
-  assert.equal(old.team.unavailable, true); assert.equal(old.team.value.people.length, 0);
+  assert.equal(old.team.unavailable, false); assert.equal(old.team.stale, false); assert.equal(old.team.value.people[0].name, PERSON.name);
   assert.equal(old.resources.value.resources.length, baseResources.resources.length); assert.equal(old.wall.value.notes.length, 7, "the one approved note as settled, with the six defaults filling behind it");
   clock += WALL_FALLBACK_MS + 1; forgetShared();
   const expired = await quietly(() => sharedNow(SERVER.render)); assert.equal(expired.wall.unavailable, true); assert.equal(expired.wall.value.notes.length, 0); assert.ok(expired.resources.value.resources.length);
+  assert.equal(expired.team.unavailable, false); assert.equal(expired.team.value.people[0].name, PERSON.name, 'the kept roster does not expire');
 });
 test('resources and moderated notes update between publishes without private team fields', async () => {
   await get('/resources/'); reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: 'A Later Approved Resource' }];
@@ -170,9 +171,10 @@ test('an unavailable editorial store never resurrects opted-out built profiles',
   const list = await quietly(() => get('/about/our-team/')); assert.equal(list.headers.get('cache-control'), 'no-store'); assert.doesNotMatch(await list.text(), /Avery Example/);
   const profile = await quietly(() => get('/about/our-team/avery-example/')); assert.equal(profile.status, 503); assert.doesNotMatch(await profile.text(), /Avery Example/);
 });
-test('failed current eligibility cannot renew personal HTML or use old recognition', async () => {
+test('a failed read serves the kept roster as the roster, with no unavailable message', async () => {
   await get('/about/our-team/'); offline = true;
-  const stale = await quietly(() => get('/about/our-team/')); assert.equal(stale.status, 503); assert.equal(stale.headers.get('netlify-cdn-cache-control'), 'no-store'); assert.doesNotMatch(await stale.text(), /Avery Example/);
+  const kept = await quietly(() => get('/about/our-team/')); assert.equal(kept.status, 200); const body = await kept.text(); assert.match(body, /Avery Example/); assert.doesNotMatch(body, /temporarily unavailable/);
+  const profile = await quietly(() => get('/about/our-team/avery-example/')); assert.equal(profile.status, 200); assert.match(await profile.text(), /Avery Example/);
 });
 test('a successful empty resource export renders an explicit state without breaking production', async () => {
   reply.publicResourceExport.resources = []; const out = path.join(ROOT, 'local/test-build-empty-catalogue');

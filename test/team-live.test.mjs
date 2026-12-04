@@ -163,18 +163,16 @@ test("a canonical profile always wins over another person's alias, and duplicate
   assert.equal((await visit("/about/our-team/bob/")).status, 200);
 });
 
-test("Connect or revision failures show a truthful 503 and never restore old profiles from static files", async () => {
+test("a Connect failure serves the kept roster while a revision failure still shows a truthful 503", async () => {
   reset();
   const p = reply.people.find((p) => p.name), url = `/about/our-team/${p.slug}/`;
   await visit(url);
   down = true;
   for (const asked of [url, "/about/our-team/"]) {
     const r = await visit(asked), body = await r.text();
-    assert.equal(r.status, 503);
-    assert.match(body, /Team profiles are temporarily unavailable/);
-    assert.match(body, /href="[^"]+"[^>]*>Try Again<\/a>/);
-    assert.doesNotMatch(body, new RegExp(p.name));
-    assert.equal(r.headers.get("netlify-cdn-cache-control"), "no-store");
+    assert.equal(r.status, 200);
+    assert.match(body, new RegExp(p.name));
+    assert.doesNotMatch(body, /Team profiles are temporarily unavailable/);
   }
   assert.equal((await visit("/about/faq/")).status, 200, "unrelated pages need no team connection");
   down = false;
@@ -257,7 +255,7 @@ test("directory cards use normal priority and only the primary profile portrait 
   assert.equal(again.filter(tag => tag.includes('fetchpriority="high"')).length, 0, "groups and missing-photo positions do not force card priorities");
 });
 
-test("opening portrait hints follow current rendered card positions without persisting a roster", async () => {
+test("opening portrait hints follow current rendered card positions, in the kept roster too", async () => {
   reset();
   reply.people = Array.from({ length: 8 }, (_, i) => {
     const id = "p" + String(i + 600).padStart(24, "0");
@@ -299,9 +297,11 @@ test("opening portrait hints follow current rendered card positions without pers
   body = await (await visit("/about/our-team/")).text();
   assert.equal(hints(body).length, 0, "disabled directory blocks are not hinted");
   block.enabled = true; down = true;
-  const unavailable = await visit("/about/our-team/");
-  assert.equal(unavailable.status, 503);
-  assert.equal(hints(await unavailable.text()).length, 0);
+  const kept = await visit("/about/our-team/");
+  assert.equal(kept.status, 200);
+  const keptBody = await kept.text();
+  assert.ok(hints(keptBody).length > 0, "the kept roster's opening portraits are still hinted");
+  assert.ok(hints(keptBody).every(tag => !tag.includes(reply.people[2].id)), "the opted-out person leaves no hint in the kept roster either");
   down = false;
   const profile = await visit("/about/our-team/hint-4-fictional/");
   assert.equal(profile.status, 200);
@@ -480,9 +480,9 @@ test("staff previews use current team and person data while keeping draft edits,
   assert.equal(calls.length, before, "an unrelated/missing preview never reads team data");
   down = true;
   r = await previewResponse("pg-about-team", { edits, structure: null });
-  assert.equal(r.status, 503);
+  assert.equal(r.status, 200);
   body = await r.text();
-  assert.match(body, /Draft Team Heading|Team profiles are temporarily unavailable/);
+  assert.match(body, /Draft Team Heading/);
   assert.doesNotMatch(body, /Current Preview Fictional/);
   assert.equal(r.headers.get("cache-control"), "no-store");
   const prototype = structuredClone(SERVER);
@@ -569,8 +569,9 @@ test("phone and desktop render current team, profile navigation and outage witho
       assert.deepEqual(failures, []); assert.deepEqual(external, []);
       down = true;
       const r = await page.goto(`${origin}/about/our-team/`);
-      assert.equal(r.status(), 503); await page.getByText("Team profiles are temporarily unavailable. Please try again later.").waitFor();
-      await page.screenshot({ path: path.join(proof, `unavailable-${width}-${javaScriptEnabled}.png`), fullPage: true });
+      assert.equal(r.status(), 200); await page.locator(".person-link").first().waitFor();
+      assert.equal(await page.getByText("Team profiles are temporarily unavailable. Please try again later.").count(), 0);
+      await page.screenshot({ path: path.join(proof, `kept-roster-${width}-${javaScriptEnabled}.png`), fullPage: true });
       down = false;
       const token = crypto.randomBytes(32).toString("base64url");
       await q("INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at) VALUES ($1,$2,$3,$4::jsonb,now() + interval '1 hour')", [sha256Hex(token), "fictional-preview", "Fictional Preview Editor", JSON.stringify(["site.edit"])]);

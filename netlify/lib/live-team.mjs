@@ -1,5 +1,8 @@
-/* Public profiles are read on a page draw, never kept in a second roster or a warm cache.
-   Production HTML and media contain no built-in people to resurrect after an opt-out.
+/* Public profiles are read on a page draw: every draw asks Connect first, so an edit or a
+   removal shows at once while Connect answers. The mapped roster from the last successful read
+   is kept in the publication store and shown when a read fails or is slow (live-content.mjs,
+   owner's direction 3 December 2026); Connect stays the only source of profiles, and production
+   HTML and media contain no built-in people of their own.
    Uploaded photos use a fixed Connect path; visitor input can never choose a fetch origin.
    The photos themselves are kept on this site once validated (team-photo-cache.mjs): a page
    draw still reads the roster live, so it only ever links a photo's current version, and a
