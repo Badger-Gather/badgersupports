@@ -1977,6 +1977,14 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-form-settings { margin-top: var(--s3); }
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
 .staff-form-dates { color: var(--muted); }
+/* A program's form layer (Programs view): under the switch, the line that answers whether the
+   program can be requested now, then the forms it is requested through with their own states. */
+.staff-program-layers { margin-top: var(--s3); }
+.staff-program-layers > p { margin: 0 0 var(--s2); }
+.staff-program-now { font-weight: 700; }
+.staff-program-through { color: var(--muted); font-size: var(--fs-small); }
+.staff-program-forms { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.staff-program-forms p { margin: 0; }
 /* A form's dates and the switch they govern share one row: dates left, switch right. */
 .staff-form-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .staff-form-switch-row .staff-form-dates { margin: 0; }

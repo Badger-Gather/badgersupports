@@ -339,11 +339,44 @@ async function formSwitch(req, [key], _c, who) {
   return json(200, { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) });
 }
 
+/* The programs with the state of the forms each is requested through, so the staff page's
+   Programs view shows both layers of "can someone request this program now?" in one place
+   (combine audit, 3 Dec 2026). The Programs switch stays the only program control; a form's
+   layer here is read-only, and a form is named only for a reader the Forms view itself would
+   show it to (the test formsFor makes in answers.mjs): its state for anyone who may read,
+   switch or edit it, and its window and Google Form link only for someone who may switch or
+   edit it, as the Forms view gives them. A program requested through forms the reader may not
+   see at all is marked formsHidden, so the view never answers for a form it did not check. A
+   form that cannot be read is left out, as formsFor leaves its state at closed. */
+async function programsWithForms(who) {
+  const programs = await programsForStaff();
+  for (const p of programs) {
+    const keys = [...new Set((programByKey(p.key)?.formOptions || []).map((fo) => fo.form))];
+    if (!keys.length) continue;
+    const forms = [];
+    for (const key of keys) {
+      const canRead = can(who, `forms.read:${key}`), canSwitch = can(who, `forms.switch:${key}`), canEdit = can(who, "site.edit");
+      if (!canRead && !canSwitch && !canEdit) continue;
+      const f = await currentForm(key).catch(() => null);
+      if (!f) continue;
+      forms.push({
+        key, title: f.def.title || key,
+        state: f.settings?.googleFormUrl ? "elsewhere" : f.state,
+        stateReason: f.stateReason || null,
+        ...((canSwitch || canEdit) ? { opensAt: f.settings.opensAt || "", closesAt: f.settings.closesAt || "", googleForm: !!f.settings.googleFormUrl } : {}),
+      });
+    }
+    if (forms.length) p.forms = forms;
+    else p.formsHidden = true;
+  }
+  return programs;
+}
+
 /* The programs and their requesting switches, for the staff page's Programs view. Reading the
    list takes a staff session; switching takes site.publish, the scope that retires a page, since
    switching a program off hides its pages. */
 async function staffPrograms(req, _m, _c, who) {
-  return json(200, { ok: true, canSwitch: can(who, "site.publish"), programs: await programsForStaff() });
+  return json(200, { ok: true, canSwitch: can(who, "site.publish"), programs: await programsWithForms(who) });
 }
 
 /* On or Off on the staff page: the switch row programs.mjs reads at every draw, so a program's
@@ -367,7 +400,7 @@ async function programSwitch(req, [key], _c, who) {
     const tags = ["page", ...(await Promise.all(forms.map((f) => formTags(f)))).flat()];
     await purgeTags([...new Set(tags)]);
   } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
-  return json(200, { ok: true, canSwitch: true, programs: await programsForStaff(), ...(purgeError ? { purgeError } : {}) });
+  return json(200, { ok: true, canSwitch: true, programs: await programsWithForms(who), ...(purgeError ? { purgeError } : {}) });
 }
 
 async function formSettings(req, [key], _c, who) {
