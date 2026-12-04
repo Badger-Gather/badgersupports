@@ -61,14 +61,19 @@ const COST = { free: "free", free_or_covered: "covered", reduced_cost: "reduced"
 const WHERE = { on_campus: "onCampus", madison_community: "madison", national: "national" };
 /* Connect's ways to reach a resource (its modality), as the Access filter's options. */
 const HOW = { in_person: "person", virtual: "online", phone: "phone", text: "text", chat: "text", email: "email" };
+/* Connect's audiences for a resource (its `audience` list, which its export has always carried),
+   as the Audience filter's options, in the order they are offered. A value outside this list is
+   not offered and does not filter, the way an unmapped cost or modality does not. */
+const AUDIENCE = { students: "students", undergraduates: "undergraduates", graduate_students: "graduateStudents", first_generation: "firstGeneration", international_students: "internationalStudents", lgbtqia_students: "lgbtqiaStudents", disabled_students: "disabledStudents", military_connected: "militaryConnected", survivors: "survivors", limited_income: "limitedIncome", alumni: "alumni", faculty_staff: "facultyStaff", general_public: "generalPublic" };
 /* The filters under the topics, after Badger SPILL's and Connect's Resources page: within a group any pressed
    option matches; across groups every group must. An option no card carries is not offered. */
 const FILTERS = [
   { id: "cost", label: "resources.filters.cost", options: ["free", "covered", "reduced", "paid", "varies"], key: (o) => `resources.cost.${o}` },
   { id: "where", label: "resources.filters.where", options: ["onCampus", "madison", "national"], key: (o) => `resources.where.${o}` },
   { id: "how", label: "resources.filters.how", options: ["person", "online", "phone", "text", "email"], key: (o) => `resources.how.${o}` },
+  { id: "audience", label: "resources.filters.audience", options: Object.values(AUDIENCE), key: (o) => `resources.audience.${o}` },
 ];
-const valuesOf = (r) => ({ cost: [COST[r.cost?.code]].filter(Boolean), where: [WHERE[r.location?.campus]].filter(Boolean), how: [...new Set([].concat(r.modality || []).map((m) => HOW[m]).filter(Boolean))] });
+const valuesOf = (r) => ({ cost: [COST[r.cost?.code]].filter(Boolean), where: [WHERE[r.location?.campus]].filter(Boolean), how: [...new Set([].concat(r.modality || []).map((m) => HOW[m]).filter(Boolean))], audience: [...new Set([].concat(r.audience || []).map((a) => AUDIENCE[a]).filter(Boolean))] });
 
 /* How many cards the page itself carries; the rest ride in the data file. The script's
    reveal page (src/client/resources.js, PAGE), so the first view is one set on both sides. */
@@ -194,7 +199,7 @@ export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } 
   /* The card's other topics, after its primary one: quiet tags, so a card that sits in
      several topics says so without shouting in several colours. */
   const extraTopics = (r.categories || []).filter((c) => c !== r.primaryCategory && topicOf.get(c));
-  return html`<li${attrs(float ? { class: "res-card" } : { class: "res-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null })}>
+  return html`<li${attrs(float ? { class: "res-card" } : { class: "res-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null, "data-audience": v.audience.join(" ") || null })}>
     ${r.photo && ctx.media.has(r.photo) ? html`<div class="photo res-photo">${picture(ctx, r.photo, { sizes: "(max-width: 560px) calc(100vw - 2rem), 23rem" })}</div>` : ""}
     <${heading}>${r.name}</${heading}>
     ${r.summary ? html`<p class="res-what">${r.summary}</p>` : ""}

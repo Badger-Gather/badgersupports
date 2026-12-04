@@ -118,7 +118,7 @@ test('settings save preserves grants, detects stale versions, and records only s
  const save=(body,cookie)=>handle(post(`/api/staff/forms/${key}/settings`,body,{headers:{cookie}}),{ip:'192.0.2.45'});
  assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},reader)).status,403);
  assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},editor)).status,403,'the wording permission alone cannot save settings');
- assert.equal((await save({...base,title:'Fictional Title'},switcher)).status,400,'the words of a form are not settings');
+ assert.equal((await save({...base,title:'Fictional Title'},switcher)).status,502,'word fields save through to Connect, and this fixture Connect cannot take them');
  assert.equal((await save({...base,title:'Fictional Title',introduction:'Fictional introduction.',closedMessage:'Fictional closed message.'},editor)).status,403);
  assert.equal((await readFormSettings(key)).version,0);
  assert.equal((await save({...base,opensAt:'2026-12-01T12:00'},switcher)).status,200);

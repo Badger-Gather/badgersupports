@@ -4632,6 +4632,71 @@
       "text": "Try Site Search",
       "where": "On the resource list: the link in the no-matches block to the site search, carrying the words that were typed."
     },
+    "resources.audience.students": {
+      "group": "resources",
+      "text": "Students",
+      "where": "Audience filter option: resources for students."
+    },
+    "resources.audience.undergraduates": {
+      "group": "resources",
+      "text": "Undergraduates",
+      "where": "Audience filter option: resources for undergraduate students."
+    },
+    "resources.audience.graduateStudents": {
+      "group": "resources",
+      "text": "Graduate Students",
+      "where": "Audience filter option: resources for graduate students."
+    },
+    "resources.audience.firstGeneration": {
+      "group": "resources",
+      "text": "First-Generation Students",
+      "where": "Audience filter option: resources for first-generation students."
+    },
+    "resources.audience.internationalStudents": {
+      "group": "resources",
+      "text": "International Students",
+      "where": "Audience filter option: resources for international students."
+    },
+    "resources.audience.lgbtqiaStudents": {
+      "group": "resources",
+      "text": "LGBTQIA+ Students",
+      "where": "Audience filter option: resources for LGBTQIA+ students."
+    },
+    "resources.audience.disabledStudents": {
+      "group": "resources",
+      "text": "Disabled Students",
+      "where": "Audience filter option: resources for disabled students."
+    },
+    "resources.audience.militaryConnected": {
+      "group": "resources",
+      "text": "Military-Connected",
+      "where": "Audience filter option: resources for military-connected students."
+    },
+    "resources.audience.survivors": {
+      "group": "resources",
+      "text": "Survivors",
+      "where": "Audience filter option: resources for survivors."
+    },
+    "resources.audience.limitedIncome": {
+      "group": "resources",
+      "text": "Limited Income",
+      "where": "Audience filter option: resources for students with a limited income."
+    },
+    "resources.audience.alumni": {
+      "group": "resources",
+      "text": "Alumni",
+      "where": "Audience filter option: resources for alumni."
+    },
+    "resources.audience.facultyStaff": {
+      "group": "resources",
+      "text": "Faculty & Staff",
+      "where": "Audience filter option: resources for faculty and staff."
+    },
+    "resources.audience.generalPublic": {
+      "group": "resources",
+      "text": "General Public",
+      "where": "Audience filter option: resources for the general public."
+    },
     "resources.cost.free": {
       "group": "resources",
       "text": "Free",
@@ -4680,7 +4745,12 @@
     "resources.filters.toggle": {
       "group": "resources",
       "text": "Filters",
-      "where": "The button beside the resource search that opens the Cost, Location and Access filters; they stay closed until it is pressed."
+      "where": "The button beside the resource search that opens the Cost, Location, Access and Audience filters; they stay closed until it is pressed."
+    },
+    "resources.filters.audience": {
+      "group": "resources",
+      "text": "Audience",
+      "where": "Heading over the Audience filter on the resource list."
     },
     "resources.filters.cost": {
       "group": "resources",

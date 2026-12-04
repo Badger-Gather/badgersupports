@@ -152,9 +152,9 @@ test("a resource list with a topic it cannot draw fails the build", () => {
   assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: ["b1"] }, { id: "b1", label: "B", category: "legal_rights" }]).join(), /"b1" names two topics/);
 });
 
-test("the list offers Cost, Location and Access filters for what its cards carry, behind a Filters button, and a clear-all", () => {
+test("the list offers Cost, Location, Access and Audience filters for what its cards carry, behind a Filters button, and a clear-all", () => {
   assert.doesNotMatch(cards, /Cost Not Specified/i, "a card with no known cost carries no cost tag");
-  for (const g of ["cost", "where", "how"]) assert.match(page, new RegExp(`data-fgroup="${g}"`), g);
+  for (const g of ["cost", "where", "how", "audience"]) assert.match(page, new RegExp(`data-fgroup="${g}"`), g);
   assert.match(page, /<button type="button" class="res-filter-toggle" aria-expanded="false" aria-controls="[^"]+-filters" data-res-ftoggle><svg[^>]*data-i="sliders"[\s\S]*?<span>Filters<\/span>/);
   assert.match(page, /data-res-clearall>Clear All</);
   assert.doesNotMatch(page, /data-fopt="paid"/, "an option no card carries is not offered");
@@ -162,4 +162,7 @@ test("the list offers Cost, Location and Access filters for what its cards carry
   const r = fixture.find((x) => (x.modality || []).includes("virtual") && x.location?.campus === "on_campus");
   assert.match(card(r.id), /data-where="onCampus"/);
   assert.match(card(r.id), /data-how="[^"]*\bonline\b/);
+  const a = fixture.find((x) => (x.audience || []).includes("students"));
+  assert.match(card(a.id), /data-audience="[^"]*\bstudents\b/, "a card carries its audiences for the filter");
+  assert.match(page, /data-fgroup="audience" data-fopt="students">Students</, "the Audience group offers the audiences its cards carry, under their plain names");
 });
