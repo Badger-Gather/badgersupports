@@ -235,7 +235,7 @@ test("the programs answer carries the request forms' state beside each program's
 
   /* A window set on the other request form rides along for a reader who may switch that form. */
   await setSwitch("program-request", "open", "test-director");
-  await saveFormSettings("program-request", { version: 0, opensAt: "2027-01-05T09:00", closesAt: "2027-03-01T17:00", deadline: "", googleFormUrl: "", title: null, introduction: null, closedMessage: null }, "test-director");
+  await saveFormSettings("program-request", { version: 0, opensAt: "2027-01-05T09:00", closesAt: "2027-03-01T17:00", deadline: "", googleFormUrl: "" }, "test-director");
   programs = await programsAnswer(cookie);
   const peer = programs.find((p) => p.key === "peer");
   assert.equal(peer.forms[0].state, "closed");
