@@ -1976,9 +1976,6 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-detail-fixes { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); }
 .staff-detail-fixes h4 { margin: 0 0 var(--s2); }
 .staff-detail-fixes p { margin: 0 0 var(--s2); }
-.staff-chip.is-waiting { background: var(--cream-soft); color: var(--ink); }
-.staff-chip.is-failing { background: var(--danger-tint); color: var(--danger); }
-.staff-delivery-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .staff-answers { margin-top: var(--s3); }
 .staff-table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
 .staff-table:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
