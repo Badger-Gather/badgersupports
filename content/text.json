@@ -817,12 +817,12 @@
     },
     "form.errors.one": {
       "group": "forms",
-      "text": "One answer needs a look. Your other answers are kept.",
+      "text": "One answer needs a look. Your other answers are saved.",
       "where": "In that box, for one answer."
     },
     "form.errors.many": {
       "group": "forms",
-      "text": "{{n}} answers need a look. Your other answers are kept.",
+      "text": "{{n}} answers need a look. Your other answers are saved.",
       "where": "In that box, for more than one."
     },
     "form.closed.title": {
@@ -858,13 +858,13 @@
     },
     "form.updated.body": {
       "group": "forms",
-      "text": "Check the answers marked below. The rest of what you wrote is kept.",
+      "text": "Check the answers marked below. The rest of what you wrote is saved.",
       "where": "Under that heading.",
       "optional": true
     },
     "form.updated.ahead": {
       "group": "forms",
-      "text": "The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be kept.",
+      "text": "The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be saved.",
       "where": "Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet."
     },
     "form.updated.gone": {
@@ -884,12 +884,12 @@
     },
     "form.status.rateLimited": {
       "group": "forms",
-      "text": "Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are kept.",
+      "text": "Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are saved.",
       "where": "When one connection has sent too many."
     },
     "form.status.serverError": {
       "group": "forms",
-      "text": "Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept.",
+      "text": "Unable to send — something went wrong on our side. Press Send again in a minute; your answers are saved.",
       "where": "When the site failed."
     },
     "form.done.title": {
@@ -1804,7 +1804,7 @@
     },
     "staff.delivery.off": {
       "group": "staff",
-      "text": "Connect is not set up for this copy of the site, so answers are kept here and sent once it is.",
+      "text": "Connect is not set up for this copy of the site, so answers are saved here and sent once it is.",
       "where": "Staff page, above the forms when Connect is not set up."
     },
     "staff.delivery.heldMail": {
@@ -2239,7 +2239,7 @@
     },
     "staff.edit.updateFailed": {
       "group": "staff",
-      "text": "The last update did not reach the site. Saved words are kept; Refresh Now tries again.",
+      "text": "The last update did not reach the site. Saved words are saved; Refresh Now tries again.",
       "where": "Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now."
     },
     "staff.edit.refresh": {
@@ -4064,7 +4064,7 @@
     },
     "edit.savedFailed": {
       "group": "staff",
-      "text": "The last update did not reach the site. Saved words are kept; Refresh Now tries again.",
+      "text": "The last update did not reach the site. Saved words are saved; Refresh Now tries again.",
       "where": "Edit bar, after a save whose publish failed; the same words the staff page uses for this state."
     },
     "edit.savedReload": {
