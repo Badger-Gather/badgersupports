@@ -295,6 +295,18 @@ const show = async (page, selector) => {
   }, selector).catch(() => {});
 };
 
+/* The workshop form asks for its dates at least 14 days ahead — its stated rule, checked
+   as stated since WF89-36 — so the three choices are counted from the day the suite runs.
+   They were fixed dates once; the calendar went past them, and the corrected send was then
+   refused for its dates and showed no reference, though the form itself was sound. */
+const optionDate = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T18:00`;
+};
+const OPTION_DATES = [[1, optionDate(21)], [2, optionDate(22)], [3, optionDate(23)]];
+
 /* Send stands only on the Check your answers step (UX placement audit, finding 4,
    16 Nov 2026): bring that step up, then press Send. */
 const pressSend = async (page) => {
@@ -323,7 +335,7 @@ const pressSend = async (page) => {
   await show(page, "#f-topics");
   await page.check("#f-topics");
   await show(page, "#f-option_1");
-  for (const [i, d] of [[1, "2026-11-02T18:00"], [2, "2026-11-03T18:00"], [3, "2026-11-04T18:00"]]) await page.fill(`#f-option_${i}`, d);
+  for (const [i, d] of OPTION_DATES) await page.fill(`#f-option_${i}`, d);
   await page.fill("#f-location", "Example Hall lounge");
   await page.check("#f-projection");
   await show(page, "#f-group_notes");
@@ -361,7 +373,7 @@ const pressSend = async (page) => {
   await page.fill("#f-affiliation", "Example Hall Council");
   await page.fill("#f-attendees", "25");
   await page.check("#f-topics");
-  for (const [i, d] of [[1, "2026-11-02T18:00"], [2, "2026-11-03T18:00"], [3, "2026-11-04T18:00"]]) await page.fill(`#f-option_${i}`, d);
+  for (const [i, d] of OPTION_DATES) await page.fill(`#f-option_${i}`, d);
   await page.fill("#f-location", "Example Hall lounge");
   await page.check("#f-projection");
   await page.fill("#f-group_notes", "First workshop for the group.");
