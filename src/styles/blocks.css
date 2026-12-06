@@ -375,7 +375,10 @@
 }
 .carousel-controls > [data-carousel-prev] { left: var(--s2); }
 .carousel-controls > [data-carousel-next] { right: var(--s2); }
-.carousel-controls > [data-carousel-pause] { top: auto; bottom: var(--s1); right: var(--s2); transform: none; }
+/* The pause stands at the photo's top corner, not the foot's right one: at the foot it lay
+   over the last dot and left only a strip of that dot to tap, at every width (accessibility
+   gate, 6 Dec 2026). The dots keep the foot to themselves, centred as drawn. */
+.carousel-controls > [data-carousel-pause] { top: var(--s1); right: var(--s2); transform: none; }
 .carousel-controls > [data-carousel-pause] .ic-play { display: none; }
 .carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-play { display: block; }
 .carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-pause { display: none; }
