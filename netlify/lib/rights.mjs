@@ -48,6 +48,7 @@ import { call, connectConfig } from "./connect.mjs";
 import { receiptSender, definitionFor } from "./deliver.mjs";
 import { answersForPerson } from "./intake.mjs";
 import { makeT } from "../../src/shared/text.mjs";
+import { allQuestions } from "../../src/shared/forms.mjs";
 
 /* The page's address. Unguessable on purpose: it is a link to hand to one person, and it is in
  * no menu, footer, sitemap or index (rights-page.mjs draws it; a test holds the line). */
@@ -91,15 +92,31 @@ function newRef() {
   return `RR-${body.slice(0, 4)}-${body.slice(4)}`;
 }
 
-/* Every submission this site holds under an address: any answer that is the address — an email
- * question's answer, or the address typed into any other answer. A form's context never holds
- * an address (intake.mjs), and nothing else in the database keys a visitor by one. */
+/* The answer keys that key a submission to a person: the site's forms ask for an email address
+ * with an email question (intake.mjs keys its receipts the same way), and every form's email
+ * question is named here from the definitions themselves. An address typed as the whole of
+ * some other answer — another person's address in a free-text box — does NOT make the
+ * submission the typist's neighbour's record: matching it would hand one visitor another's
+ * submissions to read, correct and delete (tier-2 review, finding M1). */
+const emailKeys = () => {
+  const ids = new Set(["email"]);
+  try {
+    for (const def of Object.values(serverContent().forms || {})) {
+      for (const { q: question } of allQuestions(def)) if (question.type === "email") ids.add(question.id);
+    }
+  } catch { /* the standing key stands on its own */ }
+  return [...ids];
+};
+
+/* Every submission this site holds under an address: its email answer is the address. A form's
+ * context never holds an address (intake.mjs), and nothing else in the database keys a visitor
+ * by one. */
 export async function submissionsForAddress(address, run = { many }) {
   return run.many(
     `SELECT s.id, s.ref, s.form_key, s.form_version, s.answers, s.received_at
        FROM submissions s
-      WHERE EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE lower(e.value) = $1)
-      ORDER BY s.received_at, s.id`, [address]);
+      WHERE EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE e.key = ANY($2::text[]) AND lower(e.value) = $1)
+      ORDER BY s.received_at, s.id`, [address, emailKeys()]);
 }
 
 /* ------------------------------------------------------------------ the mail
@@ -214,7 +231,10 @@ async function noteNoticeSent(ref) {
   if (!r) return;
   await q("UPDATE rights_requests SET notice_state = 'sent' WHERE id = $1", [r.id]);
   if (r.state === "done" && r.address) {
-    await q("UPDATE rights_requests SET address = NULL, address_hash = $2 WHERE id = $1", [r.id, tombstone(r.address)]);
+    /* The correction's new address rides in the outcome while the swap is live; it comes out
+       with the address, so a finished record cannot be read back to either address (tier-2
+       review, finding L1). */
+    await q("UPDATE rights_requests SET address = NULL, address_hash = $2, outcome = outcome - 'newAddress' WHERE id = $1", [r.id, tombstone(r.address)]);
   }
 }
 
@@ -265,11 +285,13 @@ export async function exchange(rawToken, { origin } = {}) {
   return { kind: "verify", session };
 }
 
-/* The session a cookie names, or null: spent, expired and unknown are one answer. */
+/* The session a cookie names, or null: spent, expired and unknown are one answer. A session
+ * that has filed is spent for every purpose, the page's own check included (tier-2 review,
+ * finding L6). */
 export async function sessionFor(cookieValue) {
   if (!cookieValue) return null;
   const s = await one("SELECT * FROM rights_sessions WHERE id_hash = $1", [sha256(cookieValue)]);
-  if (!s || new Date(s.expires_at) <= new Date()) return null;
+  if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) return null;
   return s;
 }
 
@@ -344,6 +366,16 @@ export async function processRequest(id, { origin } = {}) {
     const subs = await submissionsForAddress(r.address);
     const ids = subs.map((s) => s.id);
     let deliveredRefs = [];
+    if (ids.length) {
+      /* A delivery for one of these submissions is in flight right now (its outbox row is
+       * claimed): whether it lands decides if this request needs a person, so the request
+       * waits in processing for a later pass rather than purging under the sender (tier-2
+       * review, finding M2). A claim is short-lived; the next pass finds it sent or lapsed. */
+      const claimed = await one(
+        `SELECT count(*)::int AS n FROM outbox
+          WHERE submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup') AND claim_until > now()`, [ids]);
+      if (claimed.n) return r;
+    }
     if (ids.length) {
       deliveredRefs = (await many(
         `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
@@ -466,10 +498,12 @@ export async function completeRequest(id, who, { customNotice } = {}) {
   if (!r) throw new HttpError(404, "not.found");
   if (r.state !== "needs-person") throw new HttpError(409, "rights.state");
   const custom = String(customNotice || "").trim().slice(0, CUSTOM_MAX) || null;
-  await q("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3 WHERE id = $1",
-    [r.id, who?.sub || "", custom]);
+  /* The notice is queued before the state flips: queueing cannot duplicate (the row's dedupe
+   * key), so a failure here leaves the request waiting and finishable, never done without a
+   * notice (tier-2 review, finding M3). */
   await queueMail(noticeMail(r, custom));
-  await q("UPDATE rights_requests SET notice_state = 'queued' WHERE id = $1", [r.id]);
+  await q("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
+    [r.id, who?.sub || "", custom]);
   await deliverRightsMail().catch(() => {});
   return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
 }

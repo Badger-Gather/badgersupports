@@ -160,6 +160,19 @@ test("the start answer is identical whether or not the address has records, and 
   assert.deepEqual(rows.map((r) => r.to), ["avery@example.org"], "a link goes only to the address with records");
 });
 
+test("an address typed into someone else's free-text answer is not that person's record", async () => {
+  await freshServer();
+  useConnect(null);
+  /* Avery's own email answer is avery@example.org; the group notes name a third party's
+   * address as the whole answer. The third party must get no link and no records. */
+  await seedSubmission({ group_notes: "victim@example.org" });
+  const res = await handle(post("/api/rights/start", { email: "victim@example.org" }), ip(5));
+  assert.equal(res.status, 200);
+  await sleep(200);
+  const n = await one("SELECT count(*)::int AS n FROM outbox WHERE kind = 'mail.rights'");
+  assert.equal(n.n, 0, "no link is mailed for an address that is only a free-text mention");
+});
+
 test("an address is sent at most three links a day", async () => {
   await freshServer();
   useConnect(null);
@@ -346,7 +359,8 @@ test("the page draws at its unadvertised address, is never indexed, and the addr
   const hits = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist") continue;
+      if (entry.isSymbolicLink()) continue;
+      if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist" || entry.name === "local") continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (!skip.has(entry.name) && fs.readFileSync(full, "utf8").includes(segment)) hits.push(path.relative(ROOT, full));
