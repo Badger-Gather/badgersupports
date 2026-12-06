@@ -108,6 +108,7 @@ const SHORT_EXITS = {
   "contract.mjs": "one line",
   "courses.mjs": "one failure line on a failed pull",
   "known-failures.mjs": "its report, ending in the summary line",
+  "pr-gate.mjs": "one failure line when a contributor pull request does not merge",
   "refresh-legal.mjs": "one line when the Connect service configuration is not set",
 };
 const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs", "build.mjs", "write-back.mjs",
