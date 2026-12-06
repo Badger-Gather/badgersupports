@@ -6254,6 +6254,376 @@
       "group": "classes",
       "text": "Availability",
       "where": "On the classes page: the spoken name of the availability buttons."
+    },
+    "rights.page.title": {
+      "group": "forms",
+      "text": "Request Your Records",
+      "where": "The records-request page's heading, and its title in the browser tab."
+    },
+    "rights.page.description": {
+      "group": "forms",
+      "text": "Ask Badger Supports to see, correct, or delete what this website holds about you.",
+      "where": "The records-request page's search description. The page is never indexed; the words stand so the page is complete."
+    },
+    "rights.start.intro": {
+      "group": "forms",
+      "text": "You can ask to see, correct, or delete what Badger Supports holds about you.",
+      "where": "Records-request page, under the heading, before an address is given."
+    },
+    "rights.start.body": {
+      "group": "forms",
+      "text": "Enter the email address you sent your form from. We will email that address a link to start your request.",
+      "where": "Records-request page, above the email field."
+    },
+    "rights.start.emailLabel": {
+      "group": "forms",
+      "text": "Email Address",
+      "where": "Records-request page, the email field's label."
+    },
+    "rights.start.send": {
+      "group": "forms",
+      "text": "Email Me a Link",
+      "where": "Records-request page, the button that asks for the link."
+    },
+    "rights.start.done": {
+      "group": "forms",
+      "text": "Thank you. If we hold anything under that address, we have emailed it a link to start your request. The link works for {{hours}} hours and can be used once.",
+      "where": "Records-request page, after the address is sent. It says the same whether or not anything is held, so nothing can be learned from it."
+    },
+    "rights.form.title": {
+      "group": "forms",
+      "text": "Your Request",
+      "where": "Records-request page, the heading once the address is verified."
+    },
+    "rights.form.intro": {
+      "group": "forms",
+      "text": "Your email address has been verified. You may submit a request to access, correct, or delete records associated with this email address. Our leadership team will review your request and respond to your verified email address.",
+      "where": "Records-request page, under the heading of the request form. The owner's own words."
+    },
+    "rights.form.kindLabel": {
+      "group": "forms",
+      "text": "Request type",
+      "where": "Records-request page, the label above the three choices."
+    },
+    "rights.form.kind.access": {
+      "group": "forms",
+      "text": "Request a copy of records associated with my email address",
+      "where": "Records-request page, the first choice."
+    },
+    "rights.form.kind.correction": {
+      "group": "forms",
+      "text": "Request a correction to records associated with my email address",
+      "where": "Records-request page, the second choice."
+    },
+    "rights.form.kind.deletion": {
+      "group": "forms",
+      "text": "Request deletion of records associated with my email address",
+      "where": "Records-request page, the third choice."
+    },
+    "rights.form.detailsLabel": {
+      "group": "forms",
+      "text": "Additional details",
+      "where": "Records-request page, the label of the box the person writes in."
+    },
+    "rights.form.detailsHelp": {
+      "group": "forms",
+      "text": "Please provide any information that may help us identify the records relevant to your request.",
+      "where": "Records-request page, under the Additional details label."
+    },
+    "rights.form.submit": {
+      "group": "forms",
+      "text": "Submit Records Request",
+      "where": "Records-request page, the button that sends the request."
+    },
+    "rights.form.sentTitle": {
+      "group": "forms",
+      "text": "Your Request Has Been Sent",
+      "where": "Records-request page, the heading after a request is sent."
+    },
+    "rights.form.sentBody": {
+      "group": "forms",
+      "text": "Our leadership team will respond to your email address.",
+      "where": "Records-request page, under the sent heading."
+    },
+    "rights.form.ref": {
+      "group": "forms",
+      "text": "Your reference is {{ref}}",
+      "where": "Records-request page, after sending, under the sent words."
+    },
+    "rights.form.close": {
+      "group": "forms",
+      "text": "Close This Page",
+      "where": "Records-request page, the button on the sent screen."
+    },
+    "rights.error.email": {
+      "group": "forms",
+      "text": "Enter an email address.",
+      "where": "Records-request page, when the address is missing or not an email address."
+    },
+    "rights.error.kind": {
+      "group": "forms",
+      "text": "Choose what you are asking for.",
+      "where": "Records-request page, when no request type is chosen."
+    },
+    "rights.error.session": {
+      "group": "forms",
+      "text": "Your link has been used or has expired. Start again so we can email you a new link.",
+      "where": "Records-request page, when a link or a session no longer works."
+    },
+    "rights.error.failed": {
+      "group": "forms",
+      "text": "Something went wrong on our side. Please try again.",
+      "where": "Records-request page, when a request cannot be taken."
+    },
+    "rights.sending": {
+      "group": "forms",
+      "text": "Sending…",
+      "where": "Records-request page, on a button while it works."
+    },
+    "rights.nojs": {
+      "group": "forms",
+      "text": "This page needs JavaScript to check your link. Please turn it on and reload the page.",
+      "where": "Records-request page, shown when JavaScript is off."
+    },
+    "rights.swap.doneTitle": {
+      "group": "forms",
+      "text": "Your New Address Is Confirmed",
+      "where": "Records-request page, the heading after a correction's new address is confirmed."
+    },
+    "rights.swap.doneBody": {
+      "group": "forms",
+      "text": "The email address on your records has been changed to this one.",
+      "where": "Records-request page, under the confirmed heading."
+    },
+    "rights.mail.link.subject": {
+      "group": "forms",
+      "text": "Your Badger Supports request link",
+      "where": "The verification email's subject line."
+    },
+    "rights.mail.link.heading": {
+      "group": "forms",
+      "text": "Start your request",
+      "where": "The verification email's heading."
+    },
+    "rights.mail.link.body": {
+      "group": "forms",
+      "text": "You asked for a link to request what Badger Supports holds about you. Open the link below to write your request.",
+      "where": "The verification email, under its heading."
+    },
+    "rights.mail.link.button": {
+      "group": "forms",
+      "text": "Start your request",
+      "where": "The verification email's button."
+    },
+    "rights.mail.note": {
+      "group": "forms",
+      "text": "This link works for {{hours}} hours and can be used once. Please keep it private. If you didn't ask for it, you can ignore this email.",
+      "where": "Under the button in the verification and the address-confirmation emails."
+    },
+    "rights.mail.swap.subject": {
+      "group": "forms",
+      "text": "Confirm your new email address",
+      "where": "The address-confirmation email's subject line."
+    },
+    "rights.mail.swap.heading": {
+      "group": "forms",
+      "text": "Confirm your new email address",
+      "where": "The address-confirmation email's heading."
+    },
+    "rights.mail.swap.body": {
+      "group": "forms",
+      "text": "You asked us to change the email address on your records to this one. Open the link below to confirm the change.",
+      "where": "The address-confirmation email, under its heading."
+    },
+    "rights.mail.swap.button": {
+      "group": "forms",
+      "text": "Confirm this address",
+      "where": "The address-confirmation email's button."
+    },
+    "rights.mail.copy.subject": {
+      "group": "forms",
+      "text": "Your Badger Supports records",
+      "where": "The records copy email's subject line."
+    },
+    "rights.mail.copy.heading": {
+      "group": "forms",
+      "text": "Your records",
+      "where": "The records copy email's heading."
+    },
+    "rights.mail.copy.intro": {
+      "group": "forms",
+      "text": "You asked for a copy of the records associated with your email address. Here is everything this website holds that is tied to that address.",
+      "where": "The records copy email, under its heading."
+    },
+    "rights.mail.copy.formLine": {
+      "group": "forms",
+      "text": "{{form}} — sent {{when}} — reference {{ref}}",
+      "where": "The records copy email, the line that heads one form's answers."
+    },
+    "rights.mail.copy.file": {
+      "group": "forms",
+      "text": "You sent a file with this form: {{name}}",
+      "where": "The records copy email, for a file sent with a form. The file itself is not attached."
+    },
+    "rights.mail.copy.end": {
+      "group": "forms",
+      "text": "That is everything this website holds under your email address.",
+      "where": "The records copy email, its last line."
+    },
+    "rights.mail.done.subject": {
+      "group": "forms",
+      "text": "Your Badger Supports records request",
+      "where": "The outcome notice email's subject line."
+    },
+    "rights.mail.done.deletion": {
+      "group": "forms",
+      "text": "You asked us to delete the records associated with your email address. That has been done: everything this website held under that address has been deleted.",
+      "where": "The outcome notice email, for a deletion."
+    },
+    "rights.mail.done.correction": {
+      "group": "forms",
+      "text": "You asked us to correct the records associated with your email address. That has been done.",
+      "where": "The outcome notice email, for a correction."
+    },
+    "rights.mail.signoff": {
+      "group": "forms",
+      "text": "Badger Supports",
+      "where": "The last line of every records-request email."
+    },
+    "staff.rights.title": {
+      "group": "staff",
+      "text": "Records Requests",
+      "where": "Staff page, the Records Requests view's heading and its menu name."
+    },
+    "staff.overview.tool.rights": {
+      "group": "staff",
+      "text": "Requests from visitors to see, correct, or delete what this site holds about them.",
+      "where": "Staff page, the Overview card for Records Requests."
+    },
+    "staff.rights.loading": {
+      "group": "staff",
+      "text": "Reading the requests…",
+      "where": "Staff page, Records Requests, while the list is read."
+    },
+    "staff.rights.intro": {
+      "group": "staff",
+      "text": "A visitor proved they control an email address, then asked this site to act. Most requests finish on their own. These are the ones waiting for a person.",
+      "where": "Staff page, Records Requests, under the heading."
+    },
+    "staff.rights.none": {
+      "group": "staff",
+      "text": "No records requests are waiting for a person.",
+      "where": "Staff page, Records Requests, when the list is empty."
+    },
+    "staff.rights.waiting.one": {
+      "group": "staff",
+      "text": "{{n}} records request needs a person.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Records Requests."
+    },
+    "staff.rights.waiting.other": {
+      "group": "staff",
+      "text": "{{n}} records requests need a person.",
+      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Records Requests."
+    },
+    "staff.rights.kind.access": {
+      "group": "staff",
+      "text": "Copy of records",
+      "where": "Staff page, Records Requests, the name of the first kind of request."
+    },
+    "staff.rights.kind.correction": {
+      "group": "staff",
+      "text": "Correction",
+      "where": "Staff page, Records Requests, the name of the second kind of request."
+    },
+    "staff.rights.kind.deletion": {
+      "group": "staff",
+      "text": "Deletion",
+      "where": "Staff page, Records Requests, the name of the third kind of request."
+    },
+    "staff.rights.reason.delivered": {
+      "group": "staff",
+      "text": "Some of these answers already reached Connect or the backup workbook, where this page cannot delete them. Delete those copies there, then finish this request.",
+      "where": "Staff page, Records Requests, why a deletion is waiting."
+    },
+    "staff.rights.reason.correction": {
+      "group": "staff",
+      "text": "This correction is written in the visitor's own words, so a person makes the change. Make it, then finish this request.",
+      "where": "Staff page, Records Requests, why a correction is waiting."
+    },
+    "staff.rights.reason.swapExpired": {
+      "group": "staff",
+      "text": "The link to confirm the new address expired before it was used. Email the visitor from your own account, then finish this request.",
+      "where": "Staff page, Records Requests, why a correction is waiting."
+    },
+    "staff.rights.reason.access": {
+      "group": "staff",
+      "text": "The copy could not be sent on its own. Send it to the address below, then finish this request.",
+      "where": "Staff page, Records Requests, why a copy request is waiting."
+    },
+    "staff.rights.addressLabel": {
+      "group": "staff",
+      "text": "Email address",
+      "where": "Staff page, Records Requests, the label above a request's address."
+    },
+    "staff.rights.detailsLabel": {
+      "group": "staff",
+      "text": "What they wrote",
+      "where": "Staff page, Records Requests, the label above a request's own words."
+    },
+    "staff.rights.filedLabel": {
+      "group": "staff",
+      "text": "Filed",
+      "where": "Staff page, Records Requests, the label before when a request was filed."
+    },
+    "staff.rights.deliveredLine": {
+      "group": "staff",
+      "text": "Copies that already left this site: {{refs}}",
+      "where": "Staff page, Records Requests, the references of the copies a person must delete elsewhere."
+    },
+    "staff.rights.customLabel": {
+      "group": "staff",
+      "text": "Your words for the notice (optional)",
+      "where": "Staff page, Records Requests, the label of the box a director can write the notice in."
+    },
+    "staff.rights.customHelp": {
+      "group": "staff",
+      "text": "Leave it empty to send the standard notice. Anything you write is sent instead, in full.",
+      "where": "Staff page, Records Requests, under the notice box."
+    },
+    "staff.rights.finish": {
+      "group": "staff",
+      "text": "Finish and send the notice",
+      "where": "Staff page, Records Requests, the button that finishes a request."
+    },
+    "staff.rights.finishing": {
+      "group": "staff",
+      "text": "Finishing…",
+      "where": "Staff page, Records Requests, on the button while it works."
+    },
+    "staff.rights.done": {
+      "group": "staff",
+      "text": "Finished. The notice is on its way.",
+      "where": "Staff page, Records Requests, after a request is finished."
+    },
+    "staff.rights.failed": {
+      "group": "staff",
+      "text": "That did not work. Try again.",
+      "where": "Staff page, Records Requests, when finishing fails."
+    },
+    "staff.rights.recentTitle": {
+      "group": "staff",
+      "text": "Finished lately",
+      "where": "Staff page, Records Requests, the heading over the finished list."
+    },
+    "staff.rights.state.processing": {
+      "group": "staff",
+      "text": "Working",
+      "where": "Staff page, Records Requests, a request the site is still carrying out."
+    },
+    "staff.rights.state.done": {
+      "group": "staff",
+      "text": "Done",
+      "where": "Staff page, Records Requests, a finished request."
     }
   }
 }

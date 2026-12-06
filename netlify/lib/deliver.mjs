@@ -35,6 +35,7 @@ import { serverContent } from "./content.mjs";
 import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
 import { noteGet, noteSet } from "./published.mjs";
 import { backupConfig, writeBackup } from "./backup.mjs";
+import { processPendingRights, deliverRightsMail } from "./rights.mjs";
 import { answerColumns, answerWords, questionById, rankOrder, OTHER, QUESTION_TYPES } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
 
@@ -230,7 +231,7 @@ async function backups(opts) {
 /* When the outbox next has work it can do, written where a scheduled run reads it without the database
    (published.mjs, noteSet). Kinds not set up here are left out, so a row that cannot be sent never keeps
    the database awake. */
-const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", backupConfig() && "sheets.backup"].filter(Boolean);
+const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", connectConfig() && receiptSender() && "mail.rights", backupConfig() && "sheets.backup"].filter(Boolean);
 async function noteNextDue() {
   const kinds = activeKinds();
   const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
@@ -240,6 +241,9 @@ async function noteNextDue() {
 /* Send whatever is due to Connect. force sends failed rows now, without waiting out their back-off. forms,
    when given, is the list of form keys to send and nothing else; null means every form. */
 async function run({ limit, force, forms }) {
+  /* Records requests filed since the last wake are handled on any delivery run (rights.mjs):
+     the handling itself needs no Connect setup, so it runs before the early return below. */
+  await processPendingRights().catch(() => {});
   const cfg = connectConfig();
   if (!cfg) return { sent: 0, failed: 0, configured: false };
   if (forms && !forms.length) return { sent: 0, failed: 0, configured: true };
@@ -275,8 +279,9 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
   const same = note && JSON.stringify(note.kinds || []) === JSON.stringify(activeKinds());
   if (same && (note.at === null || Date.parse(note.at) > now)) return { woke: false };
+  await processPendingRights().catch(() => {});
   const cfg = connectConfig();
-  const out = { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
+  const out = { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, rightsMail: cfg && receiptSender() ? await deliverRightsMail({ limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
   await noteNextDue();
   return out;
 }

@@ -68,6 +68,7 @@ export const fill = (s, vars = {}) => String(s).replace(/\{\{(\w+)\}\}/g, (m, v)
 export const CLIENT_TEXT = {
   "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.*", "form.draft.*", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left", "form.step.of", "form.review.yes", "form.review.blank", "form.review.change", "form.review.changeFor"],
   "mood.js": ["mood.error", "mood.sending", "mood.count.one", "mood.count.other"],
+  "rights.js": ["rights.sending", "rights.error.*", "rights.start.done", "rights.form.ref"],
   "strip.js": ["strip.count"],
   "carousel.js": ["carousel.count", "carousel.pause", "carousel.play"],
   "schedule.js": ["schedule.today", "schedule.happening", "schedule.nextUp"],
