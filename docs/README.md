@@ -48,6 +48,7 @@ material (see [Copy sources](research/COPY-SOURCES.md)). The corpus is not in th
 7. **delivered files**: built output contains only the allowed files, without source notes or maps.
 8. **tests**: `npm test`.
 9. **browser** (`--browser` only): screenshots and the axe scan against a server the check starts itself.
+10. **instruction drift** (reported only): warns when the publishing or checking machinery has changed in three or more commits since the operator instructions ("Running this site" and its companions) were last updated; it never blocks.
 
 A gate's result is its printed line, not the exit code. Read the output.
 
