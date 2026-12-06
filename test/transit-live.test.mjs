@@ -155,16 +155,20 @@ test("the bus page itself says the timetable has ended once its last day has pas
      uses. This case once hard-coded the download day (November 16, 2026); the data was
      downloaded again on 23 Nov 2026 (routes left out at the owner's direction) and the
      expectation went stale, while the page stated the fact correctly all along (publish
-     fixes, 28 Nov 2026). */
+     fixes, 28 Nov 2026). The build days are now read from the feed too (start + 14 and
+     end + 15), so the next feed re-pull does not stale them again (6 Dec 2026). */
   const data = JSON.parse(fs.readFileSync(path.join(ROOT, "content/transit/transit-data.json"), "utf8"));
   const words = (iso) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+  const shift = (iso, days) => new Date(new Date(`${iso}T12:00:00Z`).getTime() + days * 86400000).toISOString().slice(0, 10);
+  const duringDay = shift(data.feed.start, 14);
+  const afterDay = shift(data.feed.end, 15);
   const ended = new RegExp(`The bus timetable on this page ended on ${words(data.feed.end)}\\. It was last updated on ${words(data.downloaded)}`);
   const out = path.join(ROOT, "local/test-build-lapsed");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-11-20" });
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: duringDay });
   const during = fs.readFileSync(path.join(out, "explore/bus-routes/index.html"), "utf8");
   assert.match(during, /Loading the next buses/, "inside the timetable the page loads as it always has");
   assert.doesNotMatch(during, ended, "and the ended words, filled in, stand nowhere on it");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-12-20" });
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: afterDay });
   const after = fs.readFileSync(path.join(out, "explore/bus-routes/index.html"), "utf8");
   assert.match(after, ended,
     "past the last day the page states the fact, with both dates, where the loading words stood");
