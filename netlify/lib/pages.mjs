@@ -23,6 +23,8 @@ import { sharedNow, combineShared } from "./live-content.mjs";
 import { serverContent } from "./content.mjs";
 import { currentRevision } from "./published.mjs";
 import { searchIndexAnswer } from "./search-index.mjs";
+import { handleRightsPage } from "./rights-page.mjs";
+import { RIGHTS_PATH } from "./rights.mjs";
 import { currentForm } from "./intake.mjs";
 import { composeSite, renderSitePage, formsOn, hidePrograms } from "../../src/render/site.mjs";
 import { trimSlash as dropSlash } from "../../src/shared/structure.mjs";
@@ -155,6 +157,10 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   let malformed = false;
   try { pathname = decodeURI(u.pathname); } catch { pathname = u.pathname; malformed = true; }
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("", { status: 405, headers: { allow: "GET, HEAD" } });
+  /* The records-request page stands at one unadvertised address and is drawn by its own module
+     (netlify/lib/rights-page.mjs): it is in no page list, so the composed site never claims it,
+     and it is never cached, because a draw depends on the visitor session cookie. */
+  if (!malformed && dropSlash(pathname) === RIGHTS_PATH) return handleRightsPage(req);
   const c = serverContent();
   const base = headerPairs(c.headers || []);
   const html = (status, body, extra) => new Response(req.method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", ...base, ...extra } });

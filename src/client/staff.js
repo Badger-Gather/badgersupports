@@ -1984,9 +1984,9 @@ export function mount(me, shell) {
    at all gets the standing note instead, where it stood before. */
 function overviewSection(me, go, offered, bare) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
-    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title" };
+    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title" };
   const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
-    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings") };
+    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights") };
   const found = { deliveries: null, drafts: null };
   const needs = el("div", { className: "staff-needs" });
   const draw = () => {
@@ -2004,6 +2004,7 @@ function overviewSection(me, go, offered, bare) {
       if (d.heldMail && !d.senderVerified) items.push(["forms", t("staff.overview.heldMail", { n: d.heldMail })]);
     }
     if (me.waiting) items.push(["words", t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting })]);
+    if (me.rightsWaiting) items.push(["rights", t(me.rightsWaiting === 1 ? "staff.rights.waiting.one" : "staff.rights.waiting.other", { n: me.rightsWaiting })]);
     if (found.drafts) items.push(["pages", t(found.drafts === 1 ? "staff.overview.drafts.one" : "staff.overview.drafts.other", { n: found.drafts })]);
     needs.replaceChildren(...(items.length ? items.map(([view, line]) => {
       const a = el("a", { className: "staff-need", href: `#${view}` },
@@ -2040,6 +2041,69 @@ function overviewSection(me, go, offered, bare) {
   return { part, noteForms: (d) => { found.deliveries = d; draw(); }, notePages: (d) => { found.drafts = d.drafts; draw(); } };
 }
 
+/* Records requests (the unadvertised page, netlify/lib/rights.mjs). Most requests are
+ * handled by the site itself the moment they are filed; this view is where the ones that
+ * cannot be finished automatically wait — a copy already delivered to Connect or the backup
+ * workbook, a correction with no new address in it, an expired new-address link. The director
+ * finishes one by sending the notice: the site's standard words, or their own written in the
+ * box. Lately finished requests are listed under it, so the record of what was done stands
+ * where the waiting ones did. */
+function rightsSection(me) {
+  const body = el("div", {}, el("p", { textContent: t("staff.rights.loading") }));
+  const section = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-rights-h", textContent: t("staff.rights.title") }),
+    el("p", { textContent: t("staff.rights.intro") }), body);
+  section.setAttribute("aria-labelledby", "staff-rights-h");
+  const KIND = { access: "staff.rights.kind.access", correction: "staff.rights.kind.correction", deletion: "staff.rights.kind.deletion" };
+  const REASON = { delivered: "staff.rights.reason.delivered", correction: "staff.rights.reason.correction", swapExpired: "staff.rights.reason.swapExpired", access: "staff.rights.reason.access" };
+  async function load() {
+    const r = await call("/api/staff/rights").catch(offline);
+    if (!section.isConnected) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    draw(r.body);
+  }
+  function requestCard(req) {
+    const custom = el("textarea", { rows: 4 });
+    const problem = el("div", { hidden: true });
+    const finish = el("button", { type: "submit", className: "btn", textContent: t("staff.rights.finish") });
+    const kids = [
+      el("p", {}, el("strong", { textContent: t(KIND[req.kind]) }), ` \u00b7 ${t("staff.rights.filedLabel")} ${when(req.createdAt)}`),
+      el("p", {}, el("strong", { textContent: `${t("staff.rights.addressLabel")}: ` }), req.address || ""),
+    ];
+    if (req.reason && REASON[req.reason]) kids.push(el("p", { textContent: t(REASON[req.reason]) }));
+    if (req.outcome && req.outcome.deliveredRefs && req.outcome.deliveredRefs.length) kids.push(el("p", { textContent: t("staff.rights.deliveredLine", { refs: req.outcome.deliveredRefs.join(", ") }) }));
+    if (req.details) kids.push(el("div", {}, el("p", {}, el("strong", { textContent: t("staff.rights.detailsLabel") })), el("p", { textContent: req.details })));
+    kids.push(field(t("staff.rights.customLabel"), custom, t("staff.rights.customHelp")), problem,
+      el("div", { className: "staff-actions" }, finish));
+    const form = el("form", { className: "staff-form", noValidate: true }, ...kids);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isBusy(finish)) return;
+      const undo = busy(finish, t("staff.rights.finishing"));
+      const r = await call("/api/staff/rights/complete", { method: "POST", body: { id: req.id, customNotice: custom.value } }).catch(offline);
+      undo();
+      if (!section.isConnected) return;
+      if (r.status !== 200) { problem.replaceChildren(noteBox(t("staff.rights.failed"))); problem.hidden = false; return; }
+      say(t("staff.rights.done"));
+      await load();
+    });
+    return form;
+  }
+  function draw(data) {
+    const kids = [];
+    if (!data.waiting.length && !data.working.length) kids.push(el("p", { textContent: t("staff.rights.none") }));
+    kids.push(...data.waiting.map(requestCard));
+    for (const req of data.working) kids.push(el("p", {}, el("strong", { textContent: t(KIND[req.kind]) }), ` \u00b7 ${t("staff.rights.state.processing")} \u00b7 ${when(req.createdAt)}`));
+    if (data.done.length) {
+      kids.push(el("h3", { textContent: t("staff.rights.recentTitle") }));
+      for (const req of data.done) kids.push(el("p", {}, el("strong", { textContent: t(KIND[req.kind]) }), ` \u00b7 ${req.ref} \u00b7 ${t("staff.rights.state.done")}`));
+    }
+    body.replaceChildren(...kids);
+  }
+  load();
+  return section;
+}
+
 function showTools(me) {
   shellApi.enter();
   /* One view at a time under the section menu, the shape Connect's app uses: the tools open on the
@@ -2062,6 +2126,7 @@ function showTools(me) {
   add("events", me.canPublish && eventsSection(), "staff.events.title");
   add("versions", pages && versionsSection(me), "staff.versions.title");
   add("settings", me.canPublish && settingsSection(me), "staff.settings.title");
+  add("rights", me.canPublish && rightsSection(me), "staff.rights.title");
   /* Find a setting: one box over every view's own words — the labels of its fields, its folds
      named by the card they sit on, and its headings — that takes the editor to the one they
      named: its view opens, a fold holding it opens, and the place is ringed and focused. The

@@ -25,6 +25,7 @@ import { recordMood, moodCounts } from "./mood.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
+import { startRequest, exchange, sessionFor, fileRequest, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
 import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
@@ -277,6 +278,7 @@ async function staffMe(req, _m, _c, who) {
     connectUrl: connectConfig()?.url || null,
     waiting: canEdit || canPublish ? await waitingCount() : 0,
     recordsWaiting: canPublish ? await recordsWaiting() : 0,
+    rightsWaiting: canPublish ? await rightsWaiting() : 0,
     ...(canEdit || canPublish ? await publishedNow() : {}),
     text: clientTable(serverContent().text, ["edit.js"]),
     /* The console's words ride this answer, not the page (source-exposure audit, F-1): the shell
@@ -292,6 +294,62 @@ async function staffClient(_req, [name]) {
   const code = staffClientFile(`${name}.js`);
   if (code == null) throw new HttpError(404, "not.found");
   return new Response(code, { status: 200, headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+}
+
+/* The records-request routes (netlify/lib/rights.mjs). The start route answers identically
+   whether or not the address has records, and the work runs after the answer; the exchange
+   route trades an emailed link for the request session cookie (a correction's new-address
+   link instead applies the change and sets no cookie); filing spends the session and the
+   handling runs after the answer. The staff pair is the director surface a request needing
+   a person waits on, held to the site.publish scope like the records file. */
+const rightsField = (body, name) => (typeof body?.get === "function" ? body.get(name) : body?.[name]);
+function rightsCookieValue(req) {
+  for (const part of (req.headers.get("cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === RIGHTS_COOKIE) {
+      const v = part.slice(i + 1).trim();
+      try { return decodeURIComponent(v); } catch { return v; }
+    }
+  }
+  return null;
+}
+async function rightsStart(req, _m, context) {
+  const body = await readBody(req);
+  await rateLimit(`rights:${connectionHash(req, context)}`, 10, 3600);
+  const email = rightsField(body, "email");
+  const origin = new URL(req.url).origin;
+  afterReply(context, () => startRequest(email, { origin }));
+  return json(200, { ok: true });
+}
+async function rightsExchange(req, _m, context) {
+  const body = await readBody(req);
+  await rateLimit(`rights:${connectionHash(req, context)}`, 30, 3600);
+  const out = await exchange(rightsField(body, "token"), { origin: new URL(req.url).origin });
+  if (!out) return json(400, { ok: false, error: "rights.session" });
+  if (out.kind === "swap") return json(200, { ok: true, state: "swapped" });
+  return json(200, { ok: true, state: "form" }, { "set-cookie": `${RIGHTS_COOKIE}=${encodeURIComponent(out.session)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${RIGHTS_SESSION_SECONDS}` });
+}
+async function rightsSession(req) {
+  const session = await sessionFor(rightsCookieValue(req));
+  return json(200, { ok: true, verified: !!session });
+}
+async function rightsFile(req, _m, context) {
+  const body = await readBody(req);
+  const filed = await fileRequest(rightsCookieValue(req), { kind: rightsField(body, "kind"), details: rightsField(body, "details") });
+  const origin = new URL(req.url).origin;
+  afterReply(context, () => processRequest(filed.id, { origin }));
+  return json(200, { ok: true, ref: filed.ref });
+}
+async function staffRights(_req, _m, _c, who) {
+  need(who, "site.publish");
+  await processPendingRights().catch(() => {});
+  return json(200, { ok: true, ...(await listForStaff()) });
+}
+async function staffRightsComplete(req, _m, _c, who) {
+  need(who, "site.publish");
+  const body = await readBody(req);
+  const done = await completeRequest(Number(rightsField(body, "id")), who, { customNotice: rightsField(body, "customNotice") });
+  return json(200, { ok: true, id: done.id });
 }
 
 /* Opening the staff page only reads. A new submission wakes delivery, and Try again sends the
@@ -776,7 +834,13 @@ export const ROUTES = [
   { name: "authSignOut", method: "POST", pattern: /^\/api\/auth\/signout$/, tier: "public", run: authSignOut },
   { name: "authStatus", method: "GET", pattern: /^\/api\/auth\/status$/, tier: "public", run: authStatus },
   { name: "signinQuotes", method: "GET", pattern: /^\/api\/signin-quotes$/, tier: "public", run: signinQuotesRoute },
+  { name: "rightsStart", method: "POST", pattern: /^\/api\/rights\/start$/, tier: "public", run: rightsStart },
+  { name: "rightsExchange", method: "POST", pattern: /^\/api\/rights\/exchange$/, tier: "public", run: rightsExchange },
+  { name: "rightsSession", method: "GET", pattern: /^\/api\/rights\/session$/, tier: "public", run: rightsSession },
+  { name: "rightsFile", method: "POST", pattern: /^\/api\/rights\/file$/, tier: "public", run: rightsFile },
   { name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },
+  { name: "staffRights", method: "GET", pattern: /^\/api\/staff\/rights$/, tier: "director", run: staffRights },
+  { name: "staffRightsComplete", method: "POST", pattern: /^\/api\/staff\/rights\/complete$/, tier: "director", run: staffRightsComplete },
   { name: "staffClient", method: "GET", pattern: /^\/api\/staff\/client\/([a-z-]+)\.js$/, tier: "director", run: staffClient },
   { name: "staffForms", method: "GET", pattern: /^\/api\/staff\/forms$/, tier: "director", run: staffForms },
   { name: "staffReceipts", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/receipts$/, tier: "director", run: staffReceipts },

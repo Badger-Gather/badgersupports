@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1237 keys. Keys are permanent. Required text cannot be published empty; a
+1311 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (57)
@@ -892,7 +892,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (101)
+### Forms (148)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -997,6 +997,53 @@ the site adds the markup.
 | `form.window.priority` | Priority Deadline: | Editable form settings and intake window information. |  |
 | `form.window.zone` | Central Time | Editable form settings and intake window information. |  |
 | `form.programType` | Request: {{topic}} | Selected program type carried from a native request link, also preserved in the original Google fallback. | `{{topic}}` |
+| `rights.page.title` | Request Your Records | The records-request page's heading, and its title in the browser tab. |  |
+| `rights.page.description` | Ask Badger Supports to see, correct, or delete what this website holds about you. | The records-request page's search description. The page is never indexed; the words stand so the page is complete. |  |
+| `rights.start.intro` | You can ask to see, correct, or delete what Badger Supports holds about you. | Records-request page, under the heading, before an address is given. |  |
+| `rights.start.body` | Enter the email address you sent your form from. We will email that address a link to start your request. | Records-request page, above the email field. |  |
+| `rights.start.emailLabel` | Email Address | Records-request page, the email field's label. |  |
+| `rights.start.send` | Email Me a Link | Records-request page, the button that asks for the link. |  |
+| `rights.start.done` | Thank you. If we hold anything under that address, we have emailed it a link to start your request. The link works for {{hours}} hours and can be used once. | Records-request page, after the address is sent. It says the same whether or not anything is held, so nothing can be learned from it. | `{{hours}}` |
+| `rights.form.title` | Your Request | Records-request page, the heading once the address is verified. |  |
+| `rights.form.intro` | Your email address has been verified. You may submit a request to access, correct, or delete records associated with this email address. Our leadership team will review your request and respond to your verified email address. | Records-request page, under the heading of the request form. The owner's own words. |  |
+| `rights.form.kindLabel` | Request type | Records-request page, the label above the three choices. |  |
+| `rights.form.kind.access` | Request a copy of records associated with my email address | Records-request page, the first choice. |  |
+| `rights.form.kind.correction` | Request a correction to records associated with my email address | Records-request page, the second choice. |  |
+| `rights.form.kind.deletion` | Request deletion of records associated with my email address | Records-request page, the third choice. |  |
+| `rights.form.detailsLabel` | Additional details | Records-request page, the label of the box the person writes in. |  |
+| `rights.form.detailsHelp` | Please provide any information that may help us identify the records relevant to your request. | Records-request page, under the Additional details label. |  |
+| `rights.form.submit` | Submit Records Request | Records-request page, the button that sends the request. |  |
+| `rights.form.sentTitle` | Your Request Has Been Sent | Records-request page, the heading after a request is sent. |  |
+| `rights.form.sentBody` | Our leadership team will respond to your email address. | Records-request page, under the sent heading. |  |
+| `rights.form.ref` | Your reference is {{ref}} | Records-request page, after sending, under the sent words. | `{{ref}}` |
+| `rights.form.close` | Close This Page | Records-request page, the button on the sent screen. |  |
+| `rights.error.email` | Enter an email address. | Records-request page, when the address is missing or not an email address. |  |
+| `rights.error.kind` | Choose what you are asking for. | Records-request page, when no request type is chosen. |  |
+| `rights.error.session` | Your link has been used or has expired. Start again so we can email you a new link. | Records-request page, when a link or a session no longer works. |  |
+| `rights.error.failed` | Something went wrong on our side. Please try again. | Records-request page, when a request cannot be taken. |  |
+| `rights.sending` | Sending… | Records-request page, on a button while it works. |  |
+| `rights.nojs` | This page needs JavaScript to check your link. Please turn it on and reload the page. | Records-request page, shown when JavaScript is off. |  |
+| `rights.swap.doneTitle` | Your New Address Is Confirmed | Records-request page, the heading after a correction's new address is confirmed. |  |
+| `rights.swap.doneBody` | The email address on your records has been changed to this one. | Records-request page, under the confirmed heading. |  |
+| `rights.mail.link.subject` | Your Badger Supports request link | The verification email's subject line. |  |
+| `rights.mail.link.heading` | Start your request | The verification email's heading. |  |
+| `rights.mail.link.body` | You asked for a link to request what Badger Supports holds about you. Open the link below to write your request. | The verification email, under its heading. |  |
+| `rights.mail.link.button` | Start your request | The verification email's button. |  |
+| `rights.mail.note` | This link works for {{hours}} hours and can be used once. Please keep it private. If you didn't ask for it, you can ignore this email. | Under the button in the verification and the address-confirmation emails. | `{{hours}}` |
+| `rights.mail.swap.subject` | Confirm your new email address | The address-confirmation email's subject line. |  |
+| `rights.mail.swap.heading` | Confirm your new email address | The address-confirmation email's heading. |  |
+| `rights.mail.swap.body` | You asked us to change the email address on your records to this one. Open the link below to confirm the change. | The address-confirmation email, under its heading. |  |
+| `rights.mail.swap.button` | Confirm this address | The address-confirmation email's button. |  |
+| `rights.mail.copy.subject` | Your Badger Supports records | The records copy email's subject line. |  |
+| `rights.mail.copy.heading` | Your records | The records copy email's heading. |  |
+| `rights.mail.copy.intro` | You asked for a copy of the records associated with your email address. Here is everything this website holds that is tied to that address. | The records copy email, under its heading. |  |
+| `rights.mail.copy.formLine` | {{form}} — sent {{when}} — reference {{ref}} | The records copy email, the line that heads one form's answers. | `{{form}}` `{{when}}` `{{ref}}` |
+| `rights.mail.copy.file` | You sent a file with this form: {{name}} | The records copy email, for a file sent with a form. The file itself is not attached. | `{{name}}` |
+| `rights.mail.copy.end` | That is everything this website holds under your email address. | The records copy email, its last line. |  |
+| `rights.mail.done.subject` | Your Badger Supports records request | The outcome notice email's subject line. |  |
+| `rights.mail.done.deletion` | You asked us to delete the records associated with your email address. That has been done: everything this website held under that address has been deleted. | The outcome notice email, for a deletion. |  |
+| `rights.mail.done.correction` | You asked us to correct the records associated with your email address. That has been done. | The outcome notice email, for a correction. |  |
+| `rights.mail.signoff` | Badger Supports | The last line of every records-request email. |  |
 
 ### Team and profiles (24)
 
@@ -1034,7 +1081,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (687)
+### Staff page and edit button (714)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1725,6 +1772,33 @@ the site adds the markup.
 | `staff.overview.tool.events` | Hub Events — each event's own page: its words, photos, people and programme. | Staff page, the Overview: the Hub Events card. |  |
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
 | `staff.overview.tool.settings` | The site's name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
+| `staff.rights.title` | Records Requests | Staff page, the Records Requests view's heading and its menu name. |  |
+| `staff.overview.tool.rights` | Requests from visitors to see, correct, or delete what this site holds about them. | Staff page, the Overview card for Records Requests. |  |
+| `staff.rights.loading` | Reading the requests… | Staff page, Records Requests, while the list is read. |  |
+| `staff.rights.intro` | A visitor proved they control an email address, then asked this site to act. Most requests finish on their own. These are the ones waiting for a person. | Staff page, Records Requests, under the heading. |  |
+| `staff.rights.none` | No records requests are waiting for a person. | Staff page, Records Requests, when the list is empty. |  |
+| `staff.rights.waiting.one` | {{n}} records request needs a person. | Staff page, the Overview: a line under Needs attention; the whole line leads to Records Requests. | `{{n}}` |
+| `staff.rights.waiting.other` | {{n}} records requests need a person. | Staff page, the Overview: a line under Needs attention; the whole line leads to Records Requests. | `{{n}}` |
+| `staff.rights.kind.access` | Copy of records | Staff page, Records Requests, the name of the first kind of request. |  |
+| `staff.rights.kind.correction` | Correction | Staff page, Records Requests, the name of the second kind of request. |  |
+| `staff.rights.kind.deletion` | Deletion | Staff page, Records Requests, the name of the third kind of request. |  |
+| `staff.rights.reason.delivered` | Some of these answers already reached Connect or the backup workbook, where this page cannot delete them. Delete those copies there, then finish this request. | Staff page, Records Requests, why a deletion is waiting. |  |
+| `staff.rights.reason.correction` | This correction is written in the visitor's own words, so a person makes the change. Make it, then finish this request. | Staff page, Records Requests, why a correction is waiting. |  |
+| `staff.rights.reason.swapExpired` | The link to confirm the new address expired before it was used. Email the visitor from your own account, then finish this request. | Staff page, Records Requests, why a correction is waiting. |  |
+| `staff.rights.reason.access` | The copy could not be sent on its own. Send it to the address below, then finish this request. | Staff page, Records Requests, why a copy request is waiting. |  |
+| `staff.rights.addressLabel` | Email address | Staff page, Records Requests, the label above a request's address. |  |
+| `staff.rights.detailsLabel` | What they wrote | Staff page, Records Requests, the label above a request's own words. |  |
+| `staff.rights.filedLabel` | Filed | Staff page, Records Requests, the label before when a request was filed. |  |
+| `staff.rights.deliveredLine` | Copies that already left this site: {{refs}} | Staff page, Records Requests, the references of the copies a person must delete elsewhere. | `{{refs}}` |
+| `staff.rights.customLabel` | Your words for the notice (optional) | Staff page, Records Requests, the label of the box a director can write the notice in. |  |
+| `staff.rights.customHelp` | Leave it empty to send the standard notice. Anything you write is sent instead, in full. | Staff page, Records Requests, under the notice box. |  |
+| `staff.rights.finish` | Finish and send the notice | Staff page, Records Requests, the button that finishes a request. |  |
+| `staff.rights.finishing` | Finishing… | Staff page, Records Requests, on the button while it works. |  |
+| `staff.rights.done` | Finished. The notice is on its way. | Staff page, Records Requests, after a request is finished. |  |
+| `staff.rights.failed` | That did not work. Try again. | Staff page, Records Requests, when finishing fails. |  |
+| `staff.rights.recentTitle` | Finished lately | Staff page, Records Requests, the heading over the finished list. |  |
+| `staff.rights.state.processing` | Working | Staff page, Records Requests, a request the site is still carrying out. |  |
+| `staff.rights.state.done` | Done | Staff page, Records Requests, a finished request. |  |
 
 ### Resource list (77)
 

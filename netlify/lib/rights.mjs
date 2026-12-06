@@ -1,0 +1,509 @@
+/* Visitor records requests: a person asks to see, correct, or delete what this site holds about
+ * them, and the site carries the request out itself.
+ *
+ * The page is unadvertised (rights-page.mjs): an address leadership can hand to one person. The
+ * proof that the requester is the person the records are about is control of the mailbox the
+ * records name — the same proof a form receipt would rest on. The flow:
+ *
+ *   start     the person gives the email address they sent a form from. The answer is the same
+ *             whatever the address's history; only an address this site holds records under is
+ *             emailed a link, and the matching work happens after the answer (router.mjs).
+ *   exchange  the link's token — in the address's fragment, so it reaches no server log — is
+ *             spent for a one-hour session bound to that address. The session files one request,
+ *             for its own address only: the filed request takes its address from the session,
+ *             never from anything the browser sends.
+ *   file      filing activates the request (below). Nothing about any record is ever shown on
+ *             the page: an access copy travels by email to the verified address, and only there.
+ *
+ * What each kind does when it is filed (processRequest):
+ *   access     the copy is assembled from the site's own stores and emailed to the verified
+ *              address. It is never shown on the page.
+ *   deletion   everything this site holds under the address is deleted in one transaction —
+ *              the submissions, their history, their uploaded files, and every outbox row that
+ *              would still carry them onward. A copy that already left (an ingest Connect
+ *              accepted, a backup row written) cannot be called back from here: the request
+ *              then waits for a person, with those references kept, and the notice goes out
+ *              only when a director finishes it on the staff page.
+ *   correction a new email address named in the person's words is confirmed by a link to that
+ *              new address, and confirming swaps the address on every record. Anything else
+ *              is a person's judgement: the request waits on the staff page, and finishing it
+ *              there sends the notice — the standard words, or the director's own.
+ *
+ * The notice: when a request is done, the requester is emailed the outcome (the copy itself for
+ * an access request). Mail leaves this site the way all its mail does — through Connect, from
+ * the verified sender (deliver.mjs) — so a rights email waits, held, until that sender is set.
+ * The words are this site's own text keys, carried in the call, so they are edited where every
+ * other word on this site is edited.
+ *
+ * When a request is done and its notice has been sent, its address is replaced by a keyed
+ * fingerprint: the finished record says what was done, and can no longer be read back to an
+ * address.
+ */
+
+import crypto from "node:crypto";
+import { q, one, many, tx } from "./db.mjs";
+import { serverContent } from "./content.mjs";
+import { HttpError } from "./http.mjs";
+import { call, connectConfig } from "./connect.mjs";
+import { receiptSender, definitionFor } from "./deliver.mjs";
+import { answersForPerson } from "./intake.mjs";
+import { makeT } from "../../src/shared/text.mjs";
+import { allQuestions } from "../../src/shared/forms.mjs";
+
+/* The page's address. Unguessable on purpose: it is a link to hand to one person, and it is in
+ * no menu, footer, sitemap or index (rights-page.mjs draws it; a test holds the line). */
+export const RIGHTS_PATH = "/records-r6ywf7c8zx94wsvf";
+export const RIGHTS_COOKIE = "__Host-bss_rights";
+
+const KINDS = new Set(["access", "correction", "deletion"]);
+const TOKEN_HOURS = 24;
+const SESSION_MINUTES = 60;
+export const RIGHTS_SESSION_SECONDS = SESSION_MINUTES * 60;
+const SENDS_PER_DAY = 3;
+const DETAILS_MAX = 2000;
+const CUSTOM_MAX = 2000;
+/* The address shape src/shared/forms.mjs checks form answers against (its EMAIL_RE). */
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+/* The same shape without its anchors, for finding an address inside a person's own words. */
+const EMAIL_FIND_RE = /[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+/gi;
+const REF_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+const sha256 = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
+const randomToken = () => crypto.randomBytes(24).toString("base64url");
+
+/* The key the address fingerprints are made under: its own, or the rate limiter's salt. With
+ * neither, production refuses — the same fail-closed rule connectionHash keeps (http.mjs). */
+function rightsKey() {
+  const k = process.env.RIGHTS_KEY || process.env.RATE_SALT || (process.env.LOCAL_DB === "pglite" ? "local-only" : null);
+  if (!k) throw new HttpError(503, "config.missing");
+  return k;
+}
+const fingerprint = (address, scope) => crypto.createHmac("sha256", rightsKey()).update(`${scope}:${address}`).digest("hex");
+/* For the day's send count the fingerprint carries the day, so it names nobody tomorrow. */
+const dayFingerprint = (address, day) => fingerprint(address, `rights-send:${day}`);
+const tombstone = (address) => fingerprint(address, "rights-done");
+
+const t = () => makeT(serverContent().text);
+const normalise = (v) => String(v || "").trim().toLowerCase();
+
+function newRef() {
+  const bytes = crypto.randomBytes(8);
+  const body = [...bytes].map((b) => REF_ALPHABET[b % 32]).join("");
+  return `RR-${body.slice(0, 4)}-${body.slice(4)}`;
+}
+
+/* The answer keys that key a submission to a person: the site's forms ask for an email address
+ * with an email question (intake.mjs keys its receipts the same way), and every form's email
+ * question is named here from the definitions themselves. An address typed as the whole of
+ * some other answer — another person's address in a free-text box — does NOT make the
+ * submission the typist's neighbour's record: matching it would hand one visitor another's
+ * submissions to read, correct and delete (tier-2 review, finding M1). */
+const emailKeys = () => {
+  const ids = new Set(["email"]);
+  try {
+    for (const def of Object.values(serverContent().forms || {})) {
+      for (const { q: question } of allQuestions(def)) if (question.type === "email") ids.add(question.id);
+    }
+  } catch { /* the standing key stands on its own */ }
+  return [...ids];
+};
+
+/* Every submission this site holds under an address: its email answer is the address. A form's
+ * context never holds an address (intake.mjs), and nothing else in the database keys a visitor
+ * by one. */
+export async function submissionsForAddress(address, run = { many }) {
+  return run.many(
+    `SELECT s.id, s.ref, s.form_key, s.form_version, s.answers, s.received_at
+       FROM submissions s
+      WHERE EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE e.key = ANY($2::text[]) AND lower(e.value) = $1)
+      ORDER BY s.received_at, s.id`, [address, emailKeys()]);
+}
+
+/* ------------------------------------------------------------------ the mail
+ * A records email is an outbox row of its own kind, with no submission: its words ride in the
+ * row's payload, composed from the text registry at queue time. deliverRightsMail below sends
+ * the rows the way receipts are sent (deliver.mjs): through Connect, from the verified sender,
+ * held until there is one. Once a row is sent its payload is cut back to the template and the
+ * reference, so a sent copy or a verified address does not sit in the queue. */
+
+async function queueMail({ template, to, subject, text, dedupe, requestRef = null }) {
+  const sender = receiptSender();
+  const held = !sender || !connectConfig();
+  await q(
+    `INSERT INTO outbox (kind, submission_id, dedupe_key, state, hold_reason, payload)
+     VALUES ('mail.rights', NULL, $1, $2, $3, $4::jsonb) ON CONFLICT (dedupe_key) DO NOTHING`,
+    [dedupe, held ? "held" : "pending", held ? "sender-unverified" : null,
+     JSON.stringify({ template, to, subject, text, sender: sender || null, requestRef })]);
+}
+
+const mailText = (heading, paragraphs, link = null, button = null) => {
+  const lines = [heading, ""];
+  for (const p of paragraphs) lines.push(p, "");
+  if (link) lines.push(`${button}:`, link, "");
+  lines.push(t()("rights.mail.signoff"));
+  return lines.join("\n");
+};
+
+function linkMail(address, raw, origin) {
+  const words = t();
+  return {
+    template: "link", to: address,
+    subject: words("rights.mail.link.subject"),
+    text: mailText(words("rights.mail.link.heading"),
+      [words("rights.mail.link.body"), words("rights.mail.note", { hours: TOKEN_HOURS })],
+      `${origin}${RIGHTS_PATH}/#t=${raw}`, words("rights.mail.link.button")),
+    dedupe: `rights:link:${sha256(raw).slice(0, 32)}`,
+  };
+}
+
+function swapMail(address, raw, origin) {
+  const words = t();
+  return {
+    template: "swap", to: address,
+    subject: words("rights.mail.swap.subject"),
+    text: mailText(words("rights.mail.swap.heading"),
+      [words("rights.mail.swap.body"), words("rights.mail.note", { hours: TOKEN_HOURS })],
+      `${origin}${RIGHTS_PATH}/#t=${raw}`, words("rights.mail.swap.button")),
+    dedupe: null, // set by the caller, which knows the request's ref
+  };
+}
+
+function noticeMail(request, custom) {
+  const words = t();
+  const body = custom || words(`rights.mail.done.${request.kind}`);
+  return {
+    template: "notice", to: request.address,
+    subject: words("rights.mail.done.subject"),
+    text: mailText(words("rights.mail.done.subject"), [body]),
+    dedupe: `rights:${request.ref}:notice`, requestRef: request.ref,
+  };
+}
+
+/* Send the rights mail that is due: the held rows first released when a sender and a connection
+ * exist, then each due row claimed the way the outbox's other kinds are claimed (deliver.mjs),
+ * so two runs never send one row twice. A row that fails waits longer each time and parks at
+ * the same ceiling the outbox keeps. */
+const MAX_ATTEMPTS = 5;
+const CLAIM_SECONDS = 120;
+export async function deliverRightsMail({ limit = 5 } = {}) {
+  const cfg = connectConfig();
+  const sender = receiptSender();
+  if (!cfg || !sender) return { sent: 0, failed: 0, configured: false };
+  await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.rights' AND state = 'held' AND hold_reason = 'sender-unverified'");
+  const token = crypto.randomBytes(12).toString("base64url");
+  const ids = await many(
+    `UPDATE outbox SET claim_until = now() + ($2::int * interval '1 second'), claim_token = $1
+      WHERE id IN (SELECT id FROM outbox WHERE kind = 'mail.rights' AND state IN ('pending', 'failed')
+        AND next_at <= now() AND (claim_until IS NULL OR claim_until < now())
+        ORDER BY next_at, id LIMIT $3 FOR UPDATE SKIP LOCKED)
+      RETURNING id`, [token, CLAIM_SECONDS, limit]);
+  if (!ids.length) return { sent: 0, failed: 0, configured: true };
+  const rows = await many("SELECT id, dedupe_key, attempts, payload FROM outbox WHERE id = ANY($1::bigint[]) ORDER BY next_at, id",
+    [ids.map((r) => r.id)]);
+  let sent = 0, failed = 0;
+  for (const row of rows) {
+    const p = row.payload || {};
+    try {
+      await call(cfg, { action: "publicRightsMail", dedupeKey: row.dedupe_key, template: `public.rights.${p.template}`, to: p.to, sender, subject: p.subject, text: p.text });
+      const held = await one("UPDATE outbox SET state = 'sent', sent_at = now(), last_error = NULL, claim_until = NULL, claim_token = NULL, payload = $3::jsonb WHERE id = $1 AND claim_token = $2 RETURNING id",
+        [row.id, token, JSON.stringify({ template: p.template, requestRef: p.requestRef || null })]);
+      if (!held) continue;
+      sent++;
+      if (p.requestRef && (p.template === "notice" || p.template === "copy")) await noteNoticeSent(p.requestRef);
+    } catch (e) {
+      failed++;
+      const wait = Math.min(2 ** (row.attempts + 1), 15);
+      await q(`UPDATE outbox SET state = CASE WHEN attempts + 1 >= $5 THEN 'stuck' ELSE 'failed' END, attempts = attempts + 1,
+               last_error = $3, claim_until = NULL, claim_token = NULL, next_at = now() + ($4::int * interval '1 minute')
+                WHERE id = $1 AND claim_token = $2`,
+        [row.id, token, String(e?.code || "send.failed").slice(0, 60), wait, MAX_ATTEMPTS]);
+    }
+  }
+  await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  return { sent, failed, configured: true };
+}
+
+/* A request's notice has been sent: the request row gives up its address for the fingerprint,
+ * once the request itself is done. A row still waiting for a person keeps its address — the
+ * person needs it, and the notice has not gone. */
+async function noteNoticeSent(ref) {
+  const r = await one("SELECT id, address, state FROM rights_requests WHERE ref = $1", [ref]);
+  if (!r) return;
+  await q("UPDATE rights_requests SET notice_state = 'sent' WHERE id = $1", [r.id]);
+  if (r.state === "done" && r.address) {
+    /* The correction's new address rides in the outcome while the swap is live; it comes out
+       with the address, so a finished record cannot be read back to either address (tier-2
+       review, finding L1). */
+    await q("UPDATE rights_requests SET address = NULL, address_hash = $2, outcome = outcome - 'newAddress' WHERE id = $1", [r.id, tombstone(r.address)]);
+  }
+}
+
+/* ------------------------------------------------------------------ the flow */
+
+/* The email step. Answers nothing about the address: the router replies before this runs, and
+ * this only ever emails an address the site holds records under, at most SENDS_PER_DAY times
+ * a day. Returns what happened, for tests and the log — never for the reply. */
+export async function startRequest(rawAddress, { origin, now = new Date() } = {}) {
+  const address = normalise(rawAddress);
+  if (!EMAIL_RE.test(address)) return { mailed: false, why: "shape" };
+  const subs = await submissionsForAddress(address);
+  if (!subs.length) return { mailed: false, why: "none" };
+  const day = now.toISOString().slice(0, 10);
+  const fp = dayFingerprint(address, day);
+  const counted = await tx(async (tr) => {
+    await tr.query("DELETE FROM rights_sends WHERE day < $1::date - interval '2 days'", [day]);
+    const r = await tr.one(
+      `INSERT INTO rights_sends (day, address_hash, n) VALUES ($1, $2, 1)
+       ON CONFLICT (day, address_hash) DO UPDATE SET n = rights_sends.n + 1 RETURNING n`, [day, fp]);
+    return r.n;
+  });
+  if (counted > SENDS_PER_DAY) return { mailed: false, why: "cap" };
+  const raw = randomToken();
+  await q("INSERT INTO rights_tokens (token_hash, purpose, address, expires_at) VALUES ($1, 'verify', $2, now() + ($3::int * interval '1 hour'))",
+    [sha256(raw), address, TOKEN_HOURS]);
+  await queueMail(linkMail(address, raw, origin));
+  await deliverRightsMail().catch(() => {});
+  return { mailed: true };
+}
+
+/* Spend a link. A verify link buys the session (its id is returned, for the cookie); a swap
+ * link carries out the correction it confirms. Anything else — spent, expired, unknown — is
+ * the same refusal. */
+export async function exchange(rawToken, { origin } = {}) {
+  if (!rawToken || typeof rawToken !== "string") return null;
+  const row = await one("SELECT * FROM rights_tokens WHERE token_hash = $1", [sha256(rawToken)]);
+  if (!row || row.used_at || new Date(row.expires_at) <= new Date()) return null;
+  const spent = await one("UPDATE rights_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id", [row.id]);
+  if (!spent) return null;
+  if (row.purpose === "swap") {
+    await applySwap(row);
+    return { kind: "swap" };
+  }
+  const session = randomToken();
+  await q("INSERT INTO rights_sessions (id_hash, address, expires_at) VALUES ($1, $2, now() + ($3::int * interval '1 minute'))",
+    [sha256(session), row.address, SESSION_MINUTES]);
+  return { kind: "verify", session };
+}
+
+/* The session a cookie names, or null: spent, expired and unknown are one answer. A session
+ * that has filed is spent for every purpose, the page's own check included (tier-2 review,
+ * finding L6). */
+export async function sessionFor(cookieValue) {
+  if (!cookieValue) return null;
+  const s = await one("SELECT * FROM rights_sessions WHERE id_hash = $1", [sha256(cookieValue)]);
+  if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) return null;
+  return s;
+}
+
+/* File one request under a session. The address is the session's; the kind is one of the
+ * three; the words are trimmed and capped. The session is spent in the same transaction, by a
+ * conditional update, so two filings racing on one session land exactly one request. */
+export async function fileRequest(cookieValue, { kind, details } = {}) {
+  const s = await sessionFor(cookieValue);
+  if (!s) throw new HttpError(401, "rights.session");
+  if (!KINDS.has(kind)) throw new HttpError(422, "rights.kind");
+  const words = String(details || "").trim().slice(0, DETAILS_MAX);
+  const ref = newRef();
+  const id = await tx(async (tr) => {
+    const row = await tr.one(
+      "INSERT INTO rights_requests (ref, kind, address, details) VALUES ($1, $2, $3, $4) RETURNING id",
+      [ref, kind, s.address, words]);
+    const spent = await tr.one(
+      "UPDATE rights_sessions SET filed_request_id = $1 WHERE id_hash = $2 AND filed_request_id IS NULL RETURNING id_hash",
+      [row.id, s.id_hash]);
+    if (!spent) throw new HttpError(401, "rights.session");
+    return row.id;
+  });
+  return { id, ref };
+}
+
+/* ------------------------------------------------------------------ the actions */
+
+/* The copy for an access request: every submission under the address, read against the
+ * questions it answered, as label and value rows (intake.mjs's answersForPerson — the same
+ * rows a form page gives back), with the names of any files sent with it. Plain text: it is
+ * emailed, and only ever to the verified address. */
+export async function composeCopy(address) {
+  const words = t();
+  const subs = await submissionsForAddress(address);
+  const lines = [words("rights.mail.copy.heading"), "", words("rights.mail.copy.intro"), ""];
+  for (const sub of subs) {
+    const def = await definitionFor(sub.form_key, sub.form_version).catch(() => null);
+    const when = new Date(sub.received_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "medium" });
+    lines.push(words("rights.mail.copy.formLine", { form: def?.title || sub.form_key, when, ref: sub.ref }), "");
+    if (def) for (const row of answersForPerson(def, sub.answers || {})) lines.push(`${row.label}: ${row.value}`);
+    else for (const [k, v] of Object.entries(sub.answers || {})) if (typeof v === "string" && v) lines.push(`${k}: ${v}`);
+    const files = await many("SELECT name FROM uploads WHERE submission_id = $1 ORDER BY created_at", [sub.id]);
+    for (const f of files) lines.push(words("rights.mail.copy.file", { name: f.name }));
+    lines.push("");
+  }
+  lines.push(words("rights.mail.copy.end"), "", words("rights.mail.signoff"));
+  return { text: lines.join("\n"), count: subs.length };
+}
+
+/* Carry out one filed request. Idempotent: a request not in 'processing' is left alone, and a
+ * correction waiting on its swap link is left until the link is spent or dies. A failure
+ * leaves the request in 'processing' for the next pass (processPendingRights) rather than
+ * half-done: each kind's own writes are one transaction or one queued email. */
+export async function processRequest(id, { origin } = {}) {
+  const r = await one("SELECT * FROM rights_requests WHERE id = $1", [id]);
+  if (!r || r.state !== "processing") return r;
+  const words = t();
+
+  if (r.kind === "access") {
+    const copy = await composeCopy(r.address);
+    await queueMail({
+      template: "copy", to: r.address, subject: words("rights.mail.copy.subject"), text: copy.text,
+      dedupe: `rights:${r.ref}:copy`, requestRef: r.ref,
+    });
+    await q("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
+      [r.id, JSON.stringify({ submissions: copy.count })]);
+    await deliverRightsMail().catch(() => {});
+    return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
+  }
+
+  if (r.kind === "deletion") {
+    const subs = await submissionsForAddress(r.address);
+    const ids = subs.map((s) => s.id);
+    let deliveredRefs = [];
+    if (ids.length) {
+      /* A delivery for one of these submissions is in flight right now (its outbox row is
+       * claimed): whether it lands decides if this request needs a person, so the request
+       * waits in processing for a later pass rather than purging under the sender (tier-2
+       * review, finding M2). A claim is short-lived; the next pass finds it sent or lapsed. */
+      const claimed = await one(
+        `SELECT count(*)::int AS n FROM outbox
+          WHERE submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup') AND claim_until > now()`, [ids]);
+      if (claimed.n) return r;
+    }
+    if (ids.length) {
+      deliveredRefs = (await many(
+        `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
+          WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup') AND o.state = 'sent'`, [ids])).map((x) => x.ref);
+      await tx(async (tr) => {
+        await tr.query("DELETE FROM uploads WHERE submission_id = ANY($1::bigint[])", [ids]);
+        await tr.query("DELETE FROM outbox WHERE submission_id = ANY($1::bigint[])", [ids]);
+        await tr.query("DELETE FROM submission_events WHERE submission_id = ANY($1::bigint[])", [ids]);
+        await tr.query("DELETE FROM submissions WHERE id = ANY($1::bigint[])", [ids]);
+      });
+    }
+    if (deliveredRefs.length) {
+      await q("UPDATE rights_requests SET state = 'needs-person', reason = 'delivered', outcome = $2::jsonb WHERE id = $1",
+        [r.id, JSON.stringify({ purged: ids.length, deliveredRefs })]);
+    } else {
+      await queueMail(noticeMail(r, null));
+      await q("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
+        [r.id, JSON.stringify({ purged: ids.length })]);
+      await deliverRightsMail().catch(() => {});
+    }
+    return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
+  }
+
+  /* correction */
+  if (r.outcome?.swap === "awaiting") {
+    const alive = await one("SELECT id FROM rights_tokens WHERE request_id = $1 AND purpose = 'swap' AND used_at IS NULL AND expires_at > now()", [r.id]);
+    if (alive) return r;
+    await q("UPDATE rights_requests SET state = 'needs-person', reason = 'swapExpired', outcome = $2::jsonb WHERE id = $1",
+      [r.id, JSON.stringify({ ...r.outcome, swap: "expired" })]);
+    return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
+  }
+  const candidates = [...new Set((String(r.details || "").match(EMAIL_FIND_RE) || []).map((s) => s.toLowerCase()))]
+    .filter((a) => a !== r.address && EMAIL_RE.test(a));
+  if (candidates.length === 1) {
+    const raw = randomToken();
+    await q("INSERT INTO rights_tokens (token_hash, purpose, address, request_id, expires_at) VALUES ($1, 'swap', $2, $3, now() + ($4::int * interval '1 hour'))",
+      [sha256(raw), candidates[0], r.id, TOKEN_HOURS]);
+    const mail = swapMail(candidates[0], raw, origin || serverContent().site.origin || "");
+    await queueMail({ ...mail, dedupe: `rights:${r.ref}:swap` });
+    await q("UPDATE rights_requests SET outcome = $2::jsonb WHERE id = $1",
+      [r.id, JSON.stringify({ swap: "awaiting", newAddress: candidates[0] })]);
+    await deliverRightsMail().catch(() => {});
+    return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
+  }
+  await q("UPDATE rights_requests SET state = 'needs-person', reason = 'correction', outcome = $2::jsonb WHERE id = $1",
+    [r.id, JSON.stringify({ candidates: candidates.length })]);
+  return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
+}
+
+/* A spent swap link: the address on every record under the old address becomes the new one,
+ * and the request completes with its notice to the address that filed it. */
+async function applySwap(tokenRow) {
+  const r = await one("SELECT * FROM rights_requests WHERE id = $1", [tokenRow.request_id]);
+  if (!r || r.state !== "processing") return;
+  const from = r.address, to = tokenRow.address;
+  const subs = await submissionsForAddress(from);
+  await tx(async (tr) => {
+    for (const sub of subs) {
+      const answers = { ...(sub.answers || {}) };
+      let changed = false;
+      for (const [k, v] of Object.entries(answers)) {
+        if (typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; changed = true; }
+      }
+      if (changed) await tr.query("UPDATE submissions SET answers = $2::jsonb WHERE id = $1", [sub.id, JSON.stringify(answers)]);
+    }
+  });
+  await queueMail(noticeMail(r, null));
+  await q("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
+    [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed: subs.length })]);
+  await deliverRightsMail().catch(() => {});
+}
+
+/* The backstop pass: every request still in 'processing' gets its next step, and dead sessions
+ * and links are cleared out. Run when a request is filed, when the outbox wakes, when a form is
+ * sent (deliver.mjs), and when a director opens the staff view — so a pass that died with its
+ * function is picked up by the next ordinary event rather than waiting for a person to notice. */
+export async function processPendingRights({ origin } = {}) {
+  await q("DELETE FROM rights_sessions WHERE expires_at <= now()");
+  await q("DELETE FROM rights_tokens WHERE expires_at <= now() - interval '7 days'");
+  const rows = await many("SELECT id FROM rights_requests WHERE state = 'processing' ORDER BY created_at LIMIT 20");
+  for (const row of rows) await processRequest(row.id, { origin }).catch((e) => console.error(`rights: request ${row.id} waits (${e.code || e.message})`));
+  return { processed: rows.length };
+}
+
+/* ------------------------------------------------------------------ the staff side */
+
+/* How many requests wait for a person — the staff page's Overview line and view heading. */
+export const rightsWaiting = async () => (await one("SELECT count(*)::int AS n FROM rights_requests WHERE state = 'needs-person'")).n;
+
+/* What the staff view reads: the requests waiting for a person and still working, in full —
+ * the address and the person's words are the work — and the lately finished, which carry no
+ * address once their notice has been sent. */
+export async function listForStaff() {
+  const open = await many(
+    `SELECT id, ref, kind, address, details, state, reason, outcome, created_at
+       FROM rights_requests WHERE state IN ('needs-person', 'processing') ORDER BY created_at`);
+  const done = await many(
+    `SELECT id, ref, kind, state, outcome, notice_state, handled_by, handled_at, acted_at, created_at
+       FROM rights_requests WHERE state = 'done' ORDER BY coalesce(handled_at, acted_at, created_at) DESC LIMIT 20`);
+  const shape = (r, full) => ({
+    id: r.id, ref: r.ref, kind: r.kind, state: r.state,
+    ...(full ? { address: r.address, details: r.details, reason: r.reason } : {}),
+    outcome: r.outcome || {},
+    createdAt: new Date(r.created_at).toISOString(),
+    ...(r.acted_at ? { actedAt: new Date(r.acted_at).toISOString() } : {}),
+    ...(r.handled_by ? { handledBy: r.handled_by, handledAt: new Date(r.handled_at).toISOString() } : {}),
+    ...(r.notice_state ? { noticeState: r.notice_state } : {}),
+  });
+  return { waiting: open.filter((r) => r.state === "needs-person").map((r) => shape(r, true)),
+           working: open.filter((r) => r.state === "processing").map((r) => shape(r, true)),
+           done: done.map((r) => shape(r, false)) };
+}
+
+/* A director finishes a waiting request on the staff page: the outside work is done (the
+ * delivered copies deleted, the correction made), and the notice goes out — the director's
+ * own words when they wrote some, the standard words when they did not. Who and when are kept
+ * on the row. No reason is asked. */
+export async function completeRequest(id, who, { customNotice } = {}) {
+  const r = await one("SELECT * FROM rights_requests WHERE id = $1", [id]);
+  if (!r) throw new HttpError(404, "not.found");
+  if (r.state !== "needs-person") throw new HttpError(409, "rights.state");
+  const custom = String(customNotice || "").trim().slice(0, CUSTOM_MAX) || null;
+  /* The notice is queued before the state flips: queueing cannot duplicate (the row's dedupe
+   * key), so a failure here leaves the request waiting and finishable, never done without a
+   * notice (tier-2 review, finding M3). */
+  await queueMail(noticeMail(r, custom));
+  await q("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
+    [r.id, who?.sub || "", custom]);
+  await deliverRightsMail().catch(() => {});
+  return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
+}
