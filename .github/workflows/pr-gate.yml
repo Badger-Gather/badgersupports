@@ -1,0 +1,48 @@
+# The contributor gate (contributor model, adopted 6 December 2026; decision D-2
+# in docs/DECISIONS.md). The Checks workflow reports and never fails — that is
+# the owner's ruling for his own work, and it stands. A contributor's pull
+# request is the one exception: it merges only when its check report names no
+# new failure against .github/known-failures.json. ops/pr-gate.mjs runs the
+# same ops/check.mjs --no-media the Checks workflow runs and exits 1 on a new
+# failure; the branch ruleset the owner applies on main requires this job,
+# plus the owner's approval, before a pull request can merge, with the owner
+# as a bypass actor — so nothing here touches his own route: his branches land
+# and publish exactly as before.
+#
+# Read-only, like checks.yml: it builds, it checks, it reports a verdict. It
+# never deploys and never pushes; the public site publishes only from the
+# owner's laptop file.
+
+name: Contributor gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: contributor gate — no new failures
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: install
+        run: npm install --ignore-scripts
+
+      - name: run the contributor gate
+        run: node ops/pr-gate.mjs

@@ -210,6 +210,18 @@ if (process.argv.includes("--version-history")) {
   gate("section spacing shapes are reported", [], `${found.length} reported; framed-and-boxed text blocks and mixed-rhythm text runs, from content/pages and src/styles/blocks.css`);
 }
 
+/* 5i. Instruction drift, reported: the operator instructions ("Running this site" in
+   README.md, with AGENTS.md, CLAUDE.md and CONTRIBUTING.md) must not fall behind the
+   publishing and checking machinery (ops/instruction-drift.mjs; contributor model,
+   6 December 2026). Report-only under the owner's ruling of 28 November 2026: the
+   warning prints and the gate passes. */
+{
+  const { instructionDrift } = await import("./instruction-drift.mjs");
+  const { findings, note } = instructionDrift(ROOT);
+  for (const p of findings) console.log(`        report: ${p}`);
+  gate("operator instructions are current — reported", [], `${findings.length} reported; ${note}`);
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {

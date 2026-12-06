@@ -47,6 +47,45 @@ A gate's result is its printed line, not its exit code. Read the output.
 
 **A push to GitHub does not publish this site.** A local build or a passing check does not show what is live either; the published set is the only proof.
 
+## Running this site
+
+For the operator who is not the owner — a future maintainer, or an agent working for one. This
+section is kept current by the close-out rule in `AGENTS.md`; the check suite reports when it
+has fallen behind the machinery it describes (ops/instruction-drift.mjs).
+
+1. **What this is.** The public website of Badger Supports, the student-run peer support
+   organisation at UW–Madison, live at badgersupports.org. It belongs to Badger Supports alone:
+   Connect is the members' site and Badger SPILL is a separate, confidential service, and the
+   three identities are never mixed. This site never receives SPILL case content.
+2. **How it publishes.** Only from the owner's laptop, by the publisher file
+   `PUBLISH-WEBSITE-2026-10-23.command` in the folder above this repository: it rehearses the
+   set in a clean copy, builds on the laptop (which holds the photo originals), deploys through
+   Netlify's command line, and applies the database migrations. A push to GitHub never
+   publishes — `netlify.toml`'s build ignore sets aside every build a push starts — and a
+   merge does not publish either, whoever made it. Screenshots of every visual change go to
+   the owner before a set ships. Publishes are recorded in [PUBLISHES.md](PUBLISHES.md).
+3. **How it is checked.** `npm run check` runs the gates and `npm test` the suites; a gate's
+   result is its printed line, not its exit code. The owner's own work is report-never-block
+   (owner ruling, 28 November 2026): failures are named so they can be fixed, and no failure
+   stops a landing or a publish. A contributor's pull request is the one exception — it merges
+   only when the contributor gate reports no new failures (see
+   [CONTRIBUTING.md](CONTRIBUTING.md)).
+4. **Where things live.** The repository is `Badger-Gather/badgersupports` on GitHub. The
+   Netlify site is the one linked in `.netlify/state.json`; the database is that site's
+   Netlify Database, its structure in `netlify/database/migrations/`. Photo originals live in
+   the Badger Supports Shared Drive, the organisation's media library; only their metadata
+   (`media/manifest.json`) is in this repository. Form responses are backed up to the
+   organisation's backup workbook in Google Sheets, and Connect owns staff identities,
+   permissions and approved form and content definitions. Questions about joining, staff and
+   volunteer roles go to hiring@badgersupports.org. Credentials live only in the owner's
+   GitHub and Netlify accounts and on the owner's laptop — this section names where things
+   live, never their values.
+5. **Handing over.** A departing operator updates this section and the open items in
+   [WORK.md](WORK.md), and records any decision they settled in
+   [docs/DECISIONS.md](docs/DECISIONS.md), before they leave. A handover does not count as
+   complete while the check suite's instruction-drift report is warning that this section is
+   stale.
+
 ## Design rules
 
 - **Everything sits in a container.** No section rests flat on the page background; a container has a real visible boundary — a white panel on the cream with its edge line. Changing the background colour is not a container.

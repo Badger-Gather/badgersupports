@@ -1118,3 +1118,42 @@ unfinished work) carries a removal date and is deleted by it; the standing ops
 and permissioning switches carry a review date six months out instead. The
 gate names any switch past its date. No flag service is bought; switches ride
 the settings patterns the site already has. Checks report; they never block (owner ruling, 28 November 2026, 23:50): every check this item adds names what it finds in its output and the run continues — no finding in either check stops a landing or a publish.
+
+## 6 December 2026 · The contributor model, piloted on this repository (Owner)
+
+**The ruling:** Nicholas adopted the contributor model (the design record is held
+with the owner's records) for the three website repositories, piloted here first.
+All eight of its decisions were taken on 6 December 2026:
+
+- **D-1.** No paid plan. This repository is public, so its branch ruleset is
+  enforced free; Connect and SPILL, private on the free plan, run the same model
+  as convention with the publish step as the gate.
+- **D-2.** A contributor's pull request merges only when its check report is
+  green — no new failures against `.github/known-failures.json`. The owner's own
+  work keeps the ruling of 28 November 2026: checks report, they never block. The
+  contributor gate (`.github/workflows/pr-gate.yml`, `ops/pr-gate.mjs`) is the
+  one check in the estate that can fail, and it binds pull requests only.
+- **D-3.** The model is piloted on this repository, then extended to SPILL and
+  Connect.
+- **D-4.** Squash-only merging, with head branches deleted on merge: each landed
+  change is one commit, and reversing it is the Revert button on its pull
+  request.
+- **D-5.** A future contributor joins the Badger Gather organisation first;
+  access to a repository is granted through a team, never by organisation
+  membership alone, and never with Netlify, database or mailbox access.
+- **D-6.** Netlify Deploy Previews are off (owner's confirmation, 6 December
+  2026), so the bar in Rule 6 of `AGENTS.md` is satisfied; it returns at once if
+  previews are switched back on.
+- **D-7.** Each repository carries operator instructions ("Running this site")
+  for a future operator who is not the owner, kept current by the close-out rule
+  in `AGENTS.md`, the instruction-drift report in the check suite, and a question
+  in the Thursday weekly audits. A handover does not count as complete while a
+  drift warning stands. This settles SPILL-REV-054 in its modified form.
+- **D-8.** SPILL gains a checks workflow mirroring this repository's when the
+  model reaches it.
+
+**Standing condition (owner, 6 December 2026):** none of this may add a step, an
+approval or a wait to the owner's own development. Every guardrail binds
+contributors and their agents; in the ruleset this model directs the owner to
+apply on `main`, the owner is a bypass actor, and his branch → set → publisher
+route is unchanged.
