@@ -62,7 +62,7 @@ function body(ctx) {
         <div class="choices">${kindChoice("access")}${kindChoice("correction")}${kindChoice("deletion")}</div>
       </fieldset>
       <div class="field">
-        <label for="rights-details">${t("rights.form.detailsLabel")} <span class="optional">${t("form.optional")}</span></label>
+        <label for="rights-details">${t("rights.form.detailsLabel")}</label>
         <p class="field-help" id="rights-details-help">${t("rights.form.detailsHelp")}</p>
         <textarea id="rights-details" name="details" rows="5" maxlength="2000" aria-describedby="rights-details-help"></textarea>
       </div>
