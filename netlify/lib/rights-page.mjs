@@ -55,27 +55,33 @@ function body(ctx) {
     <p>${t("rights.start.done", { hours: 24 })}</p>
   </div>
   <div data-rights-state="form" hidden>
-    <h2>${t("rights.form.title")}</h2>
-    <fieldset class="field">
-      <legend class="q-label">${t("rights.form.kindLabel")}</legend>
-      <div class="choices">${kindChoice("access")}${kindChoice("correction")}${kindChoice("deletion")}</div>
+    <fieldset class="section">
+      <legend><h2>${t("rights.form.title")}</h2></legend>
+      <fieldset class="field">
+        <legend class="q-label">${t("rights.form.kindLabel")}</legend>
+        <div class="choices">${kindChoice("access")}${kindChoice("correction")}${kindChoice("deletion")}</div>
+      </fieldset>
+      <div class="field">
+        <label for="rights-details">${t("rights.form.detailsLabel")} <span class="optional">${t("form.optional")}</span></label>
+        <p class="field-help" id="rights-details-help">${t("rights.form.detailsHelp")}</p>
+        <textarea id="rights-details" name="details" rows="5" maxlength="2000" aria-describedby="rights-details-help"></textarea>
+      </div>
     </fieldset>
-    <div class="field">
-      <label for="rights-details">${t("rights.form.detailsLabel")} <span class="optional">${t("form.optional")}</span></label>
-      <p class="field-help" id="rights-details-help">${t("rights.form.detailsHelp")}</p>
-      <textarea id="rights-details" name="details" rows="5" maxlength="2000" aria-describedby="rights-details-help"></textarea>
-    </div>
     <div class="form-actions"><p class="form-status" role="status" aria-live="polite" data-rights-status></p><button type="submit" class="btn" data-rights-send>${t("rights.form.submit")}</button></div>
   </div>
   <div data-rights-state="sent" hidden>
-    <h2>${t("rights.form.sentTitle")}</h2>
-    <p>${t("rights.form.sentBody")}</p>
-    <p data-rights-ref></p>
+    <div class="section is-words">
+      <h2>${t("rights.form.sentTitle")}</h2>
+      <p>${t("rights.form.sentBody")}</p>
+      <p data-rights-ref></p>
+    </div>
     <div class="form-actions"><button type="button" class="btn" data-rights-close>${t("rights.form.close")}</button></div>
   </div>
   <div data-rights-state="swapped" hidden>
-    <h2>${t("rights.swap.doneTitle")}</h2>
-    <p>${t("rights.swap.doneBody")}</p>
+    <div class="section is-words">
+      <h2>${t("rights.swap.doneTitle")}</h2>
+      <p>${t("rights.swap.doneBody")}</p>
+    </div>
   </div>
   <div data-rights-state="expired" hidden>
     <p>${t("rights.error.session")}</p>
