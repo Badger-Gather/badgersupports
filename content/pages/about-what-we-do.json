@@ -140,21 +140,9 @@
       "title": "Craft Nights",
       "flip": true,
       "body": [
-        "Need a break from classes? Drop in to a Badger Supports Craft Night! We host creative events where you can relax, meet new people, and make something cool—like bracelets, vision boards, bedazzled crafts, shrinky dinks, & more!"
-      ],
-      "items": [
-        {
-          "icon": "check",
-          "text": "No experience needed, no sign-ups required—just show up."
-        },
-        {
-          "icon": "chat",
-          "text": "Drop in on your own or with friends."
-        },
-        {
-          "icon": "star",
-          "text": "Our announced Craft Nights are free to attend."
-        }
+        "Need a break from classes? Drop in to a Badger Supports Craft Night! We host creative events where you can relax, meet new people, and make something cool—like bracelets, vision boards, bedazzled crafts, shrinky dinks, & more!",
+        "No experience needed, no sign-ups required—just show up, hang out, and unwind with fellow Badgers.",
+        "Check the Craft Night Schedule for the next date, time and location."
       ],
       "links": [
         {
@@ -166,6 +154,11 @@
       "photos": [
         "m-craft-visionboards",
         "m-people-bedazzle-crafting"
+      ],
+      "disclosure": "More About Craft Nights",
+      "preview": [
+        "Take a break from classes with a creative activity and time with fellow Badgers.",
+        "Drop in on your own or with friends. No registration is needed, no crafting experience is needed, and our announced Craft Nights are free to attend."
       ]
     },
     {
@@ -256,7 +249,7 @@
       "variant": "topics",
       "program": "workshops",
       "title": "Wellness Workshops",
-      "lead": "Peer-led workshops by request for individuals, campus departments, and RSOs — each one tailored to your group.",
+      "lead": "We offer peer-led workshops by request for individuals, campus departments, and RSOs. Each session is tailored to your group’s goals, creating space for open conversation, mental health awareness, and community care.",
       "topics": [
         {
           "term": "Stress Management & Self-Care",
@@ -284,51 +277,28 @@
     },
     {
       "id": "b-wwd-more",
-      "frame": "block",
-      "type": "cards",
-      "variant": "activities",
+      "frame": "quiet",
+      "type": "text",
       "title": "More Ways We Show Up",
-      "lead": "Initiatives that take peer support to more places on campus.",
-      "items": [
+      "body": [
+        "Initiatives that take peer support to more places on campus."
+      ],
+      "links": [
         {
-          "id": "housing",
-          "title": "Navigating Housing",
-          "icon": "house",
-          "text": "Connect with information & trusted resources, and submit anonymous questions, in a peer-led, low-pressure setting.",
-          "link": {
-            "label": "Learn More on Our Housing Page",
-            "href": "/initiatives/housing-hub/"
-          }
+          "label": "Navigating Housing",
+          "href": "/initiatives/housing-hub/"
         },
         {
-          "id": "referral-cards",
-          "title": "Resource Referral Cards",
-          "icon": "copy",
-          "text": "Cards that connect you with resources on and off campus — mental health, housing, financial help, and more.",
-          "link": {
-            "label": "Learn More on Our Referral Cards Page",
-            "href": "/initiatives/referral-cards/"
-          }
+          "label": "Resource Referral Cards",
+          "href": "/initiatives/referral-cards/"
         },
         {
-          "id": "ribbons",
-          "title": "Colors on Campus Ribbons",
-          "icon": "ribbon",
-          "text": "Choose a cause you want to support and wear a ribbon on your backpack or jacket.",
-          "link": {
-            "label": "Learn More on Our Ribbons Page",
-            "href": "/initiatives/ribbons/"
-          }
+          "label": "Colors on Campus Ribbons",
+          "href": "/initiatives/ribbons/"
         },
         {
-          "id": "dogs-on-call",
-          "title": "Dogs on Call w/ UHS-Prevention",
-          "icon": "paw",
-          "text": "Brought to the Student Mental Health Hub in collaboration with UHS-Prevention.",
-          "link": {
-            "label": "Learn More on Our Dogs on Call Page",
-            "href": "/initiatives/dogs-on-call/"
-          }
+          "label": "Dogs on Call w/ UHS-Prevention",
+          "href": "/initiatives/dogs-on-call/"
         }
       ]
     },
