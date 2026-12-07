@@ -115,12 +115,3 @@ The GitHub repository is public, so:
 | [EXTENDING.md](EXTENDING.md) | adding a page, and adding a block |
 | [research/ROUTES.md](research/ROUTES.md) | every live address and its disposition |
 | [research/COPY-SOURCES.md](research/COPY-SOURCES.md) | where the words come from |
-
-## Definition of done (added 7 December 2026)
-
-A Public website change is done when all of the following hold:
-
-- The change does what its brief says, and its must-not-change list is checked item by item.
-- The checks for the size of the change have run and their results are in the build record (the full check set runs on the assembled set before a publish, and nightly).
-- **Feature map and ADR updated**: any page the change adds, renames or removes is updated in the [feature map](FEATURE-MAP.md) under its exact on-screen name, and any standing decision the change makes or changes is recorded in [`doc/adr/`](../doc/adr/README.md) — a changed decision gets a new record that supersedes the old one; the old record is never edited.
-- The build record carries its rules-touched line (see `doc/adr/0006-build-records-name-rules-touched.md`).
