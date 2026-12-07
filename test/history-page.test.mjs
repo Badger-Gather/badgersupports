@@ -25,6 +25,15 @@ test("History preserves the approved training passage and tells all eras as read
  assert.doesNotMatch(html,/docs\.google|mail\.google|HISTORY-EVIDENCE|GSSF|copyright|registration renewal|Recognize, Respond, Refer/);
 });
 
+test("each era's Read more fold names its own era to a screen reader, and no two folds share a name",()=>{
+ const html=markup(page());
+ const names=[...html.matchAll(/<span class="sr-only">Read more about ([^<]+)<\/span>/g)].map(m=>m[1]);
+ assert.equal(names.length,7,"every folded era carries its full name");
+ assert.equal(new Set(names).size,7,"no two folds share a name");
+ for(const n of names) assert.ok(page().blocks.some(b=>b.title===n),n);
+ assert.equal((html.match(/<span aria-hidden="true">Read more<\/span>/g)||[]).length,7,"the words on screen stay Read more");
+});
+
 test("History has public-only sources, current actions and discoverable About navigation",()=>{
  const p=page(),links=p.blocks.flatMap(b=>b.links||[]);
  assert.equal(links[0].href,"/about/what-we-do/");

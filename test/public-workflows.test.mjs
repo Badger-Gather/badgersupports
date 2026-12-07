@@ -77,7 +77,9 @@ test('day cards respect date bounds, skips, different rooms and new weekdays',()
 });
 test('operations invoked through symbolic links actually run',()=>{
  const dir=path.join(ROOT,'local/test-direct-ops');fs.mkdirSync(dir,{recursive:true});
- const linked=path.join(dir,'editable.mjs');if(!fs.existsSync(linked))fs.symlinkSync(path.join(ROOT,'ops/editable.mjs'),linked);
+ /* The link must name this tree's own tool: local/ is shared between checkouts, so a link another tree's run left here would run that tree's scan instead; a stale or dangling link is remade. */
+ const linked=path.join(dir,'editable.mjs'),target=path.join(ROOT,'ops/editable.mjs');let points=null;try{points=fs.realpathSync(linked)}catch{}
+ if(points!==fs.realpathSync(target)){fs.rmSync(linked,{force:true});fs.symlinkSync(target,linked);}
  const direct=spawnSync(process.execPath,[path.join(ROOT,'ops/editable.mjs')],{encoding:'utf8'}),viaLink=spawnSync(process.execPath,[linked],{encoding:'utf8'});
  assert.equal(direct.status,0);assert.equal(viaLink.status,0);assert.ok(viaLink.stdout.length>30);assert.equal(viaLink.stdout,direct.stdout);
 });

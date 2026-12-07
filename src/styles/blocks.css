@@ -933,28 +933,12 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .reel { max-width: 19rem; }
 }
 
-/* Peer Support Groups on a phone (UX placement audit finding 6, 16 Nov 2026): the week's schedule
-   stands immediately after the hero's words, before the hero's reel. At this width the hero stacks —
-   its words, then its reel — and the stacked reel pushed the schedule heading some 1,800px down the
-   page; on a desktop the words and the reel stand side by side and the order is unchanged. The hero
-   section and its wrap give up their own boxes here so the schedule section can be ordered between
-   the words and the reel, and the words and the reel each take the hero's wash, width and padding
-   for themselves. The DOM is untouched, so at this width the reel is met in focus and reading order
-   where it stands in the page: after the hero's words, before the schedule it follows on screen. */
-@media (max-width: 860px) {
-  body[data-page="pg-peer-groups"] main { display: flex; flex-direction: column; }
-  body[data-page="pg-peer-groups"] #b-pg-intro, body[data-page="pg-peer-groups"] #b-pg-intro .wrap { display: contents; }
-  body[data-page="pg-peer-groups"] #b-pg-intro .wrap > div:not(.program-reel) {
-    order: -3; width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter);
-    padding-block: var(--s6); background: var(--tex-wash); background-blend-mode: normal, multiply;
-  }
-  body[data-page="pg-peer-groups"] #b-pg-days { order: -2; }
-  body[data-page="pg-peer-groups"] #b-pg-intro .program-reel {
-    order: -1; width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter);
-    padding-bottom: var(--s6); background: var(--tex-wash); background-blend-mode: normal, multiply;
-  }
-  body[data-page="pg-peer-groups"] #b-pg-intro .program-reel .reel { margin-inline: auto; }
-}
+/* Peer Support Groups on a phone: the sections stand in the page's own order — the hero's words,
+   then its reel, then the week's schedule — the same order a screen reader and the tab key meet
+   them. An earlier block ordered the week between the words and the reel on screen alone
+   (UX placement audit finding 6, 16 Nov 2026); the two orders disagreed, and the owner's ruling
+   of 30 November 2026 settled it for the page's own order at every width. The desktop layout
+   never used the block and is unchanged. */
 
 /* ============ workshop previews: tabs, and a small activity from each workshop ============ */
 .workshops { --ws: var(--accent); --ws-tint: var(--paper-deep); }
@@ -2527,7 +2511,11 @@ body[data-page="pg-ribbons"] #b-rb-pickup { padding-block: var(--s6); }
 .res-float .res-foot { min-height: 0; }
 .res-float .res-tags .res-tag:last-child { display: none; }
 .res-float .res-what { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-@keyframes res-arc-in { from { opacity: 0; transform: translateY(20px) rotate(var(--tilt, 0deg)); } to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)); } }
+@keyframes res-arc-in { from { transform: translateY(20px) rotate(var(--tilt, 0deg)); } to { transform: translateY(0) rotate(var(--tilt, 0deg)); } }
+/* The rise carries no fade (29 November 2026): part-way through a fade the words on a card sit at a
+   fraction of their colours, and the accessibility check, which holds the page clock still,
+   measured the Free chip of the front card at 1.13:1 mid-rise. The rise alone is the entrance;
+   the words keep their full colours from the first frame. */
 @media (min-width: 861px) {
   [data-page="pg-resources"] [data-block="b-res-head"] { padding-bottom: 6rem; }
   /* DOM order is GUTS, The Open Seat, Mental Health Services; in the fan they stand

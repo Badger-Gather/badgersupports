@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Badger Supports//Public site//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:dogs-2026-12-03@badgersupports.org
+DTSTAMP:20261130T000000Z
+DTSTART:20261204T003000Z
+DTEND:20261204T020000Z
+SUMMARY:Dogs on Call
+LOCATION:Student Mental Health Hub\, Student Activity Center\, 333 E Campus
+  Mall\, Madison\, WI 53715
+DESCRIPTION:Therapy dogs at the Hub\, with UHS–Prevention.
+URL:https://www.badgersupports.org/initiatives/dogs-on-call
+END:VEVENT
+END:VCALENDAR

@@ -55,7 +55,14 @@ test("the editable scan runs the same through a link as by its own path", () => 
   const dir = path.join(ROOT, "local", "test-direct-ops");
   fs.mkdirSync(dir, { recursive: true });
   const linked = path.join(dir, "editable.mjs");
-  if (!fs.existsSync(linked)) fs.symlinkSync(path.join(ROOT, "ops", "editable.mjs"), linked);
+  /* The link must name this tree's own tool. local/ is shared between checkouts (a worktree's
+     local is the main folder's), so a link another tree's run left here would run that tree's
+     scan, and the two runs below would be measuring different trees; a link that names
+     anything else, or one that dangles, is remade. */
+  const target = path.join(ROOT, "ops", "editable.mjs");
+  let points = null;
+  try { points = fs.realpathSync(linked); } catch { /* missing or dangling */ }
+  if (points !== fs.realpathSync(target)) { fs.rmSync(linked, { force: true }); fs.symlinkSync(target, linked); }
   const direct = run(path.join(ROOT, "ops", "editable.mjs")), viaLink = run(linked);
   assert.ok(viaLink.stdout.includes("text keys"), "the report printed, not a silent exit");
   assert.equal(viaLink.stdout, direct.stdout, "the same tree is scanned either way");

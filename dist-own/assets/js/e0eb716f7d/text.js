@@ -1,0 +1,1 @@
+const island=typeof document==="undefined"?null:document.getElementById("bss-text");const table=island?JSON.parse(island.textContent):{};export const t=(key,vars={})=>String(table[key]??"").replace(/\{\{(\w+)\}\}/g,(m,v)=>v in vars?String(vars[v]):m);

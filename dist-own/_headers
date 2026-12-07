@@ -1,0 +1,41 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-AVb1mj0YUCIy7O0CaPw6SPwsC+5uBPmZ5D0sU0MvZPA='; style-src 'self'; img-src 'self' data: https://server.arcgisonline.com; font-src 'self'; connect-src 'self'; frame-src 'self' https://www.instagram.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  X-Robots-Tag: noindex
+
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/js/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/fonts/*
+  Cache-Control: public, max-age=604800
+
+/assets/brand/*
+  Cache-Control: public, max-age=604800
+
+/calendar/*
+  Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/search-index.json
+  Cache-Control: public, max-age=3600
+
+/explore/classes/courses-data.json
+  Cache-Control: public, max-age=3600
+
+/explore/events/events-data.json
+  Cache-Control: public, max-age=3600
+
+/resources/resources-data.json
+  Cache-Control: public, max-age=3600
