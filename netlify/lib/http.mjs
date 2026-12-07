@@ -15,6 +15,14 @@ const NO_STORE = { "cache-control": "no-store", "x-content-type-options": "nosni
    (The build owns the pages' policy string; this is a constant of the format, like the content type.) */
 const JSON_HARDENED = { "content-security-policy": "default-src 'none'; sandbox", "referrer-policy": "strict-origin-when-cross-origin" };
 
+/* Work that should not hold up the reply. Netlify keeps the function alive for it (waitUntil); a
+   local server simply carries on. A failure is logged, never shown to the person waiting. */
+export function afterReply(context, work) {
+  const done = Promise.resolve().then(work).catch((e) => console.error("after reply:", e));
+  context?.waitUntil?.(done);
+  return done;
+}
+
 export const json = (status, body, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", ...NO_STORE, ...JSON_HARDENED, ...headers } });
 

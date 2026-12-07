@@ -43,7 +43,7 @@
 
 import crypto from "node:crypto";
 import { q, one } from "./db.mjs";
-import { HttpError, readBody } from "./http.mjs";
+import { HttpError, readBody, afterReply } from "./http.mjs";
 import { connectConfig, tradeCode, sessionStatus, randomB64u, sha256Hex, sha256B64u, CLIENT_ID } from "./connect.mjs";
 
 const SESSION_HOURS = 12;
@@ -107,13 +107,21 @@ function redirect(location, cookies, status = 302) {
   return new Response(null, { status, headers });
 }
 
-export async function startSignIn(req) {
+export async function startSignIn(req, context) {
   const cfg = connectConfig();
   if (!cfg) throw new HttpError(503, "auth.unavailable");
   const state = randomB64u(24), verifier = randomB64u(48), nonce = randomB64u(16);
   const back = returnPath(new URL(req.url).searchParams.get("return"));
-  await q("DELETE FROM auth_starts WHERE expires_at < now() - interval '1 day'");
-  await q("DELETE FROM staff_sessions WHERE expires_at < now()");
+  /* The two clean-up deletes ride after the reply (SSO SPEED, 7 December 2026; afterReply
+     in http.mjs). They sweep starts a day past their expiry and sessions already over, and
+     nothing in this start, or in the callback that follows it, can use a row either one
+     removes: the callback spends a start only inside its ten minutes, and a session is
+     read only inside its own time. They still run on every start, in the same invocation;
+     the person no longer waits for them in a line ahead of the start's own insert. */
+  afterReply(context, async () => {
+    await q("DELETE FROM auth_starts WHERE expires_at < now() - interval '1 day'");
+    await q("DELETE FROM staff_sessions WHERE expires_at < now()");
+  });
   await q(`INSERT INTO auth_starts (state_hash, verifier, nonce, return_to, expires_at)
            VALUES ($1, $2, $3, $4, now() + ($5::int * interval '1 minute'))`,
     [sha256Hex(state), verifier, nonce, back, START_MINUTES]);
@@ -162,15 +170,26 @@ export async function finishSignIn(req) {
     throw new HttpError(403, "auth.refused");
   }
   if (!who.scopes.length) throw new HttpError(403, "auth.refused");
-  if (jar[n.session]) await q("DELETE FROM staff_sessions WHERE id_hash = $1", [sha256Hex(jar[n.session])]);
   const id = randomB64u(32);
   /* `method` (Connect GOOGLE-SIGNIN): kept so the status check can ask about the route this session came by.
      `auth_at` is when the person proved themselves to Connect (the note's authTime, connect.mjs),
      kept apart from the session's own start: the publish step-up measures from it (publishCheck).
      `seen_at` is the session's last use, for the idle limit. */
-  await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
-           VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
-    [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime]);
+  const sessionValues = [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS,
+    who.method === "google" ? "google" : "password", who.authTime];
+  const insertSession = `INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
+           VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`;
+  /* The old session's end and the new session's start are one statement when there is an
+     old session to end (SSO SPEED, 7 December 2026): the same delete of the same row and
+     the same insert of the same values, in a single trip, atomic — the browser's old
+     cookie is worth nothing from this moment either way, exactly as when the two ran in
+     turn. With no old session the insert stands alone, as it did. */
+  if (jar[n.session]) {
+    await q(`WITH old AS (DELETE FROM staff_sessions WHERE id_hash = $8) ${insertSession}`,
+      [...sessionValues, sha256Hex(jar[n.session])]);
+  } else {
+    await q(insertSession, sessionValues);
+  }
   const age = SESSION_HOURS * 3600;
   /* A POST is answered 303, so the browser follows with a plain GET of the landing page and
      the code sits in no address, history or Referer. */

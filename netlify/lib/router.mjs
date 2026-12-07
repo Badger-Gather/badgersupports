@@ -18,7 +18,7 @@
  * since a person lands on them, not a script.
  */
 
-import { json, htmlResponse, wantsJson, readBody, readBytes, sameOrigin, connectionHash, rateLimit, HttpError } from "./http.mjs";
+import { json, htmlResponse, wantsJson, readBody, readBytes, sameOrigin, connectionHash, rateLimit, HttpError, afterReply } from "./http.mjs";
 import { currentForm, submit, answersForPerson, setSwitch } from "./intake.mjs";
 import { fileQuestion, fileName, isPdfType, storeFile } from "./files.mjs";
 import { recordMood, moodCounts } from "./mood.mjs";
@@ -117,14 +117,6 @@ function need(who, scope) {
 
 const readsForms = (who) => who.scopes.some((s) => s.startsWith("forms.read:"));
 const switchesForms = (who) => who.scopes.some((s) => s.startsWith("forms.switch:"));
-
-/* Work that should not hold up the reply. Netlify keeps the function alive for it (waitUntil); a
-   local server simply carries on. A failure is logged, never shown to the person waiting. */
-function afterReply(context, work) {
-  const done = Promise.resolve().then(work).catch((e) => console.error("after reply:", e));
-  context?.waitUntil?.(done);
-  return done;
-}
 
 /* A running copy that read the revision just before a publish can draw the old words after the publish's clearing, and
    the CDN then keeps them. The same tags are cleared again SECOND_CLEAR_MS later, after the reply, which removes any such
@@ -242,7 +234,7 @@ async function authLimit(req, context) {
 
 async function authStart(req, _m, context) {
   await authLimit(req, context);
-  return startSignIn(req);
+  return startSignIn(req, context);
 }
 
 async function authCallback(req, _m, context) {
