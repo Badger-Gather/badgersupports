@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import net from "node:net";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { deliveredProblems, build } from "./build.mjs";
 import { editableReport } from "./editable.mjs";
@@ -263,33 +264,50 @@ if (report) {
    test/quarantine.json — nondeterminism evidenced, failure record attached — run after the
    gating files, reported under their own heading, and do not fail this gate. The lane is
    file-grained; where only one case in a file flakes, the register names the case. A file
-   leaves quarantine only under the register's exit rule; the register is the record. */
+   leaves quarantine only under the register's exit rule; the register is the record.
+   One spawn per file (7 December 2026, the publish-streamlining build): the step itself
+   lives in ops/test-runner.mjs, which this gate spawns whole. Each file runs alone, so a
+   failure names its file as well as its test, each file is killed at its own bound
+   (test/time-budgets.json; the 45-minute kill above now bounds the runner, as a backstop),
+   and each file's duration is measured for the shard plan (ops/gate-shards.mjs). The
+   runner's output is printed whole — its per-file verdict lines are the step's record —
+   and its JSON summary carries the counts this gate's line is made from. When the step
+   fails, the publish triage (ops/known-failure-triage.mjs) runs over the step's output
+   and is printed under the gate: a failure the register at test/known-failures.json names
+   is known and needs no pristine re-run; a new one gets the pristine check. The triage
+   reports only; this gate's verdict is unchanged by it. */
 if (!fast) {
-  let quarantined = new Set();
-  try {
-    const reg = JSON.parse(fs.readFileSync(path.join(ROOT, "test", "quarantine.json"), "utf8"));
-    quarantined = new Set((reg.entries || []).filter((e) => e && e.status === "quarantined").map((e) => e.file));
-  } catch (e) { console.log(`quarantine register unreadable (${e.message}) — no files quarantined this run`); }
-  const all = fs.readdirSync(path.join(ROOT, "test")).filter((f) => f.endsWith(".test.mjs")).sort().map((f) => `test/${f}`);
-  const gatingFiles = all.filter((f) => !quarantined.has(f));
-  const quarantineFiles = all.filter((f) => quarantined.has(f));
-  const runTests = (list) => {
-    const r = spawnSync(process.execPath, ["--test", "--test-timeout=120000", "--test-concurrency=1", ...list], { cwd: ROOT, encoding: "utf8", timeout: 45 * 60 * 1000, env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
-    const out = (r.stdout + r.stderr) + (r.error && r.error.code === "ETIMEDOUT" ? "\nTIMED OUT — the test step was killed at 45 minutes (a run still going at the bound is hung, not slow)\n" : "");
-    return { r, out };
-  };
-  /* The spec reporter prints "ℹ pass 1"; TAP, the default off a terminal, prints "# pass 1". */
-  const num = (out, k) => Number((out.match(new RegExp(`^(?:ℹ|#) ${k} (\\d+)`, "m")) || [])[1] || 0);
-  const failedNames = (out) => [...out.matchAll(/^(?:✖ (.+?) \(\d|\s*not ok \d+ - (.+)$)/gm)].map((m) => m[1] || m[2]).filter((v, i, a) => a.indexOf(v) === i && v !== "failing tests:");
-  const { r, out } = runTests(gatingFiles);
-  gate("tests", r.status === 0 ? [] : failedNames(out).length ? failedNames(out) : [out.slice(-2000)], `${num(out, "pass")} passed, ${num(out, "fail")} failed${num(out, "skipped") ? `, ${num(out, "skipped")} skipped` : ""}${quarantineFiles.length ? `; ${quarantineFiles.length} file(s) run in the quarantine lane below` : ""}`);
-  if (quarantineFiles.length) {
-    const q = runTests(quarantineFiles);
-    console.log(`QUARANTINE  ${quarantineFiles.join(", ")} — ${num(q.out, "pass")} passed, ${num(q.out, "fail")} failed (registered in test/quarantine.json; reported, not gating — each pass counts toward the register's exit rule)`);
-    const qBad = failedNames(q.out);
-    for (const name of qBad.slice(0, 10)) console.log(`        quarantined failure: ${name}`);
+  const stepDir = fs.mkdtempSync(path.join(os.tmpdir(), "check-tests-"));
+  const summaryFile = path.join(stepDir, "summary.json");
+  const r = spawnSync(process.execPath, [path.join(ROOT, "ops", "test-runner.mjs"), `--summary=${summaryFile}`], {
+    cwd: ROOT, encoding: "utf8", timeout: 45 * 60 * 1000, maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) },
+  });
+  const out = (r.stdout || "") + (r.stderr || "") + (r.error && r.error.code === "ETIMEDOUT" ? "\nTIMED OUT — the test step was killed at 45 minutes (a run still going at the bound is hung, not slow)\n" : "");
+  process.stdout.write(out.endsWith("\n") ? out : `${out}\n`);
+  let summary = null;
+  try { summary = JSON.parse(fs.readFileSync(summaryFile, "utf8")); } catch { /* no summary: the runner did not complete; the gate reads its output the old way */ }
+  if (summary) {
+    const g = summary.gating, q = summary.quarantine;
+    const names = [...new Set(g.files.flatMap((f) => f.failing))];
+    gate("tests", r.status === 0 ? [] : names.length ? names : [`the test step failed without a readable failing test (exit ${r.status}); its output is above`],
+      `${g.pass} passed, ${g.fail} failed${g.skipped ? `, ${g.skipped} skipped` : ""}${q.files.length ? `; ${q.files.length} file(s) run in the quarantine lane` : ""}`);
+    if (q.failedFiles.length) {
+      console.log(`QUARANTINE  ${q.failedFiles.join(", ")} — ${q.pass} passed, ${q.fail} failed (registered in test/quarantine.json; reported, not gating — each pass counts toward the register's exit rule)`);
+      const qNames = [...new Set(q.files.flatMap((f) => f.failing))];
+      for (const name of qNames.slice(0, 10)) console.log(`        quarantined failure: ${name}`);
+    }
+    if (g.failedFiles.length) {
+      const logFile = path.join(stepDir, "test-step.log");
+      fs.writeFileSync(logFile, out);
+      const t = spawnSync(process.execPath, [path.join(ROOT, "ops", "known-failure-triage.mjs"), logFile], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+      process.stdout.write(((t.stdout || "") + (t.stderr || "")).replace(/\s+$/, "") + "\n");
+    }
+  } else {
+    const failedFiles = [...out.matchAll(/^(?:FAIL|TIMED OUT) (test\/\S+) —/gm)].map((m) => m[1]);
+    gate("tests", [r.error ? `the test step could not run (${r.error.message})` : `the test runner did not complete (exit ${r.status}); the files it failed are named in its output above`, ...failedFiles],
+      "the runner's summary did not arrive, so no counts are claimed; its output is above");
   }
-  for (const f of [...quarantined].filter((f) => !all.includes(f))) console.log(`QUARANTINE  ${f} — registered but not found in test/ (a stale register entry; reported, not gating)`);
 }
 
 /* 8. In a browser, against a local server on a free port (never one somebody else is using).

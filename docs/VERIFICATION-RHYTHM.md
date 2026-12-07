@@ -49,3 +49,23 @@ node ops/scheduled.mjs --list  # the stages, named, running nothing
   while an attribute a person hears (aria-label, alt, title, placeholder) is still judged.
   The calibration in `test/text.test.mjs` proves both directions, and
   `node ops/editable.mjs` reports 0 words not editable. No permanent red stands.
+
+- **The test step runs one file per spawn, and a publish triages instead of re-proving**
+  (7 December 2026, the publish-streamlining build, on the SPILL pattern of the same week).
+  `ops/test-runner.mjs` runs each test file alone: a failure names its file as well as its
+  test, each file is killed at its own bound (`test/time-budgets.json` — seeded empty, since
+  no Public test file has a recorded hang; a file enters only on two recorded hangs, with its
+  measured duration in its entry), and each file's duration is recorded
+  (`ops/test-timings.json`) for the shard plan. `test/known-failures.json` is the step's
+  standing-failure register, read by the publish triage (`ops/known-failure-triage.mjs`;
+  `npm run gate-triage -- <log>`, and check.mjs runs it over its own step whenever the step
+  fails): a failure the register names is known and needs no pristine re-run at a publish; a
+  new one gets the pristine check. The register was seeded empty on measurement — the plain
+  check on pristine `582434c` passed every test in the 6 December publish and again the
+  night the register was made — and it changes no exit code: the gate's verdict is what it
+  was, and a standing failure stays red in it. When a publish set branch
+  (`public-publish-set*`) is pushed, `.github/workflows/publish-gate.yml` runs the fast gates
+  and the sharded test step in CI beside the assembly and its review, and its report job
+  renders the same triage over the joined logs; it reports and never blocks, and it is not a
+  required check. The browser suites keep their homes: the accessibility gate in every
+  check, the rest in the nightly.

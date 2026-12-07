@@ -69,7 +69,10 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
    (owner ruling, 28 November 2026): failures are named so they can be fixed, and no failure
    stops a landing or a publish. A contributor's pull request is the one exception — it merges
    only when the contributor gate reports no new failures (see
-   [CONTRIBUTING.md](CONTRIBUTING.md)).
+   [CONTRIBUTING.md](CONTRIBUTING.md)). The test step's standing
+   failures are registered and triaged rather than re-proved at each publish, and a publish
+   set branch runs the same gate sharded in CI, reporting only — the machinery is written up
+   in [docs/VERIFICATION-RHYTHM.md](docs/VERIFICATION-RHYTHM.md).
 4. **Where things live.** The repository is `Badger-Gather/badgersupports` on GitHub. The
    Netlify site is the one linked in `.netlify/state.json`; the database is that site's
    Netlify Database, its structure in `netlify/database/migrations/`. Photo originals live in

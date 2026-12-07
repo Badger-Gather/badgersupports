@@ -112,6 +112,9 @@ const SHORT_EXITS = {
   "refresh-legal.mjs": "one line when the Connect service configuration is not set",
 };
 const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs", "build.mjs", "write-back.mjs",
+  /* The publish-streamlining commands (7 December 2026): the test step runner, its shard planner,
+     and the publish triage each print a report and end through finish(). */
+  "test-runner.mjs", "gate-shards.mjs", "known-failure-triage.mjs",
   /* The behaviour suite's twelve group files (C-40): each prints a report and ends through
      finish(). The shared harness is a module, not a command, and ends nothing. */
   "interact-menu.mjs", "interact-uploads.mjs", "interact-workshop.mjs", "interact-staff.mjs",
