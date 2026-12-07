@@ -8,30 +8,28 @@
   "blocks": [
     {
       "id": "b-gi-ways",
-      "frame": "quiet",
       "type": "involve",
       "heading": "h1",
       "title": "Get Involved",
       "photos": [
-        "m-tabling-library",
-        "m-tabling-conversation",
-        "m-involved-tabling-signup"
+        "m-team-openhouse",
+        "m-people-welcome",
+        "m-people-planter-solo"
       ],
       "items": [
         {
           "id": "inv-volunteer",
           "title": "Volunteer",
-          "closedLabel": "About Volunteering",
           "primary": true,
-          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs. Apply by December 18 for Spring 2027.",
+          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs.",
           "link": {
-            "label": "View Volunteer Application",
-            "href": "/forms/volunteer-application/"
+            "label": "Express Interest",
+            "href": "https://forms.gle/2pXzV917oPX4VodY7"
           },
           "icon": "hand",
           "more": {
             "anchor": "volunteering",
-            "photo": "m-involved-tabling-team",
+            "photo": "m-involved-volunteers",
             "title": "Volunteers",
             "lead": "Volunteers at Badger Supports are a new program offered starting 2026–2027, and they are trained to participate in all areas of our Directorates.",
             "lists": [
@@ -44,24 +42,22 @@
                 ]
               }
             ],
-            "after": "Apply by December 18, 2026 at 11:59 PM for Spring 2027. New volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM. Questions? Email hiring@badgersupports.org.",
+            "after": "New Volunteer Intake revolves around Volunteer Training, which is offered throughout the semester.",
             "link": {
-              "label": "View Volunteer Application",
-              "href": "/forms/volunteer-application/"
+              "label": "Express Interest & Apply Here",
+              "href": "https://forms.gle/2pXzV917oPX4VodY7"
             }
-          },
-          "form": "volunteer-application"
+          }
         },
         {
           "id": "inv-staff",
           "title": "Staff Positions",
-          "closedLabel": "About Working Here",
           "form": "staff-application",
-          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week. Apply by December 18 for Spring 2027.",
+          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week.",
           "icon": "badge",
           "link": {
-            "label": "View Staff Application",
-            "href": "/forms/staff-application/"
+            "label": "How Hiring Works",
+            "href": "#hiring"
           },
           "more": {
             "anchor": "hiring",
@@ -72,8 +68,8 @@
               {
                 "ordered": true,
                 "items": [
+                  "A Letter of Recommendation & Resume",
                   "Written Application",
-                  "Resume",
                   "Up to Two Interviews"
                 ]
               },
@@ -85,43 +81,26 @@
                 ]
               }
             ],
-            "after": "Apply by December 18, 2026 at 11:59 PM for appointments in Spring 2027. Required training for new staff is Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
             "link": {
-              "label": "View Staff Application",
-              "href": "/forms/staff-application/"
+              "label": "View Our Application",
+              "href": "https://forms.gle/QM12SgfBVx6euUCD6"
             }
           }
         },
         {
           "id": "inv-list",
           "title": "Email List",
+          "text": "Stay up-to-date on our latest updates, events, and more.",
           "link": {
             "label": "Join Our Email List",
-            "href": "/join/email-list/#b-form-email-list"
+            "href": "/join/email-list"
           },
           "icon": "mail"
         }
       ]
     },
     {
-      "id": "b-gi-contact",
-      "frame": "quiet",
-      "type": "text",
-      "title": "Questions About Volunteering",
-      "body": [
-        "For questions about volunteer opportunities, training or the application, email hiring@badgersupports.org."
-      ],
-      "links": [
-        {
-          "label": "Email About Volunteering",
-          "href": "mailto:hiring@badgersupports.org",
-          "icon": "mail"
-        }
-      ]
-    },
-    {
       "id": "b-gi-spill",
-      "frame": "quiet",
       "type": "spill",
       "title": "Write Back as a Student Supporter",
       "body": [
@@ -137,28 +116,6 @@
           "href": "https://badgerspill.org/how-it-works/"
         }
       ]
-    },
-    {
-      "id": "b-gi-spill-share",
-      "frame": "quiet",
-      "type": "spillshare",
-      "title": "Put the SPILL Form on Your Website",
-      "body": [
-        "Any website can offer the Badger SPILL form — a residence hall page, a student org site, a campus resource list. Students write their SPILL on your page, and it goes only to Badger SPILL. Your site cannot see what they write."
-      ],
-      "codeLead": "Copy this code and paste it into your page where you want the form to appear:",
-      "copyCode": "Copy the Code",
-      "plainLabel": "Smaller code, without the script",
-      "copyPlain": "Copy the Smaller Code",
-      "buttonLead": "No room for the full form? Link a button to Badger SPILL instead:",
-      "copyButton": "Copy the Button Code",
-      "styledLead": "On your page, that link can be styled as a button, like this:",
-      "copied": "Copied — paste it into your page.",
-      "copyFailed": "Copy failed. Select the code and copy it by hand.",
-      "primary": {
-        "label": "Submit a SPILL",
-        "href": "https://badgerspill.org/#spill-form"
-      }
     },
     {
       "id": "b-gi-faq",
@@ -177,8 +134,7 @@
           "id": "q-hiring",
           "q": "Tell me more about your hiring process.",
           "a": [
-            "Applicants complete a Written Application and submit a Resume, and may include a Cover Letter or a Personal Portfolio that highlights their experience or creativity. Selected candidates are then invited to up to two interviews.",
-            "For Spring 2027, applications close December 18, 2026 at 11:59 PM. Applicants hear about next steps by January 6, virtual interviews are January 11–12, and everyone hears about appointments by January 15. New staff and volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
+            "Applicants submit a Letter of Recommendation and Resume, complete a Written Application, and may include a Personal Portfolio or Sample that highlights their experience or creativity. Selected candidates are then invited to up to two interviews.",
             "Interested students do not apply for a specific position. Instead, they share their interests and relevant experiences, and if selected, a role within Badger Supports is offered based on organizational needs and individual fit."
           ]
         },
@@ -202,30 +158,10 @@
         }
       ],
       "ask": {
-        "label": "Email Us at hiring@badgersupports.org",
-        "href": "mailto:hiring@badgersupports.org"
+        "label": "Email Us at hello@badgersupports.org",
+        "href": "mailto:hello@badgersupports.org"
       },
-      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org.",
-      "frame": "quiet"
-    },
-    {
-      "id": "b-gi-explore",
-      "type": "text",
-      "title": "Find your people",
-      "body": [
-        "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
-      ],
-      "links": [
-        {
-          "label": "Campus Events Explorer",
-          "href": "/explore/events/"
-        },
-        {
-          "label": "Explore Campus",
-          "href": "/explore/"
-        }
-      ],
-      "frame": "quiet"
+      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org."
     }
   ]
 }

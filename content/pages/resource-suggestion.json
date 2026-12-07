@@ -10,7 +10,8 @@
     {
       "id": "b-form-resource-suggestion",
       "type": "form",
-      "form": "resource-suggestion"
+      "form": "resource-suggestion",
+      "title": "Suggest a Resource"
     }
   ]
 }

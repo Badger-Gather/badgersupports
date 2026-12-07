@@ -69,7 +69,7 @@
       "place": "sac-caucus",
       "signup": "none",
       "href": "/join/craft-nights",
-      "media": "m-people-bracelet-making"
+      "media": "m-people-bracelets"
     },
     {
       "id": "craft-2026-09-02",
@@ -84,7 +84,7 @@
       "place": "sac-caucus",
       "signup": "none",
       "href": "/join/craft-nights",
-      "media": "m-people-visionboards-pair"
+      "media": "m-people-visionboards"
     },
     {
       "id": "craft-2026-09-14",
@@ -99,7 +99,7 @@
       "place": "lcm",
       "signup": "none",
       "href": "/join/craft-nights",
-      "media": "m-craft-perler-hands"
+      "media": "m-people-perler"
     },
     {
       "id": "dogs-2026-09-25",
@@ -153,7 +153,7 @@
       "place": "sac-caucus",
       "signup": "none",
       "href": "/join/craft-nights",
-      "media": "m-craft-bedazzle"
+      "media": "m-people-bedazzle"
     },
     {
       "id": "housing-2026-10-07",
@@ -194,7 +194,7 @@
       "place": "sac-multipurpose",
       "signup": "none",
       "href": "/join/craft-nights",
-      "media": "m-craft-planter"
+      "media": "m-people-planter"
     },
     {
       "id": "craft-2026-10-20",

@@ -1,4 +1,3 @@
-import { timeNotice, timeContact, eventClass, eventTags, unavailableEvents } from "../event-status.mjs";
 /* A program section. Three variants so the three programs do not read as three identical cards:
  *   feature  — a large photo and the program's facts as a timetable (peer support groups)
  *   gallery  — the next dates, and a swipeable strip of photos (craft nights)
@@ -12,51 +11,16 @@ import { timeNotice, timeContact, eventClass, eventTags, unavailableEvents } fro
 import { html, attrs } from "../html.mjs";
 import { link, go } from "../context.mjs";
 import { picture } from "../media.mjs";
-import { nextDated, rowsBetween, dateParts, timeRange, dayRange } from "../events.mjs";
+import { nextDated, dateParts, timeRange } from "../events.mjs";
 import { reel } from "./embed.mjs";
-import { eventState } from "../../shared/event-state.mjs";
-import { programForEvents } from "../../shared/programs.mjs";
-import { timeUnconfirmed, calendarHref, hasCalendarTimes } from "../ics.mjs";
-import { icon } from "../icons.mjs";
 
 const ARROW_L = html`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ARROW_R = html`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const PLUS = html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>`;
 
 const paras = (body) => (Array.isArray(body) ? body : body ? [body] : []).map((p) => html`<p>${p}</p>`);
 const links = (ctx, list) => (list?.length ? html`<ul class="more-links">${list.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : "");
 
 const heading = (b) => (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`);
-
-function firstVisit(b, ctx) {
-  if (!b.upcoming) return "";
-  if (ctx.data.eventsState?.stale) return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupUnavailable")}</p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askSchedule"), "mail")}</div>`;
-  const rows = rowsBetween(ctx.data.events || {}, ctx.today, 7, { includeSkipped: true }).filter(r => r.program === b.upcoming.program && eventState(r, ctx.now) !== "ended");
-  const [next] = rows.filter(r => !r.cancelled);
-  if (!next) {
-    const cancelled = rows.find(r => r.cancelled);
-    if (cancelled) {
-      const cp = dateParts(cancelled.date, ctx.t);
-      return html`<div data-live="visit"><p class="visit-notice">${ctx.t("schedule.cancelled")}: ${cp.dowLong}, ${cp.monLong} ${cp.dom}</p><p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p></div>`;
-    }
-    const prog = programForEvents(b.upcoming.program, null);
-    if (prog?.comingSoon) return html`<div data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p><div class="visit-actions">${prog.requestHref ? go(ctx, prog.requestHref, ctx.t(prog.requestLabel)) : ""}${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div></div>`;
-    return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
-  }
-  const p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
-  return html`<div data-live="visit"><article${attrs({ class: eventClass("visit-event ev", next, ctx.now), "data-starts": next.startsAt, "data-ends": next.endsAt, "data-date": next.date })}>
-    <p class="visit-label">${b.upcoming.label || ctx.t("program.nextGroup")}${next.date === ctx.today ? html`<span class="sr-only visit-sep">, </span>` : ""}<span class="visit-tags">${next.date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</span></p>
-    <p class="ev-time"><strong>${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}</strong> · ${timeRange(next.start, next.end, ctx.t)}</p>
-    ${next.place ? html`<p class="visit-room">${next.place.name}${next.place.detail ? ` · ${next.place.detail}` : ""}</p>` : ""}
-    <div class="visit-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? link(ctx, next.place.href, ctx.t("schedule.directions"), { class: "btn visit-action", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>
-  </article></div>`;
-}
-
-function featureList(b, ctx) {
-  if (!b.list) return "";
-  const items = b.list.items.map(i => html`<li><strong>${i.href ? link(ctx, i.href, i.term) : i.term}:</strong> ${i.text}</li>`);
-  return html`<div class="talk"><h3>${b.list.label}</h3>${b.list.ordered ? html`<ol>${items}</ol>` : html`<ul>${items}</ul>`}</div>`;
-}
 
 /* feature: a big photo (or, on a program's own page, its Instagram video) and the facts */
 function feature(b, ctx) {
@@ -67,48 +31,38 @@ function feature(b, ctx) {
   <div>
     ${heading(b)}
     ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
-    ${firstVisit(b, ctx)}
     ${paras(b.body)}
     ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
-    ${featureList(b, ctx)}
+    ${b.list ? html`<div class="talk"><h3>${b.list.label}</h3><ul>${b.list.items.map((i) => html`<li><strong>${i.term}:</strong> ${i.text}</li>`)}</ul></div>` : ""}
     ${b.note ? html`<p class="not-therapy">${b.note}</p>` : ""}
-    ${b.primary || b.links?.length ? html`<div class="feature-foot">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : ""}
+    ${links(ctx, b.links)}
   </div>
   ${b.embed ? media : ""}
 </div>`;
 }
 
-function galleryEmpty(b, ctx) {
-  const prog = b.upcoming ? programForEvents(b.upcoming.program, null) : null;
-  if (prog?.comingSoon) return html`<p class="visit-notice">${ctx.t(prog.comingSoon)}</p>${prog.requestHref ? html`<p>${go(ctx, prog.requestHref, ctx.t(prog.requestLabel))}</p>` : ""}<p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p>`;
-  return html`<p class="visit-notice">${ctx.t("events.none")}</p><p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p>`;
-}
-
 function gallery(b, ctx) {
   const src = ctx.data.events;
-  const stale = !!ctx.data.eventsState?.stale;
-  const next = !stale && b.upcoming && src ? nextDated(src, ctx.today, b.upcoming.count || 2, b.upcoming.program, ctx.now) : [];
+  const next = b.upcoming && src ? nextDated(src, ctx.today, b.upcoming.count || 2, b.upcoming.program) : [];
   return html`<div class="wrap">
   <div>
     ${heading(b)}
     ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
     ${paras(b.body)}
-    <div data-live="next">${stale ? unavailableEvents(ctx) : next.length ? html`<h3 class="sr-only">${b.upcoming.label || ctx.t("program.upcomingLabel")}</h3><ul class="next-list">${next.map((r) => {
+    <div data-live="next">${next.length ? html`<h3 class="sr-only">${b.upcoming.label || ctx.t("program.upcomingLabel")}</h3><ul class="next-list">${next.map((r) => {
       const p = dateParts(r.date, ctx.t);
-      return html`<li${attrs({ class: eventClass("ev", r, ctx.now), "data-starts": r.startsAt, "data-ends": r.endsAt })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${r.short}</strong> <span><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${timeRange(r.start, r.end, ctx.t)}${r.place ? ` · ${r.place.name}` : ""}</span> ${timeNotice(ctx, r)}${eventTags(ctx, r)}</div></li>`;
-    })}</ul>` : galleryEmpty(b, ctx)}</div>
+      return html`<li${attrs({ "data-starts": r.startsAt, "data-ends": r.endsAt })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span><span class="dom">${p.dom}</span><span class="mon">${p.mon}</span></div><div><strong>${r.short}</strong><span><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${timeRange(r.start, r.end, ctx.t)}${r.place ? ` · ${r.place.name}` : ""}</span></div></li>`;
+    })}</ul>` : ""}</div>
     ${links(ctx, b.links)}
   </div>
   <div class="strip" data-strip>
-    <div class="strip-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id) => html`<div><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem" })}</div></div>`)}</div>
-    <div class="strip-controls"><button type="button" data-strip-prev aria-label="${ctx.t("strip.prev")}">${ARROW_L}</button><div class="strip-dots">${b.photos.map((id, i) => html`<button${attrs({ type: "button", "data-strip-dot": true, "aria-label": ctx.t("carousel.dot", { n: i + 1 }), "aria-current": i === 0 ? "true" : null })}><span aria-hidden="true"></span></button>`)}</div><button type="button" data-strip-next aria-label="${ctx.t("strip.next")}">${ARROW_R}</button><span class="strip-count sr-only" data-strip-count aria-live="polite"></span></div>
+    <ul class="strip-track" tabindex="0" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id) => html`<li><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem" })}</div></li>`)}</ul>
+    <div class="strip-controls"><button type="button" data-strip-prev aria-label="${ctx.t("strip.prev")}">${ARROW_L}</button><button type="button" data-strip-next aria-label="${ctx.t("strip.next")}">${ARROW_R}</button><span class="strip-count" data-strip-count aria-live="polite"></span></div>
   </div>
 </div>`;
 }
 
 function topics(b, ctx) {
-  // Shown open, the list keeps the id its fold had, so links to "<anchor>-details" still land on it.
-  const list = html`<ol${attrs({ class: "topics", id: b.disclosure ? null : `${b.anchor || b.id}-details` })}>${b.topics.map((t) => html`<li><div><strong>${t.href ? link(ctx, t.href, t.term) : t.term}</strong>${t.text ? html`<p>${t.text}</p>` : ""}</div></li>`)}</ol>`;
   return html`<div class="wrap">
   <header>
     ${heading(b)}
@@ -116,7 +70,7 @@ function topics(b, ctx) {
     ${paras(b.body)}
   </header>
   ${b.photos?.length ? html`<div class="photo">${picture(ctx, b.photos[0], { sizes: "(max-width: 860px) calc(100vw - 2rem), 22rem" })}</div>` : ""}
-  ${b.disclosure ? html`<details class="program-details" id="${b.anchor || b.id}-details"><summary>${b.disclosure}${PLUS}</summary>${list}</details>` : list}
+  <ol class="topics">${b.topics.map((t) => html`<li><div><strong>${t.href ? link(ctx, t.href, t.term) : t.term}</strong>${t.text ? html`<p>${t.text}</p>` : ""}</div></li>`)}</ol>
   <div class="topics-foot">${b.primary ? link(ctx, b.primary.href, b.primary.label, { class: "btn", icon: "arrow" }) : ""}${(b.links || []).map((l) => go(ctx, l.href, l.label, l.icon || "arrow"))}</div>
 </div>`;
 }
@@ -126,15 +80,15 @@ const VARIANTS = { feature, gallery, topics };
 export default {
   type: "program",
   label: "Program section",
-  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
-  data: ["events", "eventsState"],
-  client: ["strip.js"],
+  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", title: "text!", lead: "text", body: "paragraphs", list: "termlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", primary: "link" },
+  data: ["events"],
+  client: ["strip.js", "embed.js"],
   refresh: (b) => !!b.upcoming,
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
     const v = VARIANTS[b.variant];
     if (!v) throw new Error(`${b.id}: unknown program variant ${b.variant}`);
-    return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""}${b.boxed ? " is-boxed" : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
+    return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
   },
 };

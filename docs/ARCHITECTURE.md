@@ -135,7 +135,7 @@ private read in public, because there are no wrappers (the `netlify-backend-loca
 | moodRead | GET | `/api/mood` | public |
 | moodTap | POST | `/api/mood` | public |
 | authStart | GET | `/api/auth/start` | public |
-| authCallback | GET, POST | `/api/auth/callback` | public |
+| authCallback | GET | `/api/auth/callback` | public |
 | authSignOut | POST | `/api/auth/signout` | public |
 | authStatus | GET | `/api/auth/status` | public |
 | signinQuotes | GET | `/api/signin-quotes` | public |
@@ -143,7 +143,6 @@ private read in public, because there are no wrappers (the `netlify-backend-loca
 | staffForms | GET | `/api/staff/forms` | director |
 | staffSubmissions | GET | `/api/staff/forms/<key>/submissions` | director |
 | formSwitch | POST | `/api/staff/forms/<key>/switch` | director |
-| formSettings | POST | `/api/staff/forms/<key>/settings` | director |
 | staffRetry | POST | `/api/staff/outbox/retry` | director |
 | editSource | GET | `/api/staff/edit/source` | director |
 | editHistory | GET | `/api/staff/edit/history?target=<target>` | director |
@@ -182,27 +181,6 @@ private read in public, because there are no wrappers (the `netlify-backend-loca
 
 Every API response is `Cache-Control: no-store` with `nosniff`. API pages are `noindex` and carry no analytics.
 
-### Form settings on the card
-
-`/staff/` \u2192 **Website Forms**: each form's card is the only editor for its seven settings and its
-Open/Close switch (the step-by-step Setup wizard retired on 3 December 2026; the card was already the
-full editor, and the wizard wrote the same store). The card's Form Settings fold also carries what the
-wizard showed around the fields: the caution for the form's kind, the receiving line (listed team and
-destination), the note on what saving does not do, and a link to the form itself. A short guide above
-the list, **Setting Up a Form for the First Time**, names the order the card's controls are used in; it
-edits nothing. Settings save through `POST /api/staff/forms/:key/settings` and the switch through
-`POST /api/staff/forms/:key/switch`, with the permission split the wizard enforced: dates and the Google
-Form link need `forms.switch:<key>`, wording needs `site.edit`, and opening asks for the form key as its
-confirmation. Shared `writeFormSettings` and `writeFormSwitch` operations commit each change on its own.
-A stale settings version rejects a save as a conflict, and the fold reloads the current settings in
-place, keeping typed entries. Cache clearing follows the commit; a purge failure reports saved data plus
-the existing delay notice.
-
-The wizard reads no submission answers and grants no permissions. Its receiving-team label comes from the source
-workflow metadata and requires confirmation in Connect; it does not assign people. Receipts, backups and retry schedules
-remain separate setup, not decorative controls in this wizard. Questions, historical definitions and eligibility rules
-are unchanged. The public website uses its own small guided component, not the separate Connect app's runtime.
-
 ### Forms without JavaScript
 
 A form posts as a plain HTML form, and every answer is a page:
@@ -218,47 +196,26 @@ With JavaScript, `src/client/form.js` posts JSON and shows the same outcomes in 
 
 ### Events between publishes
 
-The initial page response and private preview read the current Connect event list for pages with refreshing blocks, so JavaScript is not required for schedule freshness. Resources and Wall retain their existing last-good behavior. An event read is held in a warm function for one minute; the API CDN holds it five minutes, browser zero. On failure the last successful public list is used, otherwise the build's list. A page containing stale source data is not cached; the event API failure answer is held thirty seconds.
+A page built from Connect's events carries `data-refresh="events"` when it has a block that declares `refresh`
+(schedule, events, event hero, directions, and program when it lists upcoming events). As it loads,
+`src/client/schedule.js` asks `/api/events/<page id>` and swaps in what changed: only the `data-live` parts where a
+block has them, otherwise the section; an empty answer hides the section. If the ask fails, the page stays as published.
 
-The renderer and browser share the end-time classifier. At an explicit end instant, an event leaves upcoming cards and calendar lookup and can appear in recent events. Happening Now is editable. A missing end stays unknown; no duration is invented. Browser labels update every thirty seconds while visible, and Connect event blocks refresh every five minutes. Changes that would remove a focused action wait until focus leaves its row or section. Dates remain in America/Chicago. The existing day-based offset conversion still needs dedicated pre-transition/repeated-hour DST handling; ordinary afternoon dates and recess exclusions are covered.
-
-### Current team profiles and alumni history
-
-Connect team recognition is runtime-only. Production builds validate the export but serialize no people into HTML, sitemap, media copies or the server snapshot. Relevant page draws read the signed current export with no held or persisted roster fallback. Unavailable team data returns 503/no-store, including private preview. Current canonical profile routes win over aliases and legacy group catch-alls. Compatibility aliases accept only public team paths; one current eligible person must own an alias, and an ambiguous alias answers 404. A revision failure also returns a team 503 rather than publishing a partial revision. Preview composition/render failures preserve private no-store/noindex headers. The same-origin photo proxy accepts only the configured source origin and matching identity path, optional source version, no redirects, four approved raster types with magic bytes and a 4 MiB header/stream limit. Browser caching is zero; CDN caching is bounded at five minutes. An older version query may return the producer's current eligible upload; it is not a historical-photo guarantee. The unavailable team section offers Try Again. `test/team-live.test.mjs` is self-contained by default: synthetic complete and unfinished profiles have distinct identities separate from later runtime additions. It ignores files beside the repository. An explicitly set `CONNECT_TEAM_FIXTURE` selects a fresh actual-handler fictional export; an unreadable or malformed explicit file fails rather than silently replacing integration coverage. A paired integration run must provide that export and verify zero skipped cross-repository cases. A standalone clone keeps only that producer-specific case explicitly skipped.
-
-Opening collages in Home, pagehead, eventhero and page-heading involve blocks expose all their photo sources immediately. Loading and fetch priority are independent: all opening photos are eager, with only the leading photo given high priority. Ordinary secondary blocks retain lazy loading. Existing srcsets, sizes, formats, focal rules and image bodies are unchanged. Home’s three circles share an entrance schedule; their separate drift durations/directions, Pause and reduced-motion behavior remain.
-
-Directory and related portraits use normal browser priority. The current, non-stale directory response adds request-local preload hints for its actual opening group: two card positions on phones and four above the two-column breakpoint. Missing photos occupy positions; later groups never fill their vacancies. Hints use the same bounded ID/version URLs, are absent from production snapshots and unavailable/prototype responses, and never alter saved page objects. One observer activates every portrait in the viewport independently; speculative rows do not compete for the visible group’s bandwidth. Keyboard focus starts its destination immediately. No portrait waits for another request to succeed, fail or reach a deadline. Unsupported IntersectionObserver retains native lazy loading, and no-script SVG output stays unchanged. The main profile portrait remains eager/high. Completed photos reveal independently, with unchanged reserved geometry and clean initials on failure. A photo response carries an ETag over its validated content type and binary bytes. Conditional GET/HEAD can reuse browser-held bytes only after the current source and all validation succeed; changed bytes get a new tag, and missing/revoked/invalid sources keep their current no-store failure. Browser freshness remains zero and CDN freshness remains five minutes. This does not add a roster or source-photo cache. Local conditional-response checks do not establish Netlify CDN behavior.
-
-Alumni history is disabled in `content/alumni-history.json` until an approved display subset is installed in the existing private publication store note `public-alumni-history`. There is no public Sheet endpoint or new Connect action. `ops/alumni-history.mjs <review.json> [--out=<private-file>]` validates/prepares a local subset, filters confirmed former/display-approved/non-current records, writes with mode 600 without overwrite, and refuses output in a Git tree (including through symlinks). It never uploads. The runtime validates that exact envelope again and projects names, approximate periods, titles and BSS/BSN provenance into native disclosure groups; private contact/research/status data are excluded. Production has no fixture roster or last-good history fallback. Approval and current-status checks are existing content requirements, not inferred from file names.
+`netlify/lib/live-events.mjs` answers with the build's own renderer, from what the build wrote into `server.json`
+(`events`: each page's refreshing blocks, the places, the programs, Connect's reading rules; no key) and Connect's
+`publicEvents` now. A warm function asks Connect at most once a minute. The CDN holds an answer five minutes, and
+ten more while it refetches; a browser one minute. When Connect cannot be read the answer is the publish's list,
+held half a minute. Calendar buttons on these pages open `/api/calendar/<event>.ics`, made the same way; an event
+gone since the page loaded gets a short page saying so. Both routes refuse a query string, so nobody can ask past
+the cache. A prototype build answers from its fixtures and never calls Connect. A block that was not on the
+published page cannot appear before the next publish.
 
 ## Intake
 
 `netlify/lib/intake.mjs`.
 
-**Form Settings.** Each form card on `/staff/` offers start time, displayed deadline and stop time to its existing
-`forms.switch:<key>` holder, and title, introduction and closed message to `site.edit`. Mixed saves require both;
-an editor gains no submission counts, answers, retry or intake control. Settings save immediately without a rebuild,
-with an expected version and append-only `form_settings_history` in the same transaction. A conflicting save returns
-409 and keeps the browser's entries. Question IDs, requiredness and policy sections are not changed by these controls.
-An explicitly saved title/introduction overrides the page's title/closed introduction; untouched fields retain their
-existing page overrides. Presentation settings do not renumber question definitions or replace historical answers.
-
-Times are entered in America/Chicago and resolved with `chicagoInstant`: impossible wall times are rejected and a
-repeated hour uses its earlier occurrence. Start is inclusive, stop exclusive. Manual Close always wins; manual Open
-enables only the configured window. Blank bounds leave intake manual. The displayed deadline is informational:
-the staff application labels it Priority Deadline and preserves rolling intake afterwards. The recommendation form
-has its own displayed deadline, referenced by the staff instructions and required acknowledgment. A hard cutoff is
-set independently with Stops Accepting. No current cycle dates are invented or opened by shipping this feature.
-`currentForm()` applies settings to GET, submit, file upload, state and staff summaries. Dated pages (including form
-badges) and state replies are no-store so an automatic transition cannot outlive a cached state. Saves/switches also
-purge the existing form/page tags; a failed purge retains the existing visible lag warning.
-
-**Which definition.** The shipped definition in `content/forms/` — the one source of a form's questions
-since the December 2026 combine (`docs/FORM-SOURCE-RECONCILIATION-2026-12-03.md`). `form_versions` is the
-archive of the versions a form has had, read only so a submission can be read against the questions it
-answered (`definitionFor`); it no longer decides the live form. A definition that fails
-`definitionProblems()` answers 503 `form.broken` rather than guess.
+**Which definition.** The shipped definition in `content/forms/`, unless a newer version is published in
+`form_versions`. A definition that fails `definitionProblems()` answers 503 `form.broken` rather than guess.
 
 **Open or closed.** The switch row in `form_state` wins over the definition's own `state`. A form with no questions
 is closed. The closed message comes from the switch row, else from the definition. Once a row exists, the launch
@@ -298,20 +255,6 @@ A second identical submission returns the first one's reference.
 question (404), not a PDF by type or by its first bytes (415), too big (413). All but the last two are decided
 before a byte is read. The reply is an id; Send carries only that. Nothing serves a file back: there is no route out.
 An upload nobody claimed is deleted after a day. Twenty uploads an hour per form per connection.
-
-Delivery first requires Connect to acknowledge every saved file descriptor. The outbox then sends the claimed
-upload bytes through signed `publicFormFilePiece` calls, at most 512 KiB per piece. A retry uses the same answer
-and file ids, probes piece zero, and sends only the receiver's still-wanted pieces. No inner restart loop runs;
-a refused/reset or interrupted file remains failed for the existing bounded retry. The receiver verifies the
-assembled size, SHA-256 and PDF signature before confirming completion. Only after every attachment completes
-does a claim-guarded transaction mark `connect.ingest` sent, stamp `uploads.delivered_at`, and record delivery.
-Local bytes stay in their existing upload rows; this change adds no deletion or retention policy.
-
-A delivery invocation shares a forty-second sending budget and caps each signed call to the remaining time.
-Unstarted claimed rows are released for a later run. Historical answer-only sent rows with unstamped uploads
-count as pending; an explicit Try again requeues only incomplete PDFs on forms that reader may retry. A form
-read alone never retries them. Missing historical definitions fail rather than substituting another version's
-questions. Receipts, backup, schedules, form switches and recruitment decisions remain separate activation steps.
 
 **Rate limits.** Forms: 40 an hour per form per connection (`FORM_PER_HOUR`, `netlify/lib/router.mjs`). Mood: 30 an hour. Files: 20 an hour. The connection is an HMAC of the
 address with `RATE_SALT`, cut to 32 characters. It is kept only in `rate_limits`, and windows older than a day are cleared at the next write. **No address is stored
@@ -359,17 +302,14 @@ Tests: `test/staff.test.mjs`, two tests named for Google and quotes.
 **Signing in** (`netlify/lib/staff.mjs`). This site keeps no accounts, passwords or roster. `/api/auth/start` sets a
 random state in a ten-minute cookie, keeps a PKCE verifier and nonce in `auth_starts`, and sends the browser to
 Connect's `public-sso.html` with the state and the verifier's hash in the fragment. The director signs in there as
-they always do. Connect's door sends them back to `/api/auth/callback` by a form POST carrying a one-time code and
-the state in the body (a GET return with both in the query is still accepted); the state must match the cookie
+they always do. Connect sends them back to `/api/auth/callback` with a one-time code; the state must match the cookie
 and a start not yet used, and the code is traded server to server for a note Connect signs with `PUBLIC_SSO_SECRET`
 (`connect.mjs`, `verifyAssertion()`). The note gives Connect's own id for the person, their first name (empty when
 Connect's setting says not to share first names) and their scopes. A row in `staff_sessions`, keyed by a hash of the cookie, keeps it for **eight hours**. The callback then
-redirects to the page Sign in was pressed on. On a GET return, Netlify puts the callback's query on that redirect, because it has none of its own
+redirects to the page Sign in was pressed on. Netlify puts the callback's query on that redirect, because it has none of its own
 (read on the live site 2 Nov 2026; the local rig does the same, `ops/dev-server.mjs`, `netlifyLocation()`), so the page's inline
-script takes `code` and `state` off the address in a browser that has just signed in, and leaves the rest. A POST return
-carries no query, so nothing reaches the address. The cookies are
-HttpOnly and `__Host-` on https; the session and hint cookies are `SameSite=Lax`, and the short state cookie is
-`SameSite=None` on https, so it is sent on Connect's cross-site form POST return (H-C3). A third cookie, `bss_staff_hint`, says only that someone signed
+script takes `code` and `state` off the address in a browser that has just signed in, and leaves the rest. The cookies are
+HttpOnly, `SameSite=Lax`, and `__Host-` on https. A third cookie, `bss_staff_hint`, says only that someone signed
 in on this browser, so pages know to load the edit button; every staff call checks the real session. Signing out
 ends this site's session only. **Reading answers lasts an hour from signing in** (built 24 Oct 2026); after that
 the staff page asks for a fresh sign-in, while editing and publishing words last the eight hours. Someone switched
@@ -398,9 +338,7 @@ form rules send those to Connect only, where who may read them is set.
 the bottom right of any page. A change is a row in `content_edits`, the latest per place, with the words it
 replaced. The shipped files stay the floor. Since 25 Oct 2026 (built locally, not deployed) a save publishes:
 "Publishing a save", above. `/api/staff/edits?download=1` is the same words as a file a build can lay over the
-files (`content/edits.json`); it needs `site.publish`. The file also records the floor each word
-was saved against; a build that finds the files have changed the same word since refuses and names
-both, rather than laying the saved word over the file change and losing it without a word.
+files (`content/edits.json`); it needs `site.publish`.
 
 **Trying it on a laptop.** `PORT=8901 node ops/dev-server.mjs --connect=http://127.0.0.1:8903` signs in and
 delivers through a local Connect rig (`PORT=8903 node ops/dev.mjs --seed` in the intranet folder), with that rig's
@@ -749,11 +687,9 @@ the platform offers it and nothing here uses it; **unknown** = needs the Netlify
 
 | Capability | State | Evidence | Cost, as recorded |
 |---|---|---|---|
-| Search and filtering | used: the resources page filters in the browser; the search page searches the pages in the browser (item 39, slice 39-A) | `src/client/resources.js`, `src/client/search.js` | none |
-| Static search over the pages | built (item 39, slice 39-A, approved by the owner 11 Nov 2026): an index of the public pages and their words, written at build time to `search-index.json`, matched in the visitor's browser; noindex pages (staff, the 404) stay out | `ops/build.mjs` (`searchIndex`), `src/render/blocks/sitesearch.mjs` | none beyond bandwidth |
+| Search and filtering | used: the resources page filters in the browser; no site-wide search | `src/client/resources.js` | none |
+| Static search over the pages | available, not built: an index written at build time | — | none beyond bandwidth |
 | Events and calendar files | used: from Connect at build, refreshed between publishes | `ops/connect-feed.mjs`, `netlify/lib/live-events.mjs` | functions, CDN-held |
-| Campus events feeds (item 41) | built (approved 11 Nov 2026): UW–Madison Events and the Wisconsin Union's full feed read at build and again between publishes by `GET /api/campus-events`; a failed read keeps the last good list; Badger Supports programs join from Connect's list. Owning role: Programs directorate checks the explorer monthly; the interest mapping is `content/explore/interests.json` | `ops/campus-feed.mjs`, `netlify/lib/campus-events.mjs`, `docs/research/EXPLORE-FEEDS-VERIFICATION-2026-11-11.md` | functions, CDN-held; the feeds are free |
-| Bus route topology (item 45) | built (approved 11 Nov 2026): Madison Metro GTFS reduced to route→stop topology at `content/transit/topology.json`; classification runs in `POST /api/bus-routes`; addresses are placed by `GET /api/geocode` through OpenStreetMap Nominatim and never kept. Owning role: Programs directorate reruns `node ops/transit-build.mjs` each Metro schedule period — the topology file names the feed's end date, and past it the data is stale | `ops/transit.mjs`, `ops/transit-build.mjs`, `netlify/lib/transit.mjs`, `docs/research/EXPLORE-TRANSIT-VERIFICATION-2026-11-11.md` | functions per comparison; the data is free under Metro's licence |
 | Waitlists, sign-ups | Connect's, not this site's | `DECISIONS.md`, one owner per fact | — |
 | Staff self-service | used: sign-in through Connect, the staff page, the editor | `netlify/lib/staff.mjs`, `edits.mjs` | database while staff use it |
 | Forms | used: the custom intake, authoritative | `netlify/lib/intake.mjs` | database wake per form page and send |
@@ -813,8 +749,7 @@ comment in one describes the day it was written: `001_intake`'s worker "not buil
 | Table | Holds |
 |---|---|
 | `form_state` | the on/off switch per form, its closed message, and who changed it |
-| `form_versions` | archived definitions, by form and version — the versions a form has had, kept so submissions stay readable; the shipped file alone decides the live form |
-| `form_settings` / `form_settings_history` | current per-form presentation/window and append-only successful changes |
+| `form_versions` | published definitions, by form and version |
 | `submissions` | reference, form, version shown and version submitted, answers, anonymous flag, status (`new`, `in_review`, `done`, `spam`, `withdrawn`). Nothing that identifies the sender's connection |
 | `submission_events` | what happened to a submission, by whom (an opaque Connect id) |
 | `outbox` | work that leaves the site: kind, a unique dedupe key, state (`pending`, `held`, `sent`, `failed`, `cancelled`), attempts, next try, last error |
@@ -883,48 +818,6 @@ personal fallback are different states. Effective remote behavior is not establi
 
 **Submission ownership.** This site owns its submission rows, and hands Connect a copy through the outbox.
 Connect's copy is what the team works from. Nothing here copies Connect's roster (`../../MASTER-PROMPT.md` §5).
-
-## Explore Campus tools (items 40–45; runbook for 42, 43, 44)
-
-Three of the Explore Campus tools read data this site does not own, and each has one owner
-of its content and one refresh path. Nothing in this section is live until the redesign and
-Explore branches merge and Nicholas publishes; the Explore hub at `/explore/` belongs to
-item 40, and the tools below link to it.
-
-**Resource cards and their source (item 42, EXPLORE-C).** A record in the resource library
-may carry a `source` object: `{ kind: "kb" | "badger-supports", publisher, url, status,
-reviewedAt (YYYY-MM-DD), reviewedBy (role, never a name) }`. The renderer
-(`src/render/blocks/resources.mjs`, `resourceVisible`) draws a card only when the record
-carries no source at all — today's editorially held records — or its source is approved;
-an outside record awaiting review never reaches the page, and the announced count is the
-shown count. A sourced card links to the official page and ends with its source line:
-publisher and last-reviewed date. The field contract for Connect's side (EXPLORE-X) is in
-the Exchange note `PUBLIC-EXPLORE-RESOURCE-SOURCE-2026-11-11.md`; Connect owns approval,
-this site only renders the outcome.
-
-**Academic Support Navigator (item 44, EXPLORE-G).** The question tree is content
-(`content/pages/explore-academic-support.json`, the `navigator` block's `navsteps` field),
-drawn by `src/render/blocks/navigator.mjs`. The build refuses a tree that does not join up
-(every step reachable from the first, every step able to reach an answer, exactly one way
-onward per answer) or an answer naming a resource the library does not hold and show.
-Student staff own the tree: changing a question or an answer is a content edit, and the
-gate re-checks it. The library holds no general academic-advising record today; the tree
-sends a student only to services the library holds, and its first screen says the tool is
-not academic advising.
-
-**Discover Classes by Interest (item 43, EXPLORE-F).** Offerings come from UW Course
-Search, the university's official listings; the evidence and the terms finding are in
-`docs/research/COURSE-SEARCH-API-2026-11-11.md`. Refresh is a run, not an edit: from the
-site folder, `node ops/courses.mjs` re-reads the current, upcoming and most recent served
-terms, keeps the courses the interest mapping (`content/courses.json`) claims that had
-published sections, and rewrites `content/fixtures/courses.json`. Any failure stops the
-run and leaves the last good data file untouched; a successful run is committed with the
-site like any other content change. Whoever runs it owns the refresh cadence (once a term
-is enough; the data changes when terms are published). The interest mapping is content
-owned by student staff and names its sources in the research note. The data file first
-shipped flagged as a verification sample; the owner accepted the API note on 11 Nov 2026
-and on 12 Nov 2026 ruled that Registrar permission need not be sought, so the pull writes
-the file without the flag and the tool is live.
 
 ## Photos at build time
 
@@ -1030,12 +923,3 @@ What keeps this site's usage bounded, and what would cut it further:
 each database used; the functions' memory; what a draft deploy costs (the billing pages do not name drafts);
 database storage, which the billing page (14 Aug 2026) says is billed no earlier than 1 July 2026, with no rate
 given. `../../MASTER-PROMPT.md` §11 holds any claim about those until it is read from Netlify.
-
-
-## Recommendation cycle context
-
-A Connect hiring cycle can give a referrer a link to `/forms/recommendation-letter/?cycle=hc-0123456789ab`. This identifier is filing context, not a credential or applicant identity. The letter client carries it as reserved `_cycle`; intake normalizes it and saves it in `submissions.context`, separately from answer columns. The accepted row and its signed outbox payload retain `context.hiringCycleId` on retries. A repeat with the same idempotency key cannot change it. Existing bare-link idempotency remains unchanged.
-
-Only recommendation letters accept the context. Explicit empty, repeated or malformed context is retained as an empty identifier, so Connect can put it in Unassigned rather than falling back to a different period. A well-formed unknown identifier is likewise for Connect to classify as Unassigned. Bare links omit context and retain the receiver's documented period-based fallback. Corrected/stale-form markup preserves the accepted request context. Context is absent from question definitions, answer columns and analytics events.
-
-Deploy the Connect receiver that understands this context before this sender. Migration 010 adds an object column with an empty default for old rows; it does not backfill cycle membership. Connect owns cycle configuration/filing and manual applicant associations. Public Form Settings still controls availability and dates; a cycle link never opens a form, grants access or matches an applicant by name.

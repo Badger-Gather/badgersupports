@@ -6,16 +6,12 @@
  *                               the verifier's hash and where to come back, all in the fragment.
  *   2. Connect                  the director signs in there as they always do, and is sent back
  *                               with a one-time code and the same state.
- *   3. POST /api/auth/callback  Connect's door sends the code and the state back in a form body,
- *                               not in the address; a GET return carrying both in the query is
- *                               still accepted. The state must match the cookie and a start not
- *                               yet used; the code and verifier are traded server to server for
- *                               Connect's signed note (connect.mjs); a session row and an
- *                               HttpOnly cookie follow, and the answer redirects to a clean
- *                               address. On a GET return, Netlify puts this request's query on
- *                               the redirect back, which has none of its own; the page's inline
- *                               script takes code and state off the address
- *                               (src/render/layout.mjs, INLINE_JS).
+ *   3. GET /api/auth/callback   the state must match the cookie and a start not yet used; the code
+ *                               and verifier are traded server to server for Connect's signed note
+ *                               (connect.mjs); a session row and an HttpOnly cookie follow. Netlify
+ *                               puts this request's query on the redirect back, which has none of
+ *                               its own; the page's inline script takes code and state off the
+ *                               address (src/render/layout.mjs, INLINE_JS).
  *
  * Scopes come from the note: forms.read:<key> (or forms.read:*) to read a form's answers here,
  * forms.switch:<key> (or forms.switch:*) to open and close a form, site.edit to change words on the
@@ -28,31 +24,25 @@
  * Signing out here ends this site's session only. How long Connect's note holds (sessionFrom):
  *   - Until CONNECT_SESSION_STATUS=on turns on Connect's publicSsoStatus check, reading
  *     answers lasts an hour from signing in; after that the page asks for a fresh sign-in, while
- *     editing and publishing words last the session. Someone switched off in Connect cannot sign
+ *     editing and publishing words last the working day. Someone switched off in Connect cannot sign
  *     in again, and so loses the answers within the hour.
  *   - With it on, a session is checked again ten minutes after Connect last vouched for it. Fewer
  *     scopes take effect at once, more never do (sign in again for those), and switched off ends the
  *     session. Connect not answering, or answering with anything that does not check out, keeps the
  *     session as it was for half an hour from that last answer, then nothing works until it answers.
- *   - Whatever the check says, a session ends twelve hours after it began and after thirty
- *     minutes unused (H-P1, migration 012), and publishing asks more than the rest: a check
- *     against Connect at publish time and an authentication no older than ten minutes
- *     (publishCheck).
  * docs/ARCHITECTURE.md, "Staying signed in", has the Connect side.
  */
 
 import crypto from "node:crypto";
 import { q, one } from "./db.mjs";
-import { HttpError, readBody } from "./http.mjs";
+import { HttpError } from "./http.mjs";
 import { connectConfig, tradeCode, sessionStatus, randomB64u, sha256Hex, sha256B64u, CLIENT_ID } from "./connect.mjs";
 
-const SESSION_HOURS = 12;
+const SESSION_HOURS = 8;
 const START_MINUTES = 10;
 const READ_MINUTES = 60;    // status check off: reading answers, from signing in
 const CHECK_MINUTES = 10;   // status check on: ask Connect again this long after its last answer
 const GRACE_MINUTES = 30;   // status check on: Connect silent this long after its last answer, and nothing works
-export const IDLE_MINUTES = 30;          // H-P1: a session unused this long is over, however much of it is left
-export const PUBLISH_FRESH_MINUTES = 10; // H-P1: publishing asks for an authentication this recent
 export const HINT = "bss_staff_hint";
 
 const secure = (req) => new URL(req.url).protocol === "https:";
@@ -72,20 +62,8 @@ function readCookies(req) {
   return out;
 }
 
-function cookie(req, name, value, { maxAge, httpOnly = true, sameSite = "Lax" }) {
-  return [`${name}=${value}`, "Path=/", `SameSite=${sameSite}`, httpOnly ? "HttpOnly" : null, secure(req) ? "Secure" : null, `Max-Age=${maxAge}`].filter(Boolean).join("; ");
-}
-
-/* H-C3: the state cookie is the one cookie the return leg depends on. Connect's door sends the
- * browser back with a cross-site form POST, and a SameSite=Lax cookie is not reliably sent on
- * that leg — the callback would refuse the person's own sign-in — so on https this cookie
- * alone is SameSite=None (still Secure, still HttpOnly, and the __Host- name already holds it
- * to this host and every path). Badger SPILL settled the same treatment for its own state
- * cookie. On plain http (the local rig) a None cookie without Secure is refused by browsers
- * and no cross-site leg exists, so Lax stays. The session and hint cookies travel only on
- * this site's own requests and keep Lax. */
-function authCookie(req, name, value, opts) {
-  return cookie(req, name, value, { ...opts, sameSite: secure(req) ? "None" : "Lax" });
+function cookie(req, name, value, { maxAge, httpOnly = true }) {
+  return [`${name}=${value}`, "Path=/", "SameSite=Lax", httpOnly ? "HttpOnly" : null, secure(req) ? "Secure" : null, `Max-Age=${maxAge}`].filter(Boolean).join("; ");
 }
 
 function safeEqual(a, b) {
@@ -93,12 +71,10 @@ function safeEqual(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-/* Where to land after signing in: a path on this site, nothing else. The staff page's view
-   may ride along as its hash (WF89-84), so Sign in again returns to the view being worked in;
-   the hash is a view name only — letters, digits and hyphens. */
+/* Where to land after signing in: a path on this site, nothing else. */
 export function returnPath(v) {
   const s = String(v || "");
-  return s.length <= 200 && /^\/(?!\/)[A-Za-z0-9\-._~/]*(#[a-z0-9-]+)?$/.test(s) ? s : "/staff/";
+  return s.length <= 200 && /^\/(?!\/)[A-Za-z0-9\-._~/]*$/.test(s) ? s : "/staff/";
 }
 
 function redirect(location, cookies, status = 302) {
@@ -111,41 +87,20 @@ export async function startSignIn(req) {
   const cfg = connectConfig();
   if (!cfg) throw new HttpError(503, "auth.unavailable");
   const state = randomB64u(24), verifier = randomB64u(48), nonce = randomB64u(16);
-  const back = returnPath(new URL(req.url).searchParams.get("return"));
   await q("DELETE FROM auth_starts WHERE expires_at < now() - interval '1 day'");
   await q("DELETE FROM staff_sessions WHERE expires_at < now()");
   await q(`INSERT INTO auth_starts (state_hash, verifier, nonce, return_to, expires_at)
            VALUES ($1, $2, $3, $4, now() + ($5::int * interval '1 minute'))`,
-    [sha256Hex(state), verifier, nonce, back, START_MINUTES]);
+    [sha256Hex(state), verifier, nonce, returnPath(new URL(req.url).searchParams.get("return")), START_MINUTES]);
   const fragment = new URLSearchParams({ client: CLIENT_ID, state, challenge: sha256B64u(verifier), redirect: callbackUrl(req), nonce });
-  /* The platform keeps a request's query on a redirect whose address has none of its own
-     (ops/dev-server.mjs, netlifyLocation), so an address without a query would carry the visitor's
-     own ?return= on to Connect exactly as sent — any length, any value — where it lands in Connect's
-     addresses and logs. This address therefore carries the return itself, as returnPath() settled
-     it: a path on this site and nothing else. Connect's door reads its request from the fragment and
-     takes no direction from the query; the stored return_to above is what the callback lands on. */
-  return redirect(`${cfg.url}/public-sso.html?return=${encodeURIComponent(back)}#${fragment}`, [authCookie(req, names(req).auth, state, { maxAge: START_MINUTES * 60 })]);
+  return redirect(`${cfg.url}/public-sso.html#${fragment}`, [cookie(req, names(req).auth, state, { maxAge: START_MINUTES * 60 })]);
 }
 
 export async function finishSignIn(req) {
   const cfg = connectConfig();
   if (!cfg) throw new HttpError(503, "auth.unavailable");
-  /* Connect's door returns the code in a form POST (H-C3), form-encoded, and state and code
-     are read from the body; the GET return, with both in the query, is still accepted.
-     Either way the state is checked against the cookie before the start below is spent and
-     before the code is traded, so a state that does not match discards the code: it is
-     never traded. */
-  let state = "", code = "";
-  if (req.method === "POST") {
-    const form = await readBody(req);
-    if (!(form instanceof URLSearchParams)) throw new HttpError(415, "body.type");
-    state = form.get("state") || "";
-    code = form.get("code") || "";
-  } else {
-    const u = new URL(req.url);
-    state = u.searchParams.get("state") || "";
-    code = u.searchParams.get("code") || "";
-  }
+  const u = new URL(req.url);
+  const state = u.searchParams.get("state") || "", code = u.searchParams.get("code") || "";
   const n = names(req);
   const jar = readCookies(req);
   if (!state || !code || !safeEqual(jar[n.auth] || "", state)) throw new HttpError(400, "auth.state");
@@ -164,21 +119,16 @@ export async function finishSignIn(req) {
   if (!who.scopes.length) throw new HttpError(403, "auth.refused");
   if (jar[n.session]) await q("DELETE FROM staff_sessions WHERE id_hash = $1", [sha256Hex(jar[n.session])]);
   const id = randomB64u(32);
-  /* `method` (Connect GOOGLE-SIGNIN): kept so the status check can ask about the route this session came by.
-     `auth_at` is when the person proved themselves to Connect (the note's authTime, connect.mjs),
-     kept apart from the session's own start: the publish step-up measures from it (publishCheck).
-     `seen_at` is the session's last use, for the idle limit. */
-  await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
-           VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
-    [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime]);
+  /* `method` (Connect GOOGLE-SIGNIN): kept so the status check can ask about the route this session came by. */
+  await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method)
+           VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6)`,
+    [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password"]);
   const age = SESSION_HOURS * 3600;
-  /* A POST is answered 303, so the browser follows with a plain GET of the landing page and
-     the code sits in no address, history or Referer. */
   return redirect(start.return_to, [
     cookie(req, n.session, id, { maxAge: age }),
     cookie(req, HINT, "1", { maxAge: age, httpOnly: false }),
-    authCookie(req, n.auth, "", { maxAge: 0 }),
-  ], req.method === "POST" ? 303 : 302);
+    cookie(req, n.auth, "", { maxAge: 0 }),
+  ]);
 }
 
 /* The signed-in person, or null. With the status check off, an hour on, reading answers moves to
@@ -187,20 +137,10 @@ export async function sessionFrom(req) {
   const id = readCookies(req)[names(req).session];
   if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
   const hash = sha256Hex(id);
-  const row = await one(`SELECT sub, name, scopes, method, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
-                           extract(epoch FROM now() - coalesce(seen_at, created_at))::float8 / 60 AS idle_age,
-                           extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
+  const row = await one(`SELECT sub, name, scopes, method, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes
                          FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]);
   if (!row) return null;
-  /* Idle (H-P1): a session unused for IDLE_MINUTES is over, however much of its twelve hours
-     is left. Any staff call is a use, this one included; a use inside the last minute is not
-     written again, so reading a page does not become a write per request. */
-  if (row.idle_age > IDLE_MINUTES) {
-    await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
-    return null;
-  }
-  if (row.idle_age >= 1) await q("UPDATE staff_sessions SET seen_at = now() WHERE id_hash = $1", [hash]).catch(() => {});
-  const who = { sub: row.sub, name: row.name, scopes: row.scopes, authAge: row.auth_age };
+  const who = { sub: row.sub, name: row.name, scopes: row.scopes };
   const cfg = connectConfig();
   if (!cfg?.statusCheck) {
     if (row.minutes < READ_MINUTES) return who;
@@ -217,51 +157,6 @@ export async function sessionFrom(req) {
   }
   await q("UPDATE staff_sessions SET scopes = $2::jsonb, name = $3, checked_at = now() WHERE id_hash = $1", [hash, JSON.stringify(scopes), note.name]);
   return { ...who, name: note.name, scopes };
-}
-
-/* The gate on publish-level actions — the ones the site.publish scope names (router.mjs):
-   putting a page on or retiring one, moving one, the menu, the site's settings, a room's
-   words, bringing a version back, and downloading the edits file a publish is made from. Two
-   questions, in order (workflow audit PF-5; hardening item H-P1):
-     1. Is this person still a publisher, by Connect's word now? The standing status check asks
-        every ten minutes for everything, when its switch is on; this asks at publish time
-        regardless of the switch, once the last answer is ten minutes old — the audit's interim
-        measure for the switch being off, and no extra ask when it is on. A verified note
-        governs: no longer active ends the session here, and scopes narrow as sessionFrom
-        narrows them. When Connect cannot answer, its silence decides nothing: the second
-        question is the backstop.
-     2. Did they prove themselves to Connect within PUBLISH_FRESH_MINUTES? Publishing is the
-        act that changes what the public reads, so it asks for a recent authentication — the
-        note's auth_time, or the handoff's own moment while Connect sends none (connect.mjs).
-   Throws HttpError: 401 auth.again (the session is over), 403 staff.forbidden (no longer a
-   publisher), 403 auth.fresh (sign in again to publish). Returns the person, narrowed if
-   Connect narrowed them. */
-export async function publishCheck(req, who) {
-  const id = readCookies(req)[names(req).session];
-  const hash = id ? sha256Hex(id) : "";
-  const row = hash ? await one(`SELECT sub, scopes, method,
-                                   extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
-                                   extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
-                              FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]) : null;
-  if (!row) throw new HttpError(401, "auth.again");
-  let out = { ...who, authAge: row.auth_age };
-  const cfg = connectConfig();
-  if (cfg && row.minutes >= CHECK_MINUTES) {
-    let note = null;
-    try { note = await sessionStatus(cfg, row.sub, row.method); } catch { note = null; }
-    if (note) {
-      const scopes = note.active ? narrower(who.scopes, note.scopes) : [];
-      if (!scopes.length) {
-        await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
-        throw new HttpError(401, "auth.again");
-      }
-      await q("UPDATE staff_sessions SET scopes = $2::jsonb, name = $3, checked_at = now() WHERE id_hash = $1", [hash, JSON.stringify(scopes), note.name]);
-      out = { ...out, name: note.name, scopes };
-      if (!can(out, "site.publish")) throw new HttpError(403, "staff.forbidden");
-    }
-  }
-  if (out.authAge > PUBLISH_FRESH_MINUTES) throw new HttpError(403, "auth.fresh");
-  return out;
 }
 
 /* What both notes allow, so a check can take scopes away but never add one. */

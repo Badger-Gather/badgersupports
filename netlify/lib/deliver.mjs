@@ -3,9 +3,6 @@
  *   connect.ingest  the submission into Connect's Website Forms
  *   mail.receipt    a receipt to the person who wrote, through Connect's mail path (PROPOSED: Connect's
  *                   publicReceipt action is an Exchange request), only once the owner sets a verified sender
- *   mail.notify     a notice to the team that owns the form, through the same mail path (PROPOSED:
- *                   Connect's publicNotify action; Connect addresses it — this site holds no team
- *                   address), only once the owner sets a verified sender
  *   sheets.backup   a row in the directors' backup workbook (backup.mjs), only once it is set up
  *
  * A submission is saved here first, in one transaction with its outbox rows (intake.mjs); only then does
@@ -19,40 +16,29 @@
  * thirty. A send whose outcome is unknown (no answer) is sent again later with the same dedupe key, which
  * Connect keeps once: it is never stored or mailed twice.
  *
- * Trying on its own ends at MAX_ATTEMPTS failures (the ceiling SPILL's mail queue settled on): the row
- * parks in 'stuck' (migration 011), out of the claim and out of the count of rows still being tried, and
- * keeps its last error so the staff page can say why it stopped. Nothing wakes the schedule for a stuck
- * row. A person can still send it: Try again on the staff page is a forced run, and a forced run claims
- * stuck rows with the rest — if it fails again it parks again, one attempt the wiser.
- *
  * With Connect not set up (connect.mjs), nothing is sent and every row stays pending: a submission is never
  * lost for want of a connection.
  */
 
 import crypto from "node:crypto";
-import { q, many, one, tx } from "./db.mjs";
+import { q, many, one } from "./db.mjs";
 import { serverContent } from "./content.mjs";
-import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
+import { connectConfig, deliverForm, call } from "./connect.mjs";
 import { noteGet, noteSet } from "./published.mjs";
 import { backupConfig, writeBackup } from "./backup.mjs";
-import { processPendingRights, deliverRightsMail } from "./rights.mjs";
 import { answerColumns, answerWords, questionById, rankOrder, OTHER, QUESTION_TYPES } from "../../src/shared/forms.mjs";
-import { hiringContext } from "../../src/shared/identifiers.mjs";
 
 export const MAX_WAIT_MINUTES = 15;
-export const MAX_ATTEMPTS = 5;
 export const CLAIM_SECONDS = 120;
 let inflight = Promise.resolve();
 
-/* The definition a submission was checked against: the archived version it names (form_versions
-   keeps the versions a form has had, for exactly this read), or the shipped file when that is
-   the same version. The archive never decides the live form — currentForm (intake.mjs) reads
-   the shipped file alone. */
+/* The definition a submission was checked against: the published version it names, or the
+   shipped file when that is the same version. */
 export async function definitionFor(key, version) {
   const row = (await many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [key, version]))[0];
   if (row) return row.definition;
   const shipped = serverContent().forms[key];
-  return shipped?.version === Number(version) ? shipped : null;
+  return shipped || null;
 }
 
 /* What Connect stores: every column the form can have, and each answer as the words the person
@@ -86,8 +72,6 @@ export function ingestPayload(sub, def) {
     anonymous: !!sub.anonymous,
     columns,
     answers,
-    ...(sub.form_key === "recommendation-letter" && sub.context && Object.hasOwn(sub.context, "hiringCycleId") ? { context: hiringContext(sub.form_key, { _cycle: sub.context.hiringCycleId }) } : {}),
-    ...(Array.isArray(sub.context?.agreements) && sub.context.agreements.length ? { agreements: sub.context.agreements } : {}),
     ...(Object.keys(optionIds).length ? { optionIds } : {}),
     ...(files.length ? { files } : {}),
   };
@@ -95,75 +79,50 @@ export function ingestPayload(sub, def) {
 
 /* Take up to `limit` due rows of one kind for this worker: one statement, skipping rows another worker holds
    (FOR UPDATE SKIP LOCKED) or claimed in the last CLAIM_SECONDS. force takes failed rows before their wait is
-   over, and stuck rows at all (Try again is a person deciding to try once more); forms limits it to those
-   form keys. Returns the rows with their submissions. */
+   over (Try again); forms limits it to those form keys. Returns the rows with their submissions. */
 async function claim(kind, { limit, force = false, forms = null }) {
   const token = crypto.randomBytes(12).toString("base64url");
   const ids = await many(
     `UPDATE outbox SET claim_until = now() + ($5::int * interval '1 second'), claim_token = $4
       WHERE id IN (
         SELECT o.id FROM outbox o JOIN submissions s ON s.id = o.submission_id
-         WHERE o.kind = $1 AND (o.state IN ('pending', 'failed') OR ($2::boolean AND o.state = 'stuck')) AND ($2::boolean OR o.next_at <= now())
+         WHERE o.kind = $1 AND o.state IN ('pending', 'failed') AND ($2::boolean OR o.next_at <= now())
            AND (o.claim_until IS NULL OR o.claim_until < now())
            AND ($3::jsonb IS NULL OR s.form_key IN (SELECT jsonb_array_elements_text($3::jsonb)))
          ORDER BY o.next_at, o.id LIMIT $6 FOR UPDATE SKIP LOCKED)
       RETURNING id`, [kind, !!force, forms ? JSON.stringify(forms) : null, token, CLAIM_SECONDS, limit]);
   if (!ids.length) return { token, rows: [] };
   const rows = await many(
-    `SELECT o.id AS outbox_id, o.attempts, o.dedupe_key, s.id, s.ref, s.form_key, s.form_version, s.answers, s.anonymous, s.received_at, s.context
+    `SELECT o.id AS outbox_id, o.attempts, o.dedupe_key, s.id, s.ref, s.form_key, s.form_version, s.answers, s.anonymous, s.received_at
        FROM outbox o JOIN submissions s ON s.id = o.submission_id WHERE o.id = ANY($1::bigint[]) ORDER BY o.next_at, o.id`,
     [ids.map((r) => r.id)]);
   return { token, rows };
 }
 
 /* A row done, or failed and waiting longer; only while this worker still holds it. */
-async function sent(row, token, detail, files = []) {
-  return tx(async t => {
-    const held = await t.one("UPDATE outbox SET state = 'sent', sent_at = now(), last_error = NULL, claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2 RETURNING id", [row.outbox_id, token]);
-    if (!held) return false;
-    if (files.length) await t.query("UPDATE uploads SET delivered_at = coalesce(delivered_at, now()) WHERE submission_id = $1 AND file_id = ANY($2::text[])", [row.id, files]);
-    await t.query("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'system', 'delivered', $2::jsonb)", [row.id, JSON.stringify(detail)]);
-    return true;
-  });
+async function sent(row, token, detail) {
+  await q("UPDATE outbox SET state = 'sent', sent_at = now(), last_error = NULL, claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2", [row.outbox_id, token]);
+  await q("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'system', 'delivered', $2::jsonb)", [row.id, JSON.stringify(detail)]);
 }
-/* A row failed: it waits longer and tries again — unless this failure reaches MAX_ATTEMPTS, when the
-   row parks in 'stuck' in the same statement that counts the attempt, and only a forced run claims
-   it again. The last error is kept either way, so the staff page can say why it stopped. */
 async function failed(row, token, e) {
   const wait = Math.min(2 ** (row.attempts + 1), MAX_WAIT_MINUTES);
-  await q(`UPDATE outbox SET state = CASE WHEN attempts + 1 >= $5 THEN 'stuck' ELSE 'failed' END, attempts = attempts + 1, last_error = $3, claim_until = NULL, claim_token = NULL,
+  await q(`UPDATE outbox SET state = 'failed', attempts = attempts + 1, last_error = $3, claim_until = NULL, claim_token = NULL,
            next_at = now() + ($4::int * interval '1 minute') WHERE id = $1 AND claim_token = $2`,
-    [row.outbox_id, token, String(e?.code || "send.failed").slice(0, 60), wait, MAX_ATTEMPTS]);
+    [row.outbox_id, token, String(e?.code || "send.failed").slice(0, 60), wait]);
 }
 
 async function ingest(cfg, opts) {
-  const deadline = Date.now() + DELIVERY_BUDGET_MS;
   const { token, rows } = await claim("connect.ingest", opts);
   let n = 0, bad = 0;
   for (const row of rows) {
-    if (Date.now() >= deadline) break;
     try {
       const def = await definitionFor(row.form_key, row.form_version);
       if (!def) throw Object.assign(new Error("no definition"), { code: "form.unknown" });
-      const payload = ingestPayload(row, def);
-      const uploads = await many("SELECT file_id, question, name, type, bytes, sha256, data FROM uploads WHERE submission_id = $1", [row.id]);
-      const files = payload.files || [];
-      if (uploads.length !== files.length || uploads.some(u => !files.some(f =>
-        f.fileId === u.file_id && f.question === u.question && f.name === u.name &&
-        f.type === u.type && f.bytes === u.bytes && f.sha256 === u.sha256))) {
-        throw Object.assign(new Error("Attached files do not match the saved form."), { code: "file.changed" });
-      }
-      const data = new Map(uploads.map(u => [u.file_id, u.data]));
-      const result = await deliverForm(cfg, payload, { readFile: id => data.get(id), deadline });
-      if (await sent(row, token, { to: "connect", files: result.files.length }, result.files)) n++;
-    } catch (e) {
-      // Connect refuses an agreement to a document published again after Send. The row waits, named, for a director:
-      // it is never resent as agreeing to words the person did not see.
-      await failed(row, token, e?.reply?.outOfDate === true ? { code: "agreement.out-of-date" } : e); bad++;
-    }
+      await deliverForm(cfg, ingestPayload(row, def));
+      await sent(row, token, { to: "connect" });
+      n++;
+    } catch (e) { await failed(row, token, e); bad++; }
   }
-  // Work not started within this invocation's budget remains due for the next run.
-  await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad };
 }
 
@@ -192,25 +151,6 @@ async function receipts(cfg, opts) {
   return { sent: n, failed: bad, configured: true };
 }
 
-/* Notices to the owning team, once a sender is verified: the held rows are released, then each is
-   handed to Connect's mail path with its dedupe key (PROPOSED: Connect's publicNotify). The site
-   names no recipient: Connect addresses the notice to the team that owns the form's queue. */
-async function notifies(cfg, opts) {
-  const sender = receiptSender();
-  if (!sender) return { sent: 0, failed: 0, configured: false };
-  await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.notify' AND state = 'held' AND hold_reason = 'sender-unverified'");
-  const { token, rows } = await claim("mail.notify", opts);
-  let n = 0, bad = 0;
-  for (const row of rows) {
-    try {
-      await call(cfg, { action: "publicNotify", dedupeKey: row.dedupe_key, ref: row.ref, form: row.form_key, template: `public.${row.form_key}.notify`, sender });
-      await sent(row, token, { to: "notify" });
-      n++;
-    } catch (e) { await failed(row, token, e); bad++; }
-  }
-  return { sent: n, failed: bad, configured: true };
-}
-
 /* Backup rows, once the workbook is set up (backup.mjs): written together, each kept once by its reference. */
 async function backups(opts) {
   const b = backupConfig();
@@ -231,7 +171,7 @@ async function backups(opts) {
 /* When the outbox next has work it can do, written where a scheduled run reads it without the database
    (published.mjs, noteSet). Kinds not set up here are left out, so a row that cannot be sent never keeps
    the database awake. */
-const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", connectConfig() && receiptSender() && "mail.rights", backupConfig() && "sheets.backup"].filter(Boolean);
+const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", backupConfig() && "sheets.backup"].filter(Boolean);
 async function noteNextDue() {
   const kinds = activeKinds();
   const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
@@ -241,19 +181,9 @@ async function noteNextDue() {
 /* Send whatever is due to Connect. force sends failed rows now, without waiting out their back-off. forms,
    when given, is the list of form keys to send and nothing else; null means every form. */
 async function run({ limit, force, forms }) {
-  /* Records requests filed since the last wake are handled on any delivery run (rights.mjs):
-     the handling itself needs no Connect setup, so it runs before the early return below. */
-  await processPendingRights().catch(() => {});
   const cfg = connectConfig();
   if (!cfg) return { sent: 0, failed: 0, configured: false };
   if (forms && !forms.length) return { sent: 0, failed: 0, configured: true };
-  // An explicit permitted retry also repairs legacy rows marked sent before their PDFs arrived.
-  if (force) await q(`UPDATE outbox o SET state = 'pending', sent_at = NULL, next_at = now()
-    WHERE o.kind = 'connect.ingest' AND o.state = 'sent'
-      AND (o.claim_until IS NULL OR o.claim_until < now())
-      AND EXISTS (SELECT 1 FROM uploads u WHERE u.submission_id = o.submission_id AND u.delivered_at IS NULL)
-      AND ($1::jsonb IS NULL OR o.submission_id IN (SELECT id FROM submissions WHERE form_key IN (SELECT jsonb_array_elements_text($1::jsonb))))`,
-    [forms ? JSON.stringify(forms) : null]);
   const r = await ingest(cfg, { limit, force, forms });
   await noteNextDue();
   return { ...r, configured: true };
@@ -279,9 +209,8 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
   const same = note && JSON.stringify(note.kinds || []) === JSON.stringify(activeKinds());
   if (same && (note.at === null || Date.parse(note.at) > now)) return { woke: false };
-  await processPendingRights().catch(() => {});
   const cfg = connectConfig();
-  const out = { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, rightsMail: cfg && receiptSender() ? await deliverRightsMail({ limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
+  const out = { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
   await noteNextDue();
   return out;
 }
@@ -289,36 +218,17 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
 /* Tests wait for the run a submission kicked off. */
 export const deliveriesSettled = () => inflight;
 
-/* Per form: how many rows are waiting, sent, failing and parked (stuck) — for every kind, not
-   only the Connect ingest the staff page first showed (WF89-19). The ingest counts keep their
-   own fields, as before; the other kinds ride in `kinds`, with held mail and the failed/stuck
-   totals of the mail and backup kinds counted out on their own, so the staff page can say
-   "receipts are held" and how many are waiting without opening the database. The last error is
-   kept for stuck rows as well as failed ones (WF89-20): a parked row is the one a person must
-   act on, so its reason is the one the page most needs. */
+/* Per form: how many rows are waiting, sent and failing. */
 export async function deliveryCounts() {
   const rows = await many(
-    `SELECT s.form_key, o.kind, CASE WHEN o.kind = 'connect.ingest' AND o.state = 'sent' AND EXISTS
-       (SELECT 1 FROM uploads u WHERE u.submission_id = s.id AND u.delivered_at IS NULL)
-       THEN 'pending' ELSE o.state END AS state, count(*)::int AS n, max(o.last_error) AS last_error
+    `SELECT s.form_key, o.state, count(*)::int AS n, max(o.last_error) AS last_error
        FROM outbox o JOIN submissions s ON s.id = o.submission_id
-      GROUP BY s.form_key, o.kind, 3`);
+      WHERE o.kind = 'connect.ingest' GROUP BY s.form_key, o.state`);
   const out = {};
   for (const r of rows) {
-    const f = (out[r.form_key] ||= { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null,
-      kinds: {}, heldMail: 0, mailFailed: 0, mailStuck: 0, backupFailed: 0, backupStuck: 0 });
-    const k = (f.kinds[r.kind] ||= { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null });
-    k[r.state] = r.n;
-    if (r.state === "failed" || r.state === "stuck") {
-      if (r.last_error) k.lastError = r.last_error;
-      if (r.kind === "mail.receipt" || r.kind === "mail.notify") { if (r.state === "failed") f.mailFailed += r.n; else f.mailStuck += r.n; }
-      if (r.kind === "sheets.backup") { if (r.state === "failed") f.backupFailed += r.n; else f.backupStuck += r.n; }
-    }
-    if ((r.kind === "mail.receipt" || r.kind === "mail.notify") && r.state === "held") f.heldMail += r.n;
-    if (r.kind === "connect.ingest") {
-      f[r.state] = r.n;
-      if ((r.state === "failed" || r.state === "stuck") && r.last_error) f.lastError = r.last_error;
-    }
+    const f = (out[r.form_key] ||= { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, lastError: null });
+    f[r.state] = r.n;
+    if (r.state === "failed") f.lastError = r.last_error;
   }
   return out;
 }

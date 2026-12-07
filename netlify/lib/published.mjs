@@ -72,16 +72,13 @@ export async function readRevision(n) {
   try { return await current().get(`revisions/${Number(n)}`); } catch (e) { throw Object.assign(new Error(e.message), { code: "publish.unavailable" }); }
 }
 
-/* The newest VERSIONS_LIMIT revisions, newest first: { n, at, by, words, structure }. Older
-   ones are kept but not listed. `words` counts the saved words the revision carries and
-   `structure` says whether it carries a pages/structure change (WF89-88), both from the
-   revision record itself, so the list can say how big a step back each version is. */
+/* The newest VERSIONS_LIMIT revisions, newest first: { n, at, by }. Older ones are kept but not listed. */
 export async function listRevisions() {
   const top = await currentRevision();
   const out = [];
   for (let n = top?.n || 0; n >= 1 && out.length < VERSIONS_LIMIT; n--) {
     const r = await readRevision(n);
-    if (r) out.push({ n: r.n, at: r.at, by: r.by || "", words: Object.keys(r.edits || {}).length, structure: !!r.structure });
+    if (r) out.push({ n: r.n, at: r.at, by: r.by || "" });
   }
   return out;
 }
@@ -128,23 +125,3 @@ export async function purgeTags(tags) {
    nothing to do never wakes the database. */
 export const noteGet = (key) => current().get(`notes/${key}`);
 export const noteSet = (key, value) => current().set(`notes/${key}`, value);
-
-/* The search index as last rebuilt at a publish (netlify/lib/search-index.mjs), kept beside the
-   revision in the same store: the pages function serves it at /search-index.json, so Search
-   follows what a publish changes instead of waiting for the next deploy (workflow audit PF-1,
-   PF-3). Nothing is here until the first publish after this arrived; the build's own index
-   stands in meanwhile. */
-export const searchIndexGet = () => current().get("search-index");
-export const searchIndexSet = (doc) => current().set("search-index", doc);
-
-/* The editors' notes document (lib/notes.mjs): a work record kept beside the revision in the same
-   store, never part of one — no note can change what a visitor sees, and publishing neither reads
-   nor carries it. */
-export const editorNotesGet = () => current().get("editor-notes");
-export const editorNotesSet = (doc) => current().set("editor-notes", doc);
-
-/* One editor's copied-notes marker (lib/notes.mjs): which notes that editor last copied, in
-   what wording. A record per editor under the editor's own key, in the same store — never
-   part of a revision, never read by a publish, and never served to a visitor. */
-export const editorCopiedGet = (key) => current().get(`editor-notes-copied/${key}`);
-export const editorCopiedSet = (key, doc) => current().set(`editor-notes-copied/${key}`, doc);

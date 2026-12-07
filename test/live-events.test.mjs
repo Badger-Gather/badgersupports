@@ -12,10 +12,8 @@ import { useConnect } from "../netlify/lib/connect.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import * as liveEvents from "../netlify/lib/live-events.mjs";
 import { eventSections, calendarFile, forgetEvents } from "../netlify/lib/live-events.mjs";
-import { useStore, memoryStore, noteGet } from "../netlify/lib/published.mjs";
-import { chicagoOffset } from "../src/render/events.mjs";
+import { useStore, memoryStore } from "../netlify/lib/published.mjs";
 import { chicagoDate } from "../src/render/context.mjs";
-import { handlePage, previewResponse } from "../netlify/lib/pages.mjs";
 
 const ORIGIN = "http://site.test";
 const TODAY = chicagoDate();
@@ -96,11 +94,10 @@ test("pages built from Connect's list ask for it again, and their calendar butto
 });
 
 test("with nothing changed in Connect, each block is what the publish wrote, byte for byte", async () => {
-  // A static build has no live clock; refresh parity must use the same clock state.
   const connect = fakeConnect(PUBLISHED);
   given(connect);
   for (const [pageId, file] of [["pg-home", "index.html"], ["pg-craft-nights", "join/craft-nights/index.html"]]) {
-    const r = await eventSections(pageId, { today: TODAY, now: null });
+    const r = await eventSections(pageId, { today: TODAY });
     const page = read(OUT, file);
     assert.ok(Object.keys(r.blocks).length, pageId);
     for (const [id, markup] of Object.entries(r.blocks)) {
@@ -108,7 +105,7 @@ test("with nothing changed in Connect, each block is what the publish wrote, byt
       else assert.doesNotMatch(page, new RegExp(`data-block="${id}"`), `${pageId} ${id} was not published either`);
     }
   }
-  const home = await eventSections("pg-home", { today: TODAY, now: null });
+  const home = await eventSections("pg-home", { today: TODAY });
   assert.ok("b-home-week" in home.blocks && "b-home-craft" in home.blocks);
   assert.ok(!("b-home-wall" in home.blocks), "only the blocks that show events");
   assert.deepEqual(connect.calls, ["publicEvents"], "asked once for both pages");
@@ -138,7 +135,7 @@ test("peer day cards follow changed weekly times and rooms, then removal, withou
   forgetEvents();
   const empty = await cards();
   assert.ok(empty.includes(TEXT["schedule.weekEmpty"]));
-  assert.match(empty, /href="\/join\/email-list\/#b-form-email-list"/);
+  assert.match(empty, /href="\/join\/email-list\/"/);
   assert.doesNotMatch(empty, /class="card-list"|class="ev"/);
   assert.deepEqual(connect.calls, ["publicEvents", "publicEvents", "publicEvents"]);
 });
@@ -177,15 +174,15 @@ test("an event added and one taken off in Connect show without a publish, and Co
   assert.deepEqual(connect.calls, ["publicEvents", "publicEvents"], "a minute later it asks again");
 });
 
-test("when Connect cannot be read attendance is unavailable and the fallback is held half a minute", async () => {
+test("when Connect cannot be read the page gets the published list, held half a minute", async () => {
   const connect = fakeConnect(LATER, { fail: true });
   given(connect);
   const res = await quietly(() => get("/api/events/pg-craft-nights"));
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("netlify-cdn-cache-control"), "public, s-maxage=30");
   const all = Object.values((await res.json()).blocks).join("");
-  assert.match(all, /couldn’t confirm the current event schedule/);
-  assert.doesNotMatch(all, /Example night one|added later|href="[^\"]*calendar\//);
+  assert.match(all, /Example night one/);
+  assert.doesNotMatch(all, /added later/);
   await quietly(() => eventSections("pg-home", { now: Date.now() + 10_000 }));
   assert.equal(connect.calls.length, 1, "not asked again within half a minute");
   await quietly(() => eventSections("pg-home", { now: Date.now() + 31_000 }));
@@ -262,18 +259,6 @@ test("an event that began yesterday and ends tomorrow is still coming up, betwee
   assert.match(await res.text(), new RegExp(`DTEND:${day(1).replace(/-/g, "")}T`));
 });
 
-test("unknown event times cannot create calendar files in the build or current API", async () => {
-  const event = { ...craft("unknown-time", "Example Unknown Duration", 1), end: null };
-  const cfg = fakeConnect(reply([event]));
-  given(cfg);
-  assert.equal(await calendarFile("connect-unknown-time", { today: TODAY }), null);
-  const out = path.join(ROOT, "local", "test-build-unknown-time");
-  const report = await build({ production: true, feedRules: { ...JSON.parse(fs.readFileSync(path.join(ROOT, "content/connect-feed.json"))), exports: { team: false, wall: false } }, connectConfig: cfg.cfg, out, serverDir: path.join(out, "_server"), media: false, today: TODAY });
-  assert.deepEqual(report.calendar, []);
-  assert.ok(!fs.existsSync(path.join(out, "calendar", "connect-unknown-time.ics")));
-  assert.doesNotMatch(read(out, "join/craft-nights/index.html"), /href="[^"]*calendar\/connect-unknown-time\.ics/);
-});
-
 /* Each running copy of the API holds Connect's list up to a minute. Refresh now runs in one copy; every other copy must
    ask Connect again, or it draws the list from before the refresh into the answers the refresh has just cleared. This
    file's import is the copy that took Refresh now, and a second import of the same module is another copy: the store is
@@ -335,96 +320,10 @@ test("item 17: an outage uses the last successful public read even in another co
   given(fakeConnect(LATER));
   const before = await eventSections("pg-craft-nights", { today: TODAY });
   assert.match(Object.values(before.blocks).join(""), /Example night added later/);
-  assert.match(JSON.stringify((await noteGet("events-last-good")).events), /Example night added later/, "the raw last-good source remains available for historical use");
   useConnect(fakeConnect(PUBLISHED, { fail: true }).cfg);
   const cold = await import("../netlify/lib/live-events.mjs?cold-last-good");
   const after = await quietly(() => cold.eventSections("pg-craft-nights", { today: TODAY }));
   assert.equal(after.stale, true);
-  assert.match(Object.values(after.blocks).join(""), /couldn’t confirm the current event schedule/);
-  assert.doesNotMatch(Object.values(after.blocks).join(""), /href="[^\"]*calendar\//);
+  assert.match(Object.values(after.blocks).join(""), /Example night added later/);
   assert.doesNotMatch(Object.values(after.blocks).join(""), /Example night one/);
-});
-
-test("server-rendered event pages and private previews read current Connect events without JavaScript", async () => {
-  given(fakeConnect(LATER));
-  let res = await handlePage(new Request(ORIGIN + "/join/craft-nights/"), { today: TODAY });
-  assert.equal(res.status, 200);
-  let body = await res.text();
-  assert.match(body, /Example night added later/);
-  assert.doesNotMatch(body, /Example night one/);
-  res = await previewResponse("pg-craft-nights", { edits: {}, structure: null, today: TODAY });
-  assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.match(await res.text(), /Example night added later/);
-  useConnect(fakeConnect(PUBLISHED, { fail: true }).cfg);forgetEvents();
-  res = await quietly(() => handlePage(new Request(ORIGIN + "/join/craft-nights/"), { today: TODAY }));
-  assert.equal(res.headers.get("cache-control"), "no-store");
-  body = await res.text();assert.match(body, /couldn’t confirm the current event schedule/);
-  assert.doesNotMatch(body.match(/<article[^>]*data-live="next"[\s\S]*?<\/article>/)?.[0] || "", /calendar\//);
-});
-
-test("exact end moves today's event out of the live hero and calendar file", async () => {
-  given(fakeConnect(reply([craft("e1", "Example ended today", 0),craft("e2", "Example tomorrow", 1)])));
-  const now=Date.parse(`${TODAY}T19:30:00${chicagoOffset(TODAY)}`);
-  const r=await eventSections("pg-craft-nights",{today:TODAY,now});
-  const hero=Object.values(r.blocks).find(b=>b.includes('class="eventhero'));
-  assert.doesNotMatch(hero,/Example ended today/);assert.match(hero,/Example tomorrow/);
-  assert.equal(await calendarFile("connect-e1",{today:TODAY,now}),null);
-});
-
-
-test("peer first-visit actions use current rooms in refresh, initial HTML and private preview", async () => {
-  const changed = { ...reply([]), weekly: [{ id: "peer-visit", title: "Example Peer Visit", weekday: new Date(`${TODAY}T12:00:00Z`).getUTCDay(), start: "17:00", end: "18:00", room: "SAC Caucus Room", from: null, until: null, skip: [] }] };
-  const now = Date.parse(`${TODAY}T12:00:00${chicagoOffset(TODAY)}`);
-  given(fakeConnect(changed));
-  const first = html => html.match(/<div data-live="visit">([\s\S]*?)<\/article><\/div>/)?.[1] || "";
-  const r = await eventSections("pg-peer-groups", { today: TODAY, now });
-  assert.match(first(r.blocks["b-pg-intro"]), /href="\/directions\/sac-caucus\/"/);
-  let res = await handlePage(new Request(ORIGIN + "/join/peer-support-groups/"), { today: TODAY, now });
-  assert.equal(res.status, 200);
-  assert.match(first(await res.text()), /href="\/directions\/sac-caucus\/"/);
-  res = await previewResponse("pg-peer-groups", { edits: {}, structure: null, today: TODAY, now });
-  assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.match(first(await res.text()), /href="\/directions\/sac-caucus\/"/);
-  const ended = await eventSections("pg-peer-groups", { today: TODAY, now: Date.parse(`${TODAY}T18:00:00${chicagoOffset(TODAY)}`) });
-  assert.doesNotMatch(ended.blocks["b-pg-intro"], /class="btn visit-action"/);
-});
-
-test("peer empty and unavailable schedules remain distinct across API and no-JS HTML", async () => {
-  const now = Date.parse(`${TODAY}T12:00:00${chicagoOffset(TODAY)}`);
-  given(fakeConnect({ ...reply([]), weekly: [] }));
-  const empty = await get("/api/events/pg-peer-groups");
-  assert.match((await empty.json()).blocks["b-pg-intro"], /More Groups Coming Soon!/);
-  given(fakeConnect(PUBLISHED, { fail: true }));
-  const stale = await quietly(() => eventSections("pg-peer-groups", { today: TODAY, now }));
-  assert.equal(stale.stale, true);
-  assert.match(stale.blocks["b-pg-intro"], /couldn’t confirm the current schedule/);
-  assert.doesNotMatch(stale.blocks["b-pg-intro"], /class="btn visit-action"/);
-  const res = await quietly(() => handlePage(new Request(ORIGIN + "/join/peer-support-groups/"), { today: TODAY, now }));
-  assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.match(await res.text(), /couldn’t confirm the current schedule/);
-});
-
-
-test("Craft current room and calendar agree in API, no-JS HTML and private preview", async () => {
-  given(fakeConnect(reply([craft("craft-visit", "Example Craft Visit", 1)])));
-  const r = await eventSections("pg-craft-nights", { today: TODAY });
-  const hero = r.blocks["b-cn-hero"];
-  assert.match(hero, /href="\/directions\/sac-caucus\/" class="btn btn--big"/);
-  assert.match(hero, /href="\/api\/calendar\/connect-craft-visit.ics"/);
-  const file = await get("/api/calendar/connect-craft-visit.ics", {});
-  const ics = await file.text();assert.equal(file.status, 200);assert.match(ics, /SUMMARY:Example Craft Visit/);assert.match(ics, /LOCATION:.*Caucus/);
-  let res = await handlePage(new Request(ORIGIN + "/join/craft-nights/"), { today: TODAY });
-  assert.match(await res.text(), /href="\/directions\/sac-caucus\/" class="btn btn--big"/);
-  res = await previewResponse("pg-craft-nights", { edits: {}, structure: null, today: TODAY });
-  assert.equal(res.headers.get("cache-control"), "no-store");assert.match(await res.text(), /href="\/directions\/sac-caucus\/" class="btn btn--big"/);
-});
-
-test("Craft unavailable visits recover to current actions while private previews remain honest", async () => {
-  given(fakeConnect(PUBLISHED, { fail: true }));
-  let r = await quietly(() => eventSections("pg-craft-nights", { today: TODAY }));
-  assert.equal(r.stale, true);assert.match(r.blocks["b-cn-hero"], /couldn’t confirm/);assert.doesNotMatch(r.blocks["b-cn-hero"], /href="[^\"]*calendar\/|class="btn btn--big"/);
-  let res = await quietly(() => previewResponse("pg-craft-nights", { edits: {}, structure: null, today: TODAY }));
-  assert.match(await res.text(), /couldn’t confirm the current event schedule/);
-  useConnect(fakeConnect(LATER).cfg);forgetEvents();r = await eventSections("pg-craft-nights", { today: TODAY });
-  assert.equal(r.stale, false);assert.match(r.blocks["b-cn-hero"], /Example night added later/);assert.match(r.blocks["b-cn-hero"], /href="\/api\/calendar\/connect-e3.ics"/);
 });

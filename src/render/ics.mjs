@@ -4,8 +4,6 @@
  * RFC 5545 asks.
  */
 
-import { chicagoInstant } from "../shared/chicago-time.mjs";
-
 const esc = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
@@ -29,16 +27,8 @@ export const icsPath = (eventId) => `/calendar/${eventId}.ics`;
    the build wrote. */
 export const calendarHref = (ctx, eventId) => (ctx.liveEvents ? `/api/calendar/${eventId}.ics` : icsPath(eventId));
 
-export function hasCalendarTimes(row) {
-  const start = Date.parse(row.startsAt), end = Date.parse(row.endsAt);
-  return Number.isFinite(start) && Number.isFinite(end) && end > start;
-}
-
-export const timeUnconfirmed = row => !Number.isFinite(Date.parse(row.startsAt)) || !!(row.end && !hasCalendarTimes(row));
-
 /* row: from src/render/events.mjs. place: the room record or null. origin: the site's origin. */
 export function eventIcs(row, { place, origin, stamp }) {
-  if (!hasCalendarTimes(row)) throw new Error("An event calendar needs confirmed start and end times");
   const where = place ? [place.name, place.building, place.address].filter(Boolean).join(", ") : "";
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Badger Supports//Public site//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -47,7 +37,6 @@ export function eventIcs(row, { place, origin, stamp }) {
     `DTSTAMP:${stamp}`,
     `DTSTART:${utc(row.startsAt)}`,
     `DTEND:${utc(row.endsAt)}`,
-    ...(row.recurring ? [`RRULE:FREQ=WEEKLY;BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][row.weekday]}${row.seriesUntil && row.end ? ';UNTIL=' + utc(chicagoInstant(row.seriesUntil, row.end)) : ''}`] : []),
     `SUMMARY:${esc(row.title)}`,
     ...(where ? [`LOCATION:${esc(where)}`] : []),
     ...(row.note || row.tagline ? [`DESCRIPTION:${esc([row.tagline, row.note].filter(Boolean).join(" "))}`] : []),

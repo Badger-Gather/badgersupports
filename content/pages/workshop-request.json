@@ -2,15 +2,11 @@
   "schema": "bss.page/1",
   "id": "pg-form-workshop-request",
   "path": "/forms/workshop-request/",
-  "title": "Workshop Request Form",
+  "title": "Request a Workshop",
   "description": "Request a free, peer-led wellness workshop for your student organization, residence hall, class or campus group.",
   "analytics": "public",
   "noindex": false,
   "blocks": [
-    {
-      "id": "b-form-workshop",
-      "type": "form",
-      "form": "workshop-request"
-    }
+    { "id": "b-form-workshop", "type": "form", "form": "workshop-request", "title": "Request a Workshop" }
   ]
 }

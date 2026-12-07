@@ -10,13 +10,11 @@
 import { makeContext, PROGRAMS } from "./context.mjs";
 import { renderPage } from "./layout.mjs";
 import { placePages, withRoomPlaces } from "./places.mjs";
-import { hubEventPages } from "./hubevents.mjs";
 import { personPages } from "./team.mjs";
 import { formPreviewPages } from "./blocks/form.mjs";
 import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
-import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, trimSlash } from "../shared/structure.mjs";
-import { programForPage } from "../shared/programs.mjs";
+import { layStructure, addMadeSections, laySettings, layRooms } from "../shared/structure.mjs";
 
 /* The colour each page wears, so a link to it (a circle in the hero, a door) can wear it too ... */
 export const pagePrograms = (pages) => new Map(pages.filter((p) => p.program && p.path).map((p) => [p.path, p.program]));
@@ -24,8 +22,8 @@ export const pagePrograms = (pages) => new Map(pages.filter((p) => p.program && 
 export const sectionPrograms = (page) => (page.blocks || []).filter((b) => PROGRAMS.includes(b.program)).map((b) => [`#${b.anchor || b.id}`, b.program]);
 
 /* What a snapshot holds: the files before any saved word (floor), and everything else the pages read. */
-export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits = {}, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths, shared = null, alumniSource = null, hubEvents = [], buildInfo = null }) {
-  return { shared, alumniSource, schema: "bss.render/1", floor, builtEdits, textRegistry, textEdits, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths, hubEvents, buildInfo };
+export function siteSnapshot({ floor, textRegistry, textEdits = {}, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths, shared = null }) {
+  return { shared, schema: "bss.render/1", floor, textRegistry, textEdits, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths };
 }
 
 /* Every page with the edits laid over the floor, as loadContent() does, then the page structure (src/shared/structure.mjs):
@@ -34,29 +32,10 @@ export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits =
    settings (name, search description, accessibility email) are laid over its own, the build's kept as site.built.
    Rooms' saved words and photos are laid over the room records before anything draws a room: the room pages, the
    blocks that read `places`, and the room names the event lists carry (`places`, `data`, `roomIds`).
-   The Hub events saved on the staff page are laid over the build's records the same way, and every
-   event that is shown joins the pages as its own page (src/render/hubevents.mjs).
-   Without a revision, use the words the build applied. A supplied map is authoritative, including an empty
-   map after Restore, so the source floor remains available. */
-/* A page holding a legal block shows that document and nothing else of its own: the page head's title and the
-   document, whether Connect has published it or the block is drawing the copy it carries (its `fallback`,
-   refreshed from Connect's published text by ops/refresh-legal.mjs). Legal text is edited only in Connect, so
-   the page's own words are never a second version beside it. A legal block that can draw neither way — nothing
-   published, no stored copy — leaves the page as it was authored. */
-function withLegal(pages, legal) {
-  const draws = (b) => b.type === "legal" && (!!legal?.[b.doc] || (typeof b.fallback === "string" && b.fallback.trim() !== ""));
-  return pages.map((p) => {
-    const blocks = p.blocks || [];
-    if (!blocks.some(draws)) return p;
-    // The head keeps its title only: its lead and words belong to a version of the text that no longer stands here.
-    const head = (b) => { const { lead, body, ...rest } = b; return rest; };
-    return { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || draws(b)).map((b) => (b.type === "pagehead" ? head(b) : b)) };
-  });
-}
-
-export function composeSite(snap, edits = snap.builtEdits || {}, structure = null, shared = null) {
+   With no structure the result is the build's, byte for byte. */
+export function composeSite(snap, edits = {}, structure = null, shared = null) {
   const team = shared?.team?.value || snap.team;
-  const liveData = { ...snap.data, ...(snap.data?.mood ? { mood: layMood(snap.data.mood, structure?.settings) } : {}), ...(shared?.events ? { events: shared.events.value, eventsState: shared.events } : {}), ...(shared?.team ? { team, teamState: shared.team } : {}), ...(shared?.resources ? { resources: shared.resources.value.resources, resourcesUpdated: shared.resources.value.sourceUpdatedAt, resourcesState: shared.resources } : {}), ...(shared?.wall ? { wallNotes: shared.wall.value.notes, wallState: shared.wall } : {}), ...(shared?.alumni ? { alumni: shared.alumni.value, alumniState: shared.alumni.state } : {}), ...(shared?.legal ? { legal: shared.legal.value || {} } : {}) };
+  const liveData = { ...snap.data, ...(shared?.team ? { team, teamState: shared.team } : {}), ...(shared?.resources ? { resources: shared.resources.value.resources, resourcesUpdated: shared.resources.value.sourceUpdatedAt, resourcesState: shared.resources } : {}), ...(shared?.wall ? { wallNotes: shared.wall.value.notes, wallState: shared.wall } : {}) };
   const site = laySettings(structuredClone(snap.floor.site), structure?.settings);
   const made = Object.values(structure?.pages || {}).filter((r) => r.page).map((r) => structuredClone(r.page));
   const authored = [...structuredClone(snap.floor.pages), ...made];
@@ -67,10 +46,9 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
   const roomIds = Object.keys(structure?.rooms || {});
   const places = layRooms(snap.places, structure?.rooms, { media: new Set((snap.media?.items || []).map((m) => m.id)) });
   const data = places === snap.places ? liveData : { ...liveData, places, events: withRoomPlaces(liveData.events, places, roomIds) };
-  const hubEvents = layHubEvents(snap.hubEvents, structure?.events, { media: new Set((snap.media?.items || []).map((m) => m.id)), places });
-  const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
+  const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
-  const pages = withLegal(laid.pages, liveData.legal);
+  const pages = laid.pages;
   const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
   return {
     site, pages, drafts: laid.drafts, retired: laid.retired, moves: laid.moves, offMenu: laid.offMenu, all: [...pages, ...laid.drafts, ...laid.retired],
@@ -86,49 +64,14 @@ export const formsOn = (page) => [...new Set((page.blocks || []).flatMap((b) => 
   ...(b.type === "involve" ? (b.items || []).map((it) => it.form) : []),
 ]).filter(Boolean))];
 
-/* A composed site with the switched-off programs' own pages taken out of it (owner, 23 Nov 2026;
-   shared/programs.mjs names the pages). A hidden page is treated the way a retired page is: it
-   leaves the list visitors get, its address answers through `moves` with nowhere to go — which
-   the pages function answers with the site's 404 page — it leaves the menu and the built paths,
-   so links to it elsewhere on the site render as not yet live, the way links to a retired page
-   do. The composed site it is given is the pages function's cached one and is never changed:
-   the answer is a new object sharing everything but the parts that differ. */
-export function hidePrograms(composed, off) {
-  if (!off?.size) return composed;
-  const hidden = composed.pages.filter((p) => { const prog = programForPage(p.id); return prog && off.has(prog.key); });
-  if (!hidden.length) return composed;
-  const gone = new Set(hidden.map((p) => trimSlash(p.path || "")));
-  const pages = composed.pages.filter((p) => !gone.has(trimSlash(p.path || "")));
-  const moves = new Map(composed.moves);
-  for (const p of hidden) moves.set(trimSlash(p.path || ""), { to: null, page: p.id });
-  const drop = (items) => (items || []).map((item) => {
-    if (item.href && gone.has(trimSlash(item.href))) return null;
-    if (item.children) {
-      const children = drop(item.children).filter(Boolean);
-      return children.length || item.href ? { ...item, children } : null;
-    }
-    return item;
-  }).filter(Boolean);
-  return {
-    ...composed,
-    site: { ...composed.site, nav: drop(composed.site.nav) },
-    pages,
-    all: composed.all.filter((p) => !gone.has(trimSlash(p.path || ""))),
-    moves,
-    builtPaths: (composed.builtPaths || []).filter((x) => !gone.has(trimSlash(x))),
-    programs: pagePrograms(pages),
-  };
-}
-
 /* One page as HTML. `forms`, when given, replaces those forms' definitions in the snapshot: the forms as
    they stand now, switch included (netlify/lib/pages.mjs). */
-export function renderSitePage(snap, composed, page, today, forms = null, { formTopic = null, now = null, googleForms = null } = {}) {
+export function renderSitePage(snap, composed, page, today, forms = null) {
   const base = composed.data || snap.data;
   const data = forms ? { ...base, forms: { ...base.forms, ...forms } } : base;
   const ctx = makeContext({
     site: composed.site, media: snap.media, builtPaths: composed.builtPaths || snap.builtPaths, programs: new Map([...composed.programs, ...sectionPrograms(page)]),
-    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, now,
-    googleForms: googleForms || {}, buildInfo: snap.buildInfo || null,
+    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null,
   });
   return String(renderPage(ctx, page));
 }

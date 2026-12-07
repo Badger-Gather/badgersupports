@@ -44,12 +44,11 @@ test('missing resource-report answers are rejected before any submission or outb
  assert.equal((await one('SELECT count(*)::int AS n FROM submissions')).n,0);
  assert.equal((await one('SELECT count(*)::int AS n FROM outbox')).n,0);
 });
-test('the Wall refuses a note while switched off, then accepts one anonymous moderated note once when open',async()=>{
+test('the Wall stays closed, then accepts one anonymous moderated note once when opened locally',async()=>{
  await freshServer();
  const send=(note,key='wall-example-key')=>handle(post('/api/forms/wall-note/submit',{_form:'wall-note',_version:'1',_key:key,note,email:'discard@example.org',name:'Not a stored sender'}),{ip:'198.51.100.11'});
- await q("INSERT INTO form_state(form_key,state,changed_by) VALUES('wall-note','closed','test')");
  assert.equal((await send('A note')).status,409);
- await q("UPDATE form_state SET state='open' WHERE form_key='wall-note'");
+ await q("INSERT INTO form_state(form_key,state,changed_by) VALUES('wall-note','open','test')");
  for(const note of ['', '   ','x'.repeat(281)])assert.equal((await send(note)).status,422);
  assert.equal((await one('SELECT count(*)::int AS n FROM submissions')).n,0);
  const a=await(await send('x'.repeat(280))).json(),b=await(await send('x'.repeat(280))).json();assert.equal(a.ref,b.ref);assert.match(a.ref,/^WN-/);
@@ -77,18 +76,16 @@ test('day cards respect date bounds, skips, different rooms and new weekdays',()
 });
 test('operations invoked through symbolic links actually run',()=>{
  const dir=path.join(ROOT,'local/test-direct-ops');fs.mkdirSync(dir,{recursive:true});
- /* The link must name this tree's own tool: local/ is shared between checkouts, so a link another tree's run left here would run that tree's scan instead; a stale or dangling link is remade. */
- const linked=path.join(dir,'editable.mjs'),target=path.join(ROOT,'ops/editable.mjs');let points=null;try{points=fs.realpathSync(linked)}catch{}
- if(points!==fs.realpathSync(target)){fs.rmSync(linked,{force:true});fs.symlinkSync(target,linked);}
+ const linked=path.join(dir,'editable.mjs');if(!fs.existsSync(linked))fs.symlinkSync(path.join(ROOT,'ops/editable.mjs'),linked);
  const direct=spawnSync(process.execPath,[path.join(ROOT,'ops/editable.mjs')],{encoding:'utf8'}),viaLink=spawnSync(process.execPath,[linked],{encoding:'utf8'});
  assert.equal(direct.status,0);assert.equal(viaLink.status,0);assert.ok(viaLink.stdout.length>30);assert.equal(viaLink.stdout,direct.stdout);
 });
 
 
-test("a program hero with no upcoming event offers the coming-soon line, a way to ask and updates rather than a dead end", () => {
+test("a program hero with no upcoming event offers updates rather than a dead end", () => {
   const block = { id: "no-events", type: "eventhero", source: "events", title: "Craft Nights", program: "craft" };
-  const out = String(BLOCKS.eventhero.render(block, makeContext({site:{},data:{events:{dated:[],recurring:[]}},text:t,today:"2026-11-03",builtPaths:["/join/email-list/","/forms/programming-feedback/"]})));
-  assert.match(out, /More Craft Nights Coming Soon!/); assert.match(out, /Suggest a Craft Night/); assert.match(out, /href="\/join\/email-list\/#b-form-email-list"/);
+  const out = String(BLOCKS.eventhero.render(block, makeContext({site:{},data:{events:{dated:[],recurring:[]}},text:t,today:"2026-11-03",builtPaths:["/join/email-list/"]})));
+  assert.match(out, /Nothing is scheduled yet/); assert.match(out, /href="\/join\/email-list\/"/);
 });
 
 

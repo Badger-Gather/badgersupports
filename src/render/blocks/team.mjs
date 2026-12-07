@@ -13,26 +13,21 @@
 
 import { html } from "../html.mjs";
 import { picture } from "../media.mjs";
-import { teamGroups, personPath, initials, personPhoto, cardRole } from "../team.mjs";
-import { sectionNav } from "../secnav.mjs";
+import { publicPeople, personPath, initials, personPhoto } from "../team.mjs";
 
-export function personCard(ctx, p, card = "role", photoOptions = {}) {
-  const words = card === "title" ? p.title : cardRole(p);
+export function personCard(ctx, p, card = "role") {
+  const words = card === "title" ? p.title : p.role || p.title;
   return html`<li class="person is-${card}"><a class="person-link" href="${ctx.link(personPath(p.slug)).href}">
-    <span class="person-photo">${p.photo ? personPhoto(ctx, p, { sizes: "(max-width: 860px) 45vw, 16rem", alt: "", ...photoOptions }) : html`<span class="monogram" aria-hidden="true">${initials(p.name) || "?"}</span>`}</span>
+    <span class="person-photo">${p.photo ? personPhoto(ctx, p, { sizes: "(max-width: 860px) 45vw, 16rem", alt: "" }) : html`<span class="monogram" aria-hidden="true">${initials(p.name) || "?"}</span>`}</span>
     <span class="person-name">${p.name || ctx.t("team.unnamed")}</span>
     ${words ? html`<span class="person-role">${words}</span>` : ""}
   </a></li>`;
 }
 
 /* A page with two team blocks (the team, then its advisors) says the people are samples once,
-   in the first. Each block carries its own empty state (WF89-74): the advisors block says so in
-   its own words and still renders when nobody at all has published, so the pagehead's link to
-   its anchor never points at a section that is not on the page. */
+   in the first. With nobody published yet, the first says so in a line and the rest are left out. */
 const noted = new WeakSet();
 const emptied = new WeakSet();
-/* A block whose groups are only the advisors: its empty line names advisors, not the roster. */
-const advisorsOnly = (b) => (b.groups || []).length > 0 && b.groups.every((g) => g.group === "advisors");
 
 export default {
   type: "team",
@@ -42,9 +37,10 @@ export default {
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
-    const groups = teamGroups(ctx.data.team, b.groups);
+    const people = publicPeople(ctx.data.team);
+    const groups = (b.groups || []).map((g) => ({ ...g, people: people.filter((p) => p.group === g.group) })).filter((g) => g.people.length);
     const none = !groups.length;
-    if (none && emptied.has(ctx) && !advisorsOnly(b)) return "";
+    if (none && emptied.has(ctx)) return "";
     if (none) emptied.add(ctx);
     const [photo] = b.photos || [];
     const note = ctx.data.teamSample && !noted.has(ctx);
@@ -57,12 +53,10 @@ export default {
       ${h}
       ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
       ${note ? html`<p class="sample-note">${ctx.data.teamSample}</p>` : ""}
-      ${none ? html`<p class="team-none">${ctx.t(ctx.data.teamState?.unavailable ? (advisorsOnly(b) ? "team.unavailableAdvisors" : "team.unavailable") : advisorsOnly(b) ? "team.noneAdvisors" : "team.none")}</p>` : ctx.data.teamState?.stale ? html`<p class="team-none">${ctx.t("team.stale")}</p>` : ""}
-      ${none && ctx.data.teamState?.unavailable ? html`<p><a class="btn btn--quiet" href="${ctx.path || "/about/our-team/"}">${ctx.t("team.tryAgain")}</a></p>` : ""}
+      ${none ? html`<p class="team-none">${ctx.t(ctx.data.teamState?.unavailable ? "team.unavailable" : "team.none")}</p>` : ctx.data.teamState?.stale ? html`<p class="team-none">${ctx.t("team.stale")}</p>` : ""}
     </div>
     ${photo ? html`<div class="photo team-photo">${picture(ctx, photo, { sizes: "(max-width: 860px) calc(100vw - 2rem), 34rem", eager: b.heading === "h1" })}</div>` : ""}
   </header>
-  ${groups.filter((g) => g.title).length > 1 ? sectionNav(ctx, ctx.t("directions.onPage"), groups.filter((g) => g.title).map((g) => ({ href: `#${b.id}-${g.group}`, label: g.title, icon: "arrow" }))) : ""}
   ${groups.map((g) => html`<div class="${g.title ? "team-group has-h" : "team-group"}">
     ${g.title ? sub(g.title, `${b.id}-${g.group}`) : ""}
     <ul class="people" aria-labelledby="${g.title ? `${b.id}-${g.group}` : `${b.id}-h`}">${g.people.map((p) => personCard(ctx, p, b.card || "role"))}</ul>

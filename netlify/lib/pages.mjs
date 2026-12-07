@@ -5,10 +5,9 @@
  * Bounded: Netlify's CDN holds a page at most 30 minutes (25, then 5 while it draws it again), the browser
  * not at all. The revision is read from the store at every draw and never held (published.mjs), so a page drawn
  * after a save's clearing carries the save, whichever running copy draws it. The cache key ignores every query string but
- * the two the pages read, and no cookie or header, so nobody can ask past it. A page that shows a form's
- * state reads the database for it: each such form as it stands (intake.mjs currentForm), so a switch set on the staff
- * page is on the page once the switch clears its tags (formTags). Every draw also reads the programs'
- * requesting switches (programs.mjs), so a program switched off is hidden from that draw on. Nothing is held between draws. If those forms
+ * the two the pages read, and no cookie or header, so nobody can ask past it. Only a page that shows a form's
+ * state reads the database: each such form as it stands (intake.mjs currentForm), so a switch set on the staff
+ * page is on the page once the switch clears its tags (formTags). Nothing is held between draws. If those forms
  * cannot be read, the page draws them as built and is held a minute, keeping its published words.
  *
  * If the revision cannot be read or the page cannot be drawn, the answer is the build's own file, held a
@@ -18,28 +17,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
-import { many } from "./db.mjs";
-import { sharedNow, combineShared } from "./live-content.mjs";
+import { sharedNow } from "./live-content.mjs";
 import { serverContent } from "./content.mjs";
 import { currentRevision } from "./published.mjs";
-import { searchIndexAnswer } from "./search-index.mjs";
-import { handleRightsPage } from "./rights-page.mjs";
-import { RIGHTS_PATH } from "./rights.mjs";
 import { currentForm } from "./intake.mjs";
-import { composeSite, renderSitePage, formsOn, hidePrograms } from "../../src/render/site.mjs";
+import { composeSite, renderSitePage, formsOn } from "../../src/render/site.mjs";
 import { trimSlash as dropSlash } from "../../src/shared/structure.mjs";
-import { programsOff } from "./programs.mjs";
-import { programForPage, programForTopic, withoutProgramOptions } from "../../src/shared/programs.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
-import { formTopicFromAddress as topicFromAddress } from "../../src/shared/program-topic.mjs";
-import { refreshes } from "../../src/render/registry.mjs";
-import { eventsNow } from "./live-events.mjs";
-
-/* Data files the build writes for a browser to fetch that this function answers itself rather
-   than leaving to dist: the search index, rebuilt at every publish (search-index.mjs), so the
-   address is deliberately absent from the pages function's excludedPath. The guard test
-   (test/deferred-data.test.mjs) holds every held-back file to the exclusion list or this one. */
-export const FUNCTION_SERVED = ["/search-index.json"];
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 let dist = path.resolve(HERE, "..", "..", "dist");
@@ -57,7 +41,7 @@ let composed = null; // { key, site }
 
 function siteFor(snap, revision, shared = null) {
   const key = (revision ? `${revision.n}:${revision.stamp}:${revision.sstamp || 0}` : "none") + (shared?.key || "");
-  if (composed?.key !== key || composed.snap !== snap) composed = { key, snap, site: composeSite(snap, revision?.edits, revision?.structure || null, shared) };
+  if (composed?.key !== key || composed.snap !== snap) composed = { key, snap, site: composeSite(snap, revision?.edits || {}, revision?.structure || null, shared) };
   return composed.site;
 }
 
@@ -71,38 +55,20 @@ export async function siteNow({ catalogues = true } = {}) {
 
 /* The forms this page shows, as they stand now: { forms } (null when it shows none), or { failed: true } when
    they cannot be read, and the page draws them as built. */
-async function formsNow(page, now) {
+async function formsNow(page) {
   const keys = formsOn(page);
   if (!keys.length) return { forms: null };
   const forms = {};
   try {
     for (const key of keys) {
-      const f = await currentForm(key, { now });
+      const f = await currentForm(key);
       if (f) forms[key] = { ...f.def, state: f.state, closedMessage: f.closedMessage };
     }
   } catch (e) {
     console.error(`pages: forms drawn as built (${e.code || e.message})`);
     return { forms: null, failed: true };
   }
-  return { forms, scheduled: Object.values(forms).some(f => f.intakeWindow?.opensAt || f.intakeWindow?.closesAt) };
-}
-
-/* Every form switched to a Google Form, as { key: address }: read at every draw, as a form's
-   switch is, so a save is in force as soon as its pages clear the CDN. Links to a switched
-   form's page go straight to the address (src/render/context.mjs), and the form's own page
-   answers with a redirect to it. When the rows cannot be read, no form counts as switched. */
-async function googleFormsNow() {
-  try {
-    const map = {};
-    for (const r of await many("SELECT form_key, settings FROM form_settings")) {
-      const url = r.settings?.googleFormUrl;
-      if (typeof url === "string" && url) map[r.form_key] = url;
-    }
-    return map;
-  } catch (e) {
-    console.error(`pages: Google Form switches read as none (${e.code || e.message})`);
-    return {};
-  }
+  return { forms };
 }
 
 /* The cache tags a form's switch touches: its state answer (router.mjs) and every page that shows it. When the
@@ -117,12 +83,6 @@ export async function formTags(key) {
 }
 
 const headerPairs = (lines) => Object.fromEntries(lines.map((l) => { const i = l.indexOf(":"); return [l.slice(0, i).toLowerCase(), l.slice(i + 1).trim()]; }));
-const showsTeam = page => page?.blocks?.some(b => b.type === "team" || b.type === "person");
-const showsAlumni = page => page?.blocks?.some(b => b.type === "alumni" || (b.type === "pagehead" && b.timeline));
-const showsLegal = page => page?.blocks?.some(b => b.type === "legal");
-const showsEvents = page => page?.blocks?.some(refreshes);
-const teamPath = pathname => pathname === "/about/our-team" || pathname.startsWith("/about/our-team/");
-const PRIVATE_FAILURE = { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "retry-after": "60" };
 
 /* Matches as Netlify's own matcher does, so the answer is the same whichever of _redirects and this function
    Netlify runs first: a line takes its address with or without a final "/", and a line ending "/*" takes its
@@ -149,7 +109,7 @@ function staticFile(pathname) {
 }
 
 /* A page's answer, or null for a path this function does not draw (an asset, the API). */
-export async function handlePage(req, { today = chicagoDate(), now = Date.now() } = {}) {
+export async function handlePage(req, { today = chicagoDate() } = {}) {
   const u = new URL(req.url);
   // An address whose %-escapes do not decode is kept as it came: it names no page, so it answers the 404 page, and
   // only a redirect line can still take it, as Netlify's matcher does.
@@ -157,87 +117,17 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   let malformed = false;
   try { pathname = decodeURI(u.pathname); } catch { pathname = u.pathname; malformed = true; }
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("", { status: 405, headers: { allow: "GET, HEAD" } });
-  /* The records-request page stands at one unadvertised address and is drawn by its own module
-     (netlify/lib/rights-page.mjs): it is in no page list, so the composed site never claims it,
-     and it is never cached, because a draw depends on the visitor session cookie. */
-  if (!malformed && dropSlash(pathname) === RIGHTS_PATH) return handleRightsPage(req);
   const c = serverContent();
   const base = headerPairs(c.headers || []);
   const html = (status, body, extra) => new Response(req.method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", ...base, ...extra } });
 
-  let moved = redirectFor(c, pathname);
-  if (moved && !(c.render?.shared?.exports?.team && teamPath(pathname))) return new Response(null, { status: moved.status, headers: { location: moved.to + (u.search && !moved.to.includes("?") ? u.search : ""), ...base, ...PAGE_CACHE } });
-
-  /* The search index is this function's own answer, never a page: it is served further down,
-     once the switched-off programs are known, so their pages can be taken out of it (the serve
-     below). Before PF-1 the address fell through to the page lookup and answered the 404 page,
-     so Search — which reads only this address — never worked live. */
+  const moved = redirectFor(c, pathname);
+  if (moved) return new Response(null, { status: moved.status, headers: { location: moved.to + (u.search && !moved.to.includes("?") ? u.search : ""), ...base, ...PAGE_CACHE } });
 
   const snap = c.render;
   let revision = null, site = null, fault = null, shared = null;
   try { revision = await currentRevision(); } catch (e) { fault = e; }
-  let wantsTeam = false;
-  try {
-    if (!fault || snap?.shared) {
-      shared = await sharedNow(snap, { kinds: ["resources", "wall"] });
-      site = siteFor(snap, revision, shared);
-      if (showsAlumni(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
-        shared = combineShared(shared, await sharedNow(snap, { kinds: ["alumni"] }));
-        site = siteFor(snap, revision, shared);
-      }
-      if (showsLegal(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
-        shared = combineShared(shared, await sharedNow(snap, { kinds: ["legal"], now }));
-        site = siteFor(snap, revision, shared);
-      }
-      wantsTeam ||= !!(snap?.shared?.exports?.team && (teamPath(pathname) || showsTeam(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))));
-      if (wantsTeam) {
-        shared = combineShared(shared, await sharedNow(snap, { kinds: ["team"] }));
-        site = siteFor(snap, revision, shared);
-        if (!fault && shared?.team?.value && !shared.team.unavailable && !malformed) {
-          // Current canonical pages win; a shared alias never chooses a person.
-          const direct = site.pages.some(p => trimSlash(p.path || "") === trimSlash(pathname));
-          const aliases = shared.team.value.people.filter(p => p.aliases?.some(a => trimSlash(a) === trimSlash(pathname)));
-          const alias = aliases.length === 1 && site.pages.find(p => p.id === `pg-person-${aliases[0].slug}`);
-          if (!direct && alias) return new Response(null, { status: 301, headers: { location: alias.path + u.search, ...base, ...PAGE_CACHE, "netlify-cache-tag": "page,team" } });
-          if (direct || aliases.length > 1) moved = null;
-        }
-      }
-      if (snap.liveEvents && showsEvents(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
-        const { events, stale } = await eventsNow(c.events, now);
-        shared = combineShared(shared, { events: { value: events, stale } });
-        site = siteFor(snap, revision, shared);
-      }
-    }
-  } catch (e) { fault = e; }
-  /* The programs whose requesting is switched off (programs.mjs): their pages leave the site for
-     this draw, the way a retired page leaves it, and their choices leave the request forms the
-     draw carries. Read at every draw, as a form's switch is, so a switch is in force as soon as
-     its pages clear the CDN. When the rows cannot be read, every program draws as on. */
-  let offPrograms = new Set();
-  try { offPrograms = await programsOff(); } catch (e) { console.error(`pages: program switches read as all on (${e.code || e.message})`); }
-  let hiddenPaths = new Set();
-  if (site && offPrograms.size) {
-    hiddenPaths = new Set(site.pages.filter((p) => { const prog = programForPage(p.id); return prog && offPrograms.has(prog.key); }).map((p) => dropSlash(p.path || "")));
-    site = hidePrograms(site, offPrograms);
-  }
-  /* The search index, served here now that the switched-off programs are known: the
-     publish-time rebuild when one is stored, else the build's (search-index.mjs), with a
-     switched-off program's pages taken out — the switch takes the pages themselves out of
-     the site above, and an index still naming them would send Search to a page that answers
-     404. The filtered answer is not cached: it changes with the switches, not with a publish.
-     A redirect that claims the address still wins, as it did when the serve stood earlier in
-     this function; with no index to serve, the address gets the answer it gets today. */
-  if (FUNCTION_SERVED.includes(pathname) && !moved) {
-    const doc = await searchIndexAnswer();
-    if (doc) {
-      if (!hiddenPaths.size) return new Response(req.method === "HEAD" ? null : JSON.stringify(doc) + "\n", {
-        status: 200,
-        headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=300", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
-      });
-      const kept = (doc.pages || []).filter((e) => !hiddenPaths.has(dropSlash(String(e.path || "").split("?")[0])));
-      return new Response(req.method === "HEAD" ? null : JSON.stringify({ ...doc, pages: kept }), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
-    }
-  }
+  try { if (!fault || snap?.shared) { shared = await sharedNow(snap); site = siteFor(snap, revision, shared); } } catch (e) { fault = e; }
   // A page moved or retired on the staff page: its old address moves in one step, with or without its final "/", and
   // is tagged like a page, so the next structure change clears it. Retired with nowhere to go, it is the 404 page.
   const shifted = site && !malformed ? site.moves.get(dropSlash(pathname)) : null;
@@ -247,40 +137,19 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   if (!shifted && !malformed && !pathname.endsWith("/") && !path.extname(pathname)) return new Response(null, { status: 301, headers: { location: `${u.pathname}/${u.search}`, ...base, ...PAGE_CACHE } });
 
   try {
-    if (fault && (!site || wantsTeam)) throw fault;
-    if (wantsTeam && shared?.team?.unavailable) {
-      const safe = site.pages.find(p => p.path === pathname) || site.pages.find(p => p.id === "pg-about-team");
-      return html(503, renderSitePage(snap, site, safe, today, null, { now }), PRIVATE_FAILURE);
-    }
+    if ((fault && !site) || (shared?.team?.unavailable && pathname.startsWith("/about/our-team/"))) throw fault || new Error("team.unavailable");
     const page = shifted ? null : site.pages.find((p) => (p.file ? `/${p.file}` : p.path) === pathname);
-    if (!page && moved) return new Response(null, { status: moved.status, headers: { location: moved.to + (u.search && !moved.to.includes("?") ? u.search : ""), ...base, ...PAGE_CACHE } });
-    /* A form address that names a switched-off program (?topic=…, the address the program's own
-       pages and links carry) gets the same answer as the program's hidden page. */
-    const formTopic = topicFromAddress(u.searchParams);
-    const topicProgram = formTopic ? programForTopic(formTopic) : null;
-    const topicOff = !!(page && topicProgram && offPrograms.has(topicProgram.key) && (page.blocks || []).some((b) => b.type === "form"));
-    const notFound = !page || topicOff;
-    const shown = page && !topicOff ? page : site.pages.find((p) => p.id === "pg-not-found");
+    const notFound = !page;
+    const shown = page || site.pages.find((p) => p.id === "pg-not-found");
     const tags = `page,page:${shown.id}`;
-    const { forms, failed, scheduled } = await formsNow(shown, now);
-    const googleForms = await googleFormsNow();
-    /* A switched form's own page is not drawn: the visit goes straight to its Google Form. The
-       redirect is held like a page and tagged with the form, so the save that sets or clears
-       the link clears this answer with the form's other pages. */
-    const away = page && !topicOff && forms ? Object.entries(forms).find(([k, f]) => f.googleForm && trimSlash(pathname) === `/forms/${k}`) : null;
-    if (away) return new Response(null, { status: 302, headers: { location: away[1].googleForm, ...base, ...PAGE_CACHE, "netlify-cache-tag": `form:${away[0]},page:${page.id}` } });
-    const shownForms = forms && offPrograms.size ? Object.fromEntries(Object.entries(forms).map(([k, f]) => [k, withoutProgramOptions(f, offPrograms)])) : forms;
-    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    const { forms, failed } = await formsNow(shown);
+    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, forms), { ...(fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
-    if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {
-      try {
-        const safe = composeSite(snap, undefined, null, { team: { value: { ...snap.team, people: [] }, stale: true, unavailable: true } });
-        const unavailable = safe.pages.find(p => p.id === "pg-about-team");
-        return html(503, renderSitePage(snap, safe, unavailable, today, null, { now }), PRIVATE_FAILURE);
-      } catch {
-        return new Response(req.method === "HEAD" ? null : c.text["team.unavailable"], { status: 503, headers: { ...base, ...PRIVATE_FAILURE, "content-type": "text/plain; charset=utf-8" } });
-      }
+    if (snap?.shared?.exports?.team && pathname.startsWith("/about/our-team/")) {
+      const safe = composeSite(snap, {}, null, { team: { value: { ...snap.team, people: [] }, stale: true, unavailable: true } });
+      const unavailable = safe.pages.find(p => p.id === "pg-about-team");
+      return html(503, renderSitePage(snap, safe, unavailable, today), { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "retry-after": "60" });
     }
     const file = staticFile(pathname);
     if (file) return html(200, file, { ...FALLBACK_CACHE, "x-bss-revision": "build" });
@@ -291,43 +160,21 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
 /* A page as it will be once published, for the staff page's preview: the saved words and the structure now, drafts
    included. Never cached, never indexed, and framed only by this site's own pages. null for a page that is not there
    or is retired. */
-export async function previewResponse(pageId, { edits, structure, today = chicagoDate(), now = Date.now() }) {
+export async function previewResponse(pageId, { edits, structure, today = chicagoDate() }) {
   const c = serverContent();
   if (!c.render) return null;
+  const shared = await sharedNow(c.render);
+  const site = composeSite(c.render, edits, structure, shared);
+  const wanted = [...site.pages, ...site.drafts].find((p) => p.id === pageId);
+  const unavailable = shared?.team?.unavailable && (pageId.startsWith("pg-person-") || wanted?.blocks?.some(b => b.type === "team" || b.type === "person"));
+  const page = unavailable ? site.pages.find(p => p.id === "pg-about-team") : wanted;
+  if (!page) return null;
+  const { forms } = await formsNow(page);
   const base = headerPairs(c.headers || []);
-  const csp = String(base["content-security-policy"] || "").split(";").map(d => d.trim()).filter(d => d && !d.startsWith("frame-ancestors"));
-  const headers = { "content-type": "text/html; charset=utf-8", ...base, "content-security-policy": [...csp, "frame-ancestors 'self'"].join("; "), "x-frame-options": "SAMEORIGIN", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
-  let wantsTeam = !!(c.render.shared?.exports?.team && !c.render.prototype && (pageId === "pg-about-team" || pageId.startsWith("pg-person-") || showsTeam(c.render.floor.pages.find(p => p.id === pageId)) || showsTeam(structure?.pages?.[pageId]?.page)));
-  try {
-    let shared = await sharedNow(c.render, { kinds: ["resources", "wall"] });
-    let site = composeSite(c.render, edits, structure, shared);
-    const candidate = [...site.pages, ...site.drafts].find(p => p.id === pageId);
-    if (showsAlumni(candidate)) {
-      shared = combineShared(shared, await sharedNow(c.render, { kinds: ["alumni"] }));
-      site = composeSite(c.render, edits, structure, shared);
-    }
-    if (showsLegal(candidate)) {
-      shared = combineShared(shared, await sharedNow(c.render, { kinds: ["legal"], now }));
-      site = composeSite(c.render, edits, structure, shared);
-    }
-    wantsTeam ||= !!(c.render.shared?.exports?.team && !c.render.prototype && (pageId.startsWith("pg-person-") || showsTeam(candidate)));
-    if (wantsTeam) {
-      shared = combineShared(shared, await sharedNow(c.render, { kinds: ["team"] }));
-      site = composeSite(c.render, edits, structure, shared);
-    }
-    if (c.render.liveEvents && showsEvents(candidate)) {
-      const { events, stale } = await eventsNow(c.events, now);
-      shared = combineShared(shared, { events: { value: events, stale } });
-      site = composeSite(c.render, edits, structure, shared);
-    }
-    const failedTeam = wantsTeam && shared?.team?.unavailable;
-    const page = [...site.pages, ...site.drafts].find((p) => p.id === pageId) || (failedTeam ? site.pages.find(p => p.id === "pg-about-team") : null);
-    if (!page) return null;
-    const { forms } = await formsNow(page, now);
-    const googleForms = await googleFormsNow();
-    return new Response(renderSitePage(c.render, site, page, today, forms, { now, googleForms }), { status: failedTeam ? 503 : 200, headers });
-  } catch (e) {
-    if (!wantsTeam) throw e;
-    return new Response(c.text["team.unavailable"], { status: 503, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
-  }
+  const csp = String(base["content-security-policy"] || "").split(";").map((d) => d.trim()).filter((d) => d && !d.startsWith("frame-ancestors"));
+  return new Response(renderSitePage(c.render, site, page, today, forms), { status: unavailable ? 503 : 200, headers: {
+    "content-type": "text/html; charset=utf-8", ...base,
+    "content-security-policy": [...csp, "frame-ancestors 'self'"].join("; "),
+    "x-frame-options": "SAMEORIGIN", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow",
+  } });
 }

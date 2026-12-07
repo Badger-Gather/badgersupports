@@ -13,11 +13,8 @@ import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { editableFor, revisionEdits, original, problemFor } from "./edits.mjs";
 import { redirectFor } from "./pages.mjs";
-import { emptyStructure, applyChange, isProblem, menuOutline, stateOf, backTo, siteLinks, sectionName, isOpening, copyable, bareTitle, laySettings, layMood, layRooms, roomFields, ROOM_LIMITS, STEP_TEXT_MAX, layHubEvents, hubEventFields, cleanHubEvent, checkedMood, SETTINGS_KEYS, FIXED_PAGES, SECTION_FIXED } from "../../src/shared/structure.mjs";
-import { RECORDS_SCHEMA, sameJson } from "../../src/shared/records.mjs";
+import { emptyStructure, applyChange, isProblem, menuOutline, stateOf, backTo, siteLinks, sectionName, isOpening, copyable, bareTitle, laySettings, layRooms, roomFields, ROOM_LIMITS, STEP_TEXT_MAX, FIXED_PAGES, SECTION_FIXED } from "../../src/shared/structure.mjs";
 import { variantName, variantWidths } from "../../src/render/media.mjs";
-import { EVENT_LIMITS } from "../../src/render/hubevents.mjs";
-import { ICONS } from "../../src/render/icons.mjs";
 import { composeSite } from "../../src/render/site.mjs";
 
 const parse = (d) => (typeof d === "string" ? JSON.parse(d) : d);
@@ -44,14 +41,7 @@ export async function siteAsSaved(doc) {
 function settingsAt(doc) {
   const c = serverContent();
   const s = laySettings(structuredClone(c.render?.floor?.site || c.site), doc.settings);
-  return { name: s.name, description: s.description, accessibilityEmail: s.footer?.accessibilityEmail ?? null, safetyExitUrl: s.safetyExitUrl ?? null, craftPhotoCount: s.craftPhotoCount ?? null, craftLayout: s.craftLayout ?? null };
-}
-
-/* The feeling check-in's set as drawn at structure `doc`: the build's (content/widgets/mood.json), with
-   that version's saved feelings laid over them — what the staff page's Feeling Check-In part edits. */
-function moodAt(doc) {
-  const mood = layMood(serverContent().mood, doc.settings);
-  return { moods: (mood?.moods || []).map((m) => ({ id: m.id, emoji: m.emoji, label: m.label, color: m.color, messages: [...(m.messages || [])] })) };
+  return { name: s.name, description: s.description, accessibilityEmail: s.footer?.accessibilityEmail ?? null };
 }
 
 /* The photo library's ids, the set a step's photo is checked against. */
@@ -75,34 +65,6 @@ export async function roomsList() {
   return { version, rooms, photos, limits: { ...ROOM_LIMITS, text: STEP_TEXT_MAX } };
 }
 
-/* The library photos a photo value may take (WF89-83): the same list the rooms and events
-   parts are given, for the edit box's photo picker. */
-export function mediaLibrary(c = serverContent()) {
-  return (c.media?.items || []).filter((m) => /^m-/.test(m.id) && m.sha256 && m.width)
-    .map((m) => ({ id: m.id, alt: m.alt || "", src: `/media/${variantName(m, variantWidths(m)[0], "jpg")}` }));
-}
-
-/* The Hub events as drawn at structure `doc`: the build's records (content/hub-events.json), with
-   that version's saved records laid over them. */
-function eventsAt(doc) {
-  const c = serverContent();
-  return layHubEvents(c.render?.hubEvents || [], doc.events, { media: libraryIds(c), places: c.render?.places || {} });
-}
-
-/* The Hub Events part of the staff page: every event as drawn now, the version the list belongs to,
-   the library photos an event may show (each with a small picture to know it by), the published
-   rooms an event's directions may name, the icons a highlight may carry, and each word's limit. */
-export async function eventsList() {
-  const { version, doc } = await structureNow();
-  const c = serverContent();
-  if (!c.render) throw new HttpError(503, "pages.unavailable");
-  const events = eventsAt(doc).map(hubEventFields);
-  const photos = (c.media?.items || []).filter((m) => /^m-/.test(m.id) && m.sha256 && m.width)
-    .map((m) => ({ id: m.id, alt: m.alt || "", src: `/media/${variantName(m, variantWidths(m)[0], "jpg")}` }));
-  const places = Object.values(c.render.places || {}).filter((p) => p.published).map((p) => ({ id: p.id, name: p.name || p.id }));
-  return { version, events, photos, places, icons: ICONS, limits: EVENT_LIMITS };
-}
-
 /* A page's title as the staff page lists it: without the site's name, the build's or the current one. */
 const listedTitle = (p, site) => bareTitle(p.title, [site.built?.name, site.name], { first: p.id === "pg-home" });
 
@@ -118,7 +80,7 @@ export async function pagesList() {
     .map((p) => ({ id: p.id, path: p.file ? `/${p.file}` : p.path, title: shortTitle(p.title, p.id), description: p.description || "",
       state: stateOf(doc, p.id), made: !!doc.pages[p.id]?.page, fixed: FIXED_PAGES.has(p.id), sections: !SECTION_FIXED.has(p.id),
       ...(stateOf(doc, p.id) === "retired" ? { back: backTo(doc.pages[p.id]) } : {}) }));
-  return { version, menu: menuOutline(site.site.nav), offMenu: site.offMenu, pages, site: settingsAt(doc), settings: doc.settings || {}, moodCheckin: moodAt(doc) };
+  return { version, menu: menuOutline(site.site.nav), offMenu: site.offMenu, pages, site: settingsAt(doc), settings: doc.settings || {} };
 }
 
 /* One page's sections for the editor: those on the page in order, and the retired ones, each with its id, kind, first
@@ -153,7 +115,6 @@ export function scopeFor(change, doc) {
     case "putBack": return backTo(doc.pages[change.page]) === "draft" ? "site.edit" : "site.publish";
     case "settings": return "site.publish";
     case "room": return "site.publish";
-    case "event": return "site.publish";
     default: return "site.publish";
   }
 }
@@ -166,8 +127,7 @@ export async function changeStructure(who, change, allow) {
   const before = await structureNow();
   allow(scopeFor(change, before.doc));
   const roomNow = (doc) => { const p = change.action === "room" && typeof change.room === "string" ? roomsAt(doc)[change.room] : null; return p ? { room: roomFields(p) } : {}; };
-  const eventsNow = (doc) => (change.action === "event" ? { events: eventsAt(doc).map(hubEventFields) } : {});
-  const stale = (now) => new HttpError(409, "pages.conflict", { current: now.version, ...(change.action === "settings" ? { site: settingsAt(now.doc) } : {}), ...roomNow(now.doc), ...eventsNow(now.doc) });
+  const stale = (now) => new HttpError(409, "pages.conflict", { current: now.version, ...(change.action === "settings" ? { site: settingsAt(now.doc) } : {}), ...roomNow(now.doc) });
   if (String(change.expected) !== before.version) throw stale(before);
   const c = serverContent();
   const site = await siteAsSaved(before.doc);
@@ -177,7 +137,6 @@ export async function changeStructure(who, change, allow) {
       pages: site.all, authored: site.authored, menu: menuOutline(site.site.nav), offMenu: site.offMenu,
       site: { name: site.site.name, description: site.site.description, built: site.site.built?.name }, redirected: (p) => !!redirectFor(c, p),
       links: siteLinks(site.site, site.pages.concat(site.drafts)), places: c.render?.places || {}, media: libraryIds(c),
-      hubEvents: c.render?.hubEvents || [],
     });
   } catch (e) {
     if (isProblem(e)) throw new HttpError(e.status, e.code);
@@ -192,7 +151,7 @@ export async function changeStructure(who, change, allow) {
       [JSON.stringify(out.doc), change.action, out.page || null, who.sub, who.name]);
     return String(row.id);
   });
-  return { version, page: out.page, section: out.section, event: out.event };
+  return { version, page: out.page, section: out.section };
 }
 
 /* The structure a restore writes: the revision's, with every page and section made since it retired rather than
@@ -249,117 +208,4 @@ export async function restoreRevision(who, revision, expected) {
     return String(row.id);
   });
   return { version, words: changes.length, skipped };
-}
-
-/* ---------- the records file: what a publish writes back into the content files ---------- */
-
-/* The records a publish writes back into the content files (src/shared/records.mjs): the settings,
-   rooms and events the staff page has saved and the feeling check-in's set, as the structure now
-   holds them, in the shape ops/write-back.mjs writes into the files — the settings at their file
-   places, the check-in's set as the mood, each room's saved words, each event's whole record,
-   checked as it is drawn here. A saved record that no longer passes its check refuses the file
-   whole (422) and names it: a publish is never handed a record that would be left out silently,
-   and the files are never quietly left holding an older record than the staff page's. */
-export async function recordsFile() {
-  const { version, doc } = await structureNow();
-  const c = serverContent();
-  if (!c.render) throw new HttpError(503, "pages.unavailable");
-  const settings = {};
-  let mood = null;
-  if (doc.settings) {
-    const laid = laySettings(structuredClone(c.render.floor?.site || c.site), doc.settings);
-    for (const k of SETTINGS_KEYS) {
-      if (k === "moodCheckin" || doc.settings[k] === undefined) continue;
-      const drawn = k === "accessibilityEmail" ? laid.footer?.accessibilityEmail : laid[k];
-      if (!sameJson(drawn, doc.settings[k])) throw new HttpError(422, "records.settings", { key: k });
-      settings[k] = doc.settings[k];
-    }
-    if (doc.settings.moodCheckin !== undefined) {
-      try { mood = checkedMood(doc.settings); }
-      catch { throw new HttpError(422, "records.mood"); }
-    }
-  }
-  const out = { schema: RECORDS_SCHEMA, version };
-  if (Object.keys(settings).length) out.settings = settings;
-  if (mood) out.mood = mood;
-  if (doc.rooms && Object.keys(doc.rooms).length) {
-    const places = c.render.places || {};
-    const laid = layRooms(places, doc.rooms, { media: libraryIds(c) });
-    const rooms = {};
-    for (const [id, saved] of Object.entries(doc.rooms)) {
-      if (!places[id] || !laid[id]) throw new HttpError(422, "records.room", { room: id });
-      const fields = roomFields(laid[id]);
-      for (const k of Object.keys(ROOM_LIMITS)) if (saved[k] !== undefined && fields[k] !== saved[k]) throw new HttpError(422, "records.room", { room: id, field: k });
-      for (const [sid, step] of Object.entries(saved.steps || {})) {
-        const got = fields.steps.find((s) => s.id === sid);
-        if (!got || (step.text !== undefined && got.text !== step.text) || (step.photo !== undefined && got.photo !== step.photo)) throw new HttpError(422, "records.room", { room: id, field: sid });
-      }
-      /* The room travels as it is drawn here, field for field — never the saved record
-         verbatim, so nothing rides along that the drawing itself would not show. */
-      const rec = {};
-      for (const k of Object.keys(ROOM_LIMITS)) if (saved[k] !== undefined) rec[k] = fields[k];
-      if (saved.steps) {
-        rec.steps = {};
-        for (const [sid, step] of Object.entries(saved.steps)) {
-          const got = fields.steps.find((s) => s.id === sid);
-          const one = {};
-          if (step.text !== undefined) one.text = got.text;
-          if (step.photo !== undefined) one.photo = got.photo;
-          rec.steps[sid] = one;
-        }
-      }
-      rooms[id] = rec;
-    }
-    out.rooms = rooms;
-  }
-  if (doc.events && Object.keys(doc.events).length) {
-    const events = {};
-    for (const [id, rec] of Object.entries(doc.events)) {
-      try { events[id] = cleanHubEvent(rec, { media: libraryIds(c), places: c.render.places || {} }); }
-      catch { throw new HttpError(422, "records.event", { event: id }); }
-    }
-    out.events = events;
-  }
-  return out;
-}
-
-/* How many saved records the build's files do not yet hold as the staff page holds them: the
-   site's settings count once, the feeling check-in's set once, and each room and event once.
-   A record counts while the files still hold anything else for it; a publish's write-back
-   (ops/write-back.mjs) is what brings the count down, at the next build. */
-export async function recordsWaiting() {
-  const { doc } = await structureNow();
-  const c = serverContent();
-  if (!c.render) return 0;
-  let n = 0;
-  if (doc.settings) {
-    const floor = c.render.floor?.site || c.site;
-    const laid = laySettings(structuredClone(floor), doc.settings);
-    if (SETTINGS_KEYS.some((k) => k !== "moodCheckin" && doc.settings[k] !== undefined
-      && !sameJson(k === "accessibilityEmail" ? laid.footer?.accessibilityEmail : laid[k], k === "accessibilityEmail" ? floor.footer?.accessibilityEmail : floor[k]))) n++;
-    if (doc.settings.moodCheckin !== undefined && !sameJson(layMood(c.mood, doc.settings)?.moods, c.mood?.moods)) n++;
-  }
-  if (doc.rooms) {
-    const places = c.render.places || {};
-    const laid = layRooms(places, doc.rooms, { media: libraryIds(c) });
-    /* A saved room whose place the build no longer holds counts too: the records file would
-       refuse it by name, and the count must not read as though nothing waits. */
-    for (const id of Object.keys(doc.rooms)) if (!places[id] || !laid[id] || !sameJson(roomFields(laid[id]), roomFields(places[id]))) n++;
-  }
-  if (doc.events) {
-    const ctx = { media: libraryIds(c), places: c.render.places || {} };
-    for (const id of Object.keys(doc.events)) {
-      /* The saved record itself is checked, not only what the drawing makes of it: a record
-         that no longer passes is one the records file refuses, so it counts as waiting. */
-      let savedClean;
-      try { savedClean = cleanHubEvent(doc.events[id], ctx); } catch { n++; continue; }
-      const held = (c.render.hubEvents || []).find((e) => e.id === id);
-      let same = false;
-      if (held) {
-        try { same = sameJson(cleanHubEvent(held, ctx), savedClean); } catch { same = false; }
-      }
-      if (!same) n++;
-    }
-  }
-  return n;
 }

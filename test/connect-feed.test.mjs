@@ -24,7 +24,7 @@ const EVENTS = {
   ],
   events: [
     { id: "e1", type: "craft", title: "Craft night: paint an example", short: "Paint an example", date: "2026-10-21", endDate: "2026-10-21", start: "17:30", end: "19:30", room: "SAC Caucus Room", full: true },
-    { id: "e2", type: "openhouse", title: "Dogs on Call at Example Hall", short: "", date: "2026-10-22", endDate: "2026-10-22", start: "12:00", end: "14:00", room: "Example Hall lounge", full: false },
+    { id: "e2", type: "outreach", title: "Dogs on Call at Example Hall", short: "", date: "2026-10-22", endDate: "2026-10-22", start: "12:00", end: "14:00", room: "Example Hall lounge", full: false },
     { id: "e3", type: "hub", title: "Housing Hub drop-in", short: "", date: "2026-10-23", endDate: "2026-10-23", start: "13:00", end: "15:00", room: "Student Mental Health Hub, Student Activity Center 3203", full: false },
     { id: "e4", type: "workshop", title: "Example workshop with no time yet", short: "", date: "2026-10-24", endDate: "2026-10-24", start: "", end: "", room: "", full: false },
   ],
@@ -91,8 +91,6 @@ test("the rules file names only rooms the site has", () => {
 
 test("Connect's room words find the site's room, whole words only, longest phrase first", () => {
   assert.equal(roomFor(RULES, "Student Mental Health Hub, Student Activity Center 3203"), "sac-mhh");
-  assert.equal(roomFor(RULES, "S-MHH"), "sac-mhh", "the Hub's short name in Connect names the same room");
-  assert.equal(roomFor(RULES, "SMHH"), "sac-mhh");
   assert.equal(roomFor(RULES, "SAC Caucus Room"), "sac-caucus");
   assert.equal(roomFor(RULES, "Tripp Commons"), "memorial-union-tripp");
   assert.equal(roomFor(RULES, "Strippcommons"), null, "part of a word is not the word");
@@ -137,29 +135,12 @@ test("item 12: an event type the rules file does not name is named, with its eve
   assert.deepEqual(r.unnamed, [
     { type: "(no type)", shown: [{ program: "other", events: ["e7"] }] },
     { type: "hub", shown: [{ program: "other", events: ["e3"] }] },
-    { type: "openhouse", shown: [{ program: "other", events: ["e2", "e5", "e6"] }] },
+    { type: "openhouse", shown: [{ program: "other", events: ["e5", "e6"] }] },
+    { type: "outreach", shown: [{ program: "other", events: ["e2"] }] },
   ]);
-  assert.equal(unnamedLines(r.unnamed)[2], 'event type "openhouse" is not named in content/connect-feed.json: 3 events shown as other (e2, e5, e6)', "the line the build prints");
+  assert.equal(unnamedLines(r.unnamed)[2], 'event type "openhouse" is not named in content/connect-feed.json: 2 events shown as other (e5, e6)', "the line the build prints");
   assert.deepEqual(mapEvents({ ...EVENTS, events: [EVENTS.events[0]] }, RULES).unnamed, [], "a named type is not listed");
   assert.deepEqual(mapEvents({ ...EVENTS, events: [EVENTS.events[3]] }, RULES).unnamed, [], "an event left out is not listed twice");
-});
-
-/* The five types the 12 November 2026 publish found unnamed (11 events shown as other) are named in the
-   shipped rules: each maps to the Other program, and the two with a page of their own link to it the way
-   their series already did. An event of any of the five is no longer reported unnamed. */
-test("the types the November publish found unnamed are named in the shipped rules", () => {
-  const night = (id, type, title) => ({ id, type, title, short: "", date: "2026-11-20", endDate: "2026-11-20", start: "12:00", end: "13:00", room: "", full: false });
-  const r = mapEvents({ ...EVENTS, weekly: [], events: [
-    night("n1", "dogsoncall", "Dogs on Call"), night("n2", "navigatinghousing", "Navigating Housing"),
-    night("n3", "outreach", "Outreach"), night("n4", "spill", "SPILL"), night("n5", "tabling", "Tabling"),
-  ] }, RULES);
-  assert.deepEqual(r.unnamed, [], "none of the five is reported unnamed");
-  const by = Object.fromEntries(r.events.dated.map((e) => [e.id, e]));
-  assert.deepEqual([by["connect-n1"].program, by["connect-n1"].href], ["other", "/initiatives/dogs-on-call"]);
-  assert.deepEqual([by["connect-n2"].program, by["connect-n2"].href], ["other", "/initiatives/housing-hub"]);
-  assert.deepEqual([by["connect-n3"].program, by["connect-n3"].href ?? null], ["other", null]);
-  assert.deepEqual([by["connect-n4"].program, by["connect-n4"].href ?? null], ["other", null]);
-  assert.deepEqual([by["connect-n5"].program, by["connect-n5"].href ?? null], ["other", null]);
 });
 
 /* Connect's live Craft Night type is `craftnight`; its shipped default is `craft`. Either one is a craft night, so the
@@ -269,38 +250,6 @@ test("Connect's recent events fill a page's Recent list; a Connect that sends no
   assert.equal(render(mapEvents(EVENTS, RULES).events), '<section data-block="b-cn-recent" hidden></section>');
 });
 
-test("a room Connect saves as S-MHH is the Student Mental Health Hub here", () => {
-  const reply = {
-    ...EVENTS,
-    weekly: [{ id: "w9", title: "Example directorate", weekday: 2, start: "17:00", end: "18:00", room: "S-MHH", from: null, until: null, skip: [] }],
-    events: [{ id: "e9", type: "hub", title: "Hub drop-in with the short room name", short: "", date: "2026-10-21", endDate: "2026-10-21", start: "13:00", end: "15:00", room: "S-MHH", full: false }],
-  };
-  const { events } = mapEvents(reply, RULES);
-  assert.equal(events.dated[0].place, "sac-mhh");
-  assert.equal(events.recurring[0].place, "sac-mhh");
-  assert.deepEqual(Object.keys(events.rooms), [], "the short name never becomes a room of its own");
-});
-
-test("a timetable row with no sign-up and nowhere to drop in shows a blank sign-up cell", () => {
-  const events = {
-    recurring: [], dated: [
-      { id: "x1", program: "other", title: "Example open house", date: "2026-10-21", start: "13:00", end: "15:00", place: "hall", signup: "none" },
-      { id: "x2", program: "peer", title: "Example group at the Hub", date: "2026-10-21", start: "17:00", end: "18:00", place: "hub", signup: "none" },
-      { id: "x3", program: "other", title: "Example booked talk", date: "2026-10-21", start: "19:00", end: "20:00", place: "hall", signup: "link" },
-    ],
-    places: { hall: { name: "Example Hall", detail: "", href: null }, hub: { name: "Student Mental Health Hub", detail: "", href: "/directions/sac-mhh" } },
-  };
-  const ctx = makeContext({ site: {}, media: { items: [] }, data: { events }, text: TEXT, today: "2026-10-20" });
-  const out = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, ctx));
-  assert.doesNotMatch(out, /No Sign-Up/, "no row says a sign-up is missing");
-  const rowOf = (title) => out.split("<li").find((r) => r.includes(title)) || "";
-  const cellOf = (title) => (rowOf(title).match(/<span class="ev-sign">([\s\S]*?)<\/span>\s*<\/li>/) || [])[1] ?? "";
-  const bare = (cell) => cell.replace(/<span class="ongoing-tag">[\s\S]*?<\/span>/, "").replace(/<span class="ended-tag">[\s\S]*?<\/span>/, "").trim();
-  assert.equal(bare(cellOf("Example open house")), "", "the open house's sign-up cell holds nothing of its own (the state tags are CSS-hidden until they apply)");
-  assert.match(cellOf("Example group at the Hub"), />Drop In</, "the Hub row keeps its Drop In button");
-  assert.ok(cellOf("Example booked talk").includes(TEXT["schedule.signup.link"]), "a row that needs a sign-up elsewhere still says so");
-});
-
 test("a week with nothing on says so", () => {
   const ctx = makeContext({ site: {}, media: { items: [] }, data: { events: { recurring: [], dated: [], places: {} } }, text: TEXT, today: "2026-10-20" });
   const out = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, ctx));
@@ -327,8 +276,8 @@ test("the published site shows Connect's events, each page its own, and no sampl
     "Connect's timestamp renders as its Chicago calendar day in the production resource list");
   assert.deepEqual({ ...report.connect, dropped: report.connect.dropped.length, unnamed: report.connect.unnamed.length }, { unnamed: 2, events: 3, weekly: 2, resources: RESOURCES.resources.length, dropped: 1, version: { events: "ev-1", resources: "cat-1" } });
   assert.ok(said.some((s) => s.includes("left out event e4")), "the build says what it left out");
-  assert.ok(said.some((s) => s === 'connect: event type "openhouse" is not named in content/connect-feed.json: 1 event shown as other (e2)'), `item 12: the build names an unnamed type; it said: ${said.filter((s) => s.includes("type")).join(" | ") || "nothing about types"}`);
-  assert.deepEqual(report.connect.unnamed?.map((u) => u.type), ["hub", "openhouse"], "item 12: and the report lists them");
+  assert.ok(said.some((s) => s === 'connect: event type "outreach" is not named in content/connect-feed.json: 1 event shown as other (e2)'), `item 12: the build names an unnamed type; it said: ${said.filter((s) => s.includes("type")).join(" | ") || "nothing about types"}`);
+  assert.deepEqual(report.connect.unnamed?.map((u) => u.type), ["hub", "outreach"], "item 12: and the report lists them");
 
   const week = section(read("index.html"), "b-home-week");
   assert.match(week, /Paint an example|Craft night: paint an example/);
@@ -354,13 +303,10 @@ test("the published site shows Connect's events, each page its own, and no sampl
   const prototype = loadContent();
   assert.ok(prototype.pages.some((p) => p.path.startsWith(TEAM_PATH) && p.path !== TEAM_PATH), "(the prototype has them, so the check above means something)");
 
-  // With nobody published, the team page says so once per empty block: WF89-74 deliberately
-  // gives the advisors block its own empty line (team.noneAdvisors) and keeps the block (and
-  // its Advisors heading) on the page, so the pagehead link to its anchor never dangles.
-  // This supersedes the earlier one-notice / no-Advisors-heading expectations.
+  // With nobody published, the team page says so once, and an empty group's heading is left out.
   const team = read(path.join(TEAM_PATH.slice(1), "index.html"));
-  assert.equal(team.match(/class="team-none"/g)?.length, 2);
-  assert.match(team, /Advisors &amp; Campus Partners<\/h2>/);
+  assert.equal(team.match(/class="team-none"/g)?.length, 1);
+  assert.doesNotMatch(team, /Advisors &amp; Campus Partners<\/h2>/);
   // Profiles are public unless their owner turns them off, so the page never says a person chooses to share one.
   assert.doesNotMatch(team.match(/<p class="team-none">[^<]*<\/p>/)?.[0] ?? "", /choose|opt[- ]in|share theirs/i,
     "the empty team page says profiles are shared by choice");
@@ -368,23 +314,12 @@ test("the published site shows Connect's events, each page its own, and no sampl
 
   // The live site, not a prototype: no notice saying so, and open to search engines.
   assert.doesNotMatch(read("index.html"), /class="proto"|noindex/);
-  // Crawler policy (X3, as amended by the exposure fixes, 30 November 2026): robots.txt asks for a From
-  // address and points at the page that says so; the general group refuses only the API area and never
-  // names the staff sign-in address; the named AI training crawlers are refused everywhere; and the
-  // sitemap lists the policy page.
+  assert.doesNotMatch(read("robots.txt"), /Disallow: \/\s*$/m);
+  // Crawler policy (X3): robots.txt asks for a From address and points at the page that says so; it names no
+  // private address beyond the two whole areas, and the sitemap lists the policy page.
   const robots = read("robots.txt");
   assert.match(robots, /^# Crawlers: please send a working email address in the HTTP From header \(https:\/\/[^)]+\/crawlers\/\)\.$/m);
-  assert.doesNotMatch(robots, /\/staff\//, "robots.txt names no staff address");
-  const groups = robots.split(/\n\n+/);
-  const general = groups.find((g) => /^User-agent: \*$/m.test(g));
-  assert.ok(general, "a general crawler group");
-  assert.deepEqual(general.match(/^Disallow: .*$/gm), ["Disallow: /api/"], "the general group refuses the API area only");
-  const ai = groups.find((g) => /GPTBot/.test(g));
-  assert.ok(ai, "a named AI crawlers group");
-  for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "Applebot-Extended", "Bytespider", "anthropic-ai", "cohere-ai"])
-    assert.match(ai, new RegExp(`^User-agent: ${bot}$`, "m"), `${bot} is named`);
-  assert.deepEqual(ai.match(/^Disallow: .*$/gm), ["Disallow: /"], "the named AI crawlers are refused everywhere");
-  assert.doesNotMatch(ai, /User-agent: (Googlebot|Bingbot|DuckDuckBot)/, "ordinary search engines are not in the refused group");
+  assert.deepEqual(robots.match(/^Disallow: .*$/gm), ["Disallow: /staff/", "Disallow: /api/"]);
   assert.match(read("sitemap.xml"), /<loc>[^<]+\/crawlers\/<\/loc>/);
   assert.match(read("crawlers/index.html"), /HTTP From header/);
   // The page speaks for this site only: badgerspill.org asks every crawler to stay off (Exchange SPILL-CRAWLER-CONTACT).
@@ -500,21 +435,14 @@ test("with the exports on, the published site shows each person from their own p
   assert.equal(report.connect.wall, 2);
   assert.ok(said.includes("connect: left out profile p222222222222222222222222: not marked published"), "the build says who it left out, by id");
 
-  const people = report.pages.map((p) => p.path).filter((p) => p.startsWith(TEAM_PATH) && p !== TEAM_PATH);
-  assert.deepEqual(people, [], "production never bakes current people into immutable routes");
-  assert.doesNotMatch(read("about/our-team/index.html"), /Riley Example|Casey Test/);
-  const { useContent } = await import("../netlify/lib/content.mjs");
-  const { useConnect } = await import("../netlify/lib/connect.mjs");
-  const { useStore, memoryStore } = await import("../netlify/lib/published.mjs");
-  const { handlePage, useDist } = await import("../netlify/lib/pages.mjs");
-  useContent(JSON.parse(read("_server/server.json")));useConnect(fakeConnect().cfg);useStore(memoryStore());useDist(out);
-  const page = async p => (await handlePage(new Request("http://site.test" + p), {today:"2026-10-20", now:Date.parse("2026-10-20T12:00:00Z")})).text();
-  try {
-    const team = await page(TEAM_PATH);
-    assert.match(team, /Riley Example/);assert.match(team, /Casey Test/);assert.doesNotMatch(team, /class="team-none"/);
-    assert.match(await page("/about/our-team/riley-example/"), /Riley wrote this paragraph about themself\./);
-    assert.doesNotMatch(await page("/about/our-team/casey-test/"), /Riley/, "a page carries its own person only");
-  } finally {useConnect(null);}
+  const people = report.pages.map((p) => p.path).filter((p) => p.startsWith(TEAM_PATH) && p !== TEAM_PATH).sort();
+  assert.deepEqual(people, ["/about/our-team/casey-test/", "/about/our-team/riley-example/"]);
+  const team = read("about/our-team/index.html");
+  assert.match(team, /Riley Example/);
+  assert.match(team, /Casey Test/);
+  assert.doesNotMatch(team, /class="team-none"/);
+  assert.match(read("about/our-team/riley-example/index.html"), /Riley wrote this paragraph about themself\./);
+  assert.doesNotMatch(read("about/our-team/casey-test/index.html"), /Riley/, "a page carries its own person only");
   assert.doesNotMatch(read("_redirects"), /sample-group\/riley-e/, "unexported aliases are not invented");
 
   const wall = section(read("index.html"), "b-home-wall");

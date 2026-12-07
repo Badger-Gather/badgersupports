@@ -10,7 +10,8 @@
     {
       "id": "b-form-wall-note",
       "type": "form",
-      "form": "wall-note"
+      "form": "wall-note",
+      "title": "Leave a Note"
     }
   ]
 }

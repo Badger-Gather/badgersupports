@@ -5,37 +5,14 @@
   "title": "Badger Supports Volunteer Application",
   "audience": "public",
   "anonymous": false,
-  "state": "open",
-  "closedMessage": "Volunteer applications are closed. For current opportunities, email hiring@badgersupports.org.",
-  "intakeWindow": {
-    "closesAt": "2026-12-18T23:59"
-  },
+  "state": "closed",
+  "closedMessage": "The volunteer application is on Google Forms for now. Questions about volunteering: hiring@badgersupports.org.",
   "intro": [
     "Please read all information carefully.",
-    "To ensure consideration for appointments in Spring 2027 please submit by December 18th at 11:59pm.",
-    "Important: If you are selected for a staff or volunteer position, attendance at both spring training dates will be required. Training will take place on:",
-    {
-      "list": [
-        "Tuesday, January 19th, 5:00 PM - 8:00 PM",
-        "Thursday, January 21st, 5:00 PM - 8:00 PM"
-      ]
-    },
-    "By submitting this application, you commit to attending required training if selected for a position. If selected, additional details will be communicated via your Wisc email.",
-    {
-      "heading": "Timeline"
-    },
-    {
-      "list": [
-        "December 18th at 11:59 PM: Application closes",
-        "By January 6th: All applicants notified of next steps (including interview consideration)",
-        "January 11th-12th: Virtual Interviews (for select candidates only)",
-        "By January 15th: Final notification of appointment status",
-        "January 19th and January 21st: Required training for new appointees (5:00-8:00 PM each day)"
-      ]
-    },
-    "Badger Supports values diversity and is an Equal Opportunity Employer. Please direct questions and inquiries to hiring@badgersupports.org"
+    "Applications are accepted on a rolling basis.",
+    "Badger Supports values diversity. Please direct questions and inquiries to hiring@badgersupports.org"
   ],
-  "review": "Opened 10 Nov 2026 (session 10, D2): page-one intro is the live staff form’s, which addresses staff or volunteer positions; closes 18 Dec 2026 11:59 PM Chicago. The closing message is ours. Words are Google's (handoff of 21 Oct), with decision 10's copy slips corrected and retired directorate names replaced by Connect's.",
+  "review": "Built closed (decision 12): Get involved keeps linking the Google Form until a super admin opens this one. The closing message is ours. Words are Google's (handoff of 21 Oct), with decision 10's copy slips corrected and retired directorate names replaced by Connect's.",
   "sections": [
     {
       "id": "about",
@@ -169,7 +146,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Your Name",
+          "label": "Preferred Full Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -240,6 +217,7 @@
           "type": "long",
           "label": "Tell us about yourself!",
           "required": true,
+          "rows": 8,
           "help": [
             "While this is an open-ended question, please use the prompts below to get started:",
             {
@@ -256,6 +234,7 @@
           "type": "long",
           "label": "What is your favorite underutilized campus resource?",
           "required": true,
+          "rows": 6,
           "help": "In your response, share an underused campus resource you value. Describe it as though you are inviting a friend to join you for the first time, explaining what draws you there, and why it continues to matter to you."
         },
         {
@@ -303,6 +282,7 @@
           "type": "checkboxes",
           "label": "My preferred workflow is:",
           "required": true,
+          "help": "Select all that apply.",
           "options": [
             {
               "id": "long_term",
@@ -369,7 +349,8 @@
               "body": [
                 "The Wellness & Support Directorate develops and implements comprehensive wellness and support programs within Badger Supports. They focus on promoting mental health, well-being, and resilience among students, ensure the delivery of effective peer-support services, and manage crisis intervention as needed."
               ]
-            }
+            },
+            "Check all that apply."
           ],
           "options": [
             {
@@ -401,7 +382,8 @@
               "body": [
                 "The Directorate of Programs designs and delivers peer led programs that foster connection, learning, and well being through shared activity. The directorate organizes craft nights and workshops that lower barriers to participation and use hands-on engagement as an entry point for peer to peer support. Programs integrate educational components that build practical skills, normalize uncertainty, and encourage conversation, creating welcoming spaces where students learn with and from one another."
               ]
-            }
+            },
+            "Check all that apply."
           ],
           "options": [
             {
@@ -431,6 +413,7 @@
           "type": "checkboxes",
           "label": "Programs - Initiatives",
           "required": false,
+          "help": "Check all that apply.",
           "options": [
             {
               "id": "launch_programs",
@@ -457,7 +440,8 @@
               "body": [
                 "The Directorate of Engagement advances the organization's mission through clear, accessible, and values driven communication. The directorate leads outreach, messaging, and visual storytelling that support peer to peer engagement and promote programs and services. The directorate emphasizes leadership development in social and relational contexts, building student capacity in collaboration, audience awareness, and responsible public communication in support of a campus culture of care."
               ]
-            }
+            },
+            "Check all that apply."
           ],
           "options": [
             {
@@ -479,6 +463,7 @@
           "type": "checkboxes",
           "label": "Engagement - Marketing",
           "required": false,
+          "help": "Check all that apply.",
           "options": [
             {
               "id": "edit_video",
@@ -521,7 +506,8 @@
               "body": [
                 "The Directorate of Business Development advances Badger Supports' long term sustainability by securing funding, building campus and community partnerships, and strengthening revenue aligned with peer support and wellness programming. The directorate supports responsible operations through clear processes, compliance minded decision making, and transparent stewardship of resources."
               ]
-            }
+            },
+            "Check all that apply."
           ],
           "options": [
             {
@@ -543,6 +529,7 @@
           "type": "checkboxes",
           "label": "Business Development - Operations",
           "required": false,
+          "help": "Check all that apply.",
           "options": [
             {
               "id": "event_logistics",
@@ -567,6 +554,7 @@
           "type": "checkboxes",
           "label": "Business Development - Technical",
           "required": false,
+          "help": "Check all that apply.",
           "options": [
             {
               "id": "websites",
@@ -587,6 +575,7 @@
           "type": "checkboxes",
           "label": "Business Development - Data",
           "required": false,
+          "help": "Check all that apply.",
           "options": [
             {
               "id": "analyze_performance",
@@ -607,6 +596,7 @@
           "type": "checkboxes",
           "label": "Executive - Campus Relations",
           "required": false,
+          "help": "Check all that apply.",
           "options": [
             {
               "id": "partnerships",
@@ -627,6 +617,7 @@
           "type": "long",
           "label": "Relevant Experience",
           "required": true,
+          "rows": 8,
           "help": "Please describe up to three relevant experiences from high school, college, internships, jobs, or other settings that relate to the skills selected above. As a reminder, prior experience was not required to select a skill."
         },
         {
@@ -634,6 +625,7 @@
           "type": "long",
           "label": "Please share any information you feel is relevant to your interest in Badger Supports.",
           "required": true,
+          "rows": 8,
           "help": [
             "Guiding Prompts:",
             {
@@ -668,6 +660,7 @@
           "type": "long",
           "label": "Alternative Submission(s)",
           "required": false,
+          "rows": 3,
           "help": "If you run into any technical difficulties please feel free to submit Shared Google Drive links here. Send inquiries to hiring@badgersupports.org"
         }
       ]
@@ -690,13 +683,14 @@
           "type": "long",
           "label": "Comments & Questions",
           "required": false,
+          "rows": 4,
           "help": "Please use this space for questions and comments you may have, separate from information provided in your application. Any information relevant to your application should be provided under \"Please share any information you feel is relevant to your interest in Badger Supports.\""
         }
       ]
     }
   ],
   "confirmation": {
-    "title": "Application Received",
+    "title": "Application received",
     "body": [
       "All applicants will receive information about next steps via email.",
       "After you submit an application, you may be invited to interview. Not receiving an interview request does not indicate the outcome of your application.",

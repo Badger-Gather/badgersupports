@@ -5,8 +5,8 @@
   "title": "Request a Peer Support Group or Volunteer Training",
   "audience": "public",
   "anonymous": false,
-  "state": "open",
-  "closedMessage": "Program requests are paused. Questions about a peer support group, volunteer training or collaboration: hello@badgersupports.org.",
+  "state": "closed",
+  "closedMessage": "Requests for a peer support group, a volunteer training or a collaboration are on Google Forms for now. Questions: hello@badgersupports.org.",
   "intro": [
     "Badger Supports offers peer-led trainings and support spaces that can be requested by student organizations, campus units, or individual students.",
     "Use this form to request a Volunteer Training, a Peer Support Group, or to explore a collaboration with our team.",
@@ -22,7 +22,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Your Name",
+          "label": "Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -30,7 +30,7 @@
         {
           "id": "email",
           "type": "email",
-          "label": "Email",
+          "label": "Email Address",
           "required": true,
           "autocomplete": "email"
         },
@@ -59,7 +59,7 @@
           "id": "organization",
           "type": "short",
           "label": "Organization or Department Name (if applicable)",
-          "required": false,
+          "required": true,
           "autocomplete": "organization",
           "maxLength": 200,
           "help": "These programs can be provided to campus units, student organizations, classes, or friend groups, as well as to individual students at UW–Madison. Please specify your group affiliation or note if you are requesting as an individual.",
@@ -136,16 +136,18 @@
           "id": "access_needs",
           "type": "long",
           "label": "Any accessibility or accommodation needs?",
-          "required": false,
+          "required": true,
           "maxLength": 2000,
+          "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
         },
         {
           "id": "notes",
           "type": "long",
           "label": "Anything else you’d like us to know?",
-          "required": false,
+          "required": true,
           "maxLength": 4000,
+          "rows": 4,
           "help": "(e.g., prior experience with wellness programming, comfort level discussing mental health, goals for the session)",
           "review": "Required in the Google Form although it reads as optional."
         }
@@ -169,6 +171,5 @@
     "publishedId": "1FAIpQLSdu0_H2uGutYJwoEJDECXTI1zEP-8fShhwlABZIoy7LDDTP6w",
     "aliases": [],
     "read": "Public respondent view, 23 Oct 2026, read for its questions only. Settings, destination sheet, scripts and responses not opened. Google's title for the file begins 'LIVE PROG:'."
-  },
-  "elsewhere": "https://docs.google.com/forms/d/e/1FAIpQLSdu0_H2uGutYJwoEJDECXTI1zEP-8fShhwlABZIoy7LDDTP6w/viewform"
+  }
 }

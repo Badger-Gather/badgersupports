@@ -9,10 +9,12 @@
   "blocks": [
     {
       "id": "b-404",
-      "frame": "panel",
-      "type": "pagehead",
+      "type": "text",
+      "heading": "h1",
       "title": "We couldn't find that page",
-      "lead": "It may have moved while the site was rebuilt. The menu above has every section, and the homepage has this week's groups and events.",
+      "body": [
+        "It may have moved while the site was rebuilt. The menu above has every section, and the homepage has this week's groups and events."
+      ],
       "links": [
         {
           "label": "Home",
@@ -27,19 +29,10 @@
           "href": "/resources/"
         },
         {
-          "label": "Search",
-          "href": "/search/"
-        },
-        {
           "label": "Email Us",
-          "href": "mailto:hello@badgersupports.org"
+          "href": "mailto:directors@badgersupports.org"
         }
       ]
-    },
-    {
-      "id": "b-404-search",
-      "type": "sitesearch",
-      "title": "Site Search"
     }
   ]
 }

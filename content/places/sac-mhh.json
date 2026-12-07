@@ -8,15 +8,11 @@
   "building": "Student Activity Center",
   "where": "Suite 3203, 3rd floor",
   "address": "333 E Campus Mall, Madison, WI 53715",
-  "photo": "m-hub-lounge",
+  "photo": "m-hub-corner",
   "links": [
     {
       "label": "SAC hours",
-      "href": "https://soli.wisc.edu/student-activity-center-sac/"
-    },
-    {
-      "label": "Rooms and Directions",
-      "href": "/directions/"
+      "href": "https://asm.wisc.edu/sac/"
     }
   ],
   "steps": [
@@ -40,5 +36,5 @@
   "aliases": [
     "/about/mh-hub"
   ],
-  "source": "Live page /about/mh-hub (its 'Accessing the Student Activity Center' section), read 2026-10-19. Its 3rd-floor plan and the inside of the Hub were saved from that page with the owner’s approval on 2026-10-20; its entrance picture carries a clipart figure, so the same door is shown from the Caucus Room page. Official building/address/floor or SAC hours link checked 2026-11-04; this does not reverify the historical interior route or current event use."
+  "source": "Live page /about/mh-hub (its 'Accessing the Student Activity Center' section), read 2026-10-19. Its 3rd-floor plan and the inside of the Hub were saved from that page with the owner’s approval on 2026-10-20; its entrance picture carries a clipart figure, so the same door is shown from the Caucus Room page."
 }

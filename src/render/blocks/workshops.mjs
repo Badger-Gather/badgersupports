@@ -7,14 +7,12 @@
  *   bingo   — a self-care bingo card: nine squares to tick, and a line says so
  *   choose  — a scenario and three things to say; each choice shows how it lands
  *   flip    — terms to know, as cards that turn over
- *   scenarios — a few short situations in a row, each with a choice that shows how it lands and why;
- *             the reason teaches the term the situation turns on (the housing workshop's own terms)
  *
  * Every word is the block's content. Without JavaScript the tabs are links to each workshop, all
  * four show one under another, and every activity still works: the map's circles jump to their
  * lists, the bingo squares are checkboxes, the choices reveal their verdicts in CSS, and the cards
- * are <details>, and every situation shows one under another. src/client/workshops.js adds the tabs,
- * one-at-a-time circles, the bingo line, one situation at a time with Next, and announcements. Nothing anyone ticks or chooses is kept or sent. Photos from past workshops, when
+ * are <details>. src/client/workshops.js adds the tabs, one-at-a-time circles, the bingo line and
+ * announcements. Nothing anyone ticks or chooses is kept or sent. Photos from past workshops, when
  * the block has them, sit beside its heading: one wide, one narrow.
  */
 
@@ -22,9 +20,8 @@ import { html } from "../html.mjs";
 import { link, go } from "../context.mjs";
 import { icon } from "../icons.mjs";
 import { picture } from "../media.mjs";
-import { topicFromAddress, workshopRequestLink } from "../../shared/workshop-topic.mjs";
 
-const KINDS = ["network", "bingo", "choose", "flip", "scenarios"];
+const KINDS = ["network", "bingo", "choose", "flip"];
 
 function network(w, a, ctx) {
   return html`<div class="act act-network" data-act="network">
@@ -35,7 +32,7 @@ function network(w, a, ctx) {
       ${a.centre ? html`<span class="net-you" aria-hidden="true">${a.centre}</span>` : ""}
     </div>
     <div class="net-detail">${a.areas.map((ar, i) => html`<section class="net-panel net-${i + 1}" id="${w.id}-${ar.id}" data-area-panel="${ar.id}" aria-labelledby="${w.id}-${ar.id}-h">
-      <h3 id="${w.id}-${ar.id}-h">${ar.label}</h3>
+      <h4 id="${w.id}-${ar.id}-h">${ar.label}</h4>
       ${ar.text ? html`<p class="net-text">${ar.text}</p>` : ""}
       ${ar.ways?.length ? html`<ul class="net-ways">${ar.ways.map((x) => html`<li>${x}</li>`)}</ul>` : ""}
       ${ar.examples ? html`<p class="net-ex">${ctx.t("workshops.examples", { who: ar.examples })}</p>` : ""}
@@ -71,27 +68,7 @@ function flip(w, a) {
 </div>`;
 }
 
-/* One situation per card, numbered; each answer's reason shows once it is picked (CSS :checked, as in
-   choose). The Next button and "1 of 3" exist only once the script runs. */
-function scenarios(w, a, ctx) {
-  const n = a.steps.length;
-  return html`<div class="act act-scenarios" data-act="scenarios">
-  <p class="act-prompt">${a.prompt}</p>
-  <ol class="scenes">${a.steps.map((st, i) => html`<li class="scene" id="${w.id}-${st.id}" data-scene>
-    <p class="scene-count">${ctx.t("workshops.sceneCount", { n: i + 1, of: n })}</p>
-    <p class="act-scenario">${st.scenario}</p>
-    <fieldset>
-      <legend class="scene-q">${st.question}</legend>
-      <div class="says">${st.options.map((o) => html`<label class="say say--${o.tone || "soft"}"><input type="radio" name="${w.id}-${st.id}" value="${o.id}"><span class="say-text">${o.text}</span><span class="say-verdict"><strong>${o.verdict}</strong>${o.why ? html` ${o.why}` : ""}</span></label>`)}</div>
-    </fieldset>
-  </li>`)}</ol>
-  <div class="scene-nav" data-scene-nav hidden><button type="button" class="btn btn--quiet" data-scene-next>${ctx.t("workshops.sceneNext")}</button><button type="button" class="btn btn--quiet" data-scene-again hidden>${ctx.t("workshops.sceneAgain")}</button></div>
-  <p class="sr-only" role="status" data-say-status></p>
-  ${a.note ? html`<p class="act-note">${a.note}</p>` : ""}
-</div>`;
-}
-
-const ACTIVITIES = { network, bingo, choose, flip, scenarios };
+const ACTIVITIES = { network, bingo, choose, flip };
 
 /* Problems with one workshops block's items; the build refuses the page with any. */
 export function workshopProblems(b) {
@@ -103,13 +80,11 @@ export function workshopProblems(b) {
     if (ids.has(w.id)) out.push(`${at}: duplicate id`);
     ids.add(w.id);
     if (!w.title || !w.tab) out.push(`${at}: needs a title and a short tab name`);
-    if (w.topic != null && topicFromAddress(new URLSearchParams({ topic: w.topic })) !== w.topic) out.push(`${at}: topic must be a supported workshop request choice`);
     const a = w.activity || {};
     if (!KINDS.includes(a.kind)) { out.push(`${at}: activity kind must be one of ${KINDS.join(", ")}`); continue; }
     if (a.kind === "network" && (!(a.areas?.length >= 2 && a.areas.length <= 4) || a.areas.some((ar) => !/^a-[a-z0-9-]+$/.test(ar.id || "") || !ar.label || !(ar.text || ar.ways?.length)))) out.push(`${at}: a network needs two to four areas, each with an id like a-something, a label, and what that support is or the ways it shows up`);
     if (a.kind === "bingo" && (a.cells?.length !== 9 || !a.win)) out.push(`${at}: a bingo card needs exactly nine squares and a line message`);
     if (a.kind === "choose" && (!a.question || !(a.options?.length >= 2) || a.options.some((o) => !/^o-[a-z0-9-]+$/.test(o.id || "") || !o.text || !o.verdict))) out.push(`${at}: a choice needs a question and at least two options, each with an id like o-something, its words and a verdict`);
-    if (a.kind === "scenarios" && (!a.prompt || !(a.steps?.length >= 2 && a.steps.length <= 5) || a.steps.some((st) => !/^s-[a-z0-9-]+$/.test(st.id || "") || !st.scenario || !st.question || !(st.options?.length >= 2) || st.options.some((o) => !/^o-[a-z0-9-]+$/.test(o.id || "") || !o.text || !o.verdict) || st.options.filter((o) => o.tone === "clear").length !== 1))) out.push(`${at}: scenarios need a prompt and two to five situations, each with an id like s-something, its words, a question and at least two options (ids like o-something, words, a verdict), exactly one of them tone "clear"`);
     if (a.kind === "flip" && (!a.cards?.length || a.cards.some((c) => !/^t-[a-z0-9-]+$/.test(c.id || "") || !c.term || !c.text))) out.push(`${at}: flip cards each need an id like t-something, a term and its meaning`);
   }
   return out;
@@ -139,7 +114,7 @@ export default {
       <div class="ws-about">
         <h3 id="${w.id}-h">${w.title}</h3>
         ${w.goals?.length ? html`<p class="ws-in">${ctx.t("workshops.inWorkshop")}</p><ul class="ws-goals">${w.goals.map((g) => html`<li>${icon("check")}<span>${g}</span></li>`)}</ul>` : ""}
-        <div class="ws-actions">${b.primary ? link(ctx, workshopRequestLink(b.primary.href, w.topic), b.primary.label, { class: "btn", icon: "arrow" }) : ""}${w.link ? go(ctx, w.link.href, w.link.label) : ""}</div>
+        <div class="ws-actions">${b.primary ? link(ctx, b.primary.href, b.primary.label, { class: "btn", icon: "arrow" }) : ""}${w.link ? go(ctx, w.link.href, w.link.label) : ""}</div>
       </div>
     </article>`)}
   </div>

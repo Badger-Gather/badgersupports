@@ -14,42 +14,36 @@
       "program": "peer",
       "heading": "h1",
       "title": "Drop In to a Peer Support Group",
-      "lead": "A free, student-led hour to talk, listen and connect with other UW–Madison students.",
+      "lead": "College can be stressful — come find support and yap it out!",
       "body": [
-        "No sign-ups, no commitment, and no stigma. Come alone or bring friends — all are welcome :D"
+        "Peer Support Groups are entirely drop-in.",
+        "No sign-ups, no commitment, & no stigma here!",
+        "Come alone or bring friends — all are welcome :D",
+        "Psst, even if you arrive late, don’t be shy — come in!"
       ],
       "links": [
         {
-          "label": "What a Group Is Like",
-          "href": "#b-pg-how",
-          "icon": "down"
+          "label": "Get Directions",
+          "href": "#get-directions",
+          "icon": "pin"
         },
         {
           "label": "Join Our Email List",
-          "href": "/join/email-list/#b-form-email-list",
+          "href": "/join/email-list/",
           "icon": "mail"
         }
       ],
-      "upcoming": {
-        "source": "events",
-        "program": "peer"
-      },
-      "primary": {
-        "label": "Find a Group This Week",
-        "href": "#b-pg-days",
-        "icon": "calendar"
-      },
       "embed": {
-        "title": "Badger Supports on Instagram: peer support groups",
-        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
-      },
-      "frame": "panel"
+        "title": "Badger Supports on Instagram: peer support groups at midterms",
+        "url": "https://www.instagram.com/reel/DecSxrys1OY/",
+        "caption": "Midterms feeling spooky? Take a break and come hang out with us at Peer Support Groups!"
+      }
     },
     {
       "id": "b-pg-days",
       "type": "cards",
       "variant": "days",
-      "title": "Join Us for a Group",
+      "title": "Join Us for a Group!",
       "items": [
         {
           "id": "monday",
@@ -73,121 +67,52 @@
         }
       ],
       "source": "events",
-      "program": "peer",
-      "steps": [
-        {
-          "term": "Pick a Day",
-          "text": "Groups meet every week. Each card shows its time and room."
-        },
-        {
-          "term": "Find the Room",
-          "text": "Use Get Directions on your group. Rooms can change, so check before you head over."
-        },
-        {
-          "term": "Walk In",
-          "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like. Running a little late? That’s okay — just come in."
-        }
-      ],
-      "frame": "quiet"
+      "program": "peer"
     },
     {
-      "id": "b-pg-how",
-      "type": "program",
-      "variant": "topics",
-      "program": "peer",
-      "title": "What a Group Is Like",
-      "topics": [
-        {
-          "term": "Why",
-          "text": "Peer Support Groups give you a steady space to be heard, to listen, and to connect with fellow students who understand what it means to thrive at UW."
-        },
-        {
-          "term": "What",
-          "text": "Groups include a short check-in and an activity, with room for conversation."
-        },
-        {
-          "term": "How",
-          "text": "Come as you are. Check the current schedule for a group that works for you."
-        }
-      ],
-      "photos": [
-        "m-peer-group-circle"
-      ],
-      "frame": "panel"
+      "id": "b-pg-hub",
+      "type": "directions",
+      "anchor": "get-directions",
+      "heading": "h2",
+      "title": "Get Directions",
+      "place": "sac-mhh"
     },
     {
       "id": "b-pg-talk",
       "type": "words",
       "title": "In peer support groups, Badgers talk about:",
-      "invite": "Tap a topic to hear how a student might put it.",
       "items": [
         {
           "text": "Stress",
-          "size": 2,
-          "quote": "I have three exams in two days and I cannot tell what to study first."
+          "size": 2
         },
-        {
-          "text": "Homesickness",
-          "quote": "I love it here, but some nights I really miss my family and my dog."
-        },
-        {
-          "text": "Food security",
-          "quote": "My meal plan runs low before the end of the semester, and groceries add up fast."
-        },
-        {
-          "text": "Family dynamics",
-          "quote": "My parents mean well, but every call home turns into questions about my grades."
-        },
+        "Homesickness",
+        "Food security",
+        "Family dynamics",
         {
           "text": "Relationships",
-          "size": 2,
-          "quote": "My partner and I are at different schools now, and the distance is harder than I thought."
+          "size": 2
         },
         {
           "text": "Identity",
-          "size": 2,
-          "quote": "I am still figuring out how all the parts of who I am fit together here."
+          "size": 2
         },
         {
           "text": "Housing",
-          "size": 3,
-          "quote": "Everyone is signing leases already and I do not even know who I want to live with."
+          "size": 3
         },
-        {
-          "text": "Roommates",
-          "quote": "My roommate's alarm goes off at six every morning, and I do not know how to bring it up."
-        },
-        {
-          "text": "Sleep",
-          "quote": "I stay up way too late studying and then I can barely get up for my morning class."
-        },
-        {
-          "text": "Friendships",
-          "quote": "I know a lot of people here, but I am still looking for my people."
-        },
+        "Roommates",
+        "Sleep",
+        "Friendships",
         {
           "text": "Academic challenges",
-          "size": 2,
-          "quote": "I did really well in high school, and my first midterm grade here really shook me."
+          "size": 2
         },
-        {
-          "text": "Imposter syndrome",
-          "quote": "Everyone in my classes seems so sure of themselves. I keep wondering if I belong here."
-        },
-        {
-          "text": "Winter blues",
-          "quote": "By February it feels like it has been dark and cold forever, and my motivation is gone."
-        },
-        {
-          "text": "Drinking culture",
-          "quote": "It feels like everything social here involves drinking, and that is not really my thing."
-        },
-        {
-          "text": "Career pressure",
-          "quote": "Everyone around me already has an internship lined up, and I have not even started applying."
-        }
-      ],
-      "frame": "panel"
+        "Imposter syndrome",
+        "Winter blues",
+        "Drinking culture",
+        "Career pressure"
+      ]
     },
     {
       "id": "b-pg-activities",
@@ -220,23 +145,38 @@
             "Contribute to our campus-wide awareness ribbon campaign!"
           ],
           "icon": "ribbon",
-          "photo": "m-peer-tabling-table",
+          "photo": "m-peer-ribbon",
           "link": {
-            "label": "Learn More on Our Ribbons Page",
+            "label": "Learn More",
             "href": "/initiatives/ribbons/"
           }
         }
-      ],
-      "frame": "quiet"
+      ]
     },
     {
-      "id": "b-pg-hub",
-      "type": "directions",
-      "anchor": "get-directions",
-      "heading": "h2",
-      "title": "Get Directions",
-      "place": "sac-mhh",
-      "frame": "dotted"
+      "id": "b-pg-how",
+      "type": "program",
+      "variant": "topics",
+      "program": "peer",
+      "title": "What a Group Is Like",
+      "lead": "Free, confidential, and open to all UW–Madison students.",
+      "topics": [
+        {
+          "term": "Why",
+          "text": "Peer Support Groups give you a steady space to be heard, to listen, and to connect with fellow students who understand what it means to thrive at UW."
+        },
+        {
+          "term": "What",
+          "text": "Every group starts with a simple check-in, moves into a low-pressure activity, and opens into authentic conversation about how life is going. You choose what to share, and your privacy is always respected."
+        },
+        {
+          "term": "How",
+          "text": "Come as you are. We hope you leave feeling lighter, supported, and reminded that you belong here. No sign-ups, no requirements, only community."
+        }
+      ],
+      "photos": [
+        "m-hub-peer-poster"
+      ]
     },
     {
       "id": "b-pg-spill",
@@ -248,50 +188,35 @@
       ],
       "primary": {
         "label": "Write Your SPILL",
-        "href": "https://badgerspill.org/#spill-form"
+        "href": "https://badgerspill.org/#write"
       },
       "links": [
         {
           "label": "How Badger SPILL Works",
           "href": "https://badgerspill.org/how-it-works/"
         }
-      ],
-      "frame": "quiet"
+      ]
     },
     {
       "id": "b-pg-request",
-      "frame": "block",
       "type": "cta",
       "title": "Request a Peer Support Group",
+      "body": "For your student organization, campus unit, or yourself!",
       "primary": {
         "label": "Request a Peer Support Group",
         "href": "/request-a-program/"
       },
       "photos": [
-        "m-peer-facilitator-panel"
+        "m-people-welcome"
       ]
     },
     {
       "id": "b-pg-note",
       "type": "text",
-      "variant": "panel",
-      "icons": [
-        "chat",
-        "account"
-      ],
       "title": "Good to Know",
       "body": [
         "Peer support groups are not a substitute for ongoing counseling and do not provide mental health treatment. Facilitators listen to shared concerns, support reflection and problem solving, and help participants experience what peer support can feel like in a supportive, student led setting.",
-        "Badger Supports values inclusion and access for all participants. Please contact accessibility@badgersupports.org about an accommodation request or an access question."
-      ],
-      "anchor": "b-pg-note",
-      "frame": "panel",
-      "links": [
-        {
-          "label": "accessibility@badgersupports.org",
-          "href": "mailto:accessibility@badgersupports.org",
-          "icon": "mail"
-        }
+        "Badger Supports value inclusion and access for all participants and are pleased to provide reasonable accommodations for any Badger Support Peer Support Group. Please contact accessibility@badgersupports.org to make a reasonable accommodation request. Requests should be made 3 days before any peer support group."
       ]
     }
   ]

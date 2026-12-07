@@ -20,7 +20,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Your Name",
+          "label": "Your name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -39,6 +39,7 @@
           "label": "Other contact details",
           "required": false,
           "maxLength": 500,
+          "rows": 2,
           "proposed": "Remainder of the original 'Contact Information' question."
         },
         {
@@ -98,22 +99,19 @@
           "id": "option_1",
           "type": "datetime",
           "label": "First choice",
-          "required": true,
-          "minAheadDays": 14
+          "required": true
         },
         {
           "id": "option_2",
           "type": "datetime",
           "label": "Second choice",
-          "required": false,
-          "minAheadDays": 14
+          "required": true
         },
         {
           "id": "option_3",
           "type": "datetime",
           "label": "Third choice",
-          "required": false,
-          "minAheadDays": 14
+          "required": true
         },
         {
           "id": "location",
@@ -121,6 +119,7 @@
           "label": "Preferred room or location",
           "required": true,
           "maxLength": 1000,
+          "rows": 3,
           "review": "Required in the Google Form although worded as optional ('If you have a preferred room…')."
         },
         {
@@ -153,16 +152,18 @@
           "id": "group_notes",
           "type": "long",
           "label": "Anything we should know about your group?",
-          "required": false,
+          "required": true,
           "maxLength": 4000,
+          "rows": 4,
           "review": "Required in the Google Form."
         },
         {
           "id": "access_needs",
           "type": "long",
           "label": "Access needs or accommodations for your group",
-          "required": false,
+          "required": true,
           "maxLength": 2000,
+          "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
         }
       ],
@@ -170,17 +171,16 @@
     }
   ],
   "confirmation": {
-    "title": "Request Received",
+    "title": "Request received",
     "body": [
-      "Thank you for your interest in a Badger Supports workshop. Your request will be reviewed by the Programs team. A request is not a confirmed booking."
+      "Thank you for your interest in a Badger Supports workshop. A member of our team will reach out within one week to confirm your request."
     ],
-    "review": "The unverified one-week response promise was removed under WORK26. Programs confirms availability; no booking is made by submitting the request."
+    "review": "The one-week promise is the Google Form's own wording, not verified with the Programs team."
   },
   "workflow": {
     "connectQueue": "programs.workshop-requests",
     "owner": "Programs",
     "receipt": "proposed",
-    "notify": "on",
     "backup": "proposed"
   },
   "source": {

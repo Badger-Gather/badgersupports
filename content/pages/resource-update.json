@@ -10,7 +10,8 @@
     {
       "id": "b-form-resource-update",
       "type": "form",
-      "form": "resource-update"
+      "form": "resource-update",
+      "title": "Suggest an Update"
     }
   ]
 }

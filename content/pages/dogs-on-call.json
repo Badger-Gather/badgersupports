@@ -8,7 +8,6 @@
   "blocks": [
     {
       "id": "b-dc-hero",
-      "frame": "block",
       "type": "eventhero",
       "title": "Dogs on Call",
       "lead": "At the Student Mental Health Hub",
@@ -16,22 +15,15 @@
       "program": "other",
       "series": "dogs-on-call",
       "photos": [
-        "m-dogs-lab-hero",
-        "m-dogs-two",
-        "m-dogs-session-wide"
-      ],
-      "links": [
-        {
-          "label": "Dogs on Call Partner Calendar",
-          "href": "https://dogsoncall.org/calendar-of-events/",
-          "icon": "out"
-        }
+        "m-dogs-corgi",
+        "m-dogs-black-dog",
+        "m-openhouse-golden-retriever"
       ]
     },
     {
       "id": "b-dc-visits",
       "type": "events",
-      "title": "More Upcoming Visits",
+      "title": "Fall 2026 Visits",
       "source": "events",
       "program": "other",
       "series": "dogs-on-call",
@@ -41,34 +33,18 @@
     },
     {
       "id": "b-dc-about",
-      "frame": "panel",
-      "type": "statement",
-      "program": "other",
-      "paws": "prints",
-      "text": "Every session is free and drop-in. All are welcome!",
-      "points": [
-        {
-          "icon": "paw",
-          "text": "Free"
-        },
-        {
-          "icon": "paw",
-          "text": "Drop-In"
-        },
-        {
-          "icon": "hand",
-          "text": "All Are Welcome"
-        }
-      ],
+      "type": "text",
       "body": [
-        "Dogs on Call is brought to the Student Mental Health Hub in collaboration with Badger Supports and UHS-Prevention. Find other campus visits on the Dogs on Call Calendar."
+        "Every session is FREE & drop-in. All are welcome!",
+        "Dogs on Call is brought to the Student Mental Health Hub in collaboration with Badger Supports and UHS-Prevention.",
+        "Find other campus visits on the Dogs on Call Calendar."
       ],
-      "primary": {
-        "label": "Dogs on Call Partner Calendar",
-        "href": "https://dogsoncall.org/calendar-of-events/",
-        "icon": "calendar"
-      },
       "links": [
+        {
+          "label": "Dogs on Call Calendar",
+          "href": "https://dogsoncall.org/calendar-of-events/",
+          "icon": "out"
+        },
         {
           "label": "UHS-Prevention",
           "href": "https://www.uhs.wisc.edu/prevention/",
@@ -78,7 +54,6 @@
     },
     {
       "id": "b-dc-hub",
-      "frame": "dotted",
       "type": "directions",
       "anchor": "get-directions",
       "heading": "h2",

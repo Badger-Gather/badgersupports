@@ -1,53 +1,25 @@
-/* The mood check-in (src/render/blocks/mood.mjs): "How are you feeling today?" as a row of five
-   overlapping circles on the wash, each parted from its neighbour by a ring of the wash colour --
-   the Developed 3 treatment from the 23 November 2026 preview round, picked by Nicholas on
-   28 November 2026. Its colours are generated from content/widgets/mood.json and follow every
-   stylesheet; the client also lays the named colour of each button on it, so a set saved in Site
-   Settings wears its own colours too. A tapped circle fills fully and pops forward out of the row. */
-.mood { padding-block: var(--s6); position: relative; background: var(--tex-wash); background-blend-mode: normal, multiply; }
-.mood .wrap { display: grid; grid-template-columns: 1fr; gap: var(--s3); justify-items: center; text-align: center; }
-.mood h2 { font-size: var(--fs-h2); color: var(--accent); margin-bottom: var(--s3); }
-.mood-options { display: flex; flex-wrap: wrap; gap: 0; border: 0; margin: 0; padding: var(--s4) 0 var(--s2); justify-content: center; }
+/* The mood check-in (src/render/blocks/mood.mjs). Its colours are generated from content/widgets/mood.json and follow
+   every stylesheet. */
+.mood { padding-block: var(--s6); border-top: var(--rule-line); }
+.mood .wrap { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--s3) var(--s6); align-items: start; }
+.mood h2 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); color: var(--accent); margin-bottom: var(--s2); }
+.mood-options { display: flex; flex-wrap: wrap; gap: var(--s2); border: 0; margin: 0; padding: 0; }
 .mood-options legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .mood-btn {
-  --arc: 0rem;
-  position: relative;
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
-  width: 10.75rem; height: 10.75rem; padding: 1rem;
-  margin-inline: -.55rem;
-  border: 3px solid var(--mood, var(--ink)); border-radius: 50%;
-  background: color-mix(in srgb, var(--mood, var(--ink)) 22%, var(--paper));
-  box-shadow: 0 0 0 5px var(--accent-wash);
-  color: var(--ink);
-  font: 600 1rem var(--font-body); cursor: pointer; text-align: center;
-  transform: translateY(var(--arc));
-  transition: background-color var(--t) var(--ease-out), transform var(--t-fast) var(--ease-out);
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: .4rem 1.05rem .4rem .8rem;
+  border: 2px solid var(--mood, var(--ink)); border-radius: var(--r-card); background: var(--paper); color: var(--ink);
+  font: 600 1rem var(--font-body); cursor: pointer;
+  transition: background-color var(--t) var(--ease-out), border-width var(--t-fast) var(--ease-out);
 }
-.mood-btn:nth-of-type(1) { --arc: .9rem; }
-.mood-btn:nth-of-type(2) { --arc: -.4rem; }
-.mood-btn:nth-of-type(3) { --arc: -1.1rem; }
-.mood-btn:nth-of-type(4) { --arc: -.4rem; }
-.mood-btn:nth-of-type(5) { --arc: .9rem; }
-.mood-btn:hover { background: color-mix(in srgb, var(--mood, var(--ink)) 34%, var(--paper)); z-index: 4; }
-.mood-btn:active { transform: translateY(var(--arc)) scale(.96); }
-/* pressed words are chosen by the mood colour's luminance (DM-10): every shipped mood
-   colour (content/widgets/mood.json) is deep, so the pressed words are cream in both
-   modes -- never --paper, which flips to the dark ground colour in dark mode. */
-.mood-btn[aria-pressed="true"] { background: var(--mood); color: var(--cream); transform: translateY(var(--arc)) scale(1.08); z-index: 5; }
-.mood-btn .e { font-size: 3.4rem; line-height: 1.1; }
-.mood-btn .mood-label { line-height: 1.2; }
-.mood-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-@media (max-width: 700px) {
-  .mood-options { gap: var(--s3); padding: 0; }
-  .mood-btn { --arc: 0rem; width: 7.4rem; height: 7.4rem; margin-inline: 0; padding: .7rem; font-size: .92rem; border-width: 2px; box-shadow: none; }
-  .mood-btn .e { font-size: 2.5rem; }
-}
-@media (prefers-reduced-motion: reduce) { .mood-btn { transition: none; } .mood-btn:active { transform: translateY(var(--arc)); } .mood-btn[aria-pressed="true"] { transform: translateY(var(--arc)); } }
-.mood-result { margin-top: var(--s4); padding: var(--s4); background: var(--paper); border: var(--rule-line); border-radius: var(--r-card); max-width: 46rem; text-align: left; }
+.mood-btn:hover { background: color-mix(in srgb, var(--mood, var(--ink)) 12%, var(--paper)); }
+.mood-btn[aria-pressed="true"] { background: var(--mood); color: var(--paper); }
+.mood-btn .e { font-size: 1.25rem; line-height: 1; }
+.mood-result { margin-top: var(--s4); padding: var(--s4); background: var(--paper); border: var(--rule-line); border-radius: var(--r-card); max-width: 46rem; }
 .mood-result[hidden] { display: none; }
 .mood-result .msg { font: 700 1.35rem/1.3 var(--font-body); margin-bottom: var(--s3); }
-.mood-bars { list-style: none; display: grid; gap: var(--s1); margin: var(--s3) 0; }
+.mood-bars { list-style: none; display: grid; gap: .35rem; margin: var(--s3) 0; }
 .mood-bars li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 2.5rem; gap: var(--s2); align-items: center; font-size: var(--fs-small); }
 .mood-bars .bar { height: .7rem; border-radius: var(--r-chip); background: var(--line); overflow: hidden; }
 .mood-bars .bar span { display: block; height: 100%; background: var(--mood, var(--ink)); }
 .mood-bars .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+@media (max-width: 860px) { .mood .wrap { grid-template-columns: 1fr; } }

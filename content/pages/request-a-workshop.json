@@ -8,40 +8,17 @@
   "blocks": [
     {
       "id": "b-rw-head",
-      "frame": "panel",
       "type": "pagehead",
       "title": "Request a Workshop",
-      "lead": "Badger Supports provides free workshops on mental health, conflict resolution, allyship, and other topics.",
+      "lead": "Badger Supports workshops help groups build connection and individuals gain practical tools for everyday challenges. Led by trained student Peer Facilitators, each session includes interactive activities and open discussion. If your group has specific goals or needs, please share them when requesting—we’re happy to adjust the content or format.",
       "primary": {
         "label": "Request a Workshop",
         "href": "/forms/workshop-request/"
       },
       "photos": [
-        "m-workshop-training-tables",
+        "m-workshop-herald-team",
         "m-workshop-room",
-        "m-workshop-housing-panel-wide"
-      ],
-      "links": [
-        {
-          "label": "Building Support Networks",
-          "href": "#b-rw-networks"
-        },
-        {
-          "label": "Stress Management & Self-Care",
-          "href": "#b-rw-selfcare"
-        },
-        {
-          "label": "Self Advocacy",
-          "href": "#b-rw-advocacy"
-        },
-        {
-          "label": "Navigating Housing",
-          "href": "#b-rw-housing"
-        },
-        {
-          "label": "Volunteer Training",
-          "href": "#b-rw-training"
-        }
+        "m-workshop-housing-team"
       ]
     },
     {
@@ -69,20 +46,12 @@
         {
           "label": "Behind the Workshop",
           "href": "/join/request-a-workshop/behind-the-workshop/support-networks/"
-        },
-        {
-          "label": "Request This Workshop",
-          "href": "/forms/workshop-request/?topic=support_network"
         }
       ],
       "photos": [
-        "m-workshop-herald-table",
+        "m-workshop-herald-room",
         "m-workshop-supplies"
-      ],
-      "audience": "Choose this if your group wants to strengthen how members ask for and offer support.",
-      "icon": "chat",
-      "program": "workshops",
-      "boxed": true
+      ]
     },
     {
       "id": "b-rw-selfcare",
@@ -110,19 +79,11 @@
         {
           "label": "Behind the Workshop",
           "href": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care/"
-        },
-        {
-          "label": "Request This Workshop",
-          "href": "/forms/workshop-request/?topic=stress_self_care"
         }
       ],
       "photos": [
-        "m-workshop-housing-classroom"
-      ],
-      "audience": "Choose this if your group wants practical ways to manage stress, build healthy habits, and respect boundaries.",
-      "icon": "star",
-      "program": "workshops",
-      "boxed": true
+        "m-workshop-mindfulness"
+      ]
     },
     {
       "id": "b-rw-advocacy",
@@ -146,18 +107,8 @@
         }
       ],
       "photos": [
-        "m-oh-group-posters"
-      ],
-      "links": [
-        {
-          "label": "Request This Workshop",
-          "href": "/forms/workshop-request/?topic=self_advocacy"
-        }
-      ],
-      "audience": "Choose this if your group wants to practice setting boundaries and asking for what members need.",
-      "icon": "bulb",
-      "program": "workshops",
-      "boxed": true
+        "m-peer-talk"
+      ]
     },
     {
       "id": "b-rw-housing",
@@ -186,20 +137,12 @@
         {
           "label": "Behind the Workshop",
           "href": "/join/request-a-workshop/behind-the-workshop/navigating-housing/"
-        },
-        {
-          "label": "Request This Workshop",
-          "href": "/forms/workshop-request/?topic=housing"
         }
       ],
       "photos": [
-        "m-workshop-housing-panel-screen",
-        "m-workshop-housing-panel-close"
-      ],
-      "audience": "Choose this if your group is exploring housing options, roommate needs, and shared decisions.",
-      "icon": "house",
-      "program": "workshops",
-      "boxed": true
+        "m-workshop-housing",
+        "m-workshop-panel"
+      ]
     },
     {
       "id": "b-rw-training",
@@ -211,22 +154,18 @@
       ],
       "links": [
         {
-          "label": "Request This Workshop",
-          "href": "/forms/program-request/?topic=volunteer_training",
-          "icon": "arrow"
+          "label": "Request Volunteer Training Here!",
+          "href": "https://docs.google.com/forms/d/e/1FAIpQLSdu0_H2uGutYJwoEJDECXTI1zEP-8fShhwlABZIoy7LDDTP6w/viewform",
+          "icon": "out"
         }
       ],
       "photos": [
         "m-workshop-w-signs",
-        "m-workshop-training-panel"
-      ],
-      "icon": "badge",
-      "program": "workshops",
-      "boxed": true
+        "m-workshop-listening"
+      ]
     },
     {
       "id": "b-rw-faq",
-      "frame": "quiet",
       "type": "questions",
       "title": "Workshop FAQs",
       "items": [
@@ -242,21 +181,6 @@
           "id": "q-rw-who",
           "q": "Who Can Request",
           "a": "Available to Registered Student Organizations, residence halls, classrooms, individual students, groups of students, and campus departments that primarily serve student audiences."
-        },
-        {
-          "id": "q-rw-planning",
-          "q": "What Should I Include in My Request?",
-          "a": [
-            "Choose one topic or request a blended session. Share your group’s goals, estimated attendance, preferred dates and location, and any access needs.",
-            "The current request form asks for at least two weeks’ notice. The Programs team confirms availability; a request is not a confirmed booking."
-          ],
-          "links": [
-            {
-              "label": "Ask About Your Workshop",
-              "href": "mailto:directors@badgersupports.org",
-              "icon": "mail"
-            }
-          ]
         }
       ],
       "ask": {
@@ -266,7 +190,6 @@
     },
     {
       "id": "b-rw-feedback",
-      "frame": "block",
       "type": "cta",
       "title": "Testimonials & Feedback",
       "body": "Badger Supports is always looking to grow and improve. If you have feedback, suggestions, or a story to share, we’d love to hear from you. Please take a moment to fill out our feedback form.",
@@ -285,14 +208,13 @@
     {
       "id": "b-rw-access",
       "type": "text",
-      "boxed": true,
       "title": "Accommodation Requests",
       "body": [
-        "Badger Supports values inclusion and access for all participants and is pleased to provide reasonable accommodations for any Badger Supports workshop. Please contact accessibility@badgersupports.org to make a reasonable accommodation request."
+        "Badger Supports values inclusion and access for all participants and is pleased to provide reasonable accommodations for any Badger Supports workshop. Please contact accessibility@badgersupports.org to make a reasonable accommodation request. Requests must be submitted 5 days prior to the workshop."
       ],
       "links": [
         {
-          "label": "Contact Us About Access",
+          "label": "accessibility@badgersupports.org",
           "href": "mailto:accessibility@badgersupports.org",
           "icon": "mail"
         }

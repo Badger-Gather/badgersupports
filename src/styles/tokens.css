@@ -8,7 +8,7 @@
  *           Corners round (~20pt), soft, never sharp. Backgrounds are never a flat fill: a paper
  *           texture in the topic colour. Contrast at least 4.5:1, tap targets 44px.
  *   system  the brand design system (Admin/Design/Badger Supports design system, src/tokens/tokens.css
- *           and its components): the radius scale (sm 8, md 12 the default for cards and
+ *           and its components): the radius scale (sm 8, md 20 the default, lg 32 for cards and
  *           panels, pill for buttons); the poster headline is Montserrat at its heaviest, uppercase and
  *           tight; a button is a flat pill with no shadow; the two CC0 paper textures in
  *           /assets/brand/ (TEXTURES-LICENCE.txt).
@@ -34,7 +34,6 @@
   --red: #B60000;
   --cream: #F2EBE1;
   --ink: #393737;
-  --ink-deep: #242222;         /* the ink darkened: the edit button's hover, Connect's deeper charcoal */
   --khaki: #A99A6F;            /* decoration only: as text it fails 4.5 on the cream */
   --blue: #0479A8;             /* links on white; on the textured cream it measures 3.69, so --link */
 
@@ -79,101 +78,12 @@
   --workshops-tint: #DCEAF3;
   --workshops-wash: #DCEAF3;
 
-  /* resource topic colours (preview, 23 Nov 2026): each of Connect's sixteen resource
-     categories in a colour family the site already wears — the program colours and the
-     ribbon palette, deepened with color-mix where the ribbon shade is too light to read.
-     The plain name is the deep shade (text, edges); -tint is the light fill behind it.
-     A card or dialog names its primary category in data-cat; blocks.css turns that into
-     --topic and --topic-tint for everything inside. Each deep shade must measure at
-     least 4.5:1 on its own tint (WCAG 1.4.3): the five lightest mixes were deepened
-     28 Nov 2026, after the accessibility pass measured physical health (4.03),
-     disability (3.89), transportation (3.92), research (4.41) and technology (4.48)
-     under it on their tints. Financial support passed at 4.69:1, the thinnest margin of the
-     sixteen; the follow-up set the same evening deepened it 55% -> 48% toward the ink, tint
-     unchanged, and it now measures 5.34:1 — do not lighten it back either. */
-  --topic-mental_emotional_health: var(--peer);
-  --topic-mental_emotional_health-tint: var(--peer-tint);
-  --topic-food_essential_needs: var(--danger);
-  --topic-food_essential_needs-tint: var(--danger-tint);
-  --topic-housing: var(--workshops);
-  --topic-housing-tint: var(--workshops-tint);
-  --topic-safety_survivor_support: var(--red);
-  --topic-safety_survivor_support-tint: var(--red-tint);
-  --topic-financial_support: color-mix(in srgb, var(--khaki) 48%, var(--ink-deep));
-  --topic-financial_support-tint: color-mix(in srgb, var(--khaki) 25%, #FFFFFF);
-  --topic-physical_health: color-mix(in srgb, var(--ribbon-teal) 62%, var(--ink-deep));
-  --topic-physical_health-tint: color-mix(in srgb, var(--ribbon-teal) 15%, #FFFFFF);
-  --topic-academic_learning: var(--ribbon-blue);
-  --topic-academic_learning-tint: color-mix(in srgb, var(--ribbon-blue) 12%, #FFFFFF);
-  --topic-identity_belonging: var(--craft);
-  --topic-identity_belonging-tint: var(--craft-tint);
-  --topic-navigation_general: var(--ink);
-  --topic-navigation_general-tint: var(--paper-deep);
-  --topic-career_employment: var(--ribbon-maroon);
-  --topic-career_employment-tint: color-mix(in srgb, var(--ribbon-maroon) 14%, #FFFFFF);
-  --topic-parenting_child_care: color-mix(in srgb, var(--ribbon-pink) 52%, var(--ink-deep));
-  --topic-parenting_child_care-tint: color-mix(in srgb, var(--ribbon-pink) 18%, #FFFFFF);
-  --topic-legal_rights: color-mix(in srgb, var(--ribbon-purple) 55%, var(--ink-deep));
-  --topic-legal_rights-tint: color-mix(in srgb, var(--ribbon-purple) 16%, #FFFFFF);
-  --topic-disability_access: color-mix(in srgb, var(--ribbon-jade) 68%, var(--ink-deep));
-  --topic-disability_access-tint: color-mix(in srgb, var(--ribbon-jade) 14%, #FFFFFF);
-  --topic-technology_access: color-mix(in srgb, var(--ribbon-light-blue) 45%, var(--ink-deep));
-  --topic-technology_access-tint: color-mix(in srgb, var(--ribbon-light-blue) 16%, #FFFFFF);
-  --topic-transportation: color-mix(in srgb, var(--ribbon-gold) 42%, var(--ink-deep));
-  --topic-transportation-tint: color-mix(in srgb, var(--ribbon-gold) 22%, #FFFFFF);
-  --topic-research_creation: color-mix(in srgb, var(--ribbon-periwinkle) 50%, var(--ink-deep));
-  --topic-research_creation-tint: color-mix(in srgb, var(--ribbon-periwinkle) 20%, #FFFFFF);
-
   /* the colour a section draws in: brand red unless a program says otherwise */
   --accent: var(--red);
   --accent-deep: var(--red-deep);
   --accent-light: var(--red-light);
   --accent-tint: var(--red-tint);
   --accent-wash: var(--red-wash);
-  /* fills that carry cream words, and words on fills that never flip (dark-mode fix,
-     30 Nov 2026, register DM-01/DM-03): in light these equal the shades they replace,
-     so light is unchanged; in dark the fill tokens keep their deep shades while
-     --accent lightens for text. The program fill shades never flip in either mode. */
-  --accent-fill: var(--red);
-  --accent-fill-deep: var(--red-deep);
-  --spin-arc: var(--red);
-  --accent-on-tint: var(--red-deep);
-  --ink-fixed: #242222;
-  --peer-fill: #346B4F;
-  --peer-fill-deep: #2A563F;
-  --craft-fill: #4F4F7D;
-  --craft-fill-deep: #3F3F64;
-  --craft-mid: var(--craft-deep);
-  --workshops-fill: #304674;
-  --workshops-fill-deep: #26385D;
-  --spill-fill: #336A8C;
-  --danger-fill: #AF4129;
-
-  /* Content colors sampled from the approved ribbon card; text uses the normal ink tokens. */
-  --ribbon-red: #D31820;
-  --ribbon-orange: #FF924D;
-  --ribbon-gold: #FFBD59;
-  --ribbon-yellow: #FFDE5A;
-  --ribbon-lime: #7ED957;
-  --ribbon-green: #03BF64;
-  --ribbon-blue: #004AAD;
-  --ribbon-prevention: #86E7E8;
-  --ribbon-teal: #0497B2;
-  --ribbon-light-blue: #39B7FF;
-  --ribbon-purple: #CC6CE7;
-  --ribbon-pink: #FF66C5;
-  --ribbon-black: #737373;
-  --ribbon-maroon: #781D3B;
-  --ribbon-bright-green: #5CBF37;
-  --ribbon-jade: #079679;
-  --ribbon-turquoise: #35BDB7;
-  --ribbon-periwinkle: #999EDD;
-  --ribbon-lavender: #BEA1DD;
-  --ribbon-silver: #BCBEC5;
-  --ribbon-gray: #8A8D96;
-  --ribbon-black-solid: #28292D;
-  --ribbon-shadow: #3937372B;
-
 
   /* a link: the brand's links are blue. The workshops blue holds 4.5 on every ground here (7.05 on the
      textured cream); the brand blue only on white */
@@ -189,13 +99,11 @@
   --note-6: #E8E8F5;
 
   /* Badger SPILL's own colours (badger-spill site/assets/css/base.css): its milk blue, its ink, its
-     panel and a pale wash of the blue. Only where SPILL shows: its band, the hero's sticker, the footer, a card that links to it. */
+     panel and a pale wash of the blue. Only where SPILL shows: its band, the hero's sticker, the footer. */
   --spill: #7AAAC6;
   --spill-ink: #2A374B;
   --spill-panel: #FFFAF3;
   --spill-tint: #E4EEF4;
-  --spill-deep: #336A8C;       /* the milk blue deepened until words on cream pass AA */
-  --spill-band: var(--spill-tint); /* the SPILL band's ground; dark takes its own deep shade */
   --spill-drop: #71B0CF;      /* a drop of milk in a splash */
   --spill-hover: #8DB8D0;     /* the SPILL button under a pointer */
   --spill-ripple: #FFFFFFE6;  /* the ring across the puddle */
@@ -206,22 +114,9 @@
   --danger-tint: #FBEDE6;
   --ok: var(--peer);
   --ok-tint: var(--peer-tint);
-  /* a paused or closed state wears the same dark orange, always beside its word, never colour alone */
-  --paused: var(--danger);
-  --paused-tint: var(--danger-tint);
   --focus-ring: #304674;
   --focus-on-red: #F2EBE1;
   --scrim: #39373799;          /* behind the edit dialog: ink at sixty per cent */
-
-  /* Chrome surfaces (the sticky header, the sticky filter bars and the dialog panels)
-     are solid --paper with no backdrop blur (30 Nov 2026, register DM-19). They were
-     liquid glass from 23 Nov 2026 until that ruling; the token names stay so the
-     component rules and the reduced-transparency fallback blocks keep working
-     unchanged. */
-  --glass-bar: var(--paper);
-  --glass-panel: var(--paper);
-  --glass-blur: none;
-  --glass-blur-backdrop: none;
 
   /* type: Montserrat only. A headline is Montserrat at its heaviest, uppercase and tight (the design
      system's DisplayHeading); 800 is the heaviest cut shipped here */
@@ -239,50 +134,28 @@
   --lh-body: 1.6;
   --lh-display: .95;
 
-  /* space. The top of the scale tightened 23 Nov 2026 (owner: the spacing between elements
-     across the site was too large): --s5 to --s8 each step down, so section padding (the
-     --s7 band), page heads, card padding and the gaps between cards and columns all sit
-     closer, while --s0 to --s4 — the steps inside text and inside small cards — stay where
-     they were, so reading and tap spacing do not change. */
+  /* space */
   --s0: .25rem;
   --s1: .5rem;
   --s2: .75rem;
   --s3: 1rem;
   --s4: 1.5rem;
-  --s5: 1.75rem;
-  --s6: 2.25rem;
-  --s7: 3rem;
-  --s8: 4.5rem;
+  --s5: 2rem;
+  --s6: 3rem;
+  --s7: 4.5rem;
+  --s8: 6.5rem;
   --gutter: clamp(1rem, .55rem + 2vw, 2.5rem);
   --page: 76rem;
   --measure: 62ch;
   --header-h: 4.5rem;
 
-  /* shape, the scale as the owner tightened it (12 Nov 2026: one smaller standard for boxes,
-     less rounding the better): --r-card is the brand default (12), --r-panel matches it (12)
-     for info panels and photo cards, --r-input the small mark (8). Pills and circles keep
-     their shape (--r-chip, 50%). Bands, header and footer stay square: they run edge to edge. */
-  --r-card: 12px;
-  --r-panel: 12px;
+  /* shape, the design system's scale: --r-card is the brand default (20), --r-panel is for cards,
+     info panels and photo cards (32), --r-input the small mark (8). Bands, header and footer stay
+     square: they run edge to edge. */
+  --r-card: 20px;
+  --r-panel: 32px;
   --r-input: 8px;
   --r-chip: 999px;
-  /* date numerals (C-33): the standard event/date block and the feature card's larger one */
-  --fs-date: 2.15rem;
-  --fs-date-feature: 3.25rem;
-  /* bulleted prose lists indent once, here (C-68) */
-  --list-indent: 1.4rem;
-  /* the Director Sign-In pop-up's hard offset shadow: a deliberate brand mark, the one
-     dialog that does not take the shared dialog recipe (C-29) */
-  --signin-shadow: .625rem .625rem 0 var(--ink-deep);
-  /* select dress comes in two stated families (C-46): form selects (a visible label, in a
-     panel or form) take --r-input and --field-border; tool selects (search/filter bars)
-     take --r-chip and --line. The bus variant select is a form select. */
-  /* the workshop tab (C-17) is the named tab exception: 56px tall with a 3px edge, where
-     every other tab/toggle is 44px with a 2px edge. */
-  /* person photos (C-62): square (1/1) everywhere; the hero's circles (.hub-photo) are a
-     distinct named slot, not the person-photo rule. */
-  /* the arrival mark (C-59: .dir-arrive .ic, 3.25rem circle) is its own named slot, larger
-     than the disclosure/section circle (2rem / .44rem). */
   /* the height of SPILL's double wave (src/render/wave.mjs), not drawn on this site since 23 Oct 2026 */
   --wave-h: clamp(22px, 1rem + 1.6vw, 42px);
   /* shadows: a button has none (the design system's Button). A card on the page has the style guide's
@@ -313,7 +186,7 @@
     var(--tex-paper) 0 0 / var(--tex-size) var(--paper-deep);
 
   /* motion */
-  --t-fast: 120ms; /* transitions take the named speeds (C-71); keyframe animation durations may stay literal */
+  --t-fast: 120ms;
   --t: 160ms;
   --t-slow: 200ms;
   --ease-out: cubic-bezier(.2, .7, .3, 1);
@@ -321,125 +194,10 @@
 
 /* A program's colour, wherever data-program names it: a page's <main>, a section, a timetable row, a
    circle in the hero. The nearest one wins, so a craft row on the peer page is still lilac. */
-[data-program="peer"] { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-light: var(--peer-light); --accent-tint: var(--peer-tint); --accent-wash: var(--peer-wash); --accent-fill: var(--peer-fill); --accent-fill-deep: var(--peer-fill-deep); }
-[data-program="craft"] { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-light: var(--craft-light); --accent-tint: var(--craft-tint); --accent-wash: var(--craft-wash); --accent-fill: var(--craft-fill); --accent-fill-deep: var(--craft-fill-deep); }
-[data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep); }
-[data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); --accent-fill: var(--red); --accent-fill-deep: var(--red-deep); }
-
-/* The Accessibility panel's themes (owner, 30 November 2026; src/render/layout.mjs draws the
-   panel, src/client/accessibility.js and the head script lay the choice on as a class on
-   <html>). Dark: the grounds go to the ink end of the brand palette and the words to the
-   cream, the program colours to their light shades over darkened tints, and the red to a
-   lightened shade (#E57373, the brand red lightened until it reads on the dark paper:
-   4.7:1 there, where the brand red itself measures under 2:1) — fills that must stay the
-   brand red (the footer's band, the announcement) are set back to --red in layout.css.
-   Higher contrast: the quiet words take the ink's full strength, rules and field edges
-   darken a step, and links take their deep shade. Both are variable swaps only, so every
-   component keeps its own rules; the dark block's pairings were checked as a theme:
-   cream on the dark paper 12.9:1, the lightened link blue on it 7.0:1. */
-html.a11y-dark {
-  --ground: #1E1C1C;
-  --paper: #2B2929;
-  --paper-deep: #454140;
-  --cream-soft: #353231;
-  --ink: #F2EBE1;
-  --ink-deep: #1E1C1C;
-  --muted: #CFC8B8;
-  --line: #6E6763;
-  --rule-strong: #A99A6F;
-  --field: #1E1C1C;
-  --field-border: #CFC8B8;
-  --link: #98BAD5;
-  --link-deep: #DCEAF3;
-  --focus-ring: #98BAD5;
-  --accent: #E57373;
-  --accent-deep: #EE9B9B;
-  --spin-arc: #EE9B9B;  /* the sign-in spinner arc takes the dark accent (DM-11) */
-  --accent-tint: #4A3436;
-  --accent-wash: #4A3436;
-  --red-tint: #4A3436;
-  --red-wash: #4A3436;
-  --peer: #71AF7D;
-  --peer-deep: #71AF7D;
-  --peer-tint: #24382C;
-  --peer-wash: #24382C;
-  --craft: #A7A7D8;
-  --craft-deep: #A7A7D8;
-  --craft-tint: #33334D;
-  --craft-wash: #33334D;
-  --workshops: #98BAD5;
-  --workshops-deep: #98BAD5;
-  --workshops-tint: #26334D;
-  --workshops-wash: #26334D;
-  --scrim: #00000099;
-  /* dark-mode fix, 30 Nov 2026 (register DM-01..DM-11): fills that carry cream words
-     keep deep shades, words on non-flipping fills take --ink-fixed, and every topic
-     and status colour gets its dark pair (tint = topic colour at 16% over the dark
-     ground; words = the colour lightened 35-45%). */
-  --accent-fill: #B60000;
-  --accent-fill-deep: #920000;
-  --accent-on-tint: #F19C9C;
-  --ink-fixed: #242222;
-  --craft-mid: #C6C6E4;
-  --danger: #EC9A7D;
-  --danger-tint: #46291F;
-  --line: #877F76;
-  --spill-deep: #8DB8D0;
-  --spill-band: #22303E;
-  --topic-mental_emotional_health: #71AF7D;
-  --topic-mental_emotional_health-tint: #24382C;
-  --topic-food_essential_needs: #EC9A7D;
-  --topic-food_essential_needs-tint: #46291F;
-  --topic-housing: #98BAD5;
-  --topic-housing-tint: #26334D;
-  --topic-safety_survivor_support: #D77373;
-  --topic-safety_survivor_support-tint: #361818;
-  --topic-financial_support: #C7BDA1;
-  --topic-financial_support-tint: #343029;
-  --topic-physical_health: #5CBBCD;
-  --topic-physical_health-tint: #1A3034;
-  --topic-academic_learning: #6692CE;
-  --topic-academic_learning-tint: #192333;
-  --topic-identity_belonging: #A7A7D8;
-  --topic-identity_belonging-tint: #33334D;
-  --topic-navigation_general: #929191;
-  --topic-navigation_general-tint: #222020;
-  --topic-career_employment: #B58393;
-  --topic-career_employment-tint: #2C1C21;
-  --topic-parenting_child_care: #FF9CD9;
-  --topic-parenting_child_care-tint: #422837;
-  --topic-legal_rights: #DE9FEF;
-  --topic-legal_rights-tint: #3A293C;
-  --topic-disability_access: #5EBBA8;
-  --topic-disability_access-tint: #1A302B;
-  --topic-technology_access: #7ED0FF;
-  --topic-technology_access-tint: #223540;
-  --topic-transportation: #FFD493;
-  --topic-transportation-tint: #423626;
-  --topic-research_creation: #BDC0E9;
-  --topic-research_creation-tint: #32313B;
-}
-/* on a program's own dark tint, the program's light shade is its on-tint text colour */
-html.a11y-dark [data-program="peer"] { --accent-on-tint: #71AF7D; }
-html.a11y-dark [data-program="craft"] { --accent-on-tint: #A7A7D8; }
-html.a11y-dark [data-program="workshops"] { --accent-on-tint: #98BAD5; }
-/* data-program="other" names the brand red itself, which does not flip: in dark it takes the dark red set, like the default accent */
-html.a11y-dark [data-program="other"] { --accent: #E57373; --accent-deep: #EE9B9B; --accent-tint: #4A3436; --accent-wash: #4A3436; }
-/* The hero's panel is the crumpled paper over the accent (--tex-block, declared again
-   below wherever the accent is set), so the dark accent's lightened red made the panel
-   salmon. The hero keeps the brand red itself in dark mode, like the footer and the
-   announcement band (layout.css): the accent is scoped back to the red pair on the
-   hero, and the paper is declared again here so it resolves against those values
-   (owner ruling, 2 December 2026: "just do solid red"). Light mode is untouched. */
-html.a11y-dark .hero {
-  --accent: var(--red); --accent-deep: var(--red-deep);
-  --tex-block:
-    linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 50%, transparent)),
-    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent);
-}
-html.a11y-contrast { --muted: var(--ink); --line: var(--rule-strong); --field-border: var(--ink); --link: var(--link-deep); }
-/* A card that sends people to Badger SPILL wears SPILL's milk blue, not a Badger Supports program colour. */
-[data-brand="spill"] { --accent: var(--spill-deep); --accent-deep: var(--spill-ink); --accent-light: var(--spill); --accent-tint: var(--spill-tint); --accent-wash: var(--spill-tint); --accent-fill: var(--spill-fill); --accent-fill-deep: var(--spill-ink); }
+[data-program="peer"] { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-light: var(--peer-light); --accent-tint: var(--peer-tint); --accent-wash: var(--peer-wash); }
+[data-program="craft"] { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-light: var(--craft-light); --accent-tint: var(--craft-tint); --accent-wash: var(--craft-wash); }
+[data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); }
+[data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); }
 
 /* The paper in a section's own colour. A var() inside a custom property is resolved where the property
    is declared, so these are declared again wherever data-program sets the accent: a coloured block is

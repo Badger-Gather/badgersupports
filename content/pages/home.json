@@ -21,7 +21,6 @@
     },
     {
       "id": "b-home-hero",
-      "frame": "block",
       "type": "hero",
       "title": "badger supports",
       "tagline": [
@@ -36,23 +35,23 @@
       "centre": "you",
       "circles": [
         {
-          "media": "m-peer-group-smiles",
+          "media": "m-hub-sea",
           "label": "Peer Support Groups",
-          "href": "/join/peer-support-groups/",
+          "href": "#groups",
           "icon": "chat",
           "program": "peer"
         },
         {
-          "media": "m-people-training-laptop",
+          "media": "m-workshop-herald-team",
           "label": "Workshops",
-          "href": "/join/request-a-workshop/",
+          "href": "#workshops",
           "icon": "bulb",
           "program": "workshops"
         },
         {
           "media": "m-people-nostalgic",
           "label": "Craft Nights",
-          "href": "/join/craft-nights/",
+          "href": "#craft",
           "icon": "scissors",
           "program": "craft"
         }
@@ -61,12 +60,11 @@
         "title": "Need to vent?",
         "text": "Spill it to a fellow Badger, in writing.",
         "label": "Write Your SPILL",
-        "href": "https://badgerspill.org/#spill-form"
+        "href": "https://badgerspill.org/#write"
       }
     },
     {
       "id": "b-home-week",
-      "frame": "quiet",
       "type": "schedule",
       "anchor": "this-week",
       "title": "Drop In This Week",
@@ -75,13 +73,6 @@
       "later": 3,
       "laterTitle": "Coming Up",
       "home": "sac-mhh",
-      "photos": [
-        "m-peer-group-couch",
-        "m-peer-group-table",
-        "m-oh-sea-talk",
-        "m-peer-group-room",
-        "m-hub-peer-poster"
-      ],
       "dropIn": [
         {
           "program": "peer",
@@ -91,7 +82,6 @@
     },
     {
       "id": "b-home-groups",
-      "frame": "panel",
       "type": "program",
       "variant": "feature",
       "program": "peer",
@@ -100,11 +90,11 @@
       "facts": [
         {
           "term": "When",
-          "text": "See Drop In This Week for current dates and times."
+          "text": "Mon–Thu, 5–6 PM · Mon also 7–8 PM"
         },
         {
           "term": "Where",
-          "text": "Each group in the schedule lists its room and directions."
+          "text": "Student Mental Health Hub, Student Activity Center Rm. 3203"
         },
         {
           "term": "Who",
@@ -112,24 +102,18 @@
         }
       ],
       "photos": [
-        "m-peer-group-session"
+        "m-hub-peer-poster"
       ],
       "links": [
         {
           "label": "Join Us for a Group",
           "href": "/join/peer-support-groups"
-        },
-        {
-          "label": "Drop In This Week",
-          "href": "#this-week",
-          "icon": "calendar"
         }
       ],
       "anchor": "groups"
     },
     {
       "id": "b-home-spill",
-      "frame": "quiet",
       "type": "spill",
       "title": "Rather write it down?",
       "body": [
@@ -138,7 +122,7 @@
       ],
       "primary": {
         "label": "Write Your SPILL",
-        "href": "https://badgerspill.org/#spill-form"
+        "href": "https://badgerspill.org/#write"
       },
       "links": [
         {
@@ -149,7 +133,6 @@
     },
     {
       "id": "b-home-craft",
-      "frame": "panel",
       "type": "program",
       "variant": "gallery",
       "program": "craft",
@@ -162,7 +145,7 @@
         "label": "Next Craft Nights"
       },
       "photos": [
-        "m-people-visionboards-group",
+        "m-people-visionboards",
         "m-people-bedazzle",
         "m-people-perler",
         "m-people-planter",
@@ -178,14 +161,13 @@
     },
     {
       "id": "b-home-workshops",
-      "frame": "quiet",
       "type": "workshops",
       "anchor": "workshops",
       "title": "Wellness Workshops",
       "lead": "Interactive sessions led by trained peer facilitators, tailored to your group’s needs.",
       "photos": [
-        "m-workshop-housing-team-standing",
-        "m-workshop-housing-presenter"
+        "m-workshop-housing-team",
+        "m-workshop-herald-room"
       ],
       "primary": {
         "label": "Request a Workshop",
@@ -235,8 +217,7 @@
                 "examples": "a mentor, a career counselor"
               }
             ]
-          },
-          "topic": "support_network"
+          }
         },
         {
           "id": "w-selfcare",
@@ -266,8 +247,7 @@
               "Go for a bike ride",
               "Meditate for 20 minutes"
             ]
-          },
-          "topic": "stress_self_care"
+          }
         },
         {
           "id": "w-advocacy",
@@ -279,30 +259,30 @@
           ],
           "activity": {
             "kind": "choose",
-            "scenario": "Sam sits near the back of a 300-person lecture. The professor moves through the diagrams fast, and the slides don’t go up on Canvas until the end of the week. Sam copies what they can but keeps missing half of what’s on them. After class, they go up to the professor.",
-            "question": "What should Sam say?",
+            "scenario": "Devon has just started a summer internship. Team meetings move fast, and she follows best with written notes, so she keeps missing key details. She sets up a meeting with her supervisor.",
+            "question": "What should Devon say?",
             "options": [
               {
                 "id": "o-soft",
                 "tone": "soft",
-                "text": "“Sorry, this might be a dumb question, but could you possibly post the slides before class? No worries if that’s too much to ask.”",
-                "verdict": "They apologize for a reasonable request and minimize its importance before the professor can respond."
+                "text": "“I’m not sure if this is really important, but the meetings go kind of quickly for me. It’s probably me not keeping up, but is there anything I could do to follow along better? If not, that’s totally fine.”",
+                "verdict": "Too soft."
               },
               {
                 "id": "o-clear",
                 "tone": "clear",
-                "text": "“I have trouble copying the diagrams before the slides change. If they were posted before class, I could print them and take notes directly on them. Would that be possible?”",
-                "verdict": "They explain the challenge, identify a practical solution, and make a clear, respectful request."
+                "text": "“I want to make sure I’m doing my best work. Written agendas and key takeaways shared after meetings would help me stay on track with the team’s goals.”",
+                "verdict": "Clear and respectful.",
+                "why": "Use “I” statements. Be assertive."
               },
               {
                 "id": "o-harsh",
                 "tone": "harsh",
-                "text": "“A lot of us can’t keep up with the diagrams. You really need to post the slides earlier.”",
-                "verdict": "They assume others share their experience and make a demand rather than inviting a conversation."
+                "text": "“These meetings are impossible to follow, and I can’t do my job if no one slows down. You all need to start providing written notes or change how you run the meetings.”",
+                "verdict": "Too harsh."
               }
             ]
-          },
-          "topic": "self_advocacy"
+          }
         },
         {
           "id": "w-housing",
@@ -318,131 +298,37 @@
             "Make housing choices grounded in your values, rights and responsibilities"
           ],
           "activity": {
-            "kind": "scenarios",
-            "prompt": "Before you sign: what would you do?",
+            "kind": "flip",
+            "prompt": "Terms to know before you sign. Open a card.",
             "note": "For education only, not legal advice. For help with a lease, talk to the Tenant Resource Center.",
-            "steps": [
+            "cards": [
               {
-                "id": "s-shared-private",
-                "scenario": "A listing says “shared private, 4-bed, 2-bath.”",
-                "question": "What would you get?",
-                "options": [
-                  {
-                    "id": "o-own-room",
-                    "tone": "clear",
-                    "text": "My own bedroom, in an apartment I share",
-                    "verdict": "Right.",
-                    "why": "Shared private means your own bedroom in a shared unit, like one room of a 4-bed, 2-bath apartment."
-                  },
-                  {
-                    "id": "o-shared-room",
-                    "tone": "soft",
-                    "text": "A bedroom I share with a roommate",
-                    "verdict": "Not quite.",
-                    "why": "Shared private means your own bedroom in a shared unit; you share the rest of the apartment."
-                  },
-                  {
-                    "id": "o-whole-place",
-                    "tone": "harsh",
-                    "text": "A whole apartment to myself",
-                    "verdict": "Not quite.",
-                    "why": "Shared private means your own bedroom in a shared unit, like one room of a 4-bed, 2-bath apartment."
-                  }
-                ]
+                "id": "t-shared-private",
+                "term": "Shared private",
+                "text": "Your own bedroom in a shared unit, like one room of a 4-bed, 2-bath apartment."
               },
               {
-                "id": "s-joint-lease",
-                "scenario": "You and three friends sign one lease together. In March, one roommate moves out and stops paying their share.",
-                "question": "Who is responsible for the missing rent?",
-                "options": [
-                  {
-                    "id": "o-only-them",
-                    "tone": "soft",
-                    "text": "Only the roommate who left",
-                    "verdict": "Not on a joint lease.",
-                    "why": "With joint and several liability, everyone on the lease is responsible for the rent of the whole unit."
-                  },
-                  {
-                    "id": "o-everyone",
-                    "tone": "clear",
-                    "text": "Everyone still on the lease, together",
-                    "verdict": "Right.",
-                    "why": "That is joint and several liability: everyone on the lease is responsible for the rent of the whole unit, not just their own share."
-                  },
-                  {
-                    "id": "o-nobody",
-                    "tone": "harsh",
-                    "text": "Nobody, until someone new moves in",
-                    "verdict": "Not quite.",
-                    "why": "With joint and several liability, the rent for the whole unit is still owed by everyone on the lease."
-                  }
-                ]
+                "id": "t-joint-several",
+                "term": "Joint and several liability",
+                "text": "Everyone on the lease is responsible for the rent of the whole unit, not just their own share."
               },
               {
-                "id": "s-concession",
-                "scenario": "Two places list the same monthly rent. One adds a deal: a discount on your first months.",
-                "question": "What should you find out before you choose?",
-                "options": [
-                  {
-                    "id": "o-free-money",
-                    "tone": "harsh",
-                    "text": "Nothing. A discount is a discount",
-                    "verdict": "Look closer.",
-                    "why": "A rent concession lowers what you pay up front, but not the official rent, which can affect later increases or renewals."
-                  },
-                  {
-                    "id": "o-official-rent",
-                    "tone": "clear",
-                    "text": "Whether the deal changes the official rent on the lease",
-                    "verdict": "Good question.",
-                    "why": "A rent concession lowers what you pay up front, but not the official rent, which can affect later increases or renewals."
-                  },
-                  {
-                    "id": "o-photos",
-                    "tone": "soft",
-                    "text": "Which place has nicer photos online",
-                    "verdict": "Worth a look, but not the key question.",
-                    "why": "A rent concession can leave the official rent higher than what you pay at first, which can affect later increases or renewals."
-                  }
-                ]
+                "id": "t-rent-concession",
+                "term": "Rent concession",
+                "text": "A short-term discount that lowers what you pay up front, but not the official rent, which can affect later increases or renewals."
               },
               {
-                "id": "s-sublease",
-                "scenario": "You will be away next spring, and a friend will live in your room while you are gone. That is a sublease.",
-                "question": "While your friend lives there, who is responsible for the rent and any damage?",
-                "options": [
-                  {
-                    "id": "o-friend",
-                    "tone": "soft",
-                    "text": "My friend, since they live there",
-                    "verdict": "Not quite.",
-                    "why": "In a sublease you are still responsible for the rent and any damage."
-                  },
-                  {
-                    "id": "o-still-me",
-                    "tone": "clear",
-                    "text": "I still am",
-                    "verdict": "Right.",
-                    "why": "In a sublease someone lives in your place while you are away, but you are still responsible for the rent and any damage."
-                  },
-                  {
-                    "id": "o-landlord",
-                    "tone": "harsh",
-                    "text": "The landlord, until I am back",
-                    "verdict": "Not quite.",
-                    "why": "In a sublease you are still responsible for the rent and any damage."
-                  }
-                ]
+                "id": "t-sublease",
+                "term": "Sublease",
+                "text": "Someone lives in your place while you’re away, but you are still responsible for the rent and any damage."
               }
             ]
-          },
-          "topic": "housing"
+          }
         }
       ]
     },
     {
       "id": "b-home-wall",
-      "frame": "panel",
       "type": "wall",
       "title": "Wall of Support",
       "source": "wall-notes",
@@ -455,7 +341,6 @@
     },
     {
       "id": "b-home-involved",
-      "frame": "quiet",
       "type": "involve",
       "title": "Get Involved",
       "items": [
@@ -465,7 +350,7 @@
           "primary": true,
           "link": {
             "label": "Express Interest",
-            "href": "/join/get-involved/#volunteering"
+            "href": "/join/get-involved/"
           },
           "icon": "hand"
         },
@@ -475,7 +360,7 @@
           "form": "staff-application",
           "link": {
             "label": "About Working Here",
-            "href": "/join/get-involved/#hiring"
+            "href": "/join/get-involved/"
           },
           "icon": "badge"
         },
@@ -484,7 +369,7 @@
           "title": "Email List",
           "link": {
             "label": "Join Our Email List",
-            "href": "/join/email-list/#b-form-email-list"
+            "href": "/join/email-list"
           },
           "icon": "mail"
         }
@@ -493,28 +378,8 @@
     },
     {
       "id": "b-home-mood",
-      "frame": "panel",
       "type": "mood",
       "title": "How are you feeling today?"
-    },
-    {
-      "id": "b-home-explore",
-      "type": "text",
-      "enabled": false,
-      "title": "Find your people",
-      "body": [
-        "Campus events from UW-Madison Events and the Wisconsin Union, gathered with Badger Supports programs in one explorer — including Find Your People, a collection of clubs, communities and social gatherings."
-      ],
-      "links": [
-        {
-          "label": "Campus Events Explorer",
-          "href": "/explore/events/"
-        },
-        {
-          "label": "Explore Campus",
-          "href": "/explore/"
-        }
-      ]
     }
   ]
 }

@@ -14,95 +14,43 @@ import { HttpError } from "./http.mjs";
 import { fileRecords, claimFiles } from "./files.mjs";
 import { definitionFor } from "./deliver.mjs";
 import { definitionProblems, readRaw, validateAnswers, canonicalJSON, allQuestions, answerWords, KEY_RE, OTHER, withResources } from "../../src/shared/forms.mjs";
-import { hiringContext, AGREE_VALUE_RE } from "../../src/shared/identifiers.mjs";
 import { sharedNow } from "./live-content.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
-import { readFormSettings, effectiveForm } from "./form-settings.mjs";
-import { programsOff } from "./programs.mjs";
-import { withoutProgramOptions } from "../../src/shared/programs.mjs";
-import { wordedForm } from "./form-wording.mjs";
-import { legalNow } from "./legal.mjs";
 
 const REF_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const IDEM_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
-/* The form as it stands: the shipped definition — the one source of a form's questions since
-   the December 2026 combine (docs/FORM-SOURCE-RECONCILIATION-2026-12-03.md: the reconciliation
-   found the shipped file already held the live questions of every form) — its words as changed
-   in Connect (form-wording.mjs), then its switch. form_versions no longer decides the live
-   form: it is the archive of the versions a form has had, read only so a submission can be read
-   against the questions it answered (deliver.mjs, definitionFor). A form switched open that has no questions stays closed —
+/* The form as it stands: the newest definition (published from Connect, or the shipped file if
+   that is newer), then its switch. A form switched open that has no questions stays closed —
    an application cannot open by accident before it has been written. Once a switch row exists the
    launch build's link to the Google Form (`elsewhere`) is dropped: a form a director closed is
    closed, with its own message. The pages draw forms from this too (pages.mjs). */
-export async function currentForm(key, { now = Date.now() } = {}) {
+export async function currentForm(key) {
   if (!KEY_RE.test(String(key))) return null;
-  let def = serverContent().forms[key] || null;
+  const shipped = serverContent().forms[key] || null;
+  const published = await one("SELECT definition FROM form_versions WHERE form_key = $1 ORDER BY version DESC LIMIT 1", [key]);
+  let def = shipped;
+  if (published && (!shipped || published.definition.version > shipped.version)) def = published.definition;
   if (!def) return null;
-  // Connect's changed words are the form's words; the site's own form settings govern only its switch fields.
-  def = await wordedForm(def, { now });
-  if (allQuestions(def).some(({ q }) => q.type === "agree")) def = withAgreements(def, await legalNow({ now: Number(now) }));
   if (Array.isArray(def.sections) && def.sections.some(s => Array.isArray(s.questions) && s.questions.some(q => q.type === "resource"))) {
     const live = await sharedNow(serverContent().render, { kinds: ["resources"] });
     if (live?.resources) def = withResources(def, live.resources.value.resources);
   }
   if (definitionProblems({ ...def, state: "closed" }).length) throw new HttpError(503, "form.broken");
-  const sw = await one("SELECT state FROM form_state WHERE form_key = $1", [key]);
+  const sw = await one("SELECT state, closed_message FROM form_state WHERE form_key = $1", [key]);
   if (sw && def.elsewhere) { const { elsewhere, ...own } = def; def = own; }
-  const manualState = sw ? sw.state : def.state;
-  // A form asking for agreement to a document Connect has not published (or cannot be read) does not open.
-  const unavailable = !allQuestions(def).length || allQuestions(def).some(({ q }) => (q.type === "resource" && !q.resources?.length) || (q.type === "agree" && !q.current));
-  const settings = await readFormSettings(key, def);
-  const result = effectiveForm(def, settings, manualState, now);
-  if (result.state === "open" && unavailable) { result.state = "closed"; result.stateReason = "unavailable"; }
-  return { ...result, closedMessage: def.closedMessage };
-}
-
-/* Each agreement question with its document's current version laid on, as `current`, on a copy. */
-function withAgreements(def, legal) {
-  const out = structuredClone(def);
-  for (const { q } of allQuestions(out)) if (q.type === "agree") {
-    const d = legal?.[q.doc];
-    if (d) q.current = { title: d.title, version: d.version, sha256: d.sha256, words: d.words };
-    else delete q.current;
-  }
-  return out;
-}
-
-/* What the person agreed to, checked against the versions on the form now. Returns { errors, agreements } and takes
-   the agreement values out of answers: they travel as the submission's agreements, not as answers. */
-function agreementsOf(def, answers) {
-  const errors = {}, agreements = [];
-  for (const { q } of allQuestions(def)) {
-    if (q.type !== "agree" || !Object.hasOwn(answers, q.id)) continue;
-    const m = AGREE_VALUE_RE.exec(answers[q.id]);
-    delete answers[q.id];
-    /* A value present but not in the agreement's shape: the shipped rules no longer test the
-       shape (the format is internal, identifiers.mjs), so it is answered here with the same
-       word the browser's own check used before the split. */
-    if (!m) { errors[q.id] = "confirm-needed"; continue; }
-    if (!q.current || Number(m[1]) !== q.current.version || m[2] !== q.current.sha256) errors[q.id] = "agreement-out-of-date";
-    else agreements.push({ doc: q.doc, version: q.current.version, sha256: q.current.sha256 });
-  }
-  return { errors, agreements };
+  let state = sw ? sw.state : def.state;
+  if (state === "open" && (allQuestions(def).length === 0 || allQuestions(def).some(({ q }) => q.type === "resource" && !q.resources?.length))) state = "closed";
+  return { def, state, closedMessage: (sw && sw.closed_message) || def.closedMessage };
 }
 
 /* A form's switch, set from the staff page (router.mjs, formSwitch). `by` is the Connect id of whoever
    set it. The row's closed message, if any, is kept. */
-export async function writeFormSwitch(t, key, state, by, expectedState) {
-  if (expectedState === undefined) return t.query(`INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, $2, $3)
-           ON CONFLICT (form_key) DO UPDATE SET state = EXCLUDED.state, changed_by = EXCLUDED.changed_by, changed_at = now()`, [key, state, by]);
-  const existing = await t.one("SELECT state FROM form_state WHERE form_key=$1 FOR UPDATE", [key]);
-  if (existing && existing.state !== expectedState) throw new HttpError(409, "settings.conflict");
-  const changed = existing
-    ? await t.one("UPDATE form_state SET state=$2,changed_by=$3,changed_at=now() WHERE form_key=$1 AND state=$4 RETURNING form_key", [key, state, by, expectedState])
-    : await t.one("INSERT INTO form_state(form_key,state,changed_by) VALUES($1,$2,$3) ON CONFLICT(form_key) DO NOTHING RETURNING form_key", [key, state, by]);
-  if (!changed) throw new HttpError(409, "settings.conflict");
-}
 export async function setSwitch(key, state, by) {
-  return writeFormSwitch({ query: q, one }, key, state, by);
+  await q(`INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, $2, $3)
+           ON CONFLICT (form_key) DO UPDATE SET state = EXCLUDED.state, changed_by = EXCLUDED.changed_by, changed_at = now()`, [key, state, by]);
 }
 
 function newRef(def) {
@@ -119,7 +67,7 @@ const field = (input, k) => (typeof input?.get === "function" ? input.get(k) : i
 export function answersForPerson(def, raw) {
   const rows = [];
   for (const { q } of allQuestions(def)) {
-    if (q.type === "file" || q.type === "agree") continue;
+    if (q.type === "file") continue;
     let v = raw[q.id];
     if (q.type === "rank" || q.type === "links") v = v == null ? [] : answerWords(q, v).filter(Boolean);
     if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue;
@@ -151,39 +99,24 @@ async function leftBehind(def, versionSeen, input) {
                                                      to questions dropped since the page loaded
    Throws HttpError for an unknown form. */
 export async function submit(key, input, { now = new Date() } = {}) {
-  const form = await currentForm(key, { now });
+  const form = await currentForm(key);
   if (!form) throw new HttpError(404, "form.unknown");
-  /* A program whose requesting is switched off has no choice on the form (programs.mjs), so an
-     answer naming one is refused by the form's own checks, as an answer naming a choice the form
-     does not offer is. The saved definition itself is untouched. */
-  let off = new Set();
-  try { off = await programsOff(); } catch { /* every program counts as on */ }
-  const def = withoutProgramOptions(form.def, off);
+  const { def } = form;
   const raw = readRaw(def, input);
-  const context = hiringContext(key, input);
-  if (form.state !== "open") return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
+  if (form.state !== "open") return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw };
 
   // The trap field: only automated spam fills it. It is told it succeeded and nothing is kept.
   if (String(field(input, "_website") || "").trim()) return { ok: true, ref: newRef(def), def, trapped: true };
 
   const versionSeen = Number(field(input, "_version")) || null;
   const check = validateAnswers(def, raw);
-  const agreed = agreementsOf(def, check.answers);
-  if (Object.keys(agreed.errors).length) Object.assign(check, { ok: false, errors: { ...check.errors, ...agreed.errors } });
-  if (agreed.agreements.length) context.agreements = agreed.agreements;
-  if (!check.ok) return { ok: false, error: "answers.invalid", errors: check.errors, version: def.version, versionSeen, def, raw, context, gone: await leftBehind(def, versionSeen, input) };
+  if (!check.ok) return { ok: false, error: "answers.invalid", errors: check.errors, version: def.version, versionSeen, def, raw, gone: await leftBehind(def, versionSeen, input) };
 
   // The browser sends one key per filled-in form. Without JavaScript there is none, so the key
-  // is derived: the answers themselves, the form's render nonce, and the day. The nonce is the
-  // mark the server minted when it drew the form (render/form.mjs), so pressing Send twice on
-  // one drawing, or reloading the reply, is one submission — while two people's identical
-  // answers on separately drawn forms are two submissions (workflow audit PF-8: the derived key
-  // used to be the answers alone, so identical answers from different people on the same day
-  // collapsed into one). A drawing from before the nonce existed carries none, and derives as
-  // it always did.
+  // is the answers themselves for the day: pressing Send twice, or reloading the reply, is one
+  // submission either way.
   let idem = String(field(input, "_key") || "").trim();
-  const contextKey = Object.keys(context).length ? `|${canonicalJSON(context)}` : "";
-  if (!IDEM_RE.test(idem)) idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${String(field(input, "_nonce") || "")}|${chicagoDate(now)}`).slice(0, 40)}`;
+  if (!IDEM_RE.test(idem)) idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}|${chicagoDate(now)}`).slice(0, 40)}`;
 
   const out = await tx(async (t) => {
     const existing = await t.one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);
@@ -194,15 +127,15 @@ export async function submit(key, input, { now = new Date() } = {}) {
     if (files.errors) {
       const back = { ...raw };
       for (const id of Object.keys(files.errors)) back[id] = [];
-      return { ok: false, error: "answers.invalid", errors: files.errors, version: def.version, versionSeen, def, raw: back, context };
+      return { ok: false, error: "answers.invalid", errors: files.errors, version: def.version, versionSeen, def, raw: back };
     }
     let row = null;
     for (let attempt = 0; !row && attempt < 5; attempt++) {
       row = await t.one(
-        `INSERT INTO submissions (ref, form_key, form_version, version_seen, idem_key, answers, anonymous, context)
-         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8::jsonb)
+        `INSERT INTO submissions (ref, form_key, form_version, version_seen, idem_key, answers, anonymous)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
          ON CONFLICT (ref) DO NOTHING RETURNING id, ref`,
-        [newRef(def), def.key, def.version, versionSeen, idem, JSON.stringify(files.answers), !!def.anonymous, JSON.stringify(context)]);
+        [newRef(def), def.key, def.version, versionSeen, idem, JSON.stringify(files.answers), !!def.anonymous]);
     }
     if (!row) throw new Error("could not mint a unique reference");
     await claimFiles(t, row.id, files.ids);
@@ -216,10 +149,6 @@ export async function submit(key, input, { now = new Date() } = {}) {
     // A receipt only where the form's workflow has it switched on ("proposed" is not on), and
     // even then it waits for a person: the sender address is not verified (docs/COMMUNICATIONS.md).
     if (!def.anonymous && def.workflow?.receipt === "on" && check.answers.email) await outbox("mail.receipt", "held", "sender-unverified");
-    // A notice to the owning team, where its workflow has it on (Programs asked for one per
-    // workshop request, 11 Nov 2026): held the same way, and addressed by Connect, which holds
-    // the team's address — this site never names one (docs/COMMUNICATIONS.md).
-    if (def.workflow?.notify === "on") await outbox("mail.notify", "held", "sender-unverified");
     return { ok: true, ref: row.ref, def, duplicate: false };
   });
   // Read after the transaction ends: on one connection (PGlite) a read beside it waits for it.

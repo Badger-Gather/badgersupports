@@ -1,18 +1,13 @@
 /* Icons, the "go" link, and every move on the site.
  *
- * Every icon that has a move keeps it (owner, 12 Nov 2026, correcting the same day's
- * narrowing, which had made most icons still): what is narrowed is when a move may start,
- * never which icons may move. A move starts only from its own icon — once when the icon
- * first comes into view, again when a mouse is over the icon itself, when the keyboard
- * reaches its control, or when its own button or summary is pressed (src/client/site.js
- * adds .i-press and takes it off when the move ends). Pointing at a link's words, pressing
- * a link, or clicking anywhere else starts nothing. A few things say hello once when the
- * page opens and then rest. Nothing here loops. The one loop on the site is the homepage
- * hero's drift and float in blocks.css, which the owner asked for on 20 Oct 2026 and
- * Connect's rules do not allow (see docs/DECISIONS.md). It runs only once src/client/hero.js
- * starts it, and that file's Pause button stops it (owner, 20 Oct 2026). Nothing moves at
- * all for anyone who asks for less motion: the last rule in base.css switches every
- * animation and transition off.
+ * Moves follow Badger SPILL (its base.css, "icon presses") and Connect's motion rules: each icon
+ * moves once, its own way, when its link is pointed at or pressed (src/client/site.js adds
+ * .i-press and takes it off when the move ends); a few things say hello once when the page opens
+ * and then rest. Nothing here loops. The one loop on the site is the homepage hero's drift and float
+ * in blocks.css, which the owner asked for on 20 Oct 2026 and Connect's rules do not allow (see
+ * docs/DECISIONS.md). It runs only once src/client/hero.js starts it, and that file's Pause button
+ * stops it (owner, 20 Oct 2026). Nothing moves at all for anyone who asks for less motion: the last rule in
+ * base.css switches every animation and transition off.
  */
 
 /* ---------- icons ---------- */
@@ -28,47 +23,34 @@
    takes the page's tint and the badge its deep shade; the badge's icon makes its own move (below).
    The door tiles wear it as a span. */
 .go, .door-go {
-  display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; max-width: 100%;
-  padding: var(--s0) var(--s0) var(--s0) 1.05rem; border-radius: var(--r-chip);
+  display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; max-width: 100%;
+  padding: .25rem .25rem .25rem 1.05rem; border-radius: 1.4rem;
   background: var(--field); border: 2px solid var(--accent); color: var(--accent);
   font-weight: 700; line-height: 1.2; text-decoration: none;
   transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out);
 }
 .go .go-ic, .door-go .go-ic {
   width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%;
-  background: var(--accent-fill); color: var(--cream); stroke-width: 2.3; flex: none;
+  background: var(--accent); color: var(--cream); stroke-width: 2.3; flex: none;
   transition: background-color var(--t) var(--ease-out);
 }
-/* A label's words wrap at their spaces, never inside a word: the framed panels narrowed
-   the measure at 1024px and the Get Involved doors' "Application" split mid-word by a
-   fraction of a pixel (owner ruling 30 Nov 2026: fix the break). A label that is an
-   address (an email, a web page) still breaks where it must rather than push the page
-   sideways — the address span an email label carries (the .addr span) keeps break-anywhere; a label inside a web link is words, not an address. */
-.go-label { min-width: 0; overflow-wrap: normal; }
-.go-label .addr { overflow-wrap: anywhere; }
+/* a label that is an address (an email, a web page) breaks where it must rather than push the page sideways */
+.go-label { min-width: 0; overflow-wrap: anywhere; }
 .go:hover, a.door-link:hover .door-go { color: var(--accent-deep); text-decoration: none; background: var(--accent-tint); border-color: var(--accent-deep); }
-.go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-fill-deep); }
+.go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-deep); }
 /* back: the badge leads */
-.go--back { padding: var(--s0) 1.05rem var(--s0) var(--s0); }
+.go--back { padding: .25rem 1.05rem .25rem .25rem; }
 .go--back .go-ic { order: -1; }
 /* on the colour: the pill stays cream, and goes white when pointed at */
 .go--light { background: var(--cream); border-color: var(--cream); }
 .go--light:hover { background: var(--paper); border-color: var(--paper); }
 .go--light:focus-visible { outline-color: var(--focus-on-red); }
-/* in dark the light pill keeps its cream ground, so its words take the deep fill shade (DM-08) */
-html.a11y-dark .go--light { color: var(--accent-fill-deep); }
 /* a button's own icon: no badge, just the mark */
 .btn .go-ic { width: 1.2em; height: 1.2em; }
 .btn .ic-hand, .door-ic .ic-hand { width: auto; object-fit: contain; }
 .btn .ic-hand { height: 1.45em; margin-block: -.15em; }
 
-/* ---------- moves (one each; .i-press is added and removed by site.js) ----------
-   Every icon kind with a move is here. Most take the plain pop below; the kinds whose
-   parts move on their own — the leaving arrow, the envelope, the speech bubbles, the
-   scissors, the bulb, the tick — are named in the second rule, which stills the whole
-   icon so only its parts move, and each has its own rule further down. The plus has no
-   move to restore: its turn into a minus is a transition tied to its answer opening,
-   not an animation. The artwork never changed; only these rules did. */
+/* ---------- moves (one each; .i-press is added and removed by site.js) ---------- */
 [data-i].i-press { animation: i-pop .42s cubic-bezier(.3, 1.5, .5, 1); }
 [data-i].i-press:is([data-i="out"], [data-i="mail"], [data-i="chat"], [data-i="scissors"], [data-i="bulb"], [data-i="check"], [data-i="plus"]) { animation: none; }
 @keyframes i-pop { 35% { scale: .78; } 70% { scale: 1.14; } }

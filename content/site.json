@@ -5,10 +5,7 @@
   "liveOrigin": "https://www.badgersupports.org",
   "connectOrigin": "https://home.badgersupports.org",
   "lang": "en",
-  "description": "Free, student-led peer support groups, craft nights and wellness workshops at UW\u2013Madison.",
-  "safetyExitUrl": "https://www.google.com/",
-  "craftPhotoCount": 6,
-  "craftLayout": "grid",
+  "description": "Free, student-led peer support groups, craft nights and wellness workshops at UW–Madison.",
   "nav": [
     {
       "id": "nav-about",
@@ -20,19 +17,19 @@
           "href": "/about/what-we-do/"
         },
         {
-          "id": "nav-history",
-          "label": "History",
-          "href": "/about/history/"
-        },
-        {
           "id": "nav-team",
           "label": "Our Team",
           "href": "/about/our-team/"
         },
         {
           "id": "nav-hub",
-          "label": "Mental Health Hub",
+          "label": "Student Mental Health Hub",
           "href": "/directions/sac-mhh/"
+        },
+        {
+          "id": "nav-directions",
+          "label": "Rooms and Directions",
+          "href": "/directions/"
         },
         {
           "id": "nav-faq",
@@ -83,7 +80,7 @@
         },
         {
           "id": "nav-ribbons",
-          "label": "Ribbons",
+          "label": "Colors of Support Ribbons",
           "href": "/initiatives/ribbons"
         },
         {
@@ -115,7 +112,7 @@
         {
           "id": "nav-email",
           "label": "Email List",
-          "href": "/join/email-list/#b-form-email-list"
+          "href": "/join/email-list"
         },
         {
           "id": "nav-alumni",
@@ -123,11 +120,6 @@
           "href": "/join/alumni"
         }
       ]
-    },
-    {
-      "id": "nav-search",
-      "label": "Search",
-      "href": "/search/"
     }
   ],
   "headerAction": {
@@ -145,10 +137,6 @@
       {
         "label": "988",
         "href": "tel:988"
-      },
-      {
-        "label": "741741",
-        "href": "sms:741741?&body=HOME"
       }
     ]
   },
@@ -203,12 +191,20 @@
         "title": "Contact",
         "links": [
           {
+            "label": "Rooms and Directions",
+            "href": "/directions/"
+          },
+          {
             "label": "hello@badgersupports.org",
             "href": "mailto:hello@badgersupports.org"
           },
           {
+            "label": "directors@badgersupports.org",
+            "href": "mailto:directors@badgersupports.org"
+          },
+          {
             "label": "Email List",
-            "href": "/join/email-list/#b-form-email-list"
+            "href": "/join/email-list"
           }
         ]
       }
@@ -216,28 +212,24 @@
     "social": [
       {
         "label": "Instagram",
-        "href": "https://www.instagram.com/badgersupports/",
-        "icon": "instagram"
+        "href": "https://www.instagram.com/badgersupports/"
       },
       {
         "label": "TikTok",
-        "href": "https://www.tiktok.com/@badger.supports",
-        "icon": "tiktok"
+        "href": "https://www.tiktok.com/@badger.supports"
       },
       {
         "label": "LinkedIn",
-        "href": "https://www.linkedin.com/company/badger-supports/",
-        "icon": "linkedin"
+        "href": "https://www.linkedin.com/company/badger-supports/"
       },
       {
         "label": "WIN",
-        "href": "https://win.wisc.edu/organization/badgersupports",
-        "icon": "win"
+        "href": "https://win.wisc.edu/organization/badgersupports"
       }
     ],
     "address": "Student Activity Center, 333 East Campus Mall, Suite 3203, Madison, WI 53715",
-    "affiliation": "Badger Supports is an independent, dual-registered student organization with University Health Services \u2013 Prevention.",
-    "funding": "Badger Supports is funded in part by the Associated Students of Madison",
+    "affiliation": "Badger Supports is an independent, dual-registered student organization with University Health Services – Prevention.",
+    "funding": "Funded in part by the Associated Students of Madison.",
     "spill": {
       "label": "Badger SPILL, our written peer support",
       "href": "https://badgerspill.org/"
@@ -248,18 +240,10 @@
       {
         "label": "Privacy Policy and Terms",
         "href": "/operations/privacy-policy"
-      },
-      {
-        "label": "Accessibility",
-        "href": "/operations/accessibility"
-      },
-      {
-        "label": "Report a Website Problem",
-        "href": "/about/faq/#b-faq-website-problem"
       }
     ],
     "staffSignIn": {
-      "label": "Staff",
+      "label": "Director Sign-In",
       "href": "/staff/"
     }
   }

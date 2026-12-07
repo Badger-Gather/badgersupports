@@ -4,24 +4,19 @@
  *   - answers are checked with the server's own rules before sending;
  *   - each form carries one idempotency key, so pressing Send twice, or again after a network
  *     failure, can never create a second submission;
- *   - the applications and the other long forms keep a draft of their text answers on this
- *     device alone, so a reload loses nothing typed; a successful send clears it, and Clear
- *     saved answers in the foot bar removes it and empties the form;
  *   - a form closed while the tab was open says so before anyone types more, and again if they
  *     press Send — the server refuses either way;
  *   - a form whose questions changed while the tab was open says so, and at Send the server's
  *     reply, the form as it now stands with the answers that still fit, takes this one's place;
  *   - a file question sends its PDF on its own as soon as it is chosen, and the form sends only
- *     the id the server gave it (netlify/lib/files.mjs). A Send pressed while an upload is in
- *     progress is remembered and continues on its own when the upload settles successfully.
+ *     the id the server gave it (netlify/lib/files.mjs). Send waits for an upload in progress.
  * A preview (data-preview, prototype builds only) checks answers the same way and sends nothing.
  * Analytics: this file announces "form_start" and "form_submit_success" as DOM events with the
  * form key only. It never reads answers into them.
  */
 
-import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
+import { visibility, validateAnswers, readRaw, errorText, allQuestions, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
-import { deadline } from "./fetch-timeout.js";
 
 const STALE_MS = 10 * 60 * 1000;
 
@@ -50,7 +45,6 @@ function applyVisibility(form, def) {
   }
   for (const f of form.querySelectorAll(".field[data-show-if]")) f.hidden = !vis.questions.has(f.dataset.q);
   for (const p of form.querySelectorAll("[data-only-if]")) p.hidden = true;
-  form._stepper?.refresh();
   for (const box of form.querySelectorAll(".choices")) {
     const otherRadio = box.querySelector("[data-other]");
     const otherText = box.querySelector(".other-text");
@@ -67,13 +61,12 @@ function describe(control, errorId) {
   else control.removeAttribute("aria-describedby");
 }
 
-/* An answer shows the room left once a tenth of it remains, so words the box cuts off at its
-   limit (a long paste, say) are not lost unseen. This covers long answers, short answers and
-   the links box alike. A screen reader hears it when it first shows and
+/* A long answer shows the room left once a tenth of it remains, so words the box cuts off at its
+   limit (a long paste, say) are not lost unseen. A screen reader hears it when it first shows and
    again at none left, not at every key, as in SPILL's home.js. Without this file the box still
    stops at its limit and the server refuses anything longer. */
 function counters(form) {
-  for (const box of form.querySelectorAll("textarea[maxlength], input[maxlength]:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file'])")) {
+  for (const box of form.querySelectorAll("textarea[maxlength]:not([inputmode])")) {
     const left = Object.assign(document.createElement("p"), { className: "field-left", hidden: true });
     const say = Object.assign(document.createElement("p"), { className: "sr-only" });
     say.setAttribute("role", "status");
@@ -95,7 +88,6 @@ function counters(form) {
 }
 
 function clearErrors(form) {
-  form._shownErrors = {};
   for (const f of form.querySelectorAll(".field.has-error")) f.classList.remove("has-error");
   for (const p of form.querySelectorAll(".field-error")) p.remove();
   for (const c of form.querySelectorAll("[aria-invalid]")) { c.removeAttribute("aria-invalid"); describe(c, null); }
@@ -104,278 +96,47 @@ function clearErrors(form) {
   sum.removeAttribute("role");
 }
 
-/* One field's error, drawn the way showErrors draws it, without touching any other field. */
-function renderFieldError(form, def, q, code) {
-  const field = form.querySelector(`.field[data-q="${q.id}"]`);
-  if (!field) return;
-  field.querySelector(":scope > .field-error")?.remove();
-  field.classList.add("has-error");
-  const p = Object.assign(document.createElement("p"), { className: "field-error", id: `e-${q.id}`, textContent: errorText(code, q, t) });
-  const above = field.querySelector(":scope > .field-help") || field.querySelector(":scope > legend, :scope > label[for], :scope > .q-label");
-  if (above) above.after(p); else field.prepend(p);
-  const control = field.querySelector(`#f-${q.id}`) || field.querySelector("input, select, textarea");
-  if (control) { control.setAttribute("aria-invalid", "true"); describe(control, p.id); }
-}
-
-function removeFieldError(form, qid) {
-  const field = form.querySelector(`.field[data-q="${qid}"]`);
-  if (!field) return;
-  field.classList.remove("has-error");
-  field.querySelector(":scope > .field-error")?.remove();
-  for (const c of field.querySelectorAll("[aria-invalid]")) { c.removeAttribute("aria-invalid"); describe(c, null); }
-}
-
-/* The summary box follows the errors currently shown, however they got there. */
-function syncSummary(form, def) {
-  const shown = form._shownErrors || {};
-  const qs = allQuestions(def).filter(({ q }) => shown[q.id]).map(({ q }) => q);
+function showErrors(form, def, errors) {
+  clearErrors(form);
+  const qs = allQuestions(def).filter(({ q }) => errors[q.id]).map(({ q }) => q);
+  for (const q of qs) {
+    const field = form.querySelector(`.field[data-q="${q.id}"]`);
+    if (!field) continue;
+    field.classList.add("has-error");
+    const p = Object.assign(document.createElement("p"), { className: "field-error", id: `e-${q.id}`, textContent: errorText(errors[q.id], q, t) });
+    // After the question's words and help, before its control, where the server puts it too.
+    const above = field.querySelector(":scope > .field-help") || field.querySelector(":scope > legend, :scope > label[for], :scope > .q-label");
+    if (above) above.after(p); else field.prepend(p);
+    const control = field.querySelector(`#f-${q.id}`);
+    if (control) { control.setAttribute("aria-invalid", "true"); describe(control, p.id); }
+  }
   const sum = form.querySelector("[data-error-summary]");
-  if (!qs.length) { sum.hidden = true; sum.removeAttribute("role"); return; }
   sum.querySelector("p").textContent = qs.length === 1 ? t("form.errors.one") : t("form.errors.many", { n: qs.length });
   sum.querySelector("[data-error-list]").replaceChildren(...qs.map((q) => {
     const li = document.createElement("li");
-    li.append(Object.assign(document.createElement("a"), { href: `#f-${q.id}`, textContent: errorText(shown[q.id], q, t) }));
+    li.append(Object.assign(document.createElement("a"), { href: `#f-${q.id}`, textContent: errorText(errors[q.id], q, t) }));
     return li;
   }));
   sum.hidden = false;
   sum.setAttribute("role", "alert");
-}
-
-function setFieldError(form, def, qid, code) {
-  form._shownErrors = { ...(form._shownErrors || {}), [qid]: code };
-  const q = allQuestions(def).find(({ q }) => q.id === qid)?.q;
-  if (q) renderFieldError(form, def, q, code);
-  syncSummary(form, def);
-}
-
-function clearFieldError(form, def, qid) {
-  if (!form._shownErrors || !(qid in form._shownErrors)) return;
-  const next = { ...form._shownErrors };
-  delete next[qid];
-  form._shownErrors = next;
-  removeFieldError(form, qid);
-  syncSummary(form, def);
-}
-
-function showErrors(form, def, errors) {
-  clearErrors(form);
-  form._shownErrors = { ...errors };
-  const qs = allQuestions(def).filter(({ q }) => errors[q.id]).map(({ q }) => q);
-  for (const q of qs) renderFieldError(form, def, q, errors[q.id]);
-  syncSummary(form, def);
-  const sum = form.querySelector("[data-error-summary]");
-  form._stepper?.reveal(errors);
   sum.focus();
 }
 
-/* A long form walked a section at a time (steppedForm in src/shared/forms.mjs; the steps, the
-   review and the Back and Continue buttons are rendered by src/render/form.mjs, hidden until
-   this runs). Stepping only ever shows and hides: which sections are live is applyVisibility's,
-   by the hidden attribute, and the step being read is a class, so nothing here changes what is
-   asked, what is checked, or what is sent. Send shows only on the last step and checks the
-   whole form; Continue checks only the step being read. The last step lists
-   every answer the form will send, each with its way back to its question. */
-const REVIEW = "__review";
-function makeStepper(form, def) {
-  const nav = form.querySelector("[data-step-nav]");
-  const reviewBox = form.querySelector("[data-review]");
-  const back = form.querySelector("[data-step-back]");
-  const next = form.querySelector("[data-step-next]");
-  const submit = form.querySelector("[data-submit]");
-  if (!nav || !reviewBox || !back || !next || !submit) return null;
-  const nowCount = nav.querySelector("[data-step-now-count]");
-  const nowName = nav.querySelector("[data-step-now-name]");
-  const progress = nav.querySelector("[data-step-progress]");
-  if (!nowCount || !nowName || !progress) return null;
-  const names = new Map([...nav.querySelectorAll("[data-step-item]")].map((li) => [li.dataset.stepItem, li.querySelector(".step-name")?.textContent || ""]));
-  const sections = [...form.querySelectorAll("[data-section]")].map((el) => ({ id: el.dataset.section, el }));
-  /* A step whose only required answer is one tick, or one choice, moves on when that
-     answer is given, so the step shows no Continue button. */
-  const lone = new Map();
-  for (const s of sections) {
-    const qs = allQuestions(def).filter(({ section }) => section.id === s.id).map(({ q }) => q);
-    if (qs.length === 1 && (qs[0].type === "confirm" || qs[0].type === "agree")) lone.set(s.id, qs[0].id);
-    else { const req = qs.filter((q) => q.required); if (req.length === 1 && req[0].type === "choice") lone.set(s.id, req[0].id); }
-  }
-  const loneAnswered = () => !validateAnswers(def, rawFrom(form, def)).errors[lone.get(current)];
-  const eyebrow = (parent, before) => {
-    const eb = Object.assign(document.createElement("span"), { className: "step-eyebrow" });
-    parent.insertBefore(eb, before);
-    return eb;
-  };
-  for (const s of sections) {
-    const legend = s.el.querySelector(":scope > legend");
-    s.eyebrow = legend ? eyebrow(legend, legend.firstChild) : eyebrow(s.el, s.el.querySelector("h2"));
-  }
-  const reviewEyebrow = eyebrow(reviewBox, reviewBox.querySelector("h2"));
-  let current = form.querySelector(".field.has-error")?.closest("[data-section]")?.dataset.section || null;
-
-  const steps = () => [...sections.filter((s) => !s.el.hidden).map((s) => s.id), REVIEW];
-  function show(id, { focus = false } = {}) {
-    current = id;
-    const ids = steps();
-    const at = ids.indexOf(id);
-    const total = sections.length + 1;
-    for (const s of sections) {
-      s.el.classList.toggle("is-current", s.id === id);
-      const i = ids.indexOf(s.id);
-      if (i >= 0) s.eyebrow.textContent = t("form.step.of", { n: i + 1, m: total });
-    }
-    reviewBox.hidden = id !== REVIEW;
-    reviewEyebrow.textContent = t("form.step.of", { n: ids.length, m: total });
-    if (id === REVIEW) buildReview();
-    /* A step is finished when Continue's own test finds nothing wanting in it, and the chips
-       wear that: a finished step's chip fills with the tint, the step being read wears the
-       full colour, and a step not yet finished is drawn as a plain marker, not a control.
-       Every chip still jumps — Send, on the last step, checks the whole form. */
-    const { errors } = validateAnswers(def, rawFrom(form, def));
-    const open = new Set(allQuestions(def).filter(({ q }) => errors[q.id]).map(({ section }) => section.id));
-    for (const li of nav.querySelectorAll("[data-step-item]")) {
-      const mine = li.dataset.stepItem;
-      li.hidden = !ids.includes(mine);
-      const link = li.querySelector("[data-step-link]");
-      const done = mine === REVIEW ? open.size === 0 : !open.has(mine);
-      link.classList.toggle("is-done", done && mine !== id);
-      link.classList.toggle("is-todo", !done && mine !== id);
-      if (mine === id) link.setAttribute("aria-current", "step");
-      else link.removeAttribute("aria-current");
-    }
-    nowCount.textContent = t("form.step.of", { n: at + 1, m: total });
-    nowName.textContent = names.get(id) || "";
-    progress.style.width = `${Math.round(((at + 1) / ids.length) * 100)}%`;
-    back.hidden = at <= 0;
-    next.hidden = id === REVIEW;
-    submit.hidden = id !== REVIEW;
-    submit.className = "btn";
-    if (focus) {
-      const h = id === REVIEW ? reviewBox.querySelector("h2") : sections.find((s) => s.id === id)?.el.querySelector("h2");
-      if (h) { h.tabIndex = -1; h.focus(); }
-    }
-  }
-  function buildReview() {
-    const { answers } = validateAnswers(def, rawFrom(form, def));
-    const vis = visibility(def, answers);
-    const list = reviewBox.querySelector("[data-review-list]");
-    list.replaceChildren();
-    for (const { section, q } of allQuestions(def)) {
-      if (!vis.questions.has(q.id)) continue;
-      const item = Object.assign(document.createElement("div"), { className: "review-item" });
-      const text = Object.assign(document.createElement("div"), { className: "review-text" });
-      const aEl = Object.assign(document.createElement("p"), { className: "review-a" });
-      let words;
-      if (q.type === "file") words = form.querySelector(`[data-upload="${q.id}"]`)?.dataset.fileName || "";
-      else if (q.type === "confirm") words = answers[q.id] ? q.confirmText || t("form.review.yes") : "";
-      else if (q.type === "agree") words = answers[q.id] ? q.label : "";
-      else {
-        const w = answerWords(q, answers[q.id]);
-        words = Array.isArray(w) ? w.join(q.type === "rank" || q.type === "links" ? "\n" : ", ") : w;
-        const other = answers[`${q.id}${OTHER}`];
-        if (other) words = words ? `${words}: ${other}` : other;
-      }
-      if (!words) { aEl.textContent = t("form.review.blank"); aEl.classList.add("is-blank"); }
-      else aEl.textContent = words;
-      text.append(Object.assign(document.createElement("p"), { className: "review-q", textContent: q.label }), aEl);
-      const change = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet review-change", textContent: t("form.review.change") });
-      change.setAttribute("aria-label", t("form.review.changeFor", { label: q.label }));
-      change.addEventListener("click", () => { show(section.id); form.querySelector(`#f-${q.id}`)?.focus(); });
-      item.append(text, change);
-      list.append(item);
-    }
-  }
-  const stepper = {
-    refresh() {
-      const ids = steps();
-      if (current !== REVIEW && !ids.includes(current)) current = ids[0];
-      show(current);
-    },
-    reveal(errors) {
-      const first = allQuestions(def).find(({ q }) => errors[q.id]);
-      if (first && first.section.id !== current) show(first.section.id);
-    },
-  };
-  nav.addEventListener("click", (e) => {
-    const link = e.target.closest("[data-step-link]");
-    if (link) show(link.dataset.stepLink, { focus: true });
-  });
-  back.addEventListener("click", () => { const ids = steps(); show(ids[Math.max(0, ids.indexOf(current) - 1)], { focus: true }); });
-  const goNext = () => {
-    const check = validateAnswers(def, rawFrom(form, def));
-    const mine = {};
-    for (const { section, q } of allQuestions(def)) if (section.id === current && check.errors[q.id]) mine[q.id] = check.errors[q.id];
-    if (Object.keys(mine).length) { showErrors(form, def, mine); return; }
-    clearErrors(form);
-    const ids = steps();
-    show(ids[Math.min(ids.length - 1, ids.indexOf(current) + 1)], { focus: true });
-  };
-  next.addEventListener("click", goNext);
-  form.addEventListener("change", (e) => {
-    if (!lone.has(current)) return;
-    if (e.target.closest(`.field[data-q="${lone.get(current)}"]`)) setTimeout(goNext, 0);
-  });
-  form.classList.add("is-stepped");
-  nav.hidden = false;
-  form._stepper = stepper;
-  stepper.refresh();
-  return stepper;
-}
-
-/* The heading a panel this script builds takes: a form rendered inside a page, under that
-   page's own h1, carries data-level="2" and its panels head at h3, as its server-rendered
-   headings do (src/render/form.mjs). */
-const headTag = (form) => (form.dataset.level === "2" ? "h3" : "h2");
-
 function notice(form, title, ...lines) {
   const n = form.querySelector("[data-form-notice]");
-  n.replaceChildren(Object.assign(document.createElement(headTag(form)), { textContent: title }), ...lines.filter(Boolean).map((l) => Object.assign(document.createElement("p"), { textContent: l })));
+  n.replaceChildren(Object.assign(document.createElement("h2"), { textContent: title }), ...lines.filter(Boolean).map((l) => Object.assign(document.createElement("p"), { textContent: l })));
   n.hidden = false;
 }
 
 function done(form, def, ref) {
-  /* The person's own answers, as the review step showed them, are captured before the form
-     goes: the confirmation is the only copy of the reference and of what was sent, so the
-     panel carries both, with an action that prints or saves them. No email is sent. */
-  const { answers } = validateAnswers(def, rawFrom(form, def));
-  const vis = visibility(def, answers);
-  const sent = [];
-  for (const { q } of allQuestions(def)) {
-    if (!vis.questions.has(q.id)) continue;
-    let words;
-    if (q.type === "file") words = form.querySelector(`[data-upload="${q.id}"] [data-upload-status]`)?.textContent.trim() || "";
-    else if (q.type === "confirm" || q.type === "agree") words = answers[q.id] ? t("form.review.yes") : "";
-    else {
-      const w = answerWords(q, answers[q.id]);
-      words = Array.isArray(w) ? w.join(q.type === "rank" || q.type === "links" ? "\n" : ", ") : w;
-      const other = answers[`${q.id}${OTHER}`];
-      if (other) words = words ? `${words}: ${other}` : other;
-    }
-    sent.push({ label: q.label, words });
-  }
   const panel = document.createElement("div");
   panel.className = "done-panel";
   panel.dataset.formDone = "";
-  const h = Object.assign(document.createElement(headTag(form)), { textContent: def.confirmation?.title || t("form.done.title"), tabIndex: -1 });
+  const h = Object.assign(document.createElement("h2"), { textContent: def.confirmation?.title || t("form.done.title"), tabIndex: -1 });
   const p = document.createElement("p");
   const [before, after = ""] = t("form.done.ref").split("{{ref}}");
   p.append(before, Object.assign(document.createElement("span"), { className: "ref", textContent: ref }), after);
   panel.append(h, p, ...(def.confirmation?.body || []).map((t) => Object.assign(document.createElement("p"), { textContent: t })));
-  if (sent.length) {
-    const box = document.createElement("div");
-    box.className = "done-answers";
-    box.append(Object.assign(document.createElement(headTag(form)), { textContent: t("form.done.yourAnswers") }));
-    for (const item of sent) {
-      const wrap = Object.assign(document.createElement("div"), { className: "review-item" });
-      const text = Object.assign(document.createElement("div"), { className: "review-text" });
-      const aEl = Object.assign(document.createElement("p"), { className: "review-a", textContent: item.words || t("form.review.blank") });
-      if (!item.words) aEl.classList.add("is-blank");
-      text.append(Object.assign(document.createElement("p"), { className: "review-q", textContent: item.label }), aEl);
-      wrap.append(text);
-      box.append(wrap);
-    }
-    panel.append(box);
-  }
-  const save = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet", textContent: t("form.done.saveCopy") });
-  save.addEventListener("click", () => window.print());
-  panel.append(save);
   form.replaceWith(panel);
   h.focus();
 }
@@ -391,7 +152,7 @@ const isPdf = (file) => file.type === "application/pdf" || (!file.type && /\.pdf
 /* One file question: the chosen PDF goes up at once, on its own, and its id goes into the hidden
    input the form sends. Choosing again replaces it at once: the older upload is stopped, its reply
    is ignored, and Send stops waiting for it (ops/interact.mjs shows each case in a browser). */
-function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onError, onOk }) {
+function uploader(form, key, box, { preview, uploads, onClosed, onSettled }) {
   const input = box.querySelector("[data-file]");
   const id = box.querySelector("[data-file-id]");
   const status = box.querySelector("[data-upload-status]");
@@ -400,8 +161,7 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
   let turn = 0;
   let going = null; // the upload in progress for this question, so a new choice can stop it
   const say = (text) => { status.textContent = text; };
-  let ok = false;
-  const fail = (text, code) => { ok = false; id.value = ""; input.value = ""; say(text); if (code) onError(code); };
+  const fail = (text) => { id.value = ""; input.value = ""; say(text); };
   input.addEventListener("change", async () => {
     const mine = ++turn;
     // A new choice ends the old one at once: whatever it was, nothing of it is going up any more.
@@ -410,12 +170,11 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     uploads.delete(q);
     onSettled();
     const file = input.files && input.files[0];
-    onOk();
     id.value = "";
     if (!file) { say(""); return; }
-    if (!isPdf(file)) { fail(t("form.upload.notPdf"), "upload-not-pdf"); onSettled(false); return; }
-    if (file.size > QUESTION_TYPES.file.maxBytes) { fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big"); onSettled(false); return; }
-    if (preview) { id.value = previewFileId(); box.dataset.fileName = file.name; say(t("form.preview.file", { name: file.name })); onOk(); return; }
+    if (!isPdf(file)) { fail(t("form.upload.notPdf")); return; }
+    if (file.size > QUESTION_TYPES.file.maxBytes) { fail(t("form.upload.tooBig", { max: maxMb })); return; }
+    if (preview) { id.value = previewFileId(); say(t("form.preview.file", { name: file.name })); return; }
     say(t("form.upload.uploading", { name: file.name }));
     uploads.add(q);
     const stop = going = new AbortController();
@@ -428,16 +187,16 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
       });
       const body = await res.json().catch(() => ({}));
       if (mine !== turn) return;
-      if (res.ok && body.ok && body.fileId) { ok = true; id.value = body.fileId; box.dataset.fileName = file.name; say(t("form.upload.done", { name: file.name })); onOk(); return; }
+      if (res.ok && body.ok && body.fileId) { id.value = body.fileId; say(t("form.upload.done", { name: file.name })); return; }
       if (body.error === "form.closed") { fail(""); onClosed(body.closedMessage || ""); return; }
-      if (body.error === "file.notPdf") fail(t("form.upload.notPdf"), "upload-not-pdf");
-      else if (body.error === "file.tooBig") fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big");
-      else if (body.error === "rate.limited") fail(t("form.status.rateLimited"), "upload-rate");
-      else fail(t("form.upload.failed"), "upload-failed");
+      if (body.error === "file.notPdf") fail(t("form.upload.notPdf"));
+      else if (body.error === "file.tooBig") fail(t("form.upload.tooBig", { max: maxMb }));
+      else if (body.error === "rate.limited") fail(t("form.status.rateLimited"));
+      else fail(t("form.upload.failed"));
     } catch {
-      if (mine === turn) fail(t("form.upload.failed"), "upload-failed");
+      if (mine === turn) fail(t("form.upload.failed"));
     } finally {
-      if (mine === turn) { going = null; uploads.delete(q); onSettled(ok); }
+      if (mine === turn) { going = null; uploads.delete(q); onSettled(); }
     }
   });
 }
@@ -456,124 +215,12 @@ function swapForm(form, markup) {
   for (const box of next.querySelectorAll("[data-upload]")) {
     const was = form.querySelector(`[data-upload="${box.dataset.upload}"]`);
     const kept = box.querySelector("[data-file-id]").value;
-    if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
+    if (was && kept && was.querySelector("[data-file-id]").value === kept) box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent;
   }
   form.replaceWith(next);
   enhance(next, { started: true });
   next.querySelector("[data-error-summary]:not([hidden])")?.focus();
   return true;
-}
-
-/* ------------------------------------------------------------------ the on-device draft */
-
-/* The long forms (draftForm in src/shared/forms.mjs) keep their text answers on this device,
-   so a reload, a crash or a wrong turn costs nothing typed. The draft is written and read only
-   here — nothing in it is sent anywhere — and a successful send clears it. Two kinds of answer
-   are never part of it: a file (its id names an upload held for the sending in progress, not
-   for a later visit; the draft's note says a file is attached again) and a confirmation or an
-   agreement (affirmed again on the visit that sends). A draft saved under an older version of
-   the questions is dropped, not poured into questions that have changed. Storage that refuses
-   — a private window, a full disk — simply means no draft; the form works as it always has. */
-const NO_DRAFT = new Set(["file", "confirm", "agree"]);
-
-function draftStore(key) {
-  const name = `bss-form-draft:${key}`;
-  return {
-    read() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(name) || "null");
-        return saved && typeof saved === "object" && saved.answers && typeof saved.answers === "object" ? saved : null;
-      } catch { return null; }
-    },
-    write(record) { try { localStorage.setItem(name, JSON.stringify(record)); } catch { /* storage off: no draft */ } },
-    drop() { try { localStorage.removeItem(name); } catch { /* storage off: nothing to drop */ } },
-  };
-}
-
-/* The control names a question's answers travel under: its own, a ranking's one select per
-   option, and the Other box where the question has one. */
-const draftNames = (q) => (q.type === "rank" ? (q.options || []).map((o) => `${q.id}.${o.id}`) : [q.id]);
-
-/* Builds the draft's row in the form's foot bar — the note and Clear saved answers, shown only
-   while a draft is held — and returns its save, restore and drop. */
-function formDraft(form, def) {
-  const store = draftStore(def.key);
-  const status = form.querySelector("[data-form-status]");
-  const row = Object.assign(document.createElement("p"), { className: "form-draft", hidden: true });
-  row.dataset.formDraft = "";
-  const clear = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet", textContent: t("form.draft.clear") });
-  row.append(Object.assign(document.createElement("span"), { textContent: t("form.draft.note") }), clear);
-  form.querySelector(".form-actions")?.before(row);
-  let held = false;
-  const show = () => { row.hidden = !held; };
-
-  const controls = (name) => {
-    const found = form.elements.namedItem(name);
-    return found ? (found instanceof RadioNodeList ? [...found] : [found]) : [];
-  };
-  const put = (name, value) => {
-    for (const el of controls(name)) {
-      if (el.type === "radio") el.checked = el.value === value;
-      else if (el.type === "checkbox") el.checked = (Array.isArray(value) ? value : [value]).includes(el.value);
-      else el.value = Array.isArray(value) ? value[0] ?? "" : value ?? "";
-    }
-  };
-  const wipe = (name) => {
-    for (const el of controls(name)) {
-      if (el.type === "radio" || el.type === "checkbox") el.checked = false;
-      else {
-        el.value = "";
-        // A wiped long answer's counter reads the box again, as it does at a keystroke.
-        if (el.tagName === "TEXTAREA") el.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-    }
-  };
-  const eachName = (fn) => {
-    for (const { q } of allQuestions(def)) {
-      if (NO_DRAFT.has(q.type)) continue;
-      for (const name of draftNames(q)) fn(name);
-      if (q.allowOther) fn(`${q.id}${OTHER}`);
-    }
-  };
-
-  const save = () => {
-    const fd = new FormData(form);
-    const answers = {};
-    eachName((name) => {
-      const all = fd.getAll(name).filter((v) => v !== "");
-      if (all.length) answers[name] = all.length > 1 ? all : all[0];
-    });
-    if (Object.keys(answers).length) { store.write({ version: def.version, answers }); held = true; }
-    else { store.drop(); held = false; }
-    show();
-  };
-  const restore = () => {
-    const saved = store.read();
-    if (!saved) return;
-    if (saved.version !== def.version) { store.drop(); return; }
-    eachName((name) => { if (Object.hasOwn(saved.answers, name)) put(name, saved.answers[name]); });
-    held = true;
-    show();
-  };
-  clear.addEventListener("click", () => {
-    eachName(wipe);
-    store.drop();
-    held = false;
-    show();
-    applyVisibility(form, def);
-    if (status) { status.textContent = t("form.draft.cleared"); status.classList.remove("is-error"); }
-  });
-  return { save, restore, drop: store.drop };
-}
-
-/* A rank already taken by one row is disabled in the question's other rows, so a duplicate
-   rank cannot be created; the server check stays as the backstop. */
-function rankSync(form) {
-  for (const box of form.querySelectorAll(".rank")) {
-    const selects = [...box.querySelectorAll("select")];
-    const taken = new Map(selects.filter((x) => x.value).map((x) => [x.value, x]));
-    for (const sel of selects) for (const opt of sel.options) opt.disabled = !!opt.value && taken.has(opt.value) && taken.get(opt.value) !== sel;
-  }
 }
 
 function enhance(form, { started = false } = {}) {
@@ -583,22 +230,6 @@ function enhance(form, { started = false } = {}) {
   const status = form.querySelector("[data-form-status]");
   const idem = form.querySelector("[data-idem]");
   const preview = "preview" in form.dataset;
-  /* Every write to the foot bar's status line goes through here: a failed send's line wears
-     the error dress (forms.css .form-status.is-error, the field errors' own), every other
-     line the plain one. The words never change — only which class rides along. */
-  const sayStatus = (text, isError = false) => { status.textContent = text; status.classList.toggle("is-error", isError); };
-  if (key === "recommendation-letter" && !form.querySelector('input[name="_cycle"]')) {
-    const params = new URLSearchParams(location.search);
-    if (params.has("cycle")) {
-      const values = params.getAll("cycle");
-      /* The cycle is carried as an opaque string: its shape is an internal format, and the
-         server derives the filing context and tests the shape itself (identifiers.mjs). A
-         repeated ?cycle= is carried as nothing, as before. */
-      const field = document.createElement("input");
-      field.type = "hidden"; field.name = "_cycle"; field.value = values.length === 1 ? values[0] : "";
-      form.append(field);
-    }
-  }
   if (!idem.value) idem.value = newKey();
   form.noValidate = true;
   /* A resource named by the address (?resource=<id>) is chosen on the page as it first loads, when
@@ -632,98 +263,53 @@ function enhance(form, { started = false } = {}) {
   };
 
   // "Wait for your file" goes once nothing is going up, so it never outlasts the upload it meant.
-  // A Send pressed while an upload was going up is remembered: when the last upload settles
-  // successfully that same send continues on its own; a failed upload leaves the form unsent.
-  let pendingSend = false;
-  const settled = (ok) => {
-    if (!uploads.size && status.textContent === t("form.upload.wait")) sayStatus("");
-    if (ok === false) pendingSend = false;
-    else if (ok === true && pendingSend && !uploads.size && !closed) { pendingSend = false; form.requestSubmit(); }
-  };
-  for (const box of form.querySelectorAll("[data-upload]")) uploader(form, key, box, { preview, uploads, onClosed: close, onSettled: settled, onError: (code) => setFieldError(form, def, box.dataset.upload, code), onOk: () => clearFieldError(form, def, box.dataset.upload) });
-  /* The on-device draft, restored before the counters, the branches and the steps read the
-     answers, so all of them see what came back. A form the server swapped in starts from the
-     answers it kept, so its draft is written from those instead. A preview keeps none. */
-  const draft = def.draft && !preview ? formDraft(form, def) : null;
-  if (draft && !started) draft.restore();
-  else if (draft) draft.save();
+  const settled = () => { if (!uploads.size && status.textContent === t("form.upload.wait")) status.textContent = ""; };
+  for (const box of form.querySelectorAll("[data-upload]")) uploader(form, key, box, { preview, uploads, onClosed: close, onSettled: settled });
   counters(form);
-  rankSync(form);
-  form.addEventListener("change", (e) => { if (e.target.closest(".rank")) rankSync(form); });
   applyVisibility(form, def);
-  if (def.stepped) makeStepper(form, def);
   // A preview is of a closed form, so it neither asks whether the form is open nor counts a start.
   if (!preview) {
     checkState();
     document.addEventListener("visibilitychange", () => {
       if (form.isConnected && document.visibilityState === "visible" && Date.now() - checkedAt > STALE_MS) checkState();
     });
-    // The same check runs on a timer while the tab stays visible, so a form that closes, or
-    // whose questions change, reaches a person actively typing instead of only at Send.
-    const stateTimer = setInterval(() => {
-      if (!form.isConnected) { clearInterval(stateTimer); return; }
-      if (document.visibilityState === "visible") checkState();
-    }, 60 * 1000);
   }
-
-  /* Once a field has been shown an error, that one question is checked again when it loses
-     focus or changes: a fixed answer's error clears (or is replaced) at once, instead of
-     staying on screen until the next Continue or Send. No new rules are applied. */
-  const recheckField = (target) => {
-    const field = target?.closest?.(".field[data-q]");
-    if (!field || !(field.dataset.q in (form._shownErrors || {}))) return;
-    const qid = field.dataset.q;
-    const { errors } = validateAnswers(def, rawFrom(form, def));
-    if (errors[qid] === form._shownErrors[qid]) return;
-    if (errors[qid]) setFieldError(form, def, qid, errors[qid]);
-    else clearFieldError(form, def, qid);
-  };
-  form.addEventListener("focusout", (e) => recheckField(e.target));
-  form.addEventListener("change", (e) => recheckField(e.target));
 
   form.addEventListener("input", () => {
     if (!started && !preview) { started = true; announce("form_start", { form: key }); }
     applyVisibility(form, def);
-    draft?.save();
   });
-  form.addEventListener("change", () => { applyVisibility(form, def); draft?.save(); });
+  form.addEventListener("change", () => applyVisibility(form, def));
 
   let sending = false;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sending || closed) return;
-    if (uploads.size) { pendingSend = true; sayStatus(t("form.upload.wait")); return; }
+    if (uploads.size) { status.textContent = t("form.upload.wait"); return; }
     const check = validateAnswers(def, rawFrom(form, def));
     if (!check.ok) { showErrors(form, def, check.errors); return; }
     clearErrors(form);
-    if (preview) { sayStatus(t("form.preview.sent")); return; }
+    if (preview) { status.textContent = t("form.preview.sent"); return; }
     sending = true;
     submit.disabled = true;
-    sayStatus(t("form.sending"));
+    status.textContent = t("form.sending");
     let res, body;
-    /* A send that hangs strands this person mid-action — Send disabled, no way forward —
-       so the send carries a deadline (fetch-timeout.js): when it passes, the send fails
-       the way a refused one does, into the network line below, with the answers kept and
-       Send free to press again. Twenty seconds, longer than a read's: a send carries
-       more, and the database it wakes can take a while to stir. */
-    const limit = deadline(20000);
     try {
-      res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
+      res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)) });
       body = await res.json();
     } catch {
-      sayStatus(t("form.status.network"), true);
+      status.textContent = t("form.status.network");
       sending = false; submit.disabled = false;
       return;
-    } finally { limit.clear(); }
+    }
     sending = false;
     if (res.ok && body.ok) {
-      draft?.drop();
       announce("form_submit_success", { form: key });
       done(form, def, body.ref);
       return;
     }
     submit.disabled = false;
-    sayStatus("");
+    status.textContent = "";
     if (body.error === "form.closed") { close(body.closedMessage || ""); return; }
     if (body.error === "answers.invalid") {
       if (body.form && swapForm(form, body.form)) return;
@@ -736,10 +322,9 @@ function enhance(form, { started = false } = {}) {
       showErrors(form, def, body.errors || {});
       return;
     }
-    if (body.error === "rate.limited") { sayStatus(t("form.status.rateLimited"), true); return; }
-    sayStatus(t("form.status.serverError"), true);
+    if (body.error === "rate.limited") { status.textContent = t("form.status.rateLimited"); return; }
+    status.textContent = t("form.status.serverError");
   });
 }
 
 for (const form of document.querySelectorAll("form[data-form]")) enhance(form);
-for (const b of document.querySelectorAll("[data-print-copy]")) b.addEventListener("click", () => window.print());

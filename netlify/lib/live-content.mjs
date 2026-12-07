@@ -1,41 +1,21 @@
-/* Approved public catalogues between publishes. Resources and Wall notes use bounded last-good
-   records in the existing publication store; the team roster is kept in the same store since the
-   owner's direction of 3 December 2026, but without an expiry and without ever being presented
-   as stale or unavailable — a failed or slow read from Connect shows the last roster this site
-   received, and no visitor is told it may be out of date. Until a first roster has been
-   received there is no copy to show, and a failed read reports unavailable as it did before.
-   Every catalogue, the roster included, is asked for at most once a minute by a warm copy —
-   the events pattern's hold (SHARED_FRESH_MS), spoiled at once by the refresh token below —
-   so a busy page costs Connect one read a minute per kind, not one per draw (NC-5, ruled
-   21 November 2026, build approved 7 December 2026). A change in Connect can therefore lag
-   by that minute, the trade the events pattern already accepts; the kept roster's own
-   no-expiry, never-stale fallback above is unchanged.
-   One failed catalogue never replaces
-   another with an empty success. Only mapped public data is persisted — and, since 23 November
-   2026, the team photos themselves, as validated copies under each upload's current version
-   (team-photo-cache.mjs). Prototype pages never contact Connect. */
+/* Approved public catalogues between publishes. Each source has its own bounded read and last-good
+   record in the existing publication store; one failed catalogue never replaces another with an empty
+   success. Only mapped public data is persisted. Prototype pages never contact Connect. */
 import crypto from 'node:crypto';
-import { call, serviceConfigNow, hmacB64u, signatureBase } from './connect.mjs';
-import { noteGet, noteSet, purgeTags } from './published.mjs';
-import { mapResources, mapWall, WALL_EXPORT } from '../../ops/connect-feed.mjs';
-import { wallWithDefaults } from '../../ops/wall-defaults.mjs';
+import { call, serviceConfigNow } from './connect.mjs';
+import { noteGet, noteSet } from './published.mjs';
+import { mapTeam, mapResources, mapWall, TEAM_EXPORT, WALL_EXPORT } from '../../ops/connect-feed.mjs';
 import { serverContent } from './content.mjs';
-import { teamNow, teamPhoto, refreshTeamPhoto, dropTeamPhoto, PHOTO_ID } from "./live-team.mjs";
-import { alumniNow } from "./alumni-history.mjs";
-import { legalNow } from "./legal.mjs";
+import { initials } from '../../src/render/team.mjs';
+import { html } from '../../src/render/html.mjs';
 
 export const SHARED_FRESH_MS = 60_000;
-export const WALL_FALLBACK_MS = 30 * 60_000;
-/* The resources fallback's own, longer expiry (workflow audit PF-11): the catalogue changes
-   slowly and an outage emptying it would be worse than a stale list, so it is held for days,
-   not the wall's minutes — but it does end, so a resource Connect withdrew during a long
-   outage does not stay on the public site indefinitely. Past it the catalogue reports
-   unavailable and the Resources page says the list could not be refreshed. */
-export const RESOURCES_FALLBACK_MS = 3 * 24 * 60 * 60_000;
+export const PROFILE_FALLBACK_MS = 30 * 60_000;
 const held = new Map();
 const FORGET = 'public-content-forgotten';
 const hash = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const SPECS = {
+  team: { action: 'publicTeam', schema: TEAM_EXPORT, field: 'people', map: r => mapTeam(r).team },
   resources: { action: 'publicResourceExport', schema: 1, field: 'resources', map: mapResources },
   wall: { action: 'publicWallNotes', schema: WALL_EXPORT, field: 'notes', map: r => mapWall(r).wall },
 };
@@ -70,10 +50,7 @@ async function oneCatalogue(snap, kind, now, token) {
       if (!cfg) throw Object.assign(new Error('Connect is not configured'), { code: 'connect.missing' });
       const reply = await call(cfg, { action: spec.action });
       if (reply.schema !== spec.schema || !Array.isArray(reply[spec.field])) throw Object.assign(new Error('Unexpected public catalogue'), { code: 'connect.bad-reply' });
-      /* The wall is settled through the same defaults fill the build applies: a short approved
-         list is a successful read, filled out with the defaults rather than served sparse. */
-      const mapped = spec.map(reply);
-      const value = kind === 'wall' ? wallWithDefaults(mapped) : mapped;
+      const value = spec.map(reply);
       const record = { source, at: now, value };
       // Storage failure must not turn a successful public read into an unavailable service.
       await noteSet(storeKey, record).catch(() => {});
@@ -83,170 +60,63 @@ async function oneCatalogue(snap, kind, now, token) {
       let previous = null;
       try { previous = await noteGet(storeKey); } catch { /* the built public snapshot remains available */ }
       const at = Date.parse(snap.shared?.builtAt || '');
-      const record = previous?.source === source && previous.value && Number.isFinite(previous.at)
-        ? previous : { at, value: built(snap, kind) };
+      const stored = previous?.source === source && previous.value && Number.isFinite(previous.at);
+      // An intentionally empty production team snapshot is not evidence of a successful export.
+      const record = stored ? previous : { at: kind === "team" ? NaN : at, value: built(snap, kind) };
       // Personal recognition and moderated notes are not held indefinitely after withdrawal could have occurred.
-      // Resources are held far longer — days, not minutes (PF-11) — but they expire too.
-      const span = kind === 'resources' ? RESOURCES_FALLBACK_MS : WALL_FALLBACK_MS;
-      const expired = !Number.isFinite(record.at) || now - record.at > span;
-      /* The fallback value is settled through the same floor; the expiry above still stands, so a
-         record outside its window reports unavailable with no notes rather than holding even the
-         defaults indefinitely. */
-      const fallback = record.value || empty(kind);
-      return { value: expired ? empty(kind) : kind === 'wall' ? wallWithDefaults(fallback) : fallback, stale: true, unavailable: expired || !record.value, expiresAt: record.at + span };
+      const expired = kind !== 'resources' && (!Number.isFinite(record.at) || now - record.at > PROFILE_FALLBACK_MS);
+      return { value: expired ? empty(kind) : record.value || empty(kind), stale: true, unavailable: expired || !record.value, ...(kind !== "resources" ? { expiresAt: record.at + PROFILE_FALLBACK_MS } : {}) };
     }
   })();
   held.set(key, { until: now + SHARED_FRESH_MS, promise, token });
   return promise;
-}
-
-/* How long a draw waits for Connect's roster before it shows the kept copy instead. A healthy
-   Connect answers well inside this; the signed call's own timeout stays 8 seconds, and a slow
-   answer that lands after the fuse still replaces the kept copy for the next draw. */
-export const TEAM_FUSE_MS = 2_000;
-
-/* The team roster's kept copy (owner's direction, 3 December 2026), held the way the other
-   catalogues and the events list are held (NC-5, ruled 21 November 2026, build approved
-   7 December 2026): a warm copy asks Connect at most once a minute (SHARED_FRESH_MS, the
-   events pattern's own hold) and the refresh token spoils the hold at once, so an edit or a
-   removal in Connect shows within the minute — or at once after a Refresh — instead of on
-   the very next draw as it did before NC-5. A read that fails — or does not answer within
-   the fuse — serves the roster from the last successful read. Unlike resources and the wall,
-   the kept roster never expires and is never labelled stale or unavailable: the team
-   sections show it as the roster, with no unavailable message and no out-of-date notice, and
-   a removal in Connect takes effect on the next successful read. Only the mapped public
-   roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is not a published
-   public field before teamNow returns it. */
-async function teamCatalogue(now, token) {
-  const cfg = serviceConfigNow();
-  const source = cfg?.url || '';
-  const key = `${source}:team`;
-  const cached = held.get(key);
-  if (cached && cached.until > now && (token === undefined || cached.token === token)) return cached.promise;
-  const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
-  const promise = (async () => {
-    /* A store failure never turns a successful read into an unavailable section. */
-    const persist = async value => { try { await noteSet(storeKey, { source, at: now, value }); } catch { /* the read itself already succeeded */ } };
-    const attempt = teamNow();
-    try {
-      const value = await Promise.race([
-        attempt,
-        new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
-      ]);
-      await persist(value);
-      return { value, stale: false, unavailable: false };
-    } catch (e) {
-      /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
-         kept copy for the next draw after the hold; a failed one is reported here, once. */
-      attempt.then(persist, () => {});
-      console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
-      let previous = null;
-      try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
-      if (previous?.source === source && previous.value && Array.isArray(previous.value.people)) return { value: previous.value, stale: false, unavailable: false };
-      /* No roster has ever been received, so there is no copy to fall back on: the unavailable
-         state stands, as it did before the roster was kept. */
-      return { value: empty('team'), stale: true, unavailable: true };
-    }
-  })();
-  held.set(key, { until: now + SHARED_FRESH_MS, promise, token });
-  return promise;
-}
-
-export function combineShared(...parts) {
-  const value = Object.assign({}, ...parts.filter(Boolean).map(({ key, ...rest }) => rest));
-  value.key = hash(Object.entries(value));
-  return value;
 }
 
 export async function sharedNow(snap, { now = Date.now(), kinds = ['team', 'resources', 'wall'] } = {}) {
-  if (snap?.prototype || snap?.shared?.source !== 'connect') return null;
-  const wanted = kinds.filter(k => (k === 'alumni' || k === 'legal' || k === 'team' || SPECS[k]) && (k === 'alumni' || k === 'legal' || k === 'resources' || snap.shared.exports?.[k] === true));
-  const token = wanted.some(k => SPECS[k] || k === 'team') ? await tokenNow() : undefined;
-  const entries = await Promise.all(wanted.map(async kind => {
-    if (kind === 'alumni') return [kind, await alumniNow(snap.alumniSource)];
-    if (kind === 'legal') return [kind, { value: await legalNow({ now }), stale: false, unavailable: false }];
-    if (kind !== 'team') return [kind, await oneCatalogue(snap, kind, now, token)];
-    return [kind, await teamCatalogue(now, token)];
-  }));
-  return combineShared(Object.fromEntries(entries));
+  if (snap?.shared?.source !== 'connect') return null;
+  const token = await tokenNow();
+  const wanted = kinds.filter(k => SPECS[k] && (k === 'resources' || snap.shared.exports?.[k] === true));
+  const entries = await Promise.all(wanted.map(async kind => [kind, await oneCatalogue(snap, kind, now, token)]));
+  const result = Object.fromEntries(entries);
+  result.key = hash(entries);
+  return result;
 }
 
-/* The reader is production-only; the image handler accepts only the fixed upload identity/version.
-   Eligibility is settled by Connect on every read that fills or refreshes a kept copy, and the
-   roster that links a photo is the held roster (asked for at most once a minute, above). No
-   roster is needed to answer an image. */
-export async function teamPhotoResponse(req, id) {
+/* A bounded same-origin proxy avoids permanent public copies of profile photos. It accepts an opaque
+   identity, never a caller-supplied URL, and checks current public eligibility before fetching a raster
+   from that identity's exact Connect photo path. Redirects, credentials and non-raster content are refused. */
+export async function teamPhotoResponse(req, id, { now = Date.now() } = {}) {
   const snap = serverContent().render;
-  if (snap?.prototype || !snap?.shared?.exports?.team) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store', 'netlify-cdn-cache-control': 'no-store' } });
-  return teamPhoto(req, id);
-}
-
-/* ------------------------------------------------------------------ the refresh door */
-
-/* The one door Connect opens on this site (owner's direction, 23 November 2026): when a team
-   photo is added, changed or removed in Connect, Connect says so here and this site replaces or
-   drops the copy it keeps, so the public page is current at once — no publish, and no waiting
-   for a kept copy's freshness window.
- *
- *   POST /api/team-photo-refresh   { id, v?, gone? }   signed as every Connect call is signed.
- *
- * THE SIGNATURE IS THE SERVICE SIGNATURE, BYTE FOR BYTE (connect.mjs): the same secret the
- * public site signs its own calls with — Connect holds it as the public site's key
- * (PUBLIC_SITE_SERVICE_KEYS) and this site holds it as PUBLIC_SITE_SERVICE_SECRET — carried in
- * the same four headers, over the same base string with this door's own path. A timestamp more
- * than five minutes off (Connect's own SKEW_SECONDS), a wrong key id, or a wrong signature all
- * fail the same way, and the failure is never described. No nonce is spent on this side: the
- * call only ever re-reads from Connect or drops a copy, so a replay inside the window can do
- * nothing a fresh call could not.
- *
- * What Connect must do to use it is Connect's half of the arrangement and lives in Connect's
- * repository: after any change to a public profile's photo — an upload, a replacement, a
- * removal, or the profile ceasing to be public — call this door signed as above, with the
- * upload's id, its new version when there is one, and gone: true when the photo is gone. Until
- * that half lands, kept copies still track Connect through the roster's live versions and the
- * freshness window (team-photo-cache.mjs); this door is what makes a change instant. */
-export const TEAM_PHOTO_REFRESH_PATH = "/api/team-photo-refresh";
-const REFRESH_SKEW_SECONDS = 300;
-const REFRESH_MAX_BODY = 64 * 1024;
-const VERSION_RE = /^[0-9a-f]{32}$/;
-
-const refreshReply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "x-content-type-options": "nosniff" } });
-const refreshRefused = () => refreshReply(403, { ok: false, error: "refresh.refused" });
-
-function refreshSigned(req, raw, cfg, now = Date.now()) {
-  const h = (k) => String(req.headers.get(k) || "");
-  const keyId = h("x-public-key-id"), ts = h("x-public-timestamp"), nonce = h("x-public-nonce"), sig = h("x-public-signature");
-  if (keyId !== cfg.keyId || !/^\d{9,11}$/.test(ts) || !/^[A-Za-z0-9_-]{16,64}$/.test(nonce) || !sig) return false;
-  if (Math.abs(now / 1000 - Number(ts)) > REFRESH_SKEW_SECONDS) return false;
-  const expected = hmacB64u(cfg.secret, signatureBase(ts, nonce, "POST", TEAM_PHOTO_REFRESH_PATH, raw));
-  const a = Buffer.from(expected), b = Buffer.from(sig);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-export async function teamPhotoRefreshResponse(req) {
-  const snap = serverContent().render;
-  if (snap?.prototype || !snap?.shared?.exports?.team) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store', 'netlify-cdn-cache-control': 'no-store' } });
-  const cfg = serviceConfigNow();
-  if (!cfg) return refreshReply(503, { ok: false, error: "refresh.unavailable" });
-  const raw = await req.text();
-  if (Buffer.byteLength(raw) > REFRESH_MAX_BODY) return refreshReply(413, { ok: false, error: "refresh.too-large" });
-  if (!refreshSigned(req, raw, cfg)) return refreshRefused();
-  let body;
-  try { body = JSON.parse(raw || "{}"); } catch { return refreshReply(400, { ok: false, error: "refresh.invalid" }); }
-  if (!body || typeof body !== "object" || Array.isArray(body) || !PHOTO_ID.test(body.id || "")
-      || (body.v !== undefined && !VERSION_RE.test(body.v)) || (body.gone !== undefined && typeof body.gone !== "boolean")) {
-    return refreshReply(400, { ok: false, error: "refresh.invalid" });
-  }
-  if (body.gone) await dropTeamPhoto(body.id);
-  else {
-    const outcome = await refreshTeamPhoto(body.id, body.v ?? null);
-    if (outcome === "bad") return refreshReply(502, { ok: false, error: "refresh.failed" });
-    if (outcome === "unavailable") return refreshReply(503, { ok: false, error: "refresh.unavailable" });
-  }
-  /* The CDN holds photo answers under this tag; clear it so a replaced or dropped copy is not
-     what the next visitor is served. A failure here is logged, never hidden behind success:
-     the reply says the copy this site keeps is current, and names the purge separately. */
-  let purgeError = null;
-  await purgeTags(["team-photo"]).catch((e) => { purgeError = e.code || "purge.unavailable"; console.error("team photo refresh: the CDN tag could not be cleared:", e.message); });
-  return refreshReply(200, { ok: true, ...(purgeError ? { purgeError } : {}) });
+  if (!snap || new URL(req.url).search || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+  const shared = await sharedNow(snap, { now, kinds: ['team'] });
+  const p = shared?.team?.value?.people?.find(p => p.id === id && p.published === true);
+  if (!p || shared.team.unavailable) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+  const headers = { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, s-maxage=60', 'netlify-vary': 'query', 'netlify-cache-tag': 'page,team-photo', 'x-content-type-options': 'nosniff' };
+  if (shared.team.stale) { headers['cache-control'] = 'no-store'; headers['netlify-cdn-cache-control'] = 'no-store'; }
+  const fallback = () => new Response(req.method === 'HEAD' ? null : String(html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><text x="200" y="230" text-anchor="middle" font-family="sans-serif" font-size="100">${initials(p.name) || '?'}</text></svg>`), { headers: { ...headers, 'content-type': 'image/svg+xml' } });
+  try {
+    if (shared.team.stale) return fallback();
+    const cfg = serviceConfigNow();
+    const url = new URL(p.photo?.link);
+    if (!cfg || url.origin !== new URL(cfg.url).origin || url.pathname !== `/p/${id}` || url.username || url.password || url.hash) return fallback();
+    // Connect may version an uploaded photo by its content hash; no other source query is accepted.
+    if (url.search && !/^\?v=[a-f0-9]{32}$/.test(url.search)) return fallback();
+    // Connect's path is stable while its photo changes; a bounded bucket prevents its hour-long cache hiding an edit.
+    url.searchParams.set('_bss', String(Math.floor(now / SHARED_FRESH_MS)));
+    const response = await (cfg.fetch || fetch)(url.href, { method: 'GET', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const type = response.headers.get('content-type')?.split(';')[0];
+    if (!response.ok || !/^image\/(?:png|jpeg|webp|avif|gif)$/.test(type || '') || Number(response.headers.get('content-length') || 0) > 5 * 1024 * 1024) return fallback();
+    const reader = response.body?.getReader();
+    if (!reader) return fallback();
+    const chunks = []; let size = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > 5 * 1024 * 1024) { await reader.cancel(); return fallback(); } chunks.push(Buffer.from(value)); }
+    const body = Buffer.concat(chunks);
+    const magic = type === 'image/png' ? body.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
+      : type === 'image/jpeg' ? body[0] === 255 && body[1] === 216 && body[2] === 255
+      : type === 'image/webp' ? body.toString('ascii', 0, 4) === 'RIFF' && body.toString('ascii', 8, 12) === 'WEBP'
+      : type === 'image/gif' ? /^GIF8[79]a$/.test(body.toString('ascii', 0, 6))
+      : body.toString('ascii', 4, 8) === 'ftyp' && /avif|avis/.test(body.toString('ascii', 8, Math.min(body.length, 40)));
+    if (!magic) return fallback();
+    return new Response(req.method === 'HEAD' ? null : body, { headers: { ...headers, 'content-type': type } });
+  } catch { return fallback(); }
 }

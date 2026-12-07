@@ -12,29 +12,20 @@
  *
  * The shipped files stay the floor. An edits file ({ schema: "bss.edits/1", edits: { target:
  * words } }) is laid over them at build time, and an edit equal to the floor is simply dropped.
- * The file also records, in `floors`, the floor each edit was saved against. A build compares
- * the two before laying anything over: where the files have changed a word since its edit was
- * saved, the file change would be lost without a word, so the build refuses and names it
- * (ops/build.mjs). A file with no `floors` — every file carried before the record began — is
- * read as it always was.
  */
 
 import { BLOCKS } from "../render/registry.mjs";
 import { ICONS } from "../render/icons.mjs";
 import { embedProblems } from "../render/blocks/embed.mjs";
-import { linkProblem } from "./links.mjs";
 
 export const EDITS_SCHEMA = "bss.edits/1";
 
-/* Keys whose strings are structure, never words. `fallback` is here on the same ground as the references:
-   on a legal block it holds a stored copy of a document whose words are Connect's to edit, refreshed by
-   ops/refresh-legal.mjs — the site's editing surfaces never offer it, and a saved edit naming it finds no
-   floor here and is refused. */
+/* Keys whose strings are structure, never words. */
 const STRUCTURAL = new Set([
   "id", "type", "href", "media", "icon", "anchor", "form", "variant", "heading", "place", "person", "program",
   "path", "schema", "analytics", "photo", "photos", "aliases", "home", "kind", "group", "card", "show", "source",
   "tone", "startsOn", "endsOn", "file", "lang", "connectOrigin", "liveOrigin", "origin", "url", "accessibilityEmail",
-  "description", "category", "series", "questionIds", "topic", "fallback",
+  "description", "category", "series",
 ]);
 /* The parts of site.json a visitor reads on every page. */
 const SITE_PARTS = ["nav", "headerAction", "supportLine", "footer"];
@@ -71,8 +62,7 @@ export function siteStrings(site) {
 }
 
 /* Every line of text.json. A line with {{placeholders}} is filled in where it shows, so it cannot be found on the
-   page; the edit box lists it under More words. A save may keep or drop a placeholder — placeholders are
-   information for the editor, never a condition of saving (ruling, 28 November 2026). */
+   page; the edit box lists it under More words, and a save must keep each placeholder (editProblem). */
 export function textStrings(table) {
   return Object.entries(table).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => ({ target: `text:${k}`, value: v }));
 }
@@ -129,6 +119,9 @@ export function editProblem(target, value, floor) {
   if (v.length > MAX) return "edit.long";
   if (/[<>]/.test(v)) return "edit.markup";
   if (LINKISH.test(v)) return "edit.value";
+  const need = (floor.match(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/g) || []).map((p) => p.replace(/\s/g, ""));
+  const have = new Set((v.match(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/g) || []).map((p) => p.replace(/\s/g, "")));
+  if (need.some((p) => !have.has(p))) return "edit.placeholder";
   return null;
 }
 
@@ -143,7 +136,7 @@ export function kindAt(blockType, path, value) {
   if (typeof value === "boolean") return { kind: "boolean" };
   // inside a list: the colour a link or a row wears, a word's size in the cloud, a workshop answer's tone
   if (last === "program") return { kind: "choice", options: ["peer", "craft", "workshops", "other"] };
-  if (["words", "ribbons"].includes(blockType) && last === "size") return { kind: "choice", options: ["1", "2", "3"] };
+  if (blockType === "words" && last === "size") return { kind: "choice", options: ["1", "2", "3"] };
   if (blockType === "workshops" && last === "tone") return { kind: "choice", options: ["soft", "clear", "harsh"] };
   if (last === "count" && typeof value === "number") return { kind: "number" };
   // a video: an Instagram post or reel, the one frame the page's security policy lets in
@@ -188,6 +181,9 @@ export function siteValues(site) {
   return out;
 }
 
+const ANCHOR = /^#[a-z0-9-]{1,80}$/;
+const PATH = /^\/[a-z0-9\-/]*(\?[a-z]+=[a-z0-9-]+)?(#[a-z0-9-]{1,80})?$/;
+
 /* What is wrong with a new value of a given kind, as a code, or null. media: the library's ids. */
 export function valueProblem(kind, value, { options = [], media = null } = {}) {
   if (typeof value !== "string") return "edit.value";
@@ -195,7 +191,14 @@ export function valueProblem(kind, value, { options = [], media = null } = {}) {
   if (!v) return "edit.empty";
   if (/[\s<>"'`\\]/.test(v) && kind !== "choice") return "edit.markup";
   if (kind === "link") {
-    return linkProblem(v);
+    if (v.length > 500) return "edit.long";
+    if (PATH.test(v) || ANCHOR.test(v)) return null;
+    if (/^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v)) return null;
+    if (/^tel:\+?[0-9-]{3,20}$/.test(v)) return null;
+    let u;
+    try { u = new URL(v); } catch { return "edit.link"; }
+    // web addresses are https only, with no name or password in them
+    return u.protocol === "https:" && !u.username && !u.password && u.hostname.includes(".") ? null : "edit.link";
   }
   if (kind === "video") return embedProblems({ url: v, title: "-" }).length ? "edit.video" : null;
   if (kind === "media") return /^m-[a-z0-9-]{2,80}$/.test(v) && (!media || media.has(v)) ? null : "edit.media";
@@ -217,14 +220,6 @@ export function floorTyped(target, { site, pages }) {
   if (t.kind === "site") return siteValues(site).find((x) => x.target === target) || null;
   const page = pages.find((p) => p.id === t.page);
   return page ? pageValues(page).find((x) => x.target === target) || null : null;
-}
-
-/* The words a target names in the shipped content, as the overlay reads them: a typed value's
-   text where the target is one of those, else the word itself. undefined where the files hold
-   no such target. */
-export function floorOf(target, { site, pages, text }) {
-  const typed = floorTyped(target, { site, pages });
-  return typed ? typed.value : floorValue(target, { site, pages, text });
 }
 
 function setTyped(target, { site, pages }, kind, value) {
@@ -266,16 +261,8 @@ export function applyEdits(edits, { site, pages, text }, { media = null } = {}) 
   return { textEdits, applied, problems };
 }
 
-/* An edits file, checked: its schema and its edits, and its floors where it carries them. */
-function checkedEditsFile(json) {
-  if (!json || json.schema !== EDITS_SCHEMA || typeof json.edits !== "object" || json.edits === null || Array.isArray(json.edits)) throw new Error(`an edits file must be { "schema": "${EDITS_SCHEMA}", "edits": { target: words } }`);
-  if (json.floors !== undefined && (typeof json.floors !== "object" || json.floors === null || Array.isArray(json.floors) || Object.values(json.floors).some((v) => typeof v !== "string"))) throw new Error(`an edits file's floors must be { target: words }`);
-  return json;
-}
+/* An edits file, checked. */
 export function readEditsFile(json) {
-  return checkedEditsFile(json).edits;
-}
-/* The floor each edit in the file was saved against, {} when the file records none. */
-export function readEditsFloors(json) {
-  return checkedEditsFile(json).floors || {};
+  if (!json || json.schema !== EDITS_SCHEMA || typeof json.edits !== "object" || Array.isArray(json.edits)) throw new Error(`an edits file must be { "schema": "${EDITS_SCHEMA}", "edits": { target: words } }`);
+  return json.edits;
 }

@@ -9,8 +9,9 @@ import fs from "node:fs";
 import { freshServer, post, ORIGIN } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { many, one, q } from "../netlify/lib/db.mjs";
-import { serverContent, useContent } from "../netlify/lib/content.mjs";
+import { serverContent } from "../netlify/lib/content.mjs";
 import { ingestPayload, definitionFor } from "../netlify/lib/deliver.mjs";
+import { latestAnswers } from "../netlify/lib/answers.mjs";
 import { publicDefinition } from "../src/render/form.mjs";
 import { definitionProblems, validateAnswers, readRaw, answerWords, errorText, allQuestions, questionById, QUESTION_TYPES } from "../src/shared/forms.mjs";
 import { makeT, resolveText } from "../src/shared/text.mjs";
@@ -26,21 +27,20 @@ const SOME_ID = "A".repeat(32);
 function staffAnswers(over = {}) {
   return {
     _form: STAFF, _version: String(SHIPPED),
-    eligibility: "yes", ai_use: "yes", ready: "yes",
+    eligibility: "yes", ai_use: "yes",
     email: "river@example.org", name: "River Example", semesters: "s3", phone: "555-0199",
     about: "A made-up applicant.", campus_resource: "A made-up answer.",
     workflow: ["long_term"], facilitating: "unsure", skills_programs: ["plan_events", "deliver_workshops"],
     "directorate_rank.programs": "1", "directorate_rank.engagement": "2", "directorate_rank.wellness_support": "3", "directorate_rank.business_development": "4",
     experience: "Made-up experience.", interest: "Made-up interest.",
-    meeting_hours: "yes", total_hours: "8", commitments: "Made-up commitments.",
+    meeting_hours: "yes", total_hours: "8", work_study: "no", commitments: "Made-up commitments.",
     portfolio: "https://example.org/work\nhttps://example.org/more",
-    ai_use_final: "yes",
+    referral_ack: "yes", ai_use_final: "yes",
     ...over,
   };
 }
 
-const setState = (key, state) => q("INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, $2, 'test') ON CONFLICT (form_key) DO UPDATE SET state = EXCLUDED.state", [key, state]);
-const openStaff = () => setState(STAFF, "open");
+const openStaff = () => q("INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, 'open', 'test')", [STAFF]);
 
 const upload = (question, bytes, { key = STAFF, type = "application/pdf", name = "resume.pdf", n = 1 } = {}) => handle(new Request(`${ORIGIN}/api/forms/${key}/files?q=${question}`, {
   method: "POST",
@@ -56,12 +56,12 @@ const fileIdFor = async (question = "resume", name = "resume.pdf") => {
 
 /* ------------------------------------------------------------------ the definitions */
 
-test("both applications pass the form rules, open as shipped and closed", () => {
+test("both applications pass the form rules, closed as shipped and open", () => {
   for (const key of [STAFF, "volunteer-application"]) {
     const def = load(key);
-    assert.equal(def.state, "open", key);
+    assert.equal(def.state, "closed", key);
     assert.deepEqual(definitionProblems(def), [], key);
-    assert.deepEqual(definitionProblems({ ...def, state: "closed" }), [], `${key} closed`);
+    assert.deepEqual(definitionProblems({ ...def, state: "open" }), [], `${key} open`);
   }
 });
 
@@ -78,10 +78,9 @@ test("the applications ask what was ruled: uploads only for a resume and cover l
   assert.equal(questionById(staff, "portfolio").maxLinks, 5);
   assert.equal(questionById(staff, "phone").required, true, "staff asks for a phone number");
   assert.notEqual(questionById(vol, "phone").required, true, "volunteers may leave it out");
-  assert.notEqual(questionById(vol, "skills_initiatives").required, true, vol.key);
-  assert.deepEqual(questionById(staff, "directorate_rank").options.map((o) => o.id), ["wellness_support", "programs", "engagement", "business_development"], "the live form’s order");
-  assert.equal(questionById(staff, "commitments").confidential, true);
-  assert.equal(questionById(staff, "work_study"), null, "the live form no longer asks about work study");
+  for (const def of [staff, vol]) assert.notEqual(questionById(def, "skills_initiatives").required, true, def.key);
+  assert.deepEqual(questionById(staff, "directorate_rank").options.map((o) => o.id), ["engagement", "programs", "wellness_support", "business_development"]);
+  for (const id of ["work_study", "commitments"]) assert.equal(questionById(staff, id).confidential, true, id);
 });
 
 test("what the browser is given leaves out every review note, proposal, source and workflow", () => {
@@ -110,10 +109,8 @@ test("links: https only, at most five, one per line, never with a password in th
   const check = (portfolio) => validateAnswers(def, readRaw(def, staffAnswers({ portfolio, resume: SOME_ID })));
   assert.deepEqual(check(" https://example.org/a \r\n\nhttps://example.org/b").answers.portfolio, ["https://example.org/a", "https://example.org/b"]);
   assert.deepEqual(check(["https://example.org/a"]).answers.portfolio, ["https://example.org/a"]);
-  for (const bad of ["http://example.org", "javascript:alert(1)", "https://user:pw@example.org", "https://example org", "https://localhost/x"])
+  for (const bad of ["http://example.org", "example.org", "javascript:alert(1)", "https://user:pw@example.org", "https://example org", "https://localhost/x"])
     assert.equal(check(bad).errors.portfolio, "link-shape", bad);
-  // WF89-39: a link pasted with no scheme is repaired with https:// before it is checked.
-  assert.deepEqual(check("example.org").answers.portfolio, ["https://example.org"]);
   assert.equal(check(Array.from({ length: 6 }, (_, i) => `https://example.org/${i}`).join("\n")).errors.portfolio, "links-too-many");
   assert.equal(check(`https://example.org/${"a".repeat(2001)}`).errors.portfolio, "link-too-long");
   assert.equal(check("").errors.portfolio, undefined, "optional");
@@ -198,7 +195,6 @@ test("a file that is not a PDF, or is over 3 MB, is refused as soon as it is cho
 
 test("a closed form takes no file, nor does a question that is not a file, and nothing serves one back", async () => {
   await freshServer();
-  await setState(STAFF, "closed");
   const closed = await upload("resume", PDF);
   assert.equal(closed.status, 409);
   const cb = await closed.json();
@@ -269,16 +265,11 @@ test("a resume chosen again: Send claims the replacement, and the first file goe
 
 /* WORK.md item 1b: the application changes while someone has it open, after their resume is up. */
 const NEXT = SHIPPED + 1;
-/* A new version of the application, arriving the way it now does on the live site: the site
-   republished with the changed file (the useContent swap). The shipped version is archived
-   first — form_versions keeps the versions a form has had. */
 async function publishStaff(change) {
-  const before = serverContent().forms[STAFF];
-  const next = structuredClone(before);
+  const next = structuredClone(serverContent().forms[STAFF]);
   next.version = NEXT;
   change(next);
-  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ($1, $2, $3::jsonb, 'test') ON CONFLICT (form_key, version) DO NOTHING", [STAFF, before.version, JSON.stringify(before)]);
-  useContent({ ...serverContent(), forms: { ...serverContent().forms, [STAFF]: next } });
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ($1, $2, $3::jsonb, 'test')", [STAFF, NEXT, JSON.stringify(next)]);
 }
 const staffSection = (def, id) => def.sections.find((s) => s.id === id).questions;
 
@@ -330,7 +321,7 @@ test("a file Send cannot match, from a page older than the form: the reply comes
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions")).n, 0);
 });
 
-test("Connect is told which files to collect and which answers are confidential, and it decides who reads them", async () => {
+test("Connect is told which files to collect and which answers are confidential; the staff page shows neither confidential answer", async () => {
   await freshServer();
   await openStaff();
   const fileId = await fileIdFor();
@@ -350,8 +341,17 @@ test("Connect is told which files to collect and which answers are confidential,
   assert.deepEqual(payload.answers.portfolio, ["https://example.org/work", "https://example.org/more"]);
   assert.equal(payload.answers.facilitating, questionById(def, "facilitating").options.find((o) => o.id === "unsure").label);
   const conf = payload.columns.filter((c) => c.confidential).map((c) => c.id);
-  assert.deepEqual(conf, ["commitments"]);
+  assert.deepEqual(conf, ["work_study", "commitments"]);
   assert.equal(payload.answers.commitments, "Made-up commitments.", "Connect gets them; it decides who reads them");
+
+  const page = await latestAnswers(STAFF);
+  assert.equal(page.items.length, 1);
+  for (const id of conf) {
+    assert.equal(page.columns.some((c) => c.id === id), false, id);
+    assert.equal(page.items[0].answers[id], undefined, id);
+  }
+  assert.equal(page.items[0].answers.name, "River Example");
+  assert.equal(page.items[0].answers.resume, "resume.pdf (1 KB)");
 });
 
 /* ------------------------------------------------------------------ the letter of referral / recommendation */
@@ -363,11 +363,11 @@ const letterAnswers = (over = {}) => ({
   ...over,
 });
 
-test("the letter form is the one recommend.badgersupports.org opens, shipped open: a name, an email, the applicant, one PDF", () => {
+test("the letter form is the one recommend.badgersupports.org opens, built closed: a name, an email, the applicant, one PDF", () => {
   const def = load(LETTER);
-  assert.equal(def.state, "open");
+  assert.equal(def.state, "closed");
   assert.deepEqual(definitionProblems(def), []);
-  assert.deepEqual(definitionProblems({ ...def, state: "closed" }), [], "closed");
+  assert.deepEqual(definitionProblems({ ...def, state: "open" }), [], "open");
   assert.ok(def.source.aliases.includes("https://recommend.badgersupports.org/"));
   assert.deepEqual(allQuestions(def).filter(({ q }) => q.type === "file").map(({ q }) => q.id), ["letter"]);
   for (const id of ["name", "email", "applicant", "letter"]) assert.equal(questionById(def, id).required, true, id);
@@ -400,20 +400,18 @@ test("a letter goes up as a PDF and Send claims it; Connect is told to collect i
   assert.deepEqual((await many("SELECT kind FROM outbox ORDER BY id")).map((r) => r.kind), ["connect.ingest", "sheets.backup"]);
 });
 
-test("the four request forms ask Google's own questions, shipped open: the same answers required, Connect's directorates as owners", () => {
+test("the four request forms ask Google's own questions, built closed: the same answers required, Connect's directorates as owners", () => {
   const want = {
     "resource-request": { owner: "Engagement", required: ["email", "requesting"], alias: "https://forms.gle/GgfggAR7nRVSXrZPA" },
-    // WF89-33/34: program-request's organization, access_needs and notes, and the survey's
-    // email, are no longer required; every other required answer is as Google's form has it.
-    "program-request": { owner: "Programs", required: ["name", "email", "on_behalf", "request_type", "group_size", "dates", "location"] },
-    "referral-card-survey": { owner: "Programs", required: [], alias: "https://forms.gle/eYdEzbosWkjfUQyN8" },
+    "program-request": { owner: "Programs", required: ["name", "email", "on_behalf", "organization", "request_type", "group_size", "dates", "location", "access_needs", "notes"] },
+    "referral-card-survey": { owner: "Programs", required: ["email"], alias: "https://forms.gle/eYdEzbosWkjfUQyN8" },
     "email-list": { owner: "Executive", required: ["email"], alias: "https://forms.gle/THmnT9QCdeeaoZx38" },
   };
   for (const [key, w] of Object.entries(want)) {
     const def = load(key);
-    assert.equal(def.state, "open", key);
+    assert.equal(def.state, "closed", key);
     assert.deepEqual(definitionProblems(def), [], key);
-    assert.deepEqual(definitionProblems({ ...def, state: "closed" }), [], `${key} closed`);
+    assert.deepEqual(definitionProblems({ ...def, state: "open" }), [], `${key} open`);
     assert.deepEqual(allQuestions(def).filter(({ q }) => q.required).map(({ q }) => q.id), w.required, key);
     assert.equal(allQuestions(def).some(({ q }) => q.type === "file" || q.confidential), false, `${key} takes no file and keeps nothing confidential`);
     assert.equal(def.workflow.owner, w.owner, key);
@@ -440,11 +438,10 @@ test("the four request forms ask Google's own questions, shipped open: the same 
 test("a mailing-list request says it was received, never that the person is on the list: being invited, pending and subscribed are known only to the Google Group and to Connect", () => {
   const list = load("email-list");
   const said = [list.confirmation.title, ...list.confirmation.body].join(" ");
-  assert.match(said, /request confirmation does not show whether you are subscribed/);
-  assert.doesNotMatch(said, /(?:^|[.!?]\s+)(you are|you're|you’re|you have been) (now )?(on|added|subscribed|signed up|joined|in)\b|\bwelcome\b|not on the list yet/i);
-  assert.match(list.closedMessage, /requests are closed/);
-  assert.match(list.elsewhere, /^https:\/\/docs\.google\.com\/forms\//, "the original enrollment handoff remains available until a native switch");
+  assert.match(said, /not on the list yet/);
+  assert.doesNotMatch(said.replace(/not on the list yet/g, ""), /\b(you are|you're|you’re|you have been) (now )?(on|added|subscribed|signed up|joined|in)\b|\bwelcome\b/i);
+  assert.match(list.closedMessage, /Google Forms/);
   const words = list.sections.find((s) => s.questions.length === 0);
   assert.ok(words, "the add-yourself steps are words, not a question");
-  assert.ok((list.after || []).some((p) => p.links?.some((l) => l.href === "mailto:badgersupports+subscribe@g-groups.wisc.edu")), "and the address is a link below Send (UX placement audit, finding 4)");
+  assert.ok(words.intro.some((p) => p.links?.some((l) => l.href === "mailto:badgersupports+subscribe@g-groups.wisc.edu")), "and the address is a link");
 });

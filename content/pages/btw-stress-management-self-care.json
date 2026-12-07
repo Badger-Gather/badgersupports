@@ -8,17 +8,17 @@
   "blocks": [
     {
       "id": "b-btw-sc-head",
-      "frame": "panel",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Stress Management & Self Care",
+      "lead": "Combating stress through consistent, practical self-care.",
       "body": [
         "Stress Management & Self Care was created in collaboration with the 2025-2026 Badger Supports Programs Team."
       ],
       "links": [
         {
           "label": "Request a Workshop",
-          "href": "/forms/workshop-request/?topic=stress_self_care",
+          "href": "/join/request-a-workshop/",
           "icon": "back"
         }
       ],
@@ -28,7 +28,6 @@
     },
     {
       "id": "b-btw-sc-quote",
-      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -36,29 +35,16 @@
         "The increasing number of responsibilities that college students must juggle make effective self care strategies more important than ever. The purpose of the Stress Management & Self Care Workshop is to help college students identify sources of stress in their lives, recognize when a stressor is harmful and can cause burnout, and apply practical self care strategies.",
         "If there is one thing that I hope participants take away, it is that the best self care strategies are not excessively complicated, expensive, or ‘aesthetic.’ Instead, self care should take the form of consistent and practical activities that ‘fuel’ us to engage with stressors in our lives. To this end, self care strategies can be relaxing, but they can also be productive or energizing.”",
         "— Programs Coordinator, 2025"
-      ],
-      "variant": "panel"
-    },
-    {
-      "id": "b-btw-sc-activity",
-      "frame": "panel",
-      "type": "expect",
-      "title": "Make Self-Care Practical",
-      "disclosure": "Explore a Self-Care Activity",
-      "preview": [
-        "The Not a Quick Fix slide explains that self-care cannot eliminate every problem. It can offer relief and help you manage stressful times.",
-        "Think of one self-care activity that fits your schedule, energy, and preferences. What would make it practical to repeat? The workshop explores consistent, practical activities."
       ]
     },
     {
       "id": "b-btw-sc-slide",
-      "frame": "block",
       "type": "cta",
       "title": "Not a Quick Fix",
       "body": "The creator’s favorite slide is “Not a Quick Fix.” This slide highlights that self care strategies can’t solve all of our problems, but they can help us manage them more effectively and prevent burnout.",
       "primary": {
         "label": "Request This Workshop",
-        "href": "/forms/workshop-request/?topic=stress_self_care"
+        "href": "/forms/workshop-request/"
       },
       "photos": [
         "m-btw-stress-slide"

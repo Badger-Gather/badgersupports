@@ -5,7 +5,7 @@
 .announce { background: var(--tex-block); background-blend-mode: normal, multiply; color: var(--cream); font-size: var(--fs-small); }
 .announce .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s1) var(--s3); padding-block: var(--s1); text-align: center; }
 .announce p { margin: 0; max-width: none; font-weight: 600; }
-.announce a { color: var(--cream); font-weight: 700; display: inline-flex; align-items: center; }
+.announce a { color: var(--cream); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
 .announce a:hover { color: var(--cream); }
 .announce :focus-visible { outline-color: var(--focus-on-red); }
 
@@ -16,10 +16,10 @@
   border-bottom: var(--rule-line);
 }
 .site-header .wrap { display: flex; align-items: center; gap: var(--s4); min-height: var(--header-h); }
-.brand { flex: none; display: inline-flex; align-items: center; gap: .55rem; color: var(--red); text-decoration: none; margin-right: auto; min-height: 44px; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--red); text-decoration: none; margin-right: auto; }
 .brand:hover { color: var(--red); text-decoration: none; }
 .brand img { width: 30px; height: auto; }
-.brand span { font: 800 1.6rem/1 var(--font-display); letter-spacing: -.01em; padding-top: .2rem; white-space: nowrap; }
+.brand span { font: 800 1.6rem/1 var(--font-display); letter-spacing: -.01em; padding-top: .2rem; }
 
 .nav { display: flex; align-items: center; }
 .nav > ul { display: flex; align-items: center; gap: var(--s1); list-style: none; }
@@ -35,22 +35,8 @@
   transition: transform var(--t) var(--ease-out);
 }
 .nav details[open] > summary::after { transform: rotate(225deg); margin-top: .25rem; }
-/* A sub-menu summary takes the same inline padding as a plain link, so its word sits in the
-   same place inside the hover bubble; the chevron takes its own gap and drawn width
-   (consistency S-2, 3 Dec 2026 — supersedes the extra right air of 12 Nov 2026). */
 .nav a:hover, .nav summary:hover { background: var(--cream); color: var(--red-deep); }
-/* in dark the hover bubble is the raised ground with ink words, not a cream island (DM-16) */
-html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var(--paper-deep); color: var(--ink); }
-/* the page you are on: a soft bubble behind the word, not a red underline (owner, 12 Nov 2026).
-   The bubble is the brand's light red; the word stays ink, stepped up a weight, so the mark is
-   never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
-.site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
-.site-header .nav a[aria-current="page"]:hover { background: var(--red-tint); color: var(--red-deep); }
-.site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-card); }
-/* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
-   the leaf's mark, without the leaf's current-page semantics. */
-.site-header .nav summary.has-current { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-chip); }
-.site-header .nav summary.has-current:hover { background: var(--red-tint); color: var(--red-deep); }
+.nav a[aria-current="page"] { color: var(--red); box-shadow: inset 0 -3px 0 var(--red); border-radius: 0; }
 .nav details { position: relative; }
 .nav .sub {
   position: absolute; top: calc(100% + .35rem); left: 0; min-width: 15rem; z-index: 30;
@@ -58,156 +44,11 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--menu-shadow);
 }
 .nav .sub a { display: flex; width: 100%; font-weight: 600; }
-/* Search in the header is its magnifier, not its word (owner, 16 Nov 2026): a square target
-   at the nav links' height, the icon in the link's own colour, so it reads as one of the
-   menu's own. The word stands in the link still: the phone menu below is a list of words,
-   and there the word shows and the icon steps aside. */
-.nav a.nav-search { width: 44px; padding-inline: 0; justify-content: center; }
-.nav-search .ic { width: 1.25rem; height: 1.25rem; }
-.nav-search-word { display: none; }
 .header-action { flex: none; }
-/* The header action as a phone-menu item (WF89-65): out of the desktop row entirely;
-   the phone band below shows it in the menu's list, where the button is otherwise hidden. */
-.nav-action-item { display: none; }
 .menu-toggle { display: none; }
 
-/* ---------- safety exit ---------- */
-/* The pill floats at the bottom right of the screen, on every page (moved out of the header at
-   the owner's direction, 12 Nov 2026, to sit where SPILL and Connect put theirs): the brand
-   red, flat like every button here, always in reach, floating over the page's foot. */
-.safety-exit {
-  position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
-  display: inline-flex; align-items: center; gap: var(--s1);
-  min-height: 48px; padding: 0 1rem; border-radius: var(--r-chip);
-  background: var(--red); color: var(--cream); box-shadow: var(--menu-shadow);
-  font: 700 .9375rem var(--font-body); text-decoration: none; white-space: nowrap;
-}
-.safety-exit:hover { background: var(--red-deep); color: var(--cream); text-decoration: none; }
-.safety-exit .ic { width: 1.4rem; height: 1.4rem; }
-.safety-exit:focus-visible { outline-color: var(--focus-ring); }
-
-/* ---------- accessibility settings: the floating button and the panel ---------- */
-/* The button floats at the bottom left of every page (owner, 30 Nov 2026), the mirror of
-   the Safety Exit at the bottom right: nothing else stands fixed at the bottom left. A red
-   circle with a cream edge and the person-in-a-circle mark, at a full tap size. */
-.a11y-fab {
-  position: fixed; left: 1rem; bottom: 1rem; z-index: 40;
-  width: 48px; height: 48px; padding: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 2px solid var(--cream); border-radius: 50%;
-  background: var(--red); color: var(--cream); box-shadow: var(--menu-shadow); cursor: pointer;
-}
-.a11y-fab:hover { background: var(--red-deep); }
-/* Without JavaScript the button can do nothing, so it is not drawn (WF89-71): the same
-   script-capable gate the Menu button uses. The footer's Accessibility link to the
-   statement page stays the no-JS route. */
-html:not(.js) .a11y-fab { display: none; }
-.a11y-fab-ic { width: 1.75rem; height: 1.75rem; }
-
-/* The panel itself (layout.mjs draws it, accessibility.js opens it): a dialog, so it stands
-   as its own bordered card over the dimmed page — a plain panel with a real edge, the
-   site's look E. It scrolls inside itself on a short screen, and its rows are full tap
-   height, so every choice can be reached and pressed at 200% zoom. */
-.a11y-panel {
-  width: min(30rem, calc(100vw - 2 * var(--s4)));
-  max-height: calc(100dvh - 2 * var(--s4));
-  overflow-y: auto;
-  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
-}
-.a11y-panel::backdrop { background: var(--scrim); }
-.a11y-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.a11y-panel-head h2 { margin: 0; font-size: var(--fs-h3); }
-.a11y-close {
-  width: 44px; height: 44px; padding: 0; flex: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer;
-}
-.a11y-close-ic { width: 1.2rem; height: 1.2rem; }
-.a11y-lead { margin: var(--s4) 0 0; }
-.a11y-group { margin: var(--s4) 0 0; padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
-.a11y-group legend { padding: 0 var(--s1); font-weight: 700; }
-.a11y-options { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.a11y-row { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s1); cursor: pointer; }
-.a11y-row input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--red); }
-.a11y-switches { margin-top: var(--s4); padding: var(--s2) var(--s3); border: var(--hairline); border-radius: var(--r-card); }
-.a11y-status { margin: var(--s3) 0 0; min-height: 1.6em; font-weight: 600; }
-.a11y-actions { display: flex; flex-direction: column; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
-.a11y-actions .btn { width: 100%; }
-.a11y-note { margin: var(--s3) 0 0; font-size: var(--fs-small); color: var(--muted); }
-
-/* The dark theme's bands (tokens.css holds its variables): the footer and the announcement
-   keep the brand red itself rather than the lightened accent their words could not sit on,
-   and the support line keeps a dark ground. */
-html.a11y-dark .site-footer, html.a11y-dark .announce, html.a11y-dark .hero { background: var(--red); background-blend-mode: normal; }
-html.a11y-dark .support-line { background: var(--paper-deep); }
-html.a11y-dark .brand { color: var(--red-light); }
-html.a11y-dark .brand:hover { color: var(--red-light); }
-/* The Alumni pop-up (layout.mjs draws it, site.js opens it when an Alumni link is pressed):
-   a centred card — the site's paper and card radius,
-   never a modal, and z-index 30 under the Safety Exit pill's 40, so the pill stays
-   pressable — and paints above the card — while the invite is up. */
-.alumni-pop {
-  position: fixed; inset: 0; margin: auto; z-index: 30;
-  width: min(32rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 2 * var(--s4));
-  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
-}
-.alumni-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.alumni-pop-head h2 { margin: 0; font-size: var(--fs-h3); }
-.alumni-pop p { margin: var(--s3) 0 0; }
-.alumni-pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
-
-/* The Associated Students of Madison pop-up (layout.mjs draws it, site.js opens it from the
-   footer's funding line): a small centred modal card in the site's paper, the Alumni card's
-   shape with the sign-in pop-up's scrim. The logo stands on a cream panel with its own
-   border — its letters are black, so the cream keeps them readable on the paper in either
-   theme — and the panel is the link on to the Students' site. */
-.asm-pop {
-  width: min(24rem, calc(100vw - 2 * var(--s4)));
-  max-height: calc(100dvh - 2 * var(--s4));
-  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
-  overflow-y: auto;
-}
-.asm-pop::backdrop { background: var(--scrim); }
-.asm-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.asm-pop-head h2 { margin: 0; font-size: var(--fs-h3); }
-.asm-pop-logo { margin: var(--s4) 0 0; }
-.asm-pop-logo a { display: block; padding: var(--s3); background: var(--cream); border: 2px solid var(--ink); border-radius: var(--r-card); }
-.asm-pop-logo img { display: block; width: 100%; height: auto; }
-
-/* The Get Involved button leaves the header where the row cannot carry it. The full row
-   at the original spacing — brand, five word items, the Search magnifier and the button —
-   fits the page column only from 1116 up (measured on the built home page at every width
-   855–1500: below 1116 the button runs past the column's right edge, and below 1085 the
-   page scrolls sideways), so below 1116 the tightened band below runs instead and the
-   button stays out of it. */
-@media (max-width: 1115px) {
+@media (max-width: 960px) {
   .header-action { display: none; }
-}
-/* Two bands above the phone layout. From 1116 up the header stands at its original
-   spacing — the base rules above, untouched. Between 861 and 1115 the row breathes
-   tighter: smaller gaps, slimmer nav padding and a step smaller nav type. That band is
-   the 16 Nov 2026 round's, set when its wider row (the Explore entry and the Need help
-   now? link still in it) fit at full padding at no width; that row is gone, but the
-   magnifier keeps the slimmer row too wide for the original spacing below 1116. Below
-   861 the wrapped phone layout takes over. */
-@media (min-width: 861px) and (max-width: 1115px) {
-  .site-header .wrap { gap: var(--s1); }
-  .brand span { font-size: 1.5rem; }
-  .nav > ul { gap: 0; }
-  .nav a, .nav summary { padding-inline: .4rem; font-size: .9rem; gap: .15rem; }
-  .nav summary { padding-right: .4rem; }
-  .header-action .btn { padding-inline: var(--s3); }
-}
-/* Between 861 and 1000 the column is narrower than the tightened row, so the row tightens
-   one step further: a smaller wordmark and slimmer, smaller nav items. Measured at 861:
-   the row ends inside the column and the page does not scroll sideways. */
-@media (min-width: 861px) and (max-width: 1000px) {
-  .brand span { font-size: 1.1rem; }
-  .nav a, .nav summary { padding-inline: .1rem; font-size: .875rem; }
-  .nav summary { padding-right: .1rem; }
 }
 @media (max-width: 860px) {
   .site-header .wrap { flex-wrap: wrap; gap: 0 var(--s2); }
@@ -219,40 +60,25 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   .nav > ul { flex-wrap: wrap; gap: 0; padding-bottom: var(--s1); }
   .nav .sub { position: static; box-shadow: none; border: 0; background: transparent; padding: 0 0 var(--s1) var(--s3); min-width: 0; }
   .js .menu-toggle {
-    display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 var(--s3);
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .9rem;
     border: 2px solid var(--ink); border-radius: var(--r-chip); background: transparent; color: var(--ink);
     font: 700 1rem var(--font-body); cursor: pointer;
   }
   .js .menu-toggle[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
-  /* the Menu button takes the nav items' own treatment — no border, the nav's 12px radius
-     (consistency S-14, 3 Dec 2026) */
-  .js .menu-toggle { border: 0; border-radius: var(--r-card); }
   .js .nav { display: none; }
   .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); }
   .js .nav.is-open > ul { flex-direction: column; align-items: stretch; padding-block: var(--s2) var(--s4); }
   .js .nav.is-open a, .js .nav.is-open summary { width: 100%; font-size: 1.0625rem; }
-  /* the header action stands as its own item in the open phone menu (WF89-65); without
-     JavaScript the menu is a wrapped list and the item stands there too */
-  .nav-action-item { display: list-item; }
-  .nav-action-item a { font-weight: 700; }
-  /* in the phone menu Search is a word in the list again, its icon aside */
-  .nav a.nav-search { width: auto; padding-inline: .65rem; justify-content: flex-start; }
-  .nav-search .ic { display: none; }
-  .nav-search-word { display: inline; }
-  /* without JavaScript the open menu makes the header too tall to stick: it would cover the
-     heading a jump link leads to (the arrival checks in ops/interact.mjs measure the clearance),
-     so there the header scrolls away with the page and only the script's compact header sticks */
-  html:not(.js) .site-header { position: static; }
 }
 
 /* ---------- support line ---------- */
 .support-line { background: var(--ink); color: var(--cream); }
-.support-line .wrap { display: flex; gap: var(--s3); align-items: center; justify-content: center; text-align: center; padding-block: var(--s4); }
+.support-line .wrap { display: flex; gap: var(--s3); align-items: flex-start; padding-block: var(--s4); }
 .support-line p { margin: 0; max-width: 72ch; font-size: var(--fs-small); line-height: 1.55; }
 .support-line strong { color: var(--cream); }
 .support-line a { color: var(--cream); font-weight: 700; }
 .support-line a:hover { color: var(--cream); }
-.support-line img { width: 22px; flex: none; margin-top: var(--s0); }
+.support-line img { width: 22px; flex: none; margin-top: .1rem; }
 .support-line :focus-visible { outline-color: var(--focus-on-red); }
 
 /* ---------- footer ---------- */
@@ -260,186 +86,31 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .site-footer a { color: var(--cream); }
 .site-footer a:hover { color: var(--cream); text-decoration-thickness: 2px; }
 .site-footer :focus-visible { outline-color: var(--focus-on-red); }
-.footer-top { display: grid; grid-template-columns: 1.9fr repeat(3, 1fr); gap: var(--s4); padding-block: var(--s4) var(--s2); }
-.footer-brand { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-start; }
-.footer-brand-text { display: flex; flex-direction: column; gap: var(--s2); flex: 1 1 11rem; }
-/* The brand column carries the full cream lockup — hand, name and tagline in one image — and
-   the lockup is the variant whose heart is the brand red (bss-lockup-white-redheart.png, the
-   same asset the sign-in pop-up's band holds; owner's direction with the footer pick,
-   28 Nov 2026). It stands beside the brand lines at a footer size (height fix, 29 Nov 2026:
-   at 15rem the image alone set the top band's height; a footer's mark stays modest, the
-   USWDS medium footer's proportion). */
-.footer-brand .footer-lockup { width: 10rem; max-width: 100%; height: auto; }
+.footer-top { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: var(--s5) var(--s4); padding-block: var(--s6) var(--s5); }
+.footer-brand { display: flex; flex-direction: column; gap: var(--s3); }
+.footer-brand .brand-row { display: flex; align-items: center; gap: .6rem; }
+.footer-brand img { width: 34px; }
+.footer-brand .wordmark { font: 800 1.75rem/1 var(--font-display); color: var(--cream); padding-top: .2rem; }
 .footer-brand p { margin: 0; line-height: 1.5; }
-/* Badger SPILL, a Badger Supports program: its logo on a cream chip, so its own colours read on
-   the red. The chip stands in the band's Contact group, under the feedback line (owner,
-   28 Nov 2026). */
-.footer-bottom .footer-spill { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--s2); margin-top: var(--s2); padding: .3rem 1rem .3rem .5rem;
-  background: var(--spill-panel); color: var(--spill-ink); border: 2px solid var(--spill-ink); border-radius: var(--r-card); font-weight: 700; text-decoration: none;
-  transition: translate var(--t-fast) var(--ease-out); }
-.footer-bottom .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; }
-.footer-bottom .footer-spill-logo { width: 4.5rem; height: auto; }
+/* Badger SPILL, a Badger Supports program: its logo on a cream chip, so its own colours read on the red */
+.footer-brand .footer-spill { display: inline-flex; align-items: center; gap: var(--s2); align-self: start; padding: .35rem 1rem .35rem .5rem;
+  background: var(--spill-panel); color: var(--spill-ink); border-radius: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 3px 0 var(--ink);
+  transition: translate var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
+.footer-brand .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; box-shadow: 0 5px 0 var(--ink); }
+.footer-brand .footer-spill-logo { width: 6rem; height: auto; }
 .site-footer h2 { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; margin-bottom: var(--s2); color: var(--cream); }
-.site-footer ul { list-style: none; display: grid; gap: var(--s1); }
-.site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
-.footer-mail { display: flex; align-items: center; gap: var(--s2); }
-.footer-mail-ic { width: 1.25rem; height: 1.25rem; flex: none; }
-.footer-mail a { font-weight: 700; text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
-.footer-bottom .social a { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; text-decoration: none; }
-.footer-bottom .social-ic { width: 1.4rem; height: 1.4rem; }
-.footer-bottom .social a:hover { background: var(--cream); color: var(--red); }
-/* Director Sign-In: the word Staff beside a circled person icon drawn with the same circle the
-   social icons use (owner, 28 Nov 2026), at the end of the legal group. Its class is its own on
-   purpose: the staff page's sign-in block (.staff-signin in blocks.css) must not reach it. */
-.footer-bottom .staff-in { gap: var(--s2); }
-.footer-bottom .staff-circle { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; flex: none; }
-.footer-bottom .staff-ic { width: 1.4rem; height: 1.4rem; }
-.footer-bottom .staff-in:hover .staff-circle { background: var(--cream); color: var(--red); }
-/* The legal group's links run in a wrapping row under their heading, not a stack: the
-   GOV.UK footer's meta pattern, where legal links sit as one row of links (height fix,
-   29 Nov 2026). The group stays whole — heading and links are never separated. */
-.footer-bottom .legal-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
-/* The strip is three headed groups side by side (owner's pick, 28 Nov 2026, footer Option 1):
-   Contact over the feedback line, Badger Supports Elsewhere over the social icons, Legal and
-   Staff over the legal links and the sign-in. It supersedes the centred stack picked on
-   23 Nov 2026. Each group's list keeps the footer's own shapes: the legal list stands as a
-   column like the link columns above it, and the social list stays a row of circles. */
-/* Spacing pass (owner, 28 Nov 2026): the bands sit closer and the brand column is wider so
-   its lines run shorter. Its three-row stretch — a short group's items centred or bottomed
-   on the band's line — is superseded (owner, 29 Nov 2026): it split each group from its
-   heading, so a group now stacks naturally, heading and items together, and the band is as
-   tall as its tallest group and no taller. */
-.footer-group { display: flex; flex-direction: column; }
-.footer-bottom { border-top: var(--hairline-on-red); padding-block: var(--s2) var(--s3); display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--s4); }
-.footer-bottom p { margin: 0; line-height: 1.5; }
-.footer-bottom .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-/* The build's own line (versioning convention, 28 Nov 2026): the site's version and the commit
-   it was built from (src/render/layout.mjs, from ops/build-info.mjs). Build data, not wording;
-   it closes the strip: in the three-group grid it spans the strip's full width under the groups. */
-.footer-bottom .footer-version { grid-column: 1 / -1; margin: 0; }
-/* The copyright line (owner, 4 Dec 2026): it closes the strip under the version line, in
-   Badger Gather's name, spanning the strip's full width the same way. */
-.footer-bottom .footer-copy { grid-column: 1 / -1; margin: 0; }
+.site-footer ul { list-style: none; display: grid; gap: .1rem; }
+.site-footer ul a { display: inline-flex; min-height: 36px; align-items: center; overflow-wrap: anywhere; }
+.footer-bottom { border-top: var(--hairline-on-red); padding-block: var(--s4) var(--s5); display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); justify-content: space-between; align-items: center; }
+.footer-bottom p { margin: 0; max-width: none; }
+.footer-bottom ul { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; }
 .staff-link { opacity: .9; }
-
-/* ---------- Director Sign-In: the pop-up (src/render/layout.mjs) ---------- */
-/* Badger SPILL's solo sign-in card, translated: a narrow centred card, a brand band, the wave
-   at the band's foot, a centred body, and SPILL's hard offset shadow in this site's ink. The
-   band is the brand's red and the lockup on it is the white one, as the picked variant was
-   mocked (owner redo, 14 Nov 2026: an earlier cut inverted the pair — red lockup on the cream
-   paper — and a grid stood where the variant's soft bubbles were; both are superseded). The
-   wave is the body's paper in front, rising in one smooth curve, with the band's lighter red
-   as a fringe on the same line just above it (owner fix, 14 Nov 2026). */
-.signin-pop {
-  width: min(26rem, calc(100vw - 2 * var(--s4)));
-  max-height: calc(100dvh - 2 * var(--s4));
-  padding: 0; border: 0; border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink);
-  box-shadow: var(--signin-shadow);
-  overflow-y: auto;
-}
-.signin-pop::backdrop { background: var(--scrim); }
-.signin-pop-band {
-  position: relative;
-  padding: var(--s5) var(--s5) 0;
-  background: var(--red);
-  text-align: center;
-}
-/* centred with margin-inline: the base sheet makes images block-level, so the band's
-   text-align alone left the lockup sitting at the band's left edge (owner fix, 14 Nov 2026). */
-.signin-pop-lockup { position: relative; z-index: 1; width: min(13.5rem, 72%); height: auto; margin-inline: auto; }
-/* the bubbles: a handful of soft pale circles of differing sizes, scattered over the red as
-   the picked variant was mocked — sparse, translucent, none touching the lockup (owner redo,
-   14 Nov 2026; the even dot grid that briefly stood here is superseded). */
-.signin-pop-dots { position: absolute; inset: 0; }
-.signin-pop-dots i { position: absolute; border-radius: 50%; background: var(--paper); }
-.signin-pop-dots i:nth-child(1) { width: 1.6rem; height: 1.6rem; left: 9%; top: 33%; opacity: .55; }
-.signin-pop-dots i:nth-child(2) { width: .85rem; height: .85rem; right: 14%; top: 15%; opacity: .5; }
-.signin-pop-dots i:nth-child(3) { width: 1.1rem; height: 1.1rem; right: 7%; top: 58%; opacity: .45; }
-.signin-pop-dots i:nth-child(4) { width: .65rem; height: .65rem; left: 29%; top: 74%; opacity: .55; }
-.signin-pop-dots i:nth-child(5) { width: .9rem; height: .9rem; left: 16%; top: 68%; opacity: .38; }
-.signin-pop-close {
-  position: absolute; top: var(--s2); right: var(--s2); z-index: 2;
-  width: 44px; height: 44px; padding: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: none; color: var(--paper); cursor: pointer;
-}
-.signin-pop-close-ic { width: 1.2rem; height: 1.2rem; }
-/* the wave's top margin matches the band's top padding, so the lockup sits centred in the
-   red above the wave instead of riding high over it (owner fix, 14 Nov 2026). One curve,
-   drawn twice: the fringe path is the front path shifted up, so the lighter red follows the
-   wave as an even fringe instead of breaking into separate lens shapes (owner fix, 14 Nov
-   2026). The single path stretches with the band, so the edge stays unbroken at any width. */
-.signin-pop-band .signin-pop-wave { display: block; width: calc(100% + 2 * var(--s5)); height: 34px; margin: var(--s5) calc(-1 * var(--s5)) 0; }
-.signin-pop-wave-back { fill: var(--red-light); }
-.signin-pop-wave-fill { fill: var(--paper); }
-.signin-pop-body { display: grid; gap: var(--s3); justify-items: center; padding: var(--s4) var(--s5) var(--s5); text-align: center; }
-.signin-pop-body h2 { margin: 0; font: 800 var(--fs-h3)/1.1 var(--font-display); letter-spacing: .01em; text-transform: uppercase; }
-.signin-pop-line { margin: 0; }
-.signin-pop-status { display: inline-flex; align-items: center; gap: var(--s2); margin: 0; color: var(--muted); font-weight: 600; }
-.signin-pop-spin { width: 1.05rem; height: 1.05rem; flex: none; animation: signin-spin .9s linear infinite; }
-.signin-pop-spin-track { fill: none; stroke: var(--red-tint); stroke-width: 3; }
-.signin-pop-spin-arc { fill: none; stroke: var(--spin-arc); stroke-width: 3; stroke-linecap: round; }
-@keyframes signin-spin { to { transform: rotate(360deg); } }
-.signin-pop-retry { margin: 0; }
-.signin-pop-retry a { color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
 
 @media (max-width: 900px) {
   .footer-top { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1 / -1; }
-  .footer-bottom { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 480px) {
-  /* The link columns stay two to a row on a phone, the brand spanning the row above them:
-     stacked in a single column they made the top band most of the footer's height
-     (height fix, 29 Nov 2026). The lower groups stack whole, one to a row. */
-  .footer-bottom { grid-template-columns: 1fr; }
-}
-
-/* ---------- email links: the copy popup (src/client/email.js) ---------- */
-/* Positioned by the script beside the link that was pressed (centred on a phone), so the page
-   under it never moves. The page stays visible: the popup is a note about one address, not a
-   screen of its own, so its backdrop lets the page show through. */
-.email-pop {
-  position: fixed; margin: 0; width: min(19rem, calc(100vw - 2 * var(--s2)));
-  padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
-  font-size: var(--fs-small);
-}
-.email-pop::backdrop { background: transparent; }
-.email-pop-note { display: flex; align-items: center; gap: var(--s1); margin: 0 var(--s5) var(--s1) 0; font-size: 1rem; font-weight: 700; }
-.email-pop-mark { color: var(--ok); }
-.email-pop-addr { margin: 0 0 var(--s3); overflow-wrap: anywhere; user-select: all; }
-.email-pop-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.email-pop-actions .btn { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.email-pop-actions .ic { width: 1.3rem; height: 1.3rem; }
-.email-pop-x {
-  position: absolute; top: var(--s1); right: var(--s1); width: 44px; height: 44px; padding: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
-}
-.email-pop-x .ic { width: 1.2rem; height: 1.2rem; }
-
-/* ---------- liquid glass: the header and this file's dialog panels ---------- */
-/* The header is chrome floating over pages that scroll under it — photos, coloured bands, white
-   cards — so it wears the bar fill and the blur (tokens.css) where the engine can do both; the
-   solid paper rules above are the fallback. The email popup and the
-   accessibility panel are this file's dialog panels: the shared dialog pattern (blocks.css carries the resource and edit
-   dialogs, ribbons.css its own) — a near-opaque frosted panel, so the page stays visible,
-   softened, behind the words the visitor came for. The two preference blocks turn every one of
-   these surfaces solid again, and name every surface the glass names: a preference override
-   that covers some of a treatment and not the rest is worse than none. */
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, currentColor 50%, transparent)) {
-  .site-header { background: var(--glass-bar); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-  .email-pop, .a11y-panel { background: var(--glass-panel); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .site-header, .email-pop, .a11y-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (prefers-contrast: more) {
-  .site-header, .email-pop, .a11y-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (forced-colors: active) {
-  .site-header, .email-pop, .a11y-panel { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .footer-top { grid-template-columns: 1fr; }
 }

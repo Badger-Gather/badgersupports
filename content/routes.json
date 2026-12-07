@@ -7,270 +7,48 @@
     "Individual staff profile pages are counted here as one pattern, not listed: the names are kept out of this public repository (inventory: PEOPLE-ROUTES-2026-10-19.md, outside the repo)."
   ],
   "routes": [
-    {
-      "live": "/",
-      "path": "/",
-      "disposition": "improve",
-      "note": "The homepage. Rebuilt in slice 1."
-    },
-    {
-      "live": "/home",
-      "path": "/",
-      "disposition": "redirect",
-      "note": "Google Sites' name for the homepage; linked from the live nav."
-    },
-    {
-      "live": "/about/what-we-do",
-      "path": "/about/what-we-do/",
-      "disposition": "improve",
-      "note": "Mission and programs in the live page's own words, each program in its own section with its photos. Built."
-    },
-    {
-      "live": "/about/our-team",
-      "path": "/about/our-team/",
-      "disposition": "improve",
-      "note": "Team grid from Connect's public profiles; the page itself is built, with fictional fixture people until the export exists."
-    },
-    {
-      "live": "/about/our-team/{group}/{slug}",
-      "path": "/about/our-team/{slug}/",
-      "disposition": "replace",
-      "count": 40,
-      "note": "Individual profiles. Each comes from the member's own public profile on Connect, at /about/our-team/<slug>/; nothing is copied from the old pages. The old group addresses 301 to the team page (a person's own old address can be carried as an alias). Two linked profiles answer 404 on the live site."
-    },
-    {
-      "live": "/about/f-a-q",
-      "path": "/about/faq/",
-      "disposition": "redirect",
-      "note": "Content kept as real headings; the old path 301s."
-    },
-    {
-      "live": "/about/mh-hub",
-      "path": "/directions/sac-mhh/",
-      "disposition": "replace",
-      "note": "Student Mental Health Hub directions; now the Hub's room page, also shown on the peer support groups page. Built."
-    },
-    {
-      "live": "/equity-belonging/equity-belonging",
-      "path": "/about/equity-belonging/",
-      "disposition": "redirect",
-      "note": "Doubled path from Google Sites; the old path 301s."
-    },
-    {
-      "live": "/initiatives/dogs-on-call",
-      "path": "/initiatives/dogs-on-call/",
-      "disposition": "keep",
-      "note": "Event dates move to Connect's public export."
-    },
-    {
-      "live": "/initiatives/housing-hub",
-      "path": "/initiatives/housing-hub/",
-      "disposition": "keep",
-      "note": "The live homepage links housing.badgersupports.org; where that address leads was not checked."
-    },
-    {
-      "live": "/initiatives/open-house",
-      "path": "/initiatives/open-house/",
-      "disposition": "improve",
-      "note": "Countdown embed becomes a dated announcement block."
-    },
-    {
-      "live": "/initiatives/referral-cards",
-      "path": "/initiatives/referral-cards/",
-      "disposition": "keep",
-      "note": "Card design request form is a public Google Form today: rebuild natively."
-    },
-    {
-      "live": "/initiatives/ribbons-౨ৎ",
-      "path": "/initiatives/ribbons/",
-      "disposition": "redirect",
-      "note": "The live path carries two decorative non-Latin characters; it 301s to a plain one."
-    },
-    {
-      "live": "/initiatives/little-hearts",
-      "path": "/directions/sac-mhh/",
-      "disposition": "replace",
-      "note": "Hidden page (not in the nav). Retired at the owner's word, 20 Oct 2026: it 301s to the Hub, where the hearts are picked up."
-    },
-    {
-      "live": "/initiatives/student-activity-center",
-      "path": "/initiatives/student-activity-center/",
-      "disposition": "keep",
-      "note": "Hidden from nav, as live. The Student Services Tower Directory, floor by floor; the referral cards link it. Rebuilt 20 Oct 2026 at the owner's word."
-    },
-    {
-      "live": "/initiatives/university-square",
-      "path": "/initiatives/university-square/",
-      "disposition": "keep",
-      "note": "Hidden from nav, as live. Each place on the square, side by side. Rebuilt 20 Oct 2026 at the owner's word."
-    },
-    {
-      "live": "/join/alumni",
-      "path": "/join/alumni/",
-      "disposition": "keep",
-      "note": "Alumni form is restricted to badgersupports.org accounts today: investigate."
-    },
-    {
-      "live": "/join/craft-nights",
-      "path": "/join/craft-nights/",
-      "disposition": "keep",
-      "note": "Built: event cards (upcoming, then recent) and a calendar file per upcoming craft night."
-    },
-    {
-      "live": "/join/email-list",
-      "path": "/join/email-list/",
-      "disposition": "replace",
-      "note": "Google Form becomes a native form; list membership is owned by one system (see docs/COMMUNICATIONS.md)."
-    },
-    {
-      "live": "/join/get-involved",
-      "path": "/join/get-involved/",
-      "disposition": "improve",
-      "note": "Target of the header and homepage Get involved button. Rebuilt natively; staff application closed for Fall 2026 (form switch)."
-    },
-    {
-      "live": "/join/leadership",
-      "path": "/join/get-involved/",
-      "disposition": "replace",
-      "note": "Hidden page saying recruitment is paused. Retired at the owner's word, 20 Oct 2026: it 301s to Get involved."
-    },
-    {
-      "live": "/join/peer-support-groups",
-      "path": "/join/peer-support-groups/",
-      "disposition": "improve",
-      "note": "Built: what a group is, the Instagram reel (loads on Play), the Hub directions; every peer group's Drop in button opens it."
-    },
-    {
-      "live": "/join/request-a-workshop",
-      "path": "/join/request-a-workshop/",
-      "disposition": "keep",
-      "note": "Its Google Form becomes /forms/workshop-request/."
-    },
-    {
-      "live": "/join/request-a-workshop/behind-the-workshop/support-networks",
-      "path": "/join/request-a-workshop/behind-the-workshop/support-networks/",
-      "disposition": "keep",
-      "note": "Hidden from nav; linked from workshop topics."
-    },
-    {
-      "live": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care",
-      "path": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care/",
-      "disposition": "keep",
-      "note": "Hidden from nav; linked from workshop topics."
-    },
-    {
-      "live": "/join/request-a-workshop/behind-the-workshop/navigating-housing",
-      "path": "/join/request-a-workshop/behind-the-workshop/navigating-housing/",
-      "disposition": "keep",
-      "note": "Hidden from nav; linked from workshop topics."
-    },
-    {
-      "live": "/operations/press",
-      "path": "/operations/press/",
-      "disposition": "keep",
-      "note": ""
-    },
-    {
-      "live": "/operations/privacy-policy",
-      "path": "/operations/privacy-policy/",
-      "disposition": "improve",
-      "note": "Must describe native forms, the Sheets backup and the analytics exclusions before launch: owner and legal review."
-    },
-    {
-      "live": "/operations/directions/sac-caucus",
-      "path": "/directions/sac-caucus/",
-      "disposition": "replace",
-      "note": "Hidden on the live site; linked from events. Now a room record (content/places/sac-caucus.json); the old address redirects."
-    },
-    {
-      "live": "/operations/directions/lcm",
-      "path": "/directions/lcm/",
-      "disposition": "replace",
-      "note": "Hidden on the live site; linked from events. Now a room record (content/places/lcm.json); the old address redirects."
-    },
-    {
-      "live": "/operations/directions/mendota-lodge",
-      "path": "/directions/",
-      "disposition": "replace",
-      "note": "Hidden page reached by the `mendota` shortlink, not by any link, so the 19 Oct crawl missed it. Retired at the owner's word, 30 Oct 2026: it 301s to the directions list. Lost: directions to Mendota Lodge."
-    },
-    {
-      "live": "/request-a-program",
-      "path": "/request-a-program/",
-      "disposition": "keep",
-      "note": "Four request paths; peer group and volunteer training requests become native forms."
-    },
-    {
-      "live": "/resources/general",
-      "path": "/resources/",
-      "disposition": "replace",
-      "note": "Four resource pages become one viewer over Connect's published resource list; each old path 301s to a filtered view."
-    },
-    {
-      "live": "/resources/basic-needs",
-      "path": "/resources/",
-      "disposition": "replace",
-      "note": "301 to /resources/?topic=basic-needs. The Google My Maps embed is investigated separately."
-    },
-    {
-      "live": "/resources/health",
-      "path": "/resources/",
-      "disposition": "replace",
-      "note": "301 to /resources/?topic=health."
-    },
-    {
-      "live": "/resources/identity-based",
-      "path": "/resources/",
-      "disposition": "replace",
-      "note": "301 to /resources/?topic=identity-based."
-    },
-    {
-      "live": null,
-      "path": "/forms/workshop-request/",
-      "disposition": "new",
-      "note": "Native form. Built in slice 1."
-    },
-    {
-      "live": null,
-      "path": "/forms/programming-feedback/",
-      "disposition": "new",
-      "note": "Native form, anonymous. Built in slice 1."
-    },
-    {
-      "live": null,
-      "path": "/forms/resource-problem/",
-      "disposition": "new",
-      "note": "Native form, anonymous, closed until Connect files it (WORK.md item 21). Opened from the foot of a resource's card on the Resources page."
-    },
-    {
-      "live": null,
-      "path": "/forms/resource-update/",
-      "disposition": "new",
-      "note": "Native form, anonymous, closed until Connect files it (WORK.md item 21). Opened from the foot of a resource's card on the Resources page."
-    },
-    {
-      "live": null,
-      "path": "/forms/resource-suggestion/",
-      "disposition": "new",
-      "note": "Native form, anonymous, closed until Connect files it (WORK.md item 21). Linked under the resource list."
-    },
-    {
-      "live": null,
-      "path": "/staff/",
-      "disposition": "new",
-      "note": "Director sign-in through Connect. Signs in through Connect and shows directors the latest answers; live once Connect's half is pushed."
-    },
-    {
-      "live": null,
-      "path": "/directions/",
-      "disposition": "new",
-      "note": "Every published room, generated from content/places/. Each room also gets /directions/<id>/."
-    },
-    {
-      "live": null,
-      "path": "/about/history/",
-      "disposition": "new",
-      "note": "Public student-led history; linked from About."
-    }
+    {"live": "/", "path": "/", "disposition": "improve", "note": "The homepage. Rebuilt in slice 1."},
+    {"live": "/home", "path": "/", "disposition": "redirect", "note": "Google Sites' name for the homepage; linked from the live nav."},
+    {"live": "/about/what-we-do", "path": "/about/what-we-do/", "disposition": "improve", "note": "Mission and programs in the live page's own words, each program in its own section with its photos. Built."},
+    {"live": "/about/our-team", "path": "/about/our-team/", "disposition": "improve", "note": "Team grid from Connect's public profiles; the page itself is built, with fictional fixture people until the export exists."},
+    {"live": "/about/our-team/{group}/{slug}", "path": "/about/our-team/{slug}/", "disposition": "replace", "count": 40, "note": "Individual profiles. Each comes from the member's own public profile on Connect, at /about/our-team/<slug>/; nothing is copied from the old pages. The old group addresses 301 to the team page (a person's own old address can be carried as an alias). Two linked profiles answer 404 on the live site."},
+    {"live": "/about/f-a-q", "path": "/about/faq/", "disposition": "redirect", "note": "Content kept as real headings; the old path 301s."},
+    {"live": "/about/mh-hub", "path": "/directions/sac-mhh/", "disposition": "replace", "note": "Student Mental Health Hub directions; now the Hub's room page, also shown on the peer support groups page. Built."},
+    {"live": "/equity-belonging/equity-belonging", "path": "/about/equity-belonging/", "disposition": "redirect", "note": "Doubled path from Google Sites; the old path 301s."},
+    {"live": "/initiatives/dogs-on-call", "path": "/initiatives/dogs-on-call/", "disposition": "keep", "note": "Event dates move to Connect's public export."},
+    {"live": "/initiatives/housing-hub", "path": "/initiatives/housing-hub/", "disposition": "keep", "note": "The live homepage links housing.badgersupports.org; where that address leads was not checked."},
+    {"live": "/initiatives/open-house", "path": "/initiatives/open-house/", "disposition": "improve", "note": "Countdown embed becomes a dated announcement block."},
+    {"live": "/initiatives/referral-cards", "path": "/initiatives/referral-cards/", "disposition": "keep", "note": "Card design request form is a public Google Form today: rebuild natively."},
+    {"live": "/initiatives/ribbons-౨ৎ", "path": "/initiatives/ribbons/", "disposition": "redirect", "note": "The live path carries two decorative non-Latin characters; it 301s to a plain one."},
+    {"live": "/initiatives/little-hearts", "path": "/directions/sac-mhh/", "disposition": "replace", "note": "Hidden page (not in the nav). Retired at the owner's word, 20 Oct 2026: it 301s to the Hub, where the hearts are picked up."},
+    {"live": "/initiatives/student-activity-center", "path": "/initiatives/student-activity-center/", "disposition": "keep", "note": "Hidden from nav, as live. The Student Services Tower Directory, floor by floor; the referral cards link it. Rebuilt 20 Oct 2026 at the owner's word."},
+    {"live": "/initiatives/university-square", "path": "/initiatives/university-square/", "disposition": "keep", "note": "Hidden from nav, as live. Each place on the square, side by side. Rebuilt 20 Oct 2026 at the owner's word."},
+    {"live": "/join/alumni", "path": "/join/alumni/", "disposition": "keep", "note": "Alumni form is restricted to badgersupports.org accounts today: investigate."},
+    {"live": "/join/craft-nights", "path": "/join/craft-nights/", "disposition": "keep", "note": "Built: event cards (upcoming, then recent) and a calendar file per upcoming craft night."},
+    {"live": "/join/email-list", "path": "/join/email-list/", "disposition": "replace", "note": "Google Form becomes a native form; list membership is owned by one system (see docs/COMMUNICATIONS.md)."},
+    {"live": "/join/get-involved", "path": "/join/get-involved/", "disposition": "improve", "note": "Target of the header and homepage Get involved button. Rebuilt natively; staff application closed for Fall 2026 (form switch)."},
+    {"live": "/join/leadership", "path": "/join/get-involved/", "disposition": "replace", "note": "Hidden page saying recruitment is paused. Retired at the owner's word, 20 Oct 2026: it 301s to Get involved."},
+    {"live": "/join/peer-support-groups", "path": "/join/peer-support-groups/", "disposition": "improve", "note": "Built: what a group is, the Instagram reel (loads on Play), the Hub directions; every peer group's Drop in button opens it."},
+    {"live": "/join/request-a-workshop", "path": "/join/request-a-workshop/", "disposition": "keep", "note": "Its Google Form becomes /forms/workshop-request/."},
+    {"live": "/join/request-a-workshop/behind-the-workshop/support-networks", "path": "/join/request-a-workshop/behind-the-workshop/support-networks/", "disposition": "keep", "note": "Hidden from nav; linked from workshop topics."},
+    {"live": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care", "path": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care/", "disposition": "keep", "note": "Hidden from nav; linked from workshop topics."},
+    {"live": "/join/request-a-workshop/behind-the-workshop/navigating-housing", "path": "/join/request-a-workshop/behind-the-workshop/navigating-housing/", "disposition": "keep", "note": "Hidden from nav; linked from workshop topics."},
+    {"live": "/operations/press", "path": "/operations/press/", "disposition": "keep", "note": ""},
+    {"live": "/operations/privacy-policy", "path": "/operations/privacy-policy/", "disposition": "improve", "note": "Must describe native forms, the Sheets backup and the analytics exclusions before launch: owner and legal review."},
+    {"live": "/operations/directions/sac-caucus", "path": "/directions/sac-caucus/", "disposition": "replace", "note": "Hidden on the live site; linked from events. Now a room record (content/places/sac-caucus.json); the old address redirects."},
+    {"live": "/operations/directions/lcm", "path": "/directions/lcm/", "disposition": "replace", "note": "Hidden on the live site; linked from events. Now a room record (content/places/lcm.json); the old address redirects."},
+    {"live": "/operations/directions/mendota-lodge", "path": "/directions/", "disposition": "replace", "note": "Hidden page reached by the `mendota` shortlink, not by any link, so the 19 Oct crawl missed it. Retired at the owner's word, 30 Oct 2026: it 301s to the directions list. Lost: directions to Mendota Lodge."},
+    {"live": "/request-a-program", "path": "/request-a-program/", "disposition": "keep", "note": "Four request paths; peer group and volunteer training requests become native forms."},
+    {"live": "/resources/general", "path": "/resources/", "disposition": "replace", "note": "Four resource pages become one viewer over Connect's published resource list; each old path 301s to a filtered view."},
+    {"live": "/resources/basic-needs", "path": "/resources/", "disposition": "replace", "note": "301 to /resources/?topic=basic-needs. The Google My Maps embed is investigated separately."},
+    {"live": "/resources/health", "path": "/resources/", "disposition": "replace", "note": "301 to /resources/?topic=health."},
+    {"live": "/resources/identity-based", "path": "/resources/", "disposition": "replace", "note": "301 to /resources/?topic=identity-based."},
+    {"live": null, "path": "/forms/workshop-request/", "disposition": "new", "note": "Native form. Built in slice 1."},
+    {"live": null, "path": "/forms/programming-feedback/", "disposition": "new", "note": "Native form, anonymous. Built in slice 1."},
+    {"live": null, "path": "/forms/resource-problem/", "disposition": "new", "note": "Native form, anonymous, closed until Connect files it (WORK.md item 21). Opened from a resource's Additional Details."},
+    {"live": null, "path": "/forms/resource-update/", "disposition": "new", "note": "Native form, anonymous, closed until Connect files it (WORK.md item 21). Opened from a resource's Additional Details."},
+    {"live": null, "path": "/forms/resource-suggestion/", "disposition": "new", "note": "Native form, anonymous, closed until Connect files it (WORK.md item 21). Linked under the resource list."},
+    {"live": null, "path": "/staff/", "disposition": "new", "note": "Director sign-in through Connect. Signs in through Connect and shows directors the latest answers; live once Connect's half is pushed."},
+    {"live": null, "path": "/directions/", "disposition": "new", "note": "Every published room, generated from content/places/. Each room also gets /directions/<id>/."}
   ]
 }

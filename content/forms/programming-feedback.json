@@ -15,7 +15,7 @@
       "id": "start",
       "title": "Your Feedback",
       "questions": [
-        { "id": "name", "type": "short", "label": "Your name", "required": false, "maxLength": 120, "autocomplete": "off" },
+        { "id": "name", "type": "short", "label": "Your name (optional)", "required": false, "maxLength": 120, "autocomplete": "off" },
         { "id": "category", "type": "choice", "label": "What is your feedback about?", "required": true, "options": [
           { "id": "workshop", "label": "A workshop" },
           { "id": "craft", "label": "A craft night" },
@@ -82,7 +82,7 @@
     }
   ],
   "confirmation": {
-    "title": "Thank You",
+    "title": "Thank you",
     "body": ["Your feedback was received. It goes to the program team without your email address."]
   },
   "workflow": {

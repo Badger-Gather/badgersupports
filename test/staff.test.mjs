@@ -16,17 +16,16 @@ import { freshServer, workshopAnswers, post, ORIGIN } from "./helpers.mjs";
 import * as router from "../netlify/lib/router.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { useConnect, resetQuoteCache } from "../netlify/lib/connect.mjs";
-import { deliverDue, deliveriesSettled, MAX_ATTEMPTS } from "../netlify/lib/deliver.mjs";
+import { deliverDue, deliveriesSettled } from "../netlify/lib/deliver.mjs";
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { netlifyLocation } from "../ops/dev-server.mjs";
 import { many, one, q, migrate } from "../netlify/lib/db.mjs";
-import { readEditsFile, readEditsFloors } from "../src/shared/edits.mjs";
+import { readEditsFile } from "../src/shared/edits.mjs";
 import { build, loadContent } from "../ops/build.mjs";
 import { currentRevision, useStore, memoryStore, usePurger, noteGet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { currentForm, setSwitch } from "../netlify/lib/intake.mjs";
-import { useStaffClientDir } from "../netlify/lib/staff-client.mjs";
-import { servedForms } from "../src/shared/form-window.mjs";
+import { launchForms } from "../src/shared/forms.mjs";
 import { layStructure, emptyStructure } from "../src/shared/structure.mjs";
 import * as structureModule from "../src/shared/structure.mjs";
 
@@ -55,30 +54,21 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
     active: true,     // switched off in Connect when false
     sso: "ok",        // ok | refuse | badsig | wrongnonce | down
     ingest: "ok",     // ok | refuse | down
-    status: "ok",     // ok | refuse | badsig | replay | down: publicSsoStatus, Connect's status action
+    status: "ok",     // ok | refuse | badsig | replay | down: publicSsoStatus, the proposed action
     statusCalls: 0,
     firstStatus: null,
     received: [],
     stored: new Map(),
     verifiers: [],
     method: null,     // "google" or "password" on the sign-in note; null sends none, as Connect did before GOOGLE-SIGNIN
-    authTime: null,   // seconds from now for the note's auth_time; null sends none, as Connect does until its H-C5 work lands
     googleOn: true,   // Connect's Google route: switched off, a status check about a Google-opened session says inactive
     statusMethods: [],
     quotes: [],       // publicSigninQuotes: Connect's one shared list, [] when its Show switch is off
     quoteCalls: 0,
-    delivery: {},       // publicDeliveryDetail: per-ref detail the fake Connect answers with
-    deliveryDown: false,
-    /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. The page is
-       served at this address with or without a query; what Connect takes direction from is the fragment.
-       The one query value it may be handed is a return path on the site that sent it (P-3: Public
-       settles the value itself rather than passing a visitor's through) — anything else fails here. */
+    /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. */
     approve(location) {
-      const u = new URL(location);
-      assert.equal(`${u.origin}${u.pathname}`, `${CONNECT}/public-sso.html`, `sign-in goes to Connect's page, not ${location}`);
-      for (const k of u.searchParams.keys()) assert.equal(k, "return", "nothing but a return path rides in the query");
-      if (u.searchParams.has("return")) assert.match(u.searchParams.get("return"), /^\/(?!\/)/, "and the return is a path on the site that sent it");
-      const f = new URLSearchParams(u.hash.slice(1));
+      assert.ok(location.startsWith(`${CONNECT}/public-sso.html#`), `sign-in goes to Connect's page, not ${location}`);
+      const f = new URLSearchParams(location.split("#")[1]);
       const code = b64u(crypto.randomBytes(24));
       codes.set(code, { client: f.get("client"), challenge: f.get("challenge"), redirect: f.get("redirect"), nonce: f.get("nonce"), used: false });
       return { code, state: f.get("state"), fragment: f };
@@ -117,7 +107,6 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
         nonce: fake.sso === "wrongnonce" ? "someone-elses-nonce" : c.nonce,
         sub: "u-test-0001", name: fake.name, active: true, scopes: fake.scopes,
         ...(fake.method ? { method: fake.method } : {}),
-        ...(fake.authTime != null ? { auth_time: now + fake.authTime } : {}),
       };
       const sig = fake.sso === "badsig" ? hmac("not-the-shared-secret", sortedJson(assertion)) : hmac(ssoSecret, sortedJson(assertion));
       return reply({ ok: true, assertion, sig });
@@ -131,13 +120,8 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
       return reply({ ok: true, ref: body.ref, stored });
     }
 
-    /* Connect's status action (docs/ARCHITECTURE.md, "Staying signed in"): a fresh note for one
+    /* The proposed status action (docs/ARCHITECTURE.md, "Staying signed in"): a fresh note for one
        person, signed like a sign-in note, with active false and no scopes once they are switched off. */
-    if (body.action === "publicDeliveryDetail") {
-      if (fake.deliveryDown) return unknown();
-      return reply({ ok: true, form: body.form, answers: (body.refs || []).map((ref) => (fake.delivery || {})[ref] || { ref, held: fake.stored.has(ref) }) });
-    }
-
     if (body.action === "publicSsoStatus") {
       fake.statusCalls += 1;
       if (fake.status === "refuse") return unknown();
@@ -207,8 +191,7 @@ test("a director signs in through Connect, and the staff page knows who they are
   assert.equal(f.get("client"), "badgersupports-public");
   assert.equal(f.get("redirect"), `${ORIGIN}/api/auth/callback`);
   assert.ok(f.get("challenge") && f.get("nonce"));
-  assert.ok(!/[?&](state|code|challenge|nonce)=/.test(loc.split("#")[0]), "no state, code or challenge is in the query string, where servers log it");
-  assert.equal(new URLSearchParams(loc.split("#")[0].split("?")[1] || "").get("return"), "/staff/", "the one query value is the return path, as returnPath() settled it");
+  assert.ok(!loc.split("#")[0].includes("?"), "nothing about the sign-in is in the query string, where servers log it");
   const authCookie = setCookies(start).find((c) => c.startsWith("bss_auth="));
   assert.match(authCookie, /HttpOnly/);
   assert.match(authCookie, /SameSite=Lax/);
@@ -219,7 +202,7 @@ test("a director signs in through Connect, and the staff page knows who they are
   assert.equal(back.status, 302);
   assert.equal(back.headers.get("location"), "/staff/");
   const jar = setCookies(back);
-  assert.match(jar.find((c) => c.startsWith("bss_staff=")), /HttpOnly.*Max-Age=43200/, "the cookie lasts the session's twelve hours (H-P1)");
+  assert.match(jar.find((c) => c.startsWith("bss_staff=")), /HttpOnly.*Max-Age=28800/);
   const hint = jar.find((c) => c.startsWith("bss_staff_hint="));
   assert.ok(hint.startsWith("bss_staff_hint=1;") && !/HttpOnly/.test(hint), "the hint is readable by the page and says only 1");
   assert.match(jar.find((c) => c.startsWith("bss_auth=")), /Max-Age=0/, "the start cookie is spent");
@@ -264,7 +247,6 @@ test("on https the cookies are __Host- cookies, sent only over https", async () 
   const c = setCookies(start).find((x) => x.startsWith("__Host-bss_auth="));
   assert.ok(c, "the start cookie is a __Host- cookie");
   assert.match(c, /Secure/);
-  assert.match(c, /SameSite=None/, "the state cookie is sent on Connect's cross-site form POST return (H-C3)");
   assert.match(c, /Path=\//);
   assert.ok(!/Domain=/i.test(c));
   assert.equal(new URLSearchParams(start.headers.get("location").split("#")[1]).get("redirect"), "https://site.test/api/auth/callback");
@@ -272,34 +254,6 @@ test("on https the cookies are __Host- cookies, sent only over https", async () 
 
 /* The rig's redirects arrive as Netlify sends them: the request's query goes onto a function's redirect that has none of
    its own, so the callback's code and state reach the page after it (src/render/layout.mjs takes them off there). */
-/* The console's code is not public reading (source-exposure audit, F-1): the API serves it only
-   to a signed-in staff session, and the console's words ride the /api/staff/me answer. */
-test("the staff console's code is served only to a signed-in session, with its words", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-  const out = path.join(ROOT, "local", "test-staff-client");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
-  useStaffClientDir(path.join(out, "_server", "staff-client"));
-
-  const anon = await handle(get("/api/staff/client/staff.js", { json: false }), ip());
-  assert.equal(anon.status, 401, "no session, no console");
-
-  const { cookie } = await signIn(fake);
-  const code = await handle(get("/api/staff/client/staff.js", { cookie, json: false }), ip());
-  assert.equal(code.status, 200);
-  assert.match(code.headers.get("content-type"), /^text\/javascript/);
-  assert.equal(code.headers.get("cache-control"), "no-store");
-  assert.match(await code.text(), /export/, "the console module itself");
-  for (const name of ["edit.js", "text.js"]) {
-    assert.equal((await handle(get(`/api/staff/client/${name}`, { cookie, json: false }), ip())).status, 200, name);
-  }
-  assert.equal((await handle(get("/api/staff/client/nope.js", { cookie, json: false }), ip())).status, 404, "nothing else is served");
-
-  const me = await (await handle(get("/api/staff/me", { cookie }), ip())).json();
-  assert.equal(typeof me.staffText?.["staff.signOut"], "string", "the console's words ride the sign-in answer");
-});
-
 test("the rig sends a function's redirect as Netlify does", () => {
   assert.equal(netlifyLocation("?probe=item15&x=1", 303, "/staff/"), "/staff/?probe=item15&x=1");
   assert.equal(netlifyLocation("?code=c&state=s", 302, "/staff/"), "/staff/?code=c&state=s");
@@ -342,122 +296,6 @@ test("a sign-in start works once, only in the browser that began it, and not for
   const away = await handle(get(`/api/auth/start?return=${encodeURIComponent("//elsewhere.test/")}`, { json: false }), ip());
   assert.equal(away.status, 302);
   assert.equal((await one("SELECT return_to FROM auth_starts ORDER BY created_at DESC, return_to LIMIT 1")).return_to, "/staff/");
-});
-
-/* Connect's door returns by form POST (H-C3): the code and the state ride in the body, sent from
-   Connect's own origin, and the state cookie is the guard — a state that does not match discards
-   the code untraded, so the same code still signs in when it returns with the matching state. */
-test("the callback takes Connect's form POST return, and a wrong state discards the code untraded", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-
-  const start = await handle(get("/api/auth/start", { json: false }), ip());
-  assert.equal(start.status, 302);
-  const state = cookieValue(start, "bss_auth");
-  const { code, state: sentState } = fake.approve(start.headers.get("location"));
-  assert.equal(sentState, state);
-
-  const postBack = (fields, cookie) => handle(post("/api/auth/callback", fields, {
-    json: false, origin: CONNECT, headers: { ...(cookie ? { cookie } : {}), "sec-fetch-site": "same-site" },
-  }), ip());
-
-  const wrong = await postBack({ state: "not-the-state-in-the-cookie", code }, `bss_auth=${state}`);
-  assert.equal(wrong.status, 400);
-  assert.equal(fake.verifiers.length, 0, "a mismatched state never reaches the trade");
-  assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 0);
-
-  const noBrowser = await postBack({ state, code });
-  assert.equal(noBrowser.status, 400);
-  assert.equal(fake.verifiers.length, 0);
-
-  const back = await postBack({ state, code }, `bss_auth=${state}`);
-  assert.equal(back.status, 303, "a POST is answered with a redirect the browser follows by GET");
-  assert.equal(back.headers.get("location"), "/staff/");
-  assert.ok(!back.headers.get("location").includes(code), "the code is in no address");
-  const session = cookieValue(back, "bss_staff");
-  assert.ok(session);
-  assert.equal(fake.verifiers.length, 1);
-  const me = await handle(get("/api/staff/me", { cookie: `bss_staff=${session}; bss_staff_hint=1` }), ip());
-  assert.equal(me.status, 200);
-
-  // The return is form-encoded or it is not the return: a JSON body is refused before any trade.
-  const start2 = await handle(get("/api/auth/start", { json: false }), ip());
-  const state2 = cookieValue(start2, "bss_auth");
-  const code2 = fake.approve(start2.headers.get("location")).code;
-  const asJson = await handle(post("/api/auth/callback", { state: state2, code: code2 }, { headers: { cookie: `bss_auth=${state2}` } }), ip());
-  assert.equal(asJson.status, 415);
-  assert.equal(fake.verifiers.length, 1);
-
-  // POST is dispatched for the callback only: the start stays GET-only.
-  const startPost = await handle(post("/api/auth/start", {}, { json: false }), ip());
-  assert.equal(startPost.status, 405);
-});
-
-test("on https the form POST return signs in, the state cookie clears as it was set, and the session cookie keeps Lax", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-
-  const start = await handle(get("/api/auth/start", { origin: "https://site.test", json: false }), ip());
-  assert.equal(start.status, 302);
-  const state = cookieValue(start, "__Host-bss_auth");
-  const { code, state: sentState } = fake.approve(start.headers.get("location"));
-  assert.equal(sentState, state);
-
-  // The shared post() builds http requests only, so the https return is built as a browser sends it.
-  const back = await handle(new Request("https://site.test/api/auth/callback", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", origin: CONNECT, cookie: `__Host-bss_auth=${state}`, "sec-fetch-site": "same-site" },
-    body: new URLSearchParams({ state, code }).toString(),
-  }), ip());
-  assert.equal(back.status, 303);
-  assert.equal(back.headers.get("location"), "/staff/");
-
-  const cleared = setCookies(back).find((c) => c.startsWith("__Host-bss_auth="));
-  assert.ok(cleared, "the state cookie is cleared on the callback");
-  assert.match(cleared, /Max-Age=0/);
-  assert.match(cleared, /SameSite=None/, "the clear matches the set, or a browser keeps the state cookie");
-
-  const sessionCookie = setCookies(back).find((c) => c.startsWith("__Host-bss_staff="));
-  assert.ok(sessionCookie, "the session cookie is set on the https callback");
-  assert.match(sessionCookie, /SameSite=Lax/, "the session cookie keeps Lax — only the state cookie rides the POST return");
-
-  const me = await handle(get("/api/staff/me", { origin: "https://site.test", cookie: `__Host-bss_staff=${cookieValue(back, "__Host-bss_staff")}; bss_staff_hint=1` }), ip());
-  assert.equal(me.status, 200);
-});
-
-/* The address Connect receives is the function's Location as the platform delivers it: Netlify keeps
-   a request's query on a redirect whose address has none of its own (netlifyLocation, applied here as
-   the rig applies it). Before this fix the start's address had no query, so a visitor's ?return= rode
-   on to Connect exactly as sent; now the address carries the return as returnPath() settled it. */
-test("the address that reaches Connect carries the return as this site settled it, never as it was sent", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-  const delivered = (res, search) => netlifyLocation(search, res.status, res.headers.get("location"));
-  const hostile = [
-    "https://elsewhere.test/landing",
-    "//elsewhere.test/landing",
-    "/" + "x".repeat(400),
-    "/staff/\r\nLocation: https://elsewhere.test/",
-    "javascript:alert(1)",
-  ];
-  for (const value of hostile) {
-    const search = `?return=${encodeURIComponent(value)}`;
-    const start = await handle(get(`/api/auth/start${search}`, { json: false }), ip());
-    assert.equal(start.status, 302);
-    const onward = delivered(start, search);
-    assert.ok(!onward.includes("elsewhere.test"), `nothing of the sent value reaches Connect: ${JSON.stringify(value.slice(0, 40))}`);
-    assert.ok(!onward.includes(encodeURIComponent(value)), "and not its encoded form either");
-    const u = new URL(onward);
-    assert.deepEqual([...u.searchParams.keys()], ["return"], "the return is the only thing in the query");
-    assert.equal(u.searchParams.get("return"), "/staff/", "and it is the settled path on this site");
-  }
-  // A good return is carried as itself.
-  const search = `?return=${encodeURIComponent("/forms/workshop-request/")}`;
-  const start = await handle(get(`/api/auth/start${search}`, { json: false }), ip());
-  assert.equal(new URL(delivered(start, search)).searchParams.get("return"), "/forms/workshop-request/");
 });
 
 test("Connect saying no, a note that does not check out, or Connect not answering, signs nobody in", async () => {
@@ -519,6 +357,7 @@ test("a director reads only the forms Connect lets them read, edits only with si
   const forms = await (await handle(get("/api/staff/forms", { cookie }), ip())).json();
   assert.deepEqual(forms.forms.map((f) => f.key), ["workshop-request"]);
   for (const [req, label] of [
+    [get("/api/staff/forms/programming-feedback/submissions", { cookie }), "another form's answers"],
     [get("/api/staff/edit/source?page=pg-home", { cookie }), "the edit button's words"],
     [get("/api/staff/edit/history?target=text:page.skip", { cookie }), "the versions of some words"],
     [get("/api/staff/edits", { cookie }), "the edits file"],
@@ -528,17 +367,12 @@ test("a director reads only the forms Connect lets them read, edits only with si
     assert.equal(res.status, 403, label);
     assert.equal((await res.json()).error, "staff.forbidden", label);
   }
-  // The answers table's route is retired: answers are read in Connect, so the path is simply gone.
-  const retired = await handle(get("/api/staff/forms/programming-feedback/submissions", { cookie }), ip());
-  assert.equal(retired.status, 404, "the retired answers route");
-  assert.equal((await retired.json()).error, "not.found", "the retired answers route");
 
   const editor = fakeConnect({ scopes: ["site.edit"] });
   useConnect(editor.cfg);
   const e = await signIn(editor);
   const list = await (await handle(get("/api/staff/forms", { cookie: e.cookie }), ip())).json();
-  assert.equal(list.forms.length, 14);
-  assert.ok(list.forms.every(f => f.canEdit && !f.canRead && !f.canSwitch && f.total === 0 && f.latest === null), "a wording editor gets form settings without answers or intake controls");
+  assert.deepEqual(list.forms, []);
   assert.equal((await handle(staffPost("/api/staff/outbox/retry", {}, e.cookie), ip())).status, 403);
   const em = await (await handle(get("/api/staff/me", { cookie: e.cookie }), ip())).json();
   assert.deepEqual([em.canEdit, em.canPublish, em.waiting], [true, false, 0], "an editor still sees how many changes wait");
@@ -575,13 +409,7 @@ const meFor = async (cookie) => {
   const r = await handle(get("/api/staff/me", { cookie }), ip());
   return r.status === 200 ? r.json() : r.status;
 };
-/* The forms list is the staff page's read surface now: its per-form canRead flags and totals
-   carry the read-freshness and scope rules the retired answers route used to be probed with. */
-const formsList = async (cookie) => {
-  const r = await handle(get("/api/staff/forms", { cookie }), ip());
-  return r.status === 200 ? r.json() : r.status;
-};
-const readOf = async (cookie, key = "workshop-request") => (await formsList(cookie)).forms.find((f) => f.key === key);
+const answersFor = (cookie, key = "workshop-request") => handle(get(`/api/staff/forms/${key}/submissions`, { cookie }), ip());
 const refusal = async (res) => [res.status, (await res.json()).error];
 const SKIP = { target: "text:page.skip", expected: "Skip to Content", value: "Skip ahead" };
 
@@ -590,25 +418,23 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   const fake = fakeConnect();
   useConnect(fake.cfg);
   const { cookie } = await signIn(fake);
-  assert.equal((await readOf(cookie)).canRead, true, "a fresh sign-in reads the forms list with its counts");
+  assert.equal((await answersFor(cookie)).status, 200);
   await age(59);
   assert.equal((await meFor(cookie)).canRead, true, "59 minutes after signing in, answers can still be read");
 
   await age(2);
   const later = await meFor(cookie);
   assert.deepEqual([later.canRead, later.readAgain, later.canEdit, later.canPublish], [false, true, true, true], "an hour on, reading stops and the page says to sign in again");
-  assert.deepEqual([(await readOf(cookie)).canRead, (await readOf(cookie)).total], [false, 0], "an hour on, the forms list shows no counts either");
+  assert.deepEqual(await refusal(await answersFor(cookie)), [403, "auth.again"], "a direct request for answers is refused");
   assert.deepEqual(await refusal(await handle(staffPost("/api/staff/outbox/retry", {}, cookie), ip())), [403, "auth.again"]);
-  const wordingOnly = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
-  assert.ok(wordingOnly.length === 14 && wordingOnly.every(f => !f.canRead && f.canEdit && f.total === 0 && f.latest === null), "wording settings remain available without answer access");
+  assert.deepEqual((await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms, [], "no form is listed");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 200, "changing words still works");
-  assert.equal(fake.statusCalls, 0, "nothing asked Connect — reading and changing words never do");
   assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "and so does the publish file");
-  assert.equal(fake.statusCalls, 1, "a publish-level act asks Connect once, even with the standing check off (PF-5)");
+  assert.equal(fake.statusCalls, 0, "nothing asked Connect");
 
   const again = await signIn(fake);
   assert.equal((await meFor(again.cookie)).canRead, true, "signing in again gives reading back");
-  assert.equal((await readOf(again.cookie)).canRead, true, "and the forms list reads again too");
+  assert.equal((await answersFor(again.cookie)).status, 200);
 
   // A reader of one form is told to sign in again for that form, and never for another.
   const reader = fakeConnect({ scopes: ["forms.read:workshop-request"] });
@@ -617,7 +443,8 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   await age(61);
   const rm = await meFor(r.cookie);
   assert.deepEqual([rm.canRead, rm.readAgain, rm.canEdit], [false, true, false]);
-  assert.equal(await readOf(r.cookie), undefined, "with reading lapsed and nothing else held, the one form leaves the reader's list entirely");
+  assert.deepEqual(await refusal(await answersFor(r.cookie)), [403, "auth.again"]);
+  assert.deepEqual(await refusal(await answersFor(r.cookie, "programming-feedback")), [403, "staff.forbidden"]);
 
   // Someone who never read answers is not asked to sign in again to read them.
   const editor = fakeConnect({ scopes: ["site.edit"] });
@@ -626,6 +453,7 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   await age(61);
   const em = await meFor(e.cookie);
   assert.deepEqual([em.canRead, em.readAgain, em.canEdit], [false, false, true]);
+  assert.deepEqual(await refusal(await answersFor(e.cookie)), [403, "staff.forbidden"]);
 });
 
 test("with Connect's status check on, a session is checked again after ten minutes: fewer scopes take effect, and switched off ends it", async () => {
@@ -644,7 +472,7 @@ test("with Connect's status check on, a session is checked again after ten minut
   const narrowed = await meFor(cookie);
   assert.deepEqual([narrowed.canRead, narrowed.canEdit, narrowed.canPublish, narrowed.readAgain], [false, true, false, false], "Connect took reading and publishing away");
   assert.equal(fake.statusCalls, 1);
-  assert.deepEqual([(await readOf(cookie)).canRead, (await readOf(cookie)).total], [false, 0], "the forms list follows Connect's narrower word");
+  assert.deepEqual(await refusal(await answersFor(cookie)), [403, "staff.forbidden"]);
   assert.equal((await meFor(cookie)).canEdit, true);
   assert.equal(fake.statusCalls, 1, "checked once, then trusted for ten minutes");
 
@@ -656,15 +484,14 @@ test("with Connect's status check on, a session is checked again after ten minut
   ({ cookie } = await signIn(fake));
   fake.scopes = ["forms.read:workshop-request", "site.edit", "site.publish"];
   await age(11);
-  const narrowedForms = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
-  assert.deepEqual(narrowedForms.filter(f => f.canRead).map(f => f.key), ["workshop-request"]);
-  assert.ok(narrowedForms.filter(f => !f.canRead).every(f => f.canEdit && f.total === 0 && f.latest === null), "wording access cannot restore answer access");
+  assert.deepEqual((await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms.map((f) => f.key), ["workshop-request"]);
+  assert.deepEqual(await refusal(await answersFor(cookie, "programming-feedback")), [403, "staff.forbidden"]);
 
   // Switched off in Connect: the next check ends the session here.
   fake.active = false;
   await age(11);
   assert.equal(await meFor(cookie), 401);
-  assert.equal(await formsList(cookie), 401, "the forms list is refused with the session gone");
+  assert.equal((await answersFor(cookie)).status, 401, "a direct request for answers is refused");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 401);
   assert.equal((await (await handle(get("/api/auth/status", { cookie }), ip())).json()).signedIn, false);
   const id = cookie.match(/bss_staff=([^;]+)/)[1];
@@ -694,7 +521,7 @@ test("a Google-opened Connect session is kept as one, the status check says so, 
   fake.googleOn = false;
   await age(11);
   assert.equal(await meFor(g.cookie), 401, "the Google-opened session ends");
-  assert.equal(await formsList(g.cookie), 401, "and its forms list with it");
+  assert.equal((await answersFor(g.cookie)).status, 401);
   assert.equal((await meFor(p.cookie)).canRead, true, "the password one carries on");
   assert.deepEqual((await many("SELECT method FROM staff_sessions")).map((x) => x.method), ["password"], "only the Google row is gone");
 
@@ -767,7 +594,7 @@ test("with the status check on, Connect not answering keeps a session as it was 
 
     await age(20);
     assert.equal(await meFor(cookie), 401, `${mode}: half an hour on, refused`);
-    assert.equal(await formsList(cookie), 401, mode);
+    assert.equal((await answersFor(cookie)).status, 401, mode);
     assert.equal((await handle(staffPost("/api/staff/outbox/retry", {}, cookie), ip())).status, 401, mode);
     assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 401, mode);
     assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 1, `${mode}: an outage is not a sign-out`);
@@ -776,79 +603,6 @@ test("with the status check on, Connect not answering keeps a session as it was 
     const back = await meFor(cookie);
     assert.deepEqual([back.canRead, back.canEdit, back.canPublish], [false, true, false], `${mode}: Connect answering again brings the session back, as Connect now says`);
   }
-});
-
-test("a session ends after thirty minutes unused, and use starts the count again (H-P1)", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-  const { cookie } = await signIn(fake);
-  const idle = (minutes) => q("UPDATE staff_sessions SET seen_at = seen_at - $1::int * interval '1 minute'", [minutes]);
-  await idle(29);
-  assert.equal((await meFor(cookie)).canEdit, true, "twenty-nine minutes unused: still signed in");
-  await idle(29);
-  assert.equal((await meFor(cookie)).canEdit, true, "the call between was itself a use, so the count started again");
-  await idle(31);
-  assert.equal(await meFor(cookie), 401, "thirty-one minutes unused: the session is over, however much of its twelve hours is left");
-  assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 0, "the row is gone, not merely refused");
-});
-
-test("publishing asks for an authentication within ten minutes, and the staff page says so (H-P1)", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-  const { cookie } = await signIn(fake);
-  assert.equal((await meFor(cookie)).publishAgain, false);
-  assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "just signed in: the publish file downloads");
-  await q("UPDATE staff_sessions SET auth_at = auth_at - interval '11 minutes'");
-  assert.equal((await meFor(cookie)).publishAgain, true, "the page says a fresh sign-in is needed to publish");
-  assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie }), ip())), [403, "auth.fresh"]);
-  assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 200, "changing words is not publishing: it still works");
-});
-
-test("the ten minutes are measured from the note's auth_time when Connect sends it (H-P1)", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  fake.authTime = -11 * 60; // the person proved themselves to Connect eleven minutes before the handoff
-  useConnect(fake.cfg);
-  const { cookie } = await signIn(fake);
-  assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie }), ip())), [403, "auth.fresh"],
-    "signed in here a moment ago, but the authentication behind it is eleven minutes old");
-});
-
-test("a publish-level act asks Connect even with the standing check off (PF-5)", async () => {
-  await freshServer();
-  const fake = fakeConnect(); // statusCheck off: nothing else in this test asks Connect
-  useConnect(fake.cfg);
-  const { cookie } = await signIn(fake);
-  assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200);
-  assert.equal(fake.statusCalls, 0, "a new note is not checked again at once");
-
-  fake.scopes = ["site.edit"]; // Connect takes publishing away
-  await age(11);
-  assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie }), ip())), [403, "staff.forbidden"], "the publish-time word governs, not the hours-old note");
-  assert.equal(fake.statusCalls, 1);
-
-  // Switched off in Connect entirely: a fresh session (the one above no longer holds
-  // publishing at all, and is refused on that ground alone) ends at its first publish.
-  fake.scopes = ["forms.read:*", "site.edit", "site.publish"];
-  const fresh = await signIn(fake);
-  fake.active = false; // and switched off in Connect after signing in
-  await age(11);
-  assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie: fresh.cookie }), ip())), [401, "auth.again"], "switched off: the session ends at the publish, not at the end of its twelve hours");
-  assert.equal(await meFor(fresh.cookie), 401);
-});
-
-test("when Connect cannot answer at publish time, a recent authentication carries the publish and an old one does not (PF-5, H-P1)", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-  const { cookie } = await signIn(fake);
-  fake.status = "down";
-  await age(11); // Connect's last word is eleven minutes old, so the publish asks — and hears nothing
-  assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "the authentication behind the session is still fresh, so the publish goes ahead");
-  await q("UPDATE staff_sessions SET auth_at = auth_at - interval '11 minutes'");
-  assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie }), ip())), [403, "auth.fresh"], "with the authentication old too, the publish waits for a fresh sign-in");
 });
 
 /* ------------------------------------------------------------------ forms into Connect */
@@ -906,9 +660,7 @@ test("a delivery that fails waits longer each time, shows as failing, and Try ag
   r = await row();
   assert.equal(r.attempts, 2);
   assert.ok(r.wait > 220 && r.wait <= 240, `four minutes, not ${r.wait}s`);
-  // Near the ceiling: the next wait would be sixteen minutes with no cap on it. (What happens AT the
-  // ceiling — the row parks, and only a person's Try again claims it — is the outbox suite's own test.)
-  await q(`UPDATE outbox SET attempts = ${MAX_ATTEMPTS - 2} WHERE kind = 'connect.ingest'`);
+  await q("UPDATE outbox SET attempts = 12 WHERE kind = 'connect.ingest'");
   await deliverDue({ force: true });
   assert.ok((await row()).wait <= 6 * 3600, "never more than six hours");
 
@@ -932,25 +684,12 @@ test("a delivery that fails waits longer each time, shows as failing, and Try ag
   assert.equal((await row()).state, "sent");
   assert.ok(fake.stored.has(ref));
 
-  const after = await (await handle(get("/api/staff/forms", { cookie }), ip())).json();
-  assert.equal(after.forms.find((f) => f.key === "workshop-request").delivery.sent, 1, "the forms list shows the answer reached Connect");
-  assert.deepEqual(fake.stored.get(ref).answers.topics, ["Stress management and self-care"], "and Connect holds the answer itself, where it is read");
-
-  // The receipt list (workflow review P7): form, time and delivery state for the newest
-  // submissions, with no answer content anywhere in the reply.
-  const receipts = await (await handle(get("/api/staff/forms/workshop-request/receipts", { cookie }), ip())).json();
-  assert.equal(receipts.total, 1, "the receipt list counts the form's submissions");
-  assert.deepEqual(Object.keys(receipts.items[0]).sort(), ["delivery", "receivedAt", "ref"], "a receipt carries only its reference, its time and its delivery state");
-  assert.equal(receipts.items[0].ref, ref);
-  assert.equal(receipts.items[0].delivery, "sent");
-  assert.ok(!JSON.stringify(receipts).includes("Stress management"), "no answer content appears in the receipt list");
-  const receiptsRefused = await handle(get("/api/staff/forms/programming-feedback/receipts", { cookie }), ip());
-  assert.equal(receiptsRefused.status, 200, "a reader of every form may read its receipts");
-  const noRead = fakeConnect({ scopes: ["forms.switch:workshop-request"] });
-  useConnect(noRead.cfg);
-  const sw = await signIn(noRead);
-  assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/receipts", { cookie: sw.cookie }), ip())), [403, "staff.forbidden"], "receipts need the form's read permission, not only its switch");
-  useConnect(fake.cfg);
+  const answers = await (await handle(get("/api/staff/forms/workshop-request/submissions", { cookie }), ip())).json();
+  assert.equal(answers.total, 1);
+  assert.equal(answers.items[0].ref, ref);
+  assert.equal(answers.items[0].delivery, "sent");
+  assert.equal(answers.items[0].answers.topics, "Stress management and self-care");
+  assert.ok(answers.columns.some((c) => c.id === "topics"));
 
   // Connect not answering at all is a failure like any other, never a lost submission.
   fake.ingest = "down";
@@ -1175,13 +914,10 @@ test("values that are not words: each kind is checked on the server, saved with 
   }
   const revision = await currentRevision();
   assert.deepEqual(Object.keys(revision.edits).sort(), cases.map((c) => c[0]).sort());
-  // A line filled in where it shows can be changed too, with a placeholder dropped or kept —
-  // placeholders are optional everywhere (ruling, 28 November 2026), so both saves land.
+  // A line filled in where it shows can be changed too, keeping each placeholder.
   assert.equal(shipped["text:strip.count"]?.shown, "{{n}} of {{total}}");
-  const [droppedStatus, droppedBody] = await save("text:strip.count", "{{n}} photos");
-  assert.equal(droppedStatus, 200);
-  assert.equal(droppedBody.entry.current, "{{n}} photos");
-  shipped["text:strip.count"].shown = "{{n}} photos"; // the next save starts from what is there now
+  const [dropped, why] = await save("text:strip.count", "{{n}} photos");
+  assert.deepEqual([dropped, why.error], [422, "edit.placeholder"]);
   assert.equal((await save("text:strip.count", "Photo {{n}} of {{total}}"))[0], 200);
   // History and Restore are the same as for words.
   const hist = await (await handle(get(`/api/staff/edit/history?target=${encodeURIComponent(cases[0][0])}`, { cookie }), ip())).json();
@@ -1296,12 +1032,10 @@ test("the download is the file a publish lays over the site, and the built pages
   const file = JSON.parse(await dl.text());
   assert.equal(file.schema, "bss.edits/1");
   assert.deepEqual(file.edits, { [HERO]: "badger supports, together", "site:nav/0/label": "What we run", "text:page.skip": "Skip to the page" });
-  // The file records the floor each edit was saved against: the words the files held when it was saved.
-  assert.deepEqual(file.floors, { [HERO]: shipped[HERO].shown, "site:nav/0/label": shipped["site:nav/0/label"].shown, "text:page.skip": shipped["text:page.skip"].shown });
 
   // The build reads it as content/edits.json would be read.
   const edits = readEditsFile(file);
-  const c = loadContent({ edits, editsFloors: readEditsFloors(file) });
+  const c = loadContent({ edits });
   assert.deepEqual([...c.edits.applied].sort(), Object.keys(file.edits).sort());
   assert.deepEqual(c.edits.skipped, []);
   assert.equal(c.pages.find((p) => p.id === "pg-home").blocks.find((b) => b.id === "b-home-hero").title, "badger supports, together");
@@ -1374,14 +1108,14 @@ test("§12 analytics leakage: a page the API draws is not counted and not for se
 test("§12 editor to public page: a save is on the page the next visitor gets, and Restore puts it back", async () => {
   await freshServer();
   const out = path.join(ROOT, "local/test-build-editor-to-page");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
   const content = JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8"));
   useContent(content);
   useDist(out);
   const fake = fakeConnect({ scopes: ["site.edit"] });
   useConnect(fake.cfg);
   const { cookie } = await signIn(fake);
-  const visitor = async () => (await handlePage(new Request(`${ORIGIN}/`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text();
+  const visitor = async () => (await handlePage(new Request(`${ORIGIN}/`), { today: "2026-10-20" })).text();
   const before = await visitor();
   assert.equal(before, fs.readFileSync(path.join(out, "index.html"), "utf8"));
   const shown = content.editable[HERO].shown;
@@ -1400,7 +1134,7 @@ test("§12 editor to public page: a save is on the page the next visitor gets, a
 test("item 17: the switch opens and closes a form with no deploy, Open needs a second yes, and only forms.switch may use it", async () => {
   await freshServer();
   const out = path.join(ROOT, "local/test-build-form-switch");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
   useContent(JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8")));
   useDist(out);
   const cleared = [];
@@ -1411,16 +1145,11 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     const other = await as({ scopes: ["forms.switch:workshop-request"] });
     const switcher = await as({ scopes: ["forms.switch:*"], name: "Avery Example" });
     const flip = (cookie, key, body, opts) => handle(staffPost(`/api/staff/forms/${key}/switch`, body, cookie, opts), ip());
-    const visitor = async (p) => (await handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text();
+    const visitor = async (p) => (await handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20" })).text();
     const FORM = "resource-problem", PAGE = "/forms/resource-problem/";
-    const built = await visitor(PAGE);
-    /* Each render mints its own form nonce (PF-8), so the nonce is set aside before the
-       byte-for-byte comparison; everything else must match the build exactly. */
-    const noNonce = (html) => html.replace(/name="_nonce" value="[^"]*"/g, 'name="_nonce" value="per-render"');
-    assert.equal(noNonce(built), noNonce(fs.readFileSync(path.join(out, "forms/resource-problem/index.html"), "utf8")), "no switch row: the build's page byte for byte");
-    assert.doesNotMatch(built, /data-form-closed/, "shipped open");
-    await setSwitch(FORM, "closed", "fixture");
-    assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/, "a director closed it");
+    const before = await visitor(PAGE);
+    assert.equal(before, fs.readFileSync(path.join(out, "forms/resource-problem/index.html"), "utf8"), "no switch row: the build's page byte for byte");
+    assert.match(before, /data-form-closed="resource-problem"/);
 
     assert.equal((await handle(post(`/api/staff/forms/${FORM}/switch`, { state: "open", confirm: FORM }), ip())).status, 401, "signed out");
     assert.deepEqual(await refusal(await flip(reader.cookie, FORM, { state: "open", confirm: FORM })), [403, "staff.forbidden"], "reading answers is not switching");
@@ -1431,7 +1160,7 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     assert.deepEqual(await refusal(await flip(switcher.cookie, FORM, { state: "open", confirm: "workshop-request" })), [409, "switch.confirm"], "a yes for another form");
     assert.deepEqual(await refusal(await flip(switcher.cookie, FORM, { state: "on" })), [400, "switch.state"]);
     assert.deepEqual(await refusal(await flip(switcher.cookie, "no-such-form", { state: "closed" })), [404, "form.unknown"]);
-    assert.deepEqual((await many("SELECT form_key, state FROM form_state")).map((r) => [r.form_key, r.state]), [[FORM, "closed"]], "nothing refused was written");
+    assert.equal((await many("SELECT * FROM form_state")).length, 0, "nothing refused was written");
     assert.deepEqual(cleared, [], "and nothing was cleared");
 
     const opened = await flip(switcher.cookie, FORM, { state: "open", confirm: FORM });
@@ -1463,13 +1192,12 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/);
 
     // A door to a form shows its state on the pages that carry the door: the home page and Get Involved.
-    await flip(switcher.cookie, "staff-application", { state: "closed" });
     cleared.length = 0;
     const doors = async () => [await visitor("/"), await visitor("/join/get-involved/")].map((h) => (h.match(/chip--closed/g) || []).length);
     const shut = await doors();
     assert.ok(shut.every((n) => n > 0), "the staff application's door says Applications Closed");
     assert.equal((await flip(switcher.cookie, "staff-application", { state: "open", confirm: "staff-application" })).status, 200);
-    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-form-staff-application", "page:pg-get-involved", "page:pg-home"]);
+    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-get-involved", "page:pg-home"]);
     assert.deepEqual(await doors(), shut.map((n) => n - 1), "open: the doors drop the tag");
     await flip(switcher.cookie, "staff-application", { state: "closed" });
     assert.deepEqual(await doors(), shut);
@@ -1489,25 +1217,18 @@ test("item 17: a switch the CDN could not clear still holds, and the reply says 
   } finally { usePurger(null); }
 });
 
-test("item 17: a form serves its shipped state until the switch decides; then the switch alone says open or closed", async () => {
+test("item 17: at launch a form points to its Google Form until the switch decides; then the switch alone says open or closed", async () => {
   await freshServer();
-  useContent({ ...serverContent(), forms: servedForms(serverContent().forms) });
+  useContent({ ...serverContent(), forms: launchForms(serverContent().forms) });
   const at = await currentForm("workshop-request");
-  assert.deepEqual([at.state, at.def.elsewhere ? "elsewhere" : null], ["open", null], "no switch row: the shipped open state stands");
+  assert.equal(at.state, "closed");
+  assert.match(at.def.elsewhere, /^https:\/\/docs\.google\.com\/forms\//, "no switch row: the launch build's link stands");
+  await setSwitch("workshop-request", "open", "test");
+  const open = await currentForm("workshop-request");
+  assert.deepEqual([open.state, open.def.elsewhere], ["open", undefined]);
   await setSwitch("workshop-request", "closed", "test");
   const shut = await currentForm("workshop-request");
-  assert.deepEqual([shut.state, shut.def.elsewhere], ["closed", undefined], "closed by a director: its own message, not a Google Form");
-  await setSwitch("workshop-request", "open", "test");
-  assert.equal((await currentForm("workshop-request")).state, "open");
-});
-
-test("a shipped intake window closes a form with no saved dates on its own date; saved dates replace it", async () => {
-  await freshServer();
-  const before = Date.parse("2026-12-19T05:58:00Z"), after = Date.parse("2026-12-19T05:59:00Z");
-  const open = await currentForm("staff-application", { now: before });
-  assert.deepEqual([open.state, open.settings.closesAt, open.settings.version], ["open", "2026-12-18T23:59", 0]);
-  const ended = await currentForm("staff-application", { now: after });
-  assert.deepEqual([ended.state, ended.stateReason], ["closed", "ended"]);
+  assert.deepEqual([shut.state, shut.def.elsewhere], ["closed", undefined], "closed by a director: its own message, not the Google Form");
 });
 
 /* ------------------------------------------------------------------ pages: drafts, preview, restore (item 16) */
@@ -1518,7 +1239,7 @@ async function pagesSite(t) {
   await freshServer();
   if (!pagesBuild) {
     const out = path.join(ROOT, "local/test-build-pages");
-    await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
+    await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
     pagesBuild = { out, content: JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8")) };
   }
   useContent(pagesBuild.content);
@@ -1531,7 +1252,7 @@ async function pagesSite(t) {
 }
 const pagesNow = async (cookie) => (await handle(get("/api/staff/pages", { cookie }), ip())).json();
 const change = async (cookie, body, opts) => { const r = await handle(staffPost("/api/staff/pages", body, cookie, opts), ip()); return { status: r.status, body: await r.json() }; };
-const visit = (p) => handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
+const visit = (p) => handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20" });
 const preview = (cookie, id) => handle(get(`/api/staff/preview/${id}`, { cookie, json: false }), ip());
 const saveWord = async (cookie, target, expected, value) => (await handle(staffPost("/api/staff/edit/save", { target, expected, value }, cookie), ip())).json();
 const sourceOf = async (cookie, id) => (await (await handle(get(`/api/staff/edit/source?page=${id}`, { cookie }), ip())).json()).entries;
@@ -1849,8 +1570,8 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   const publisher = await as(["site.edit", "site.publish"]);
   const P = "pg-about-what-we-do", URL_ = "/about/what-we-do/";
   const s = await sectionsOf(publisher, P);
-  assert.deepEqual(s.body.sections.map((x) => x.id), ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-workshops", "b-wwd-more", "b-wwd-uhs"]);
-  const first = await change(editor, { action: "sectionOrder", expected: s.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-more", "b-wwd-uhs"] });
+  assert.deepEqual(s.body.sections.map((x) => x.id), ["b-wwd-head", "b-wwd-groups", "b-wwd-craft", "b-wwd-workshops", "b-wwd-more", "b-wwd-uhs"]);
+  const first = await change(editor, { action: "sectionOrder", expected: s.body.version, page: P, order: ["b-wwd-head", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-more", "b-wwd-uhs"] });
   assert.equal(first.status, 200, JSON.stringify(first.body));
   const no = await change(editor, { action: "sectionRetire", expected: first.body.version, page: P, section: "b-wwd-craft" });
   assert.equal(no.status, 403, "retiring from a live page is a publisher's");
@@ -1865,12 +1586,12 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   assert.equal((await saveWord(editor, open.target, open.current, "Made-up Words Kept")).changed, true, "a save already open on its words is still taken");
   const listed = await sectionsOf(editor, P);
   assert.deepEqual(listed.body.retired.map((x) => x.id), ["b-wwd-craft"]);
-  const o = await change(editor, { action: "sectionOrder", expected: listed.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft-gallery", "b-wwd-uhs"] });
+  const o = await change(editor, { action: "sectionOrder", expected: listed.body.version, page: P, order: ["b-wwd-head", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-uhs"] });
   assert.equal(o.status, 200, JSON.stringify(o.body));
   const back = await change(editor, { action: "sectionBack", expected: o.body.version, page: P, section: "b-wwd-craft" });
   assert.equal(back.status, 200, JSON.stringify(back.body));
   assert.deepEqual(blockOrder(await (await visit(URL_)).text()).filter((x) => x.startsWith("b-wwd-")),
-    ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-uhs"], "back after the section it followed when it went");
+    ["b-wwd-head", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-uhs"], "back after the section it followed when it went");
   assert.equal(await craftWords(), offered, "Put Back returns its words to the edit list");
   assert.match(await (await visit(URL_)).text(), /Made-up Words Kept/, "the words saved while it was retired show when it is back");
   const twiceBack = await change(editor, { action: "sectionBack", expected: back.body.version, page: P, section: "b-wwd-craft" });
@@ -1879,21 +1600,7 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   assert.deepEqual([head.status, head.body.error], [422, "section.head"]);
   const retireFrom = async (page, section) => change(publisher, { action: "sectionRetire", expected: (await sectionsOf(publisher, page)).body.version, page, section });
   const linkTo = async (page, href) => (await sourceOf(publisher, page)).find((e) => e.kind === "link" && e.current === href);
-  // WF89-27 retargeted the hero's circles to the programme pages, so no built-in link lands
-  // on the home Craft Nights section any more. Establish the cross-page anchor link
-  // explicitly (the pattern used for the housing hub below): the 404 page's Home link is
-  // saved pointing at the home page with the craft section's anchor, then retiring the
-  // section must be refused because that link lands on it.
-  const homeLink = await linkTo("pg-not-found", "/");
-  assert.ok(homeLink, "the 404 page links home");
-  const homeSaved = await saveWord(publisher, homeLink.target, homeLink.current, "/#craft");
-  assert.equal(homeSaved.changed, true, JSON.stringify(homeSaved));
   assert.deepEqual((await retireFrom("pg-home", "b-home-craft")).body.error, "section.linked", "the hero's circle lands on its anchor");
-  // Establish the cross-page anchor explicitly; referral defaults may link to the whole page.
-  const housingLink = await linkTo("pg-referral-cards", "/initiatives/housing-hub/");
-  assert.ok(housingLink);
-  const housingSaved = await saveWord(publisher, housingLink.target, housingLink.current, "/initiatives/housing-hub/#resources");
-  assert.equal(housingSaved.changed, true, JSON.stringify(housingSaved));
   assert.deepEqual((await retireFrom("pg-housing-hub", "b-hh-resources")).body.error, "section.linked", "another page links to its anchor");
   const own = await linkTo("pg-about-faq", "#b-faq-ops");
   assert.ok(own, "the FAQ links to its own section");
@@ -1922,7 +1629,7 @@ test("item 15: a new section is a Text section with the words typed in; bad word
   assert.equal(add.status, 200, JSON.stringify(add.body));
   assert.equal(add.body.section, "b-equity-belonging-s1");
   const html = await (await visit("/about/equity-belonging/")).text();
-  assert.deepEqual(blockOrder(html).filter((x) => /^b-(eb|equity)/.test(x)), ["b-eb-head", "b-eb-body", "b-equity-belonging-s1", "b-eb-equity", "b-eb-belonging", "b-eb-close", "b-eb-cta"]);
+  assert.deepEqual(blockOrder(html).filter((x) => /^b-(eb|equity)/.test(x)), ["b-eb-head", "b-eb-body", "b-equity-belonging-s1", "b-eb-cta"]);
   assert.match(html, /<h2 id="b-equity-belonging-s1-h">Our Commitments<\/h2>/);
   assert.match(html, /<p>We listen first\.<\/p><p>We follow up\.<\/p>/);
   const words = (await sourceOf(editor, P)).map((e) => e.target);
@@ -2039,7 +1746,7 @@ const SITE_EMAIL = "a11y-test@example.org";
 const titlesOf = (html) => [html.match(/<title>([^<]*)<\/title>/)?.[1], html.match(/<meta property="og:title" content="([^"]*)"/)?.[1]];
 const descOf = (html) => [html.match(/<meta name="description" content="([^"]*)"/)?.[1], html.match(/<meta property="og:description" content="([^"]*)"/)?.[1]];
 const footerOf = (html) => html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
-const accessLine = (html) => footerOf(html).match(/<div class="footer-bottom">[\s\S]*?<p>([\s\S]*?)<\/p>/)[1];
+const accessLine = (html) => footerOf(html).match(/<div class="footer-bottom">\s*<p>([\s\S]*?)<\/p>/)[1];
 const saveSettings = (cookie, settings, expected) => change(cookie, { action: "settings", expected, settings });
 const newestDoc = async () => { const d = (await one("SELECT doc FROM site_structure ORDER BY id DESC LIMIT 1")).doc; return typeof d === "string" ? JSON.parse(d) : d; };
 const homeTitle = async () => titlesOf(await (await visit("/")).text())[0];
@@ -2064,7 +1771,7 @@ test("item 15, settings (a): a publisher's new site name is in every page's titl
     "/about/our-team/": `Our Team — ${SITE_NAME}`,
     "/directions/sac-mhh/": `Directions to Student Mental Health Hub — ${SITE_NAME}`,
     "/about/our-team/avery-example/": `Avery Example, Executive Director — ${SITE_NAME}`,
-    "/forms/email-list/": `Join Our Email List — ${SITE_NAME}`,
+    "/forms/email-list/preview/": `Preview: Join Our Email List — ${SITE_NAME}`,
     "/programs/spring-retreat/": `Spring Retreat — ${SITE_NAME}`,
     "/staff/": `Staff Sign-In — ${SITE_NAME}`,
     "/no-such-page-here/": `Page Not Found — ${SITE_NAME}`,
@@ -2161,11 +1868,6 @@ test("item 15, settings (e): a stale tab is refused 409; another field, a bad ad
     [{ accessibilityEmail: "one@@example.org" }, "settings.email"],
     [{ accessibilityEmail: `${"x".repeat(243)}@example.org` }, "settings.email"],
     [{ accessibilityEmail: "" }, "settings.email"],
-    [{ craftPhotoCount: 0 }, "settings.craftPhotoCount"],
-    [{ craftPhotoCount: 13 }, "settings.craftPhotoCount"],
-    [{ craftPhotoCount: "six" }, "settings.craftPhotoCount"],
-    [{ craftLayout: "rows" }, "settings.craftLayout"],
-    [{ craftLayout: "" }, "settings.craftLayout"],
   ];
   for (const [values, code] of refused) {
     const no = await saveSettings(publisher, values, now);
@@ -2191,8 +1893,7 @@ test("item 15, settings (f): one save sets all three, publishes them, and clears
   assert.deepEqual((await currentRevision()).structure.settings, all, "the published revision carries them");
   const list = await pagesNow(publisher);
   assert.deepEqual(list.settings, all);
-  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "grid" },
-    "the three saved, and the Safety Exit destination and the Craft Nights gallery's two at the build's own values, unsaved");
+  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL });
 });
 
 test("item 15, settings (g): bringing back an earlier version brings back its settings, and one from before any brings back the build's", async (t) => {
@@ -2263,7 +1964,7 @@ test("item 15, settings (i): a stale tab's refusal carries the settings saved si
   const typed = { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL };
   const stale = await saveSettings(mine, typed, v.version);
   assert.deepEqual([stale.status, stale.body.error, stale.body.current], [409, "pages.conflict", other.body.version]);
-  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "grid" },
+  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org" },
     "the refusal carries the settings as saved at the version it names");
   assert.equal(await homeTitle(), "Their Test Name — peer support at UW–Madison", "nothing of mine was saved");
   const page = await change(mine, { action: "add", expected: v.version, title: "Spring Retreat", path: "/programs/spring-retreat/" });
@@ -2309,11 +2010,11 @@ test("item 15, rooms (a): a publisher's new room words show on the list of rooms
   assert.doesNotMatch(craft, /SAC Caucus Room/, "the file's short name is gone from the page");
   const { eventSections, calendarFile, forgetEvents } = await import("../netlify/lib/live-events.mjs");
   forgetEvents();
-  const feed = await eventSections("pg-craft-nights", { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
+  const feed = await eventSections("pg-craft-nights", { today: "2026-10-20" });
   assert.ok(Object.values(feed.blocks).some((h) => unescape(h).includes(`<strong>${ROOM_WORDS.short}</strong>`)), "the page's event feed (/api/events)");
-  const roomFeed = await eventSections(`pg-place-${ROOM}`, { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
+  const roomFeed = await eventSections(`pg-place-${ROOM}`, { today: "2026-10-20" });
   assert.ok(Object.values(roomFeed.blocks).some((h) => new RegExp(`<h1 id="[^"]+">${ROOM_WORDS.name}</h1>`).test(unescape(h))), "the room page's own feed (/api/events), which draws the room");
-  const ics = (await calendarFile("craft-2026-10-20", { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text.replace(/\r\n /g, "");
+  const ics = (await calendarFile("craft-2026-10-20", { today: "2026-10-20" })).text.replace(/\r\n /g, "");
   assert.match(ics, new RegExp(`LOCATION:${ROOM_WORDS.name}\\\\, ${ROOM_WORDS.building}\\\\, `), "the calendar file (/api/calendar)");
 });
 
@@ -2474,228 +2175,4 @@ test("a resource form with no choices refuses Open without persisting a false op
   const res = await handle(staffPost("/api/staff/forms/resource-problem/switch", { state: "open", confirm: "resource-problem" }, cookie), ip());
   assert.equal(res.status, 409); assert.equal((await res.json()).error, "switch.empty");
   assert.equal((await many("SELECT * FROM form_state WHERE form_key = 'resource-problem'")).length, 0);
-});
-
-
-test("FAQ saved answers, question-section copies and page copies work through staff APIs", async t => {
-  const { as } = await pagesSite(t), editor = await as(["site.edit", "site.publish"]);
-  const target = "page:pg-about-faq:b-faq-groups/items/0/a";
-  const entry = (await sourceOf(editor, "pg-about-faq")).find(e => e.target === target);
-  assert.ok(entry, "the original saved answer target remains available");
-  assert.equal((await saveWord(editor, target, entry.current, "Example saved peer support answer.")).changed, true);
-  const sections = await sectionsOf(editor, "pg-about-faq");
-  const copied = await change(editor, { action: "sectionCopy", expected: sections.body.version, page: "pg-about-faq", section: "b-faq-groups" });
-  assert.equal(copied.status, 200, JSON.stringify(copied.body));
-  let html = await (await visit("/about/faq/")).text();
-  assert.deepEqual(twice(html), [], "question and display group ids are unique after copying");
-  assert.equal((html.match(/Example saved peer support answer/g) || []).length, 2);
-  const pages = await pagesNow(editor);
-  const page = await change(editor, { action: "copy", expected: pages.version, page: "pg-about-faq", title: "Example FAQ Copy", path: "/about/example-faq/" });
-  assert.equal(page.status, 200, JSON.stringify(page.body));
-  html = await (await preview(editor, page.body.page)).text();
-  assert.deepEqual(twice(html), []);
-  assert.match(html, /id="b-faq-groups-first-visit"/);
-  assert.match(html, /id="q-group-therapy"/);
-  assert.match(html, /Example saved peer support answer/);
-});
-
-test("FAQ grouping and peer expectations links protect their sections through the staff API", async t => {
-  const { as } = await pagesSite(t), publisher = await as(["site.edit", "site.publish"]);
-  for (const [page, section] of [["pg-about-faq", "b-faq-groups"], ["pg-peer-groups", "b-pg-how"]]) {
-    const state = await sectionsOf(publisher, page);
-    const r = await change(publisher, { action: "sectionRetire", expected: state.body.version, page, section });
-    assert.equal(r.status, 422, JSON.stringify(r.body));
-    assert.equal(r.body.error, "section.linked");
-  }
-});
-
-
-test("Craft saved wording, archive copies and copied page anchors work through staff APIs", async t => {
-  const { as } = await pagesSite(t), editor = await as(["site.edit", "site.publish"]);
-  const targets = ["page:pg-craft-nights:b-cn-expect/items/2/text", "page:pg-craft-nights:b-cn-access/body/0"];
-  for (const [i,target] of targets.entries()) {
-    const row = (await sourceOf(editor, "pg-craft-nights")).find(e=>e.target===target);assert.ok(row,target);
-    assert.equal((await saveWord(editor,target,row.current,`Example saved craft wording ${i}.`)).changed,true);
-  }
-  let state = await sectionsOf(editor,"pg-craft-nights");
-  const copied = await change(editor,{action:"sectionCopy",expected:state.body.version,page:"pg-craft-nights",section:"b-cn-past-work"});
-  assert.equal(copied.status,200,JSON.stringify(copied.body));
-  let html = await (await visit("/join/craft-nights/")).text();assert.deepEqual(twice(html),[]);
-  const source = await sourceOf(editor,"pg-craft-nights");
-  assert.ok(source.some(r=>r.target===`page:pg-craft-nights:${copied.body.section}/items/0/title`));
-  for (const section of ["b-cn-expect","b-cn-past-work","b-cn-cta"]) {
-    state=await sectionsOf(editor,"pg-craft-nights");
-    const refused=await change(editor,{action:"sectionRetire",expected:state.body.version,page:"pg-craft-nights",section});
-    assert.equal(refused.body.error,"section.linked",JSON.stringify(refused.body));
-  }
-  const pages=await pagesNow(editor),r=await change(editor,{action:"copy",expected:pages.version,page:"pg-craft-nights",title:"Example Craft Copy",path:"/join/example-craft/"});
-  assert.equal(r.status,200,JSON.stringify(r.body));html=await(await preview(editor,r.body.page)).text();assert.deepEqual(twice(html),[]);
-  for (const id of ["b-cn-expect","b-cn-past-work","b-cn-cta"])assert.ok(html.includes(`id="${id}"`),id);
-  assert.match(html,/Example saved craft wording 0/);assert.match(html,/Example saved craft wording 1/);
-});
-
-test("Workshop details save, preview and restore activity text without losing quotation edits", async (t) => {
-  const { as } = await pagesSite(t), editor = await as(["site.edit"]);
-  for (const [suffix, short] of [["support-networks", "sn"], ["stress-management-self-care", "sc"], ["navigating-housing", "nh"]]) {
-    const id = `pg-btw-${suffix}`, address = `/join/request-a-workshop/behind-the-workshop/${suffix}/`;
-    const source = await sourceOf(editor, id);
-    for (const path of [`b-btw-${short}-activity/disclosure`, `b-btw-${short}-activity/preview/0`, `b-btw-${short}-quote/body/0`]) {
-      const target = `page:${id}:${path}`, row = source.find(e => e.target === target), phrase = "Example saved workshop detail.";
-      assert.ok(row, target); assert.equal((await saveWord(editor, target, row.current, phrase)).changed, true);
-      assert.ok((await (await visit(address)).text()).includes(phrase));
-      const r = await preview(editor, id); assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store"); assert.ok((await r.text()).includes(phrase));
-      const historyPath = `/api/staff/edit/history?target=${encodeURIComponent(target)}`;
-      const before = await (await handle(get(historyPath, {cookie:editor}), ip())).json();
-      assert.equal((await saveWord(editor, target, phrase, row.current)).changed, true);
-      const after = await (await handle(get(historyPath, {cookie:editor}), ip())).json();
-      assert.equal(after.versions.length, before.versions.length + 1); assert.deepEqual(after.versions.slice(1), before.versions);
-    }
-  }
-});
-
-test("Workshop comparison saves, restores and previews new and old fields through existing staff APIs", async (t) => {
-  const { as } = await pagesSite(t), editor = await as(["site.edit"]);
-  const id = "pg-request-a-workshop", address = "/join/request-a-workshop/";
-  const source = await sourceOf(editor, id);
-  const targets = ["b-rw-networks/body/0", "b-rw-networks/audience", "b-rw-networks/items/0/text", "b-rw-networks/links/0/label", "b-rw-head/links/0/label"];
-  for (const [i, path] of targets.entries()) {
-    const target = `page:${id}:${path}`, row = source.find(e => e.target === target);
-    assert.ok(row, target);
-    const phrase = `Example workshop wording ${i + 1}`;
-    const saved = await saveWord(editor, target, row.current, phrase);
-    assert.equal(saved.changed, true, JSON.stringify(saved));
-    assert.match(await (await visit(address)).text(), new RegExp(phrase));
-    const r = await preview(editor, id);
-    assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
-    assert.match(await r.text(), new RegExp(phrase));
-    const historyPath = `/api/staff/edit/history?target=${encodeURIComponent(target)}`;
-    const before = await (await handle(get(historyPath, { cookie: editor }), ip())).json();
-    const restored = await saveWord(editor, target, phrase, row.current);
-    assert.equal(restored.changed, true);
-    const after = await (await handle(get(historyPath, { cookie: editor }), ip())).json();
-    assert.equal(after.versions.length, before.versions.length + 1);
-    assert.deepEqual(after.versions.slice(1), before.versions);
-  }
-  const publisher = await as(["site.edit", "site.publish"], "Avery Example");
-  let now = await pagesNow(publisher);
-  const linked = await change(publisher, { action: "sectionRetire", page: id, section: "b-rw-networks", expected: now.version });
-  assert.equal(linked.body.error, "section.linked");
-  now = await pagesNow(editor);
-  const copied = await change(editor, { action: "copy", page: id, expected: now.version, title: "Example Workshop Comparison", path: "/example-workshop-comparison/" });
-  assert.equal(copied.status, 200, JSON.stringify(copied.body));
-  const r = await preview(editor, copied.body.page), html = await r.text();
-  assert.equal(r.status, 200); assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
-  for (const part of ["networks", "selfcare", "advocacy", "housing"]) {
-    assert.match(html, new RegExp(`href="#b-rw-${part}"`));
-    assert.match(html, new RegExp(`id="b-rw-${part}"`));
-    assert.doesNotMatch(html, new RegExp(`id="b-rw-${part}-preview"`));
-  }
-  assert.equal((await visit("/example-workshop-comparison/")).status, 404);
-  assert.match(html, /topic=support_network/);
-});
-
-
-test("History saves, previews and restores narrative and links with existing permissions", async (t) => {
-  const {as}=await pagesSite(t), editor=await as(["site.edit"]), id="pg-about-history";
-  const source=await sourceOf(editor,id);
-  const paths=["b-history-head/title","b-history-head/lead","b-history-head/links/0/label","b-history-head/links/0/href","b-history-era-1/title","b-history-era-6/body/1","b-history-era-8/links/0/label","b-history-era-8/links/0/href"];
-  for(const [i,path] of paths.entries()) {
-    const target=`page:${id}:${path}`,row=source.find(e=>e.target===target);assert.ok(row,target);
-    const value=path.endsWith("/href")?"/join/craft-nights/":`Example history wording ${i}`;
-    assert.equal((await saveWord(editor,target,row.current,value)).changed,true);
-    assert.ok((await(await visit("/about/history/")).text()).includes(value));
-    const r=await preview(editor,id);assert.equal(r.status,200);assert.equal(r.headers.get("cache-control"),"no-store");assert.ok((await r.text()).includes(value));
-    const hp=`/api/staff/edit/history?target=${encodeURIComponent(target)}`;
-    const before=await(await handle(get(hp,{cookie:editor}),ip())).json();
-    assert.equal((await saveWord(editor,target,value,row.current)).changed,true);
-    const after=await(await handle(get(hp,{cookie:editor}),ip())).json();assert.equal(after.versions.length,before.versions.length+1);assert.deepEqual(after.versions.slice(1),before.versions);
-    const stale=await handle(staffPost("/api/staff/edit/save",{target,expected:value,value:path.endsWith("/href")?"/join/peer-support-groups/":"Stale history edit"},editor),ip());assert.equal(stale.status,409);
-  }
-  const target=`page:${id}:b-history-head/title`;
-  for(const scopes of [["forms.read:workshop-request"],["site.publish"]]) {
-    const limited=await as(scopes);
-    assert.equal((await handle(get(`/api/staff/edit/source?page=${id}`,{cookie:limited}),ip())).status,403);
-    assert.equal((await handle(get(`/api/staff/edit/history?target=${encodeURIComponent(target)}`,{cookie:limited}),ip())).status,403);
-    assert.equal((await handle(staffPost("/api/staff/edit/save",{target,expected:"History of Badger Supports",value:"Unauthorized edit"},limited),ip())).status,403);
-  }
-  assert.equal((await handle(get(`/api/staff/edit/source?page=${id}`),ip())).status,401);
-});
-
-/* Workflow review P1: the card's first-open review stands on this mark — a form with no
-   switch row has never been opened, so its first opening is reviewed before it happens;
-   once a switch row exists, openings are the ordinary confirmed switch. */
-test("a form that has never been opened is marked firstOpen, and stops being marked once it has a switch row", async () => {
-  await freshServer();
-  const fake = fakeConnect({ scopes: ["forms.read:workshop-request", "forms.switch:workshop-request"] });
-  useConnect(fake.cfg);
-  const { cookie } = await signIn(fake);
-  const list = async () => (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms.find((f) => f.key === "workshop-request");
-  assert.equal((await list()).firstOpen, true, "no switch row yet: the first opening is a first-time setup's last step");
-  await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ('workshop-request', 'closed', 'test')");
-  assert.equal((await list()).firstOpen, false, "a switch row exists: later openings are ordinary");
-});
-
-test("the delivery detail read: this site's stopped rows and what Connect holds, and no answer content", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  fake.ingest = "refuse";
-  useConnect(fake.cfg);
-  // Answer A never reached Connect: its ingest row failed and keeps the code.
-  const a = await (await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0401-aaaa" })), ip())).json();
-  await deliveriesSettled();
-  // Answer B reached Connect; this site still holds a held receipt and a failed notice for it,
-  // and Connect's own queue holds a notice that failed with its recorded reason.
-  fake.ingest = "ok";
-  const b = await (await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0402-bbbb", affiliation: "Second Example Hall" })), ip())).json();
-  await deliveriesSettled();
-  const bId = (await one("SELECT id FROM submissions WHERE ref = $1", [b.ref])).id;
-  await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state, hold_reason) VALUES ('mail.receipt', $1, $2, 'held', 'sender-unverified')", [bId, `mail.receipt:${b.ref}:test`]);
-  await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state, attempts, last_error) VALUES ('mail.notify', $1, $2, 'failed', 2, 'connect.refused')", [bId, `mail.notify:${b.ref}:test`]);
-  fake.delivery = {
-    [b.ref]: { ref: b.ref, held: true, status: "new", receivedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-      files: { listed: 0, arrived: 0, arriving: 0 },
-      mail: [{ kind: "notice", state: "failed", tries: 3, error: "fictional recorded reason from Connect's mailer" }] },
-  };
-
-  const { cookie } = await signIn(fake);
-  const res = await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip());
-  assert.equal(res.status, 200);
-  const detail = await res.json();
-  const da = detail.answers.find((x) => x.ref === a.ref);
-  const db = detail.answers.find((x) => x.ref === b.ref);
-  assert.ok(da && db, "both stopped answers are in the detail");
-  const aIngest = da.rows.find((r) => r.kind === "ingest");
-  assert.deepEqual([aIngest.state, aIngest.lastError], ["failed", "connect.refused"], "answer A: the failed ingest row, with the code it kept");
-  assert.ok(da.rows.some((r) => r.kind === "notice" && r.state === "held"), "answer A: its notice waits here too");
-  assert.equal(detail.connect[a.ref].held, false, "Connect does not hold answer A");
-  assert.ok(db.rows.some((r) => r.kind === "receipt" && r.state === "held" && r.holdReason === "sender-unverified"), "answer B: the held receipt, with its hold");
-  assert.ok(db.rows.some((r) => r.kind === "notice" && r.state === "failed" && r.attempts === 2), "answer B: the failed notice, with its tries");
-  assert.equal(detail.connect[b.ref].held, true, "Connect holds answer B");
-  assert.equal(detail.connect[b.ref].mail[0].error, "fictional recorded reason from Connect's mailer", "Connect's recorded reason crosses word for word");
-  assert.ok(!JSON.stringify(detail).includes("Stress management"), "no answer content appears in the detail");
-  assert.ok(!JSON.stringify(detail).includes("Second Example Hall"), "no answer content appears in the detail");
-
-  // The read needs the form's read permission, like the receipts.
-  const noRead = fakeConnect({ scopes: ["forms.switch:workshop-request"] });
-  useConnect(noRead.cfg);
-  const sw = await signIn(noRead);
-  assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/delivery", { cookie: sw.cookie }), ip())), [403, "staff.forbidden"], "the detail needs the form's read permission, not only its switch");
-  useConnect(fake.cfg);
-
-  // Connect not answering the detail call leaves this site's rows standing, marked unasked.
-  fake.deliveryDown = true;
-  const down = await (await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())).json();
-  assert.equal(down.connect, null, "Connect could not be asked");
-  assert.equal(down.connectAsked, true);
-  assert.ok(down.answers.some((x) => x.ref === a.ref), "this site's rows still show");
-  fake.deliveryDown = false;
-
-  // A form that does not exist answers 404.
-  const missing = await handle(get("/api/staff/forms/made-up-form/delivery", { cookie }), ip());
-  assert.equal(missing.status, 404);
-
-  // An hour on, with no status check from Connect, reading has lapsed: the read answers
-  // auth.again, like the receipts, so the pop-up offers a fresh sign-in and shows nothing.
-  await age(61);
-  assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())), [403, "auth.again"], "once reading lapses, the detail read asks for a fresh sign-in");
 });

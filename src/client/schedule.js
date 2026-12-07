@@ -16,38 +16,11 @@
    waits for them to leave it. */
 
 import { t } from "./text.js";
-import { eventState } from "./event-state.mjs";
-
-const waitingMarks = new WeakSet();
-function markEvent(ev, now) {
-  const state = eventState({ startsAt: ev.dataset.starts, endsAt: ev.dataset.ends }, now);
-  const ended = state === "ended", happening = state === "happening";
-  if (ended === ev.classList.contains("is-past") && happening === ev.classList.contains("is-happening")) return;
-  // Hiding an ended event's action waits until the person has left its row.
-  if (ev.contains(document.activeElement)) {
-    if (waitingMarks.has(ev)) return;
-    waitingMarks.add(ev);
-    const left = () => setTimeout(() => {
-      if (ev.contains(document.activeElement)) return;
-      ev.removeEventListener("focusout", left);
-      waitingMarks.delete(ev);
-      markEvent(ev, Date.now());
-    });
-    ev.addEventListener("focusout", left);
-    return;
-  }
-  ev.classList.toggle("is-past", ended);
-  ev.classList.toggle("is-happening", happening);
-  if (happening && !ev.querySelector(".ongoing-tag")) {
-    const target = ev.querySelector(".feature-actions") || ev.querySelector(".evcard-row") || ev.querySelector(".ev-sign") || ev.querySelector(".ev-time");
-    target?.append(document.createTextNode(" "), Object.assign(document.createElement("span"), { className: "ongoing-tag", textContent: t("schedule.happening") }));
-  }
-}
 
 function mark() {
   const now = Date.now();
   for (const ev of document.querySelectorAll(".ev[data-ends], .evcard[data-ends]")) {
-    markEvent(ev, now);
+    ev.classList.toggle("is-past", Date.parse(ev.dataset.ends) < now);
   }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   for (const day of document.querySelectorAll(".day[data-date], .evcard[data-date]")) {
@@ -57,34 +30,7 @@ function mark() {
     const block = day.querySelector(".dateblock, .evcard-date");
     const tag = day.querySelector(".today-tag");
     if (tag && !isToday) tag.remove();
-    if (!tag && isToday && block) block.append(document.createTextNode(" "), Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
-  }
-  // The week-of-groups day cards carry the same marks in bigger type: today named on its card,
-  // and the soonest day after today named next up. The marks follow the real date, so a card is
-  // never labelled today on a day it does not run.
-  const cards = [...document.querySelectorAll(".cards--days .card[data-date]")];
-  if (cards.length) {
-    const nextDate = cards.map((c) => c.dataset.date).sort().find((d) => d > today);
-    for (const card of cards) {
-      const isToday = card.dataset.date === today, isNext = !isToday && card.dataset.date === nextDate;
-      card.classList.toggle("is-today", isToday);
-      card.classList.toggle("is-next", isNext);
-      const slot = card.querySelector(".day-tags");
-      if (!slot) continue;
-      const want = isToday ? ["today-tag", "schedule.today"] : isNext ? ["next-tag", "schedule.nextUp"] : null;
-      let tag = slot.querySelector(".today-tag, .next-tag");
-      if (tag && (!want || !tag.classList.contains(want[0]))) { tag.remove(); tag = null; }
-      if (!tag && want) slot.append(Object.assign(document.createElement("span"), { className: want[0], textContent: t(want[1]) }));
-    }
-  }
-  // The next-group card says today too, when its session runs today.
-  for (const visit of document.querySelectorAll(".visit-event[data-date]")) {
-    const slot = visit.querySelector(".visit-tags");
-    if (!slot) continue;
-    const isToday = visit.dataset.date === today;
-    let tag = slot.querySelector(".today-tag");
-    if (tag && !isToday) { tag.remove(); if (slot.previousElementSibling?.classList.contains("visit-sep")) slot.previousElementSibling.remove(); }
-    if (!tag && isToday) { slot.before(Object.assign(document.createElement("span"), { className: "sr-only visit-sep", textContent: ", " })); slot.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") })); }
+    if (!tag && isToday && block) block.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
   }
 }
 
@@ -178,10 +124,3 @@ document.addEventListener("visibilitychange", () => {
   mark();
   if (refreshing && Date.now() - askedAt > AGAIN_MS) ask();
 });
-
-// A visible page keeps its time labels current without requiring another navigation.
-setInterval(() => {
-  if (document.visibilityState !== "visible") return;
-  mark();
-  if (refreshing && Date.now() - askedAt >= AGAIN_MS) ask();
-}, 30_000);

@@ -19,18 +19,17 @@ test("a valid request is stored once, with its onward work in the outbox", async
   assert.equal(sub.answers.affiliation, "Example Hall Council");
   assert.equal(sub.anonymous, false);
   const out = await many("SELECT kind, state FROM outbox ORDER BY id");
-  // The workshop request also queues its notice to Programs (workflow.notify, 11 Nov 2026), held
-  // until the sender is verified, as a receipt would be.
-  assert.deepEqual(out.map((o) => `${o.kind}:${o.state}`), ["connect.ingest:pending", "sheets.backup:pending", "mail.notify:held"]);
+  assert.deepEqual(out.map((o) => `${o.kind}:${o.state}`), ["connect.ingest:pending", "sheets.backup:pending"]);
 });
 
 test("a receipt is queued only where it is switched on, and held until the sender is verified", async () => {
   await freshServer();
-  const { serverContent, useContent } = await import("../netlify/lib/content.mjs");
-  const withReceipt = structuredClone(serverContent().forms["workshop-request"]);
-  withReceipt.workflow = { ...withReceipt.workflow, receipt: "on" };
-  useContent({ ...serverContent(), forms: { ...serverContent().forms, "workshop-request": withReceipt } });
-  const res = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0006-ffff" })), ip());
+  const { serverContent } = await import("../netlify/lib/content.mjs");
+  const v2 = structuredClone(serverContent().forms["workshop-request"]);
+  v2.version = 2;
+  v2.workflow = { ...v2.workflow, receipt: "on" };
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', 2, $1::jsonb, 'test')", [JSON.stringify(v2)]);
+  const res = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0006-ffff", _version: "2" })), ip());
   assert.equal(res.status, 200);
   const held = await one("SELECT state, hold_reason FROM outbox WHERE kind = 'mail.receipt'");
   assert.deepEqual({ ...held }, { state: "held", hold_reason: "sender-unverified" });
@@ -65,10 +64,11 @@ test("a form closed while a tab is open refuses the send and gives the answers b
 
 test("an application with no questions cannot be switched open", async () => {
   await freshServer();
-  const { serverContent, useContent } = await import("../netlify/lib/content.mjs");
-  const emptied = structuredClone(serverContent().forms["staff-application"]);
-  for (const s of emptied.sections) s.questions = [];
-  useContent({ ...serverContent(), forms: { ...serverContent().forms, "staff-application": emptied } });
+  const { serverContent } = await import("../netlify/lib/content.mjs");
+  const v3 = structuredClone(serverContent().forms["staff-application"]);
+  v3.version += 1;
+  for (const s of v3.sections) s.questions = [];
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('staff-application', $1, $2::jsonb, 'test')", [v3.version, JSON.stringify(v3)]);
   await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ('staff-application', 'open', 'test')");
   const state = await (await handle(get("/api/forms/staff-application/state"), ip())).json();
   assert.equal(state.state, "closed");
@@ -76,13 +76,11 @@ test("an application with no questions cannot be switched open", async () => {
 
 test("a form updated while open: the send is checked against the new questions", async () => {
   await freshServer();
-  const { serverContent, useContent } = await import("../netlify/lib/content.mjs");
-  const before = serverContent().forms["workshop-request"];
-  const v2 = structuredClone(before);
+  const { serverContent } = await import("../netlify/lib/content.mjs");
+  const v2 = structuredClone(serverContent().forms["workshop-request"]);
   v2.version = 2;
   v2.sections[0].questions.push({ id: "pronouns", type: "short", label: "Your pronouns", required: true });
-  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', $1, $2::jsonb, 'test') ON CONFLICT (form_key, version) DO NOTHING", [before.version, JSON.stringify(before)]);
-  useContent({ ...serverContent(), forms: { ...serverContent().forms, "workshop-request": v2 } });
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', 2, $1::jsonb, 'test')", [JSON.stringify(v2)]);
   const res = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0004-dddd" })), ip());
   const body = await res.json();
   assert.equal(res.status, 422);
@@ -93,32 +91,13 @@ test("a form updated while open: the send is checked against the new questions",
   assert.match(html, /value="Avery Example"/, "the answers already given are kept");
 });
 
-test("a higher version in the archive no longer decides the live form: the shipped file governs", async () => {
-  await freshServer();
-  const { serverContent } = await import("../netlify/lib/content.mjs");
-  const archived = structuredClone(serverContent().forms["workshop-request"]);
-  archived.version = 99;
-  archived.sections = [];
-  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', 99, $1::jsonb, 'test')", [JSON.stringify(archived)]);
-  const state = await (await handle(get("/api/forms/workshop-request/state"), ip())).json();
-  assert.equal(state.version, 1, "the shipped file's version, not the archive's higher one");
-  const res = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0010-aaaa" })), ip());
-  assert.equal(res.status, 200, "the send is checked against the shipped questions");
-});
-
-/* WORK.md item 1b. A version 2 of the workshop form, arriving while a version 1 page is open.
-   A new version now arrives the way it does on the live site: the site republished with the
-   changed file (the useContent swap stands in for the republish). The version the open page
-   holds is archived first — form_versions keeps the versions a form has had, so a send can
-   still be read against the questions its page asked. */
+/* WORK.md item 1b. A version 2 of the workshop form, published while a version 1 page is open. */
 async function publishWorkshop(change) {
-  const { serverContent, useContent } = await import("../netlify/lib/content.mjs");
-  const before = serverContent().forms["workshop-request"];
-  const v2 = structuredClone(before);
+  const { serverContent } = await import("../netlify/lib/content.mjs");
+  const v2 = structuredClone(serverContent().forms["workshop-request"]);
   v2.version = 2;
   change(v2);
-  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', $1, $2::jsonb, 'test') ON CONFLICT (form_key, version) DO NOTHING", [before.version, JSON.stringify(before)]);
-  useContent({ ...serverContent(), forms: { ...serverContent().forms, "workshop-request": v2 } });
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('workshop-request', 2, $1::jsonb, 'test')", [JSON.stringify(v2)]);
   return v2;
 }
 const questionsOf = (def, sectionId) => def.sections.find((s) => s.id === sectionId).questions;
@@ -192,7 +171,7 @@ test("a new question shown only for one answer: asked when that answer is given,
   assert.equal(notAsked.status, 200);
 });
 
-test("answers sent under version 1 stay as they were sent once version 2 is published, and Connect still receives them read with version 1", async () => {
+test("answers sent under version 1 stay as they were sent once version 2 is published, and the staff page reads them with version 1", async () => {
   await freshServer();
   await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0107-aaaa" })), ip(16));
   const before = await one("SELECT form_version, answers FROM submissions");
@@ -203,10 +182,9 @@ test("answers sent under version 1 stay as they were sent once version 2 is publ
   });
   const after = await one("SELECT form_version, answers FROM submissions");
   assert.deepEqual(after, before);
-  const { definitionFor, ingestPayload } = await import("../netlify/lib/deliver.mjs");
-  const sub = await one("SELECT * FROM submissions");
-  const payload = ingestPayload(sub, await definitionFor("workshop-request", sub.form_version));
-  assert.ok(JSON.stringify(payload.answers).includes("First workshop for the group."), "the retired question's answer still reaches Connect, read with the version it was sent under");
+  const { latestAnswers } = await import("../netlify/lib/answers.mjs");
+  const latest = await latestAnswers("workshop-request");
+  assert.ok(JSON.stringify(latest).includes("First workshop for the group."), "the retired question's answer is still readable");
 });
 
 test("an anonymous form keeps no connection data, and answers from a hidden branch are dropped", async () => {
@@ -312,7 +290,7 @@ test("abuse: what must keep working does — a script with no Origin, the sign-i
 test("every route declares a tier, and every staff route refuses while sign-in does not exist", async () => {
   await freshServer();
   for (const r of ROUTES) assert.ok(TIERS.has(r.tier), r.name);
-  for (const path of ["/api/staff/", "/api/staff/anything"]) {
+  for (const path of ["/api/staff/forms/workshop-request/submissions", "/api/staff/", "/api/staff/anything"]) {
     const res = await handle(new Request(ORIGIN + path), ip());
     assert.equal(res.status, 401, path);
   }

@@ -10,17 +10,7 @@
       "id": "b-rc-head",
       "type": "pagehead",
       "title": "Resource Referral Cards",
-      "lead": "Resource Referral Cards make it easier to get connected with resources on and off campus. Each card highlights a specific type of support, such as mental health, housing, or financial help, and includes a QR code that links directly to more detailed resources online.",
-      "primary": {
-        "label": "Browse Resources",
-        "href": "/resources/"
-      },
-      "photos": [
-        "m-referral-card-wish",
-        "m-referral-card-housing",
-        "m-referral-card-basic-needs"
-      ],
-      "frame": "panel"
+      "lead": "Resource Referral Cards make it easier to get connected with resources on and off campus. Each card highlights a specific type of support, such as mental health, housing, or financial help, and includes a QR code that links directly to more detailed resources online."
     },
     {
       "id": "b-rc-cards",
@@ -32,12 +22,7 @@
           "id": "d-rc-financial",
           "title": "Financial Resources",
           "photo": "m-referral-card-wish",
-          "icon": "jar",
-          "link": {
-            "label": "Wisconsin Scholarship Hub (WiSH)",
-            "href": "https://wisc.academicworks.com",
-            "icon": "out"
-          }
+          "icon": "jar"
         },
         {
           "id": "d-rc-housing",
@@ -46,7 +31,7 @@
           "icon": "pin",
           "link": {
             "label": "Navigating Housing Resources",
-            "href": "/initiatives/housing-hub/"
+            "href": "/initiatives/housing-hub/#resources"
           }
         },
         {
@@ -69,22 +54,17 @@
             "href": "https://basicneeds.students.wisc.edu"
           }
         }
-      ],
-      "frame": "quiet"
+      ]
     },
     {
       "id": "b-rc-propose",
       "type": "cta",
-      "title": "Suggest a Referral Card",
-      "links": [],
-      "body": "Share a topic you would like a future referral card to cover.",
+      "title": "Propose A New Resource Card By Completing Our Survey",
       "primary": {
         "label": "Complete Our Survey",
-        "href": "/forms/referral-card-survey/",
-        "icon": "arrow"
-      },
-      "quiet": true,
-      "boxed": true
+        "href": "https://forms.gle/eYdEzbosWkjfUQyN8",
+        "icon": "out"
+      }
     }
   ]
 }
