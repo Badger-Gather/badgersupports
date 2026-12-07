@@ -1,9 +1,9 @@
 /* A statement: one short line a page wants a visitor to actually take in — that a session is
    free, drop-in and open to everyone, say — set large and centred on the program's tint, with
-   its key points as chips under it, a few sentences of body, and one clear action. Faded
-   paw prints are scattered over the band as decoration — drawn from the icon set, hidden
-   from readers and never in a click's way — so the block suits a page about animals as
-   readily as any other; nothing about the words is baked in. */
+   its key points as chips under it, a few sentences of body, and one clear action. A
+   badger's trail of paw prints crosses the band corner to corner as decoration — drawn
+   from the icon set, hidden from readers and never in a click's way — so the block suits
+   a page about animals as readily as any other; nothing about the words is baked in. */
 
 import { html, attrs } from "../html.mjs";
 import { link, go } from "../context.mjs";
@@ -19,7 +19,7 @@ export default {
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
-    return html`<section id="${b.anchor || b.id}"${attrs({ class: "statement band", "data-program": b.program || null })} aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="statement-paws" aria-hidden="true">${icon("paw")}${icon("paw")}${icon("paw")}${icon("paw")}${icon("paw")}${icon("paw")}</div><div class="wrap">
+    return html`<section id="${b.anchor || b.id}"${attrs({ class: "statement band", "data-program": b.program || null })} aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="statement-paws" aria-hidden="true">${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}${icon("pawprint")}</div><div class="wrap">
   <h2 class="sr-only" id="${b.id}-h">${b.text}</h2>
   <p class="statement-line" aria-hidden="true"><span>${b.text}</span></p>
   ${b.points?.length ? html`<ul class="statement-points">${b.points.map((p) => html`<li>${icon(p.icon || "check", "statement-ic")}<span>${p.text}</span></li>`)}</ul>` : ""}
