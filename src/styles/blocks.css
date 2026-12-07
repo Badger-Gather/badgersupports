@@ -1286,22 +1286,13 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .statement { position: relative; overflow: hidden; background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .statement .wrap { position: relative; text-align: center; }
 .statement-paws { position: absolute; inset: 0; pointer-events: none; }
-/* One badger's walk across the band: twelve prints stepping from the bottom-left corner
-   to the top-right, left and right feet alternating (the mirrored prints), each turned
-   toward the corner it walks to, fading in as it enters and out as it leaves. */
-.statement-paws .ic { position: absolute; color: var(--accent); }
-.statement-paws .ic:nth-child(1) { left: 0%; top: 88%; width: 3.1rem; height: 3.1rem; transform: rotate(-36deg) scaleX(-1); opacity: .10; }
-.statement-paws .ic:nth-child(2) { left: 10%; top: 72%; width: 3.4rem; height: 3.4rem; transform: rotate(-28deg); opacity: .12; }
-.statement-paws .ic:nth-child(3) { left: 18%; top: 61%; width: 3.1rem; height: 3.1rem; transform: rotate(-40deg) scaleX(-1); opacity: .14; }
-.statement-paws .ic:nth-child(4) { left: 26%; top: 51%; width: 3.5rem; height: 3.5rem; transform: rotate(-27deg); opacity: .15; }
-.statement-paws .ic:nth-child(5) { left: 35%; top: 43%; width: 3.1rem; height: 3.1rem; transform: rotate(-37deg) scaleX(-1); opacity: .16; }
-.statement-paws .ic:nth-child(6) { left: 44%; top: 35%; width: 3.4rem; height: 3.4rem; transform: rotate(-29deg); opacity: .17; }
-.statement-paws .ic:nth-child(7) { left: 53%; top: 28%; width: 3.1rem; height: 3.1rem; transform: rotate(-38deg) scaleX(-1); opacity: .17; }
-.statement-paws .ic:nth-child(8) { left: 62%; top: 21%; width: 3.5rem; height: 3.5rem; transform: rotate(-26deg); opacity: .16; }
-.statement-paws .ic:nth-child(9) { left: 70%; top: 15%; width: 3.1rem; height: 3.1rem; transform: rotate(-36deg) scaleX(-1); opacity: .15; }
-.statement-paws .ic:nth-child(10) { left: 78%; top: 10%; width: 3.4rem; height: 3.4rem; transform: rotate(-28deg); opacity: .13; }
-.statement-paws .ic:nth-child(11) { left: 86%; top: 5%; width: 3.1rem; height: 3.1rem; transform: rotate(-39deg) scaleX(-1); opacity: .11; }
-.statement-paws .ic:nth-child(12) { left: 95%; top: -2%; width: 3.3rem; height: 3.3rem; transform: rotate(-30deg); opacity: .09; }
+.statement-paws .ic { position: absolute; color: var(--accent); opacity: .09; }
+.statement-paws .ic:nth-child(1) { left: 4%; top: 10%; width: 3.4rem; height: 3.4rem; transform: rotate(-18deg); }
+.statement-paws .ic:nth-child(2) { left: 15%; bottom: 8%; width: 2.2rem; height: 2.2rem; transform: rotate(24deg); }
+.statement-paws .ic:nth-child(3) { right: 5%; top: 14%; width: 2.6rem; height: 2.6rem; transform: rotate(14deg) scaleX(-1); }
+.statement-paws .ic:nth-child(4) { right: 18%; bottom: 6%; width: 4rem; height: 4rem; transform: rotate(-8deg); }
+.statement-paws .ic:nth-child(5) { left: 38%; top: 3%; width: 1.8rem; height: 1.8rem; transform: rotate(30deg); }
+.statement-paws .ic:nth-child(6) { right: 36%; bottom: 3%; width: 2rem; height: 2rem; transform: rotate(-26deg) scaleX(-1); }
 .statement-line { margin: 0; font: 800 clamp(1.6rem, 1.2rem + 2vw, 2.6rem)/1.25 var(--font-display); color: var(--accent-deep); text-wrap: balance; }
 .statement-points { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin: var(--s5) 0 0; padding: 0; }
 .statement-points li { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: var(--r-chip); background: var(--accent); color: var(--cream); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }

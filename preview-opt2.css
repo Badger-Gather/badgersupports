@@ -1,0 +1,6 @@
+
+/* ===== PREVIEW option 2: one centred stack (footer strip only) ===== */
+.footer-bottom { flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: var(--s3); }
+.footer-bottom .social { order: 1; justify-content: center; }
+.footer-bottom ul:not(.social) { order: 2; justify-content: center; }
+.footer-bottom p { order: 3; }
