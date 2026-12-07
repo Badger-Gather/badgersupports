@@ -72,13 +72,17 @@ test('production has no baked profiles while runtime photos stay same-origin', a
   const page = await (await get('/about/our-team/')).text(); assert.match(page, new RegExp(`/api/team-photo/${ID}`));
   assert.doesNotMatch(page, /src="https:\/\/home\.badgersupports\.org\/p\//);
 });
-test('add edit and remove profiles immediately at origin without publishing or aging a cache', async () => {
+test('add edit and remove profiles at origin without publishing, inside the one-minute hold (NC-5)', async () => {
   await get('/about/our-team/');
   reply.publicTeam.people = [{ ...PERSON, name: 'Avery Updated', title: '', role: '', bio: [] }, { ...PERSON, id: 'p' + '2'.repeat(24), slug: 'new-person', name: 'New Person', photo: undefined }];
+  /* NC-5's trade, the events pattern's own: a change in Connect shows once the one-minute
+     hold has passed (or at once after a Refresh), not on the very next draw. */
+  clock += SHARED_FRESH_MS + 1;
   const list = await (await get('/about/our-team/')).text(); assert.match(list, /Avery Updated/); assert.match(list, /New Person/);
   assert.equal((await get('/about/our-team/new-person/')).status, 200);
   const changed = await (await get('/about/our-team/avery-example/')).text(); assert.match(changed, /Avery Updated/); assert.doesNotMatch(changed, /Avery Updated is  at/);
   reply.publicTeam.people = [];
+  clock += SHARED_FRESH_MS + 1;
   assert.equal((await get('/about/our-team/avery-example/')).status, 404); assert.equal((await get('/about/our-team/new-person/')).status, 404);
   assert.doesNotMatch(await (await get('/about/our-team/')).text(), /Avery Updated|New Person/);
 });
@@ -103,13 +107,30 @@ test('resources and moderated notes update between publishes without private tea
   const home = await (await get('/')).text(); assert.match(home, /A newer moderated note/); assert.doesNotMatch(home, /A moderated public note/);
   assert.ok(!(await (await get('/about/our-team/')).text()).includes(PRIVATE));
 });
-test('Refresh Now reaches another warm catalogue reader without weakening fresh team reads', async () => {
+test('Refresh Now reaches another warm reader: resources and the roster are both held until the refresh token turns (NC-5)', async () => {
   const other = await import('../netlify/lib/live-content.mjs?second-function');
   const before = await other.sharedNow(SERVER.render); assert.equal(before.resources.value.resources.length, baseResources.resources.length);
   reply.publicResourceExport.resources = []; reply.publicTeam.people = [{ ...PERSON, name: 'Avery Refreshed' }];
-  assert.equal((await other.sharedNow(SERVER.render)).team.value.people[0].name, 'Avery Refreshed');
-  assert.ok((await other.sharedNow(SERVER.render)).resources.value.resources.length);
+  const heldNow = await other.sharedNow(SERVER.render);
+  assert.equal(heldNow.team.value.people[0].name, PERSON.name, 'inside the minute the other copy serves the roster it holds');
+  assert.ok(heldNow.resources.value.resources.length, 'and the catalogue it holds');
   await forgetSharedEverywhere(); const after = await other.sharedNow(SERVER.render); assert.equal(after.resources.value.resources.length, 0);
+  assert.equal(after.team.value.people[0].name, 'Avery Refreshed', 'the refresh token spoils the roster hold in the other copy too');
+});
+test('NC-5: repeat draws inside the hold ask Connect once per kind, and the refresh token makes the next draw ask again', async () => {
+  const asks = () => calls.filter(c => c.method === 'POST').length;
+  await sharedNow(SERVER.render);
+  const cold = asks(); assert.ok(cold >= 3, 'the first draw asks Connect for the catalogues and the roster');
+  await sharedNow(SERVER.render); await sharedNow(SERVER.render, { kinds: ['team'] }); await sharedNow(SERVER.render, { kinds: ['resources', 'wall'] });
+  assert.equal(asks(), cold, 'repeat draws inside the one-minute hold do not ask Connect again');
+  clock += SHARED_FRESH_MS + 1;
+  await sharedNow(SERVER.render, { kinds: ['team'] });
+  assert.equal(asks(), cold + 1, 'past the hold the roster is asked for again, once');
+  reply.publicTeam.people = [{ ...PERSON, name: 'Avery After Token' }];
+  await forgetSharedEverywhere();
+  const refreshed = await sharedNow(SERVER.render, { kinds: ['team'] });
+  assert.equal(asks(), cold + 2, 'the refresh token makes the next draw ask again inside the hold');
+  assert.equal(refreshed.team.value.people[0].name, 'Avery After Token');
 });
 /* A refresh call signed the way Connect signs, with this rig's clock (Date.now is mocked). */
 const signedRefresh = (body, { keyId = cfg.keyId, secret = cfg.secret, ts = String(Math.floor(clock / 1000)), nonce = 'r'.repeat(24) } = {}) => {

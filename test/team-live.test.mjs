@@ -12,6 +12,7 @@ import { mapTeam, readConnectFeed, readFeedRules } from "../ops/connect-feed.mjs
 import { useConnect, sha256Hex } from "../netlify/lib/connect.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { useDist, handlePage, previewResponse, PAGE_CACHE } from "../netlify/lib/pages.mjs";
+import { forgetShared } from "../netlify/lib/live-content.mjs";
 import { teamPhoto, publicUpload, refreshTeamPhoto } from "../netlify/lib/live-team.mjs";
 import { usePhotoStore, memoryPhotoStore } from "../netlify/lib/team-photo-cache.mjs";
 import { handle } from "../netlify/lib/router.mjs";
@@ -72,6 +73,10 @@ after(async () => { useConnect(null); usePurger(null); await db.end(); });
 function reset() {
   reply = structuredClone(BASE); down = false; photoKind = "ok"; photoBytes = PNG; calls = []; photoCalls = [];
   useConnect(cfg); useContent(SERVER); useDist(OUT); useStore(memoryStore()); usePhotoStore(memoryPhotoStore());
+  /* NC-5: the roster is held for a minute per warm copy. Tests forget the hold wherever they
+     change Connect's answer and expect the next draw to read it — in production the minute
+     lapses, or a Refresh spoils the hold at once. */
+  forgetShared();
 }
 const visit = (p) => handlePage(new Request(`http://site.test${p}`), { today: "2026-11-03" });
 
@@ -111,26 +116,39 @@ test("after-build edits, new profiles, missing details, opt-outs and removal cha
   const p = reply.people.find((p) => p.name), url = `/about/our-team/${p.slug}/`;
   assert.match(await (await visit(url)).text(), new RegExp(p.name));
   p.name = "Changed Fictional Name"; delete p.title; delete p.role; p.bio = [];
+  forgetShared();
   let body = await (await visit(url)).text();
   assert.match(body, /Changed Fictional Name/);
   assert.doesNotMatch(body, /class="person-title"|undefined| is  at/);
   reply.people.push({ id: ID, slug: "added-after-build", group: "staff", bio: [], published: true });
+  forgetShared();
   body = await (await visit("/about/our-team/")).text();
   assert.match(body, /href="\/about\/our-team\/added-after-build\/"/);
   assert.equal((await visit("/about/our-team/added-after-build/")).status, 200);
   assert.match(await (await visit("/about/our-team/added-after-build/")).text(), /<h1[^>]*>Team Member<\/h1>/);
   p.aliases = [["/about", "our-team", "directors", "old-fictional-address"].join("/")];
+  forgetShared();
   const alias = await visit(p.aliases[0]);
   assert.equal(alias.status, 301);
   assert.equal(alias.headers.get("location"), url);
   assert.doesNotMatch(fs.readFileSync(path.join(OUT, "_redirects"), "utf8"), /\/about\/our-team\/directors\/\*/,
     "Netlify cannot intercept a live alias before the page function checks it");
   p.published = false;
+  forgetShared();
   assert.equal((await visit(url)).status, 404);
   assert.doesNotMatch(await (await visit("/about/our-team/")).text(), /Changed Fictional Name/);
   reply.people = reply.people.filter((p) => p.slug !== "added-after-build");
+  forgetShared();
   assert.equal((await visit("/about/our-team/added-after-build/")).status, 404);
-  assert.ok(calls.filter((x) => x === "publicTeam").length >= 8, "each origin draw reads current eligibility; no warm team cache");
+  /* NC-5's hold, counted: repeat draws inside the minute do not ask Connect again, and once
+     the hold is forgotten the next draw asks exactly once more. */
+  const teamAsks = () => calls.filter((x) => x === "publicTeam").length;
+  const heldAt = teamAsks();
+  await visit("/about/our-team/"); await visit("/about/our-team/");
+  assert.equal(teamAsks(), heldAt, "repeat draws inside the one-minute hold do not ask Connect again");
+  forgetShared();
+  await visit("/about/our-team/");
+  assert.equal(teamAsks(), heldAt + 1, "once the hold is forgotten, the next draw asks Connect again");
 });
 
 test("malformed individual data and unsafe optional fields do not break another eligible person", async () => {
@@ -177,6 +195,7 @@ test("a Connect failure serves the kept roster while a revision failure still sh
   assert.equal((await visit("/about/faq/")).status, 200, "unrelated pages need no team connection");
   down = false;
   reply.people = [];
+  forgetShared();
   assert.equal((await visit(url)).status, 404);
   useStore({ get: async () => { throw new Error("fictional revision outage"); } });
   assert.equal((await visit(url)).status, 503);
@@ -195,6 +214,7 @@ test("uploaded photos added or replaced after build use only the fixed same-orig
   assert.equal(r.headers.get("netlify-cdn-cache-control"), "public, s-maxage=300");
   assert.match(r.headers.get("netlify-cache-tag"), /page/);
   const newer = "c".repeat(32); p.photo.url = `${cfg.url}/p/${ID}?v=${newer}`;
+  forgetShared();
   body = await (await visit(`/about/our-team/${p.slug}/`)).text();
   assert.ok(body.includes(`?v=${newer}`));
   /* The changed photo is read from Connect on its first view under the new version — no
@@ -287,9 +307,11 @@ test("opening portrait hints follow current rendered card positions, in the kept
   }
   const nextVersion = "c".repeat(32);
   reply.people[2].photo.url = `${cfg.url}/p/${reply.people[2].id}?v=${nextVersion}`;
+  forgetShared();
   body = await (await visit("/about/our-team/")).text();
-  assert.ok(hints(body)[0].includes(`?v=${nextVersion}`), "each draw uses the current mapped URL");
+  assert.ok(hints(body)[0].includes(`?v=${nextVersion}`), "the first draw after the hold uses the current mapped URL");
   reply.people[2].published = false;
+  forgetShared();
   body = await (await visit("/about/our-team/")).text();
   assert.ok(hints(body).every(tag => !tag.includes(reply.people[2].id)), "opt-outs leave no hint");
   assert.equal(JSON.stringify(edited), original, "rendering never writes request hints into the stored snapshot");

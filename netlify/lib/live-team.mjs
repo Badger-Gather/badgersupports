@@ -1,13 +1,16 @@
-/* Public profiles are read on a page draw: every draw asks Connect first, so an edit or a
-   removal shows at once while Connect answers. The mapped roster from the last successful read
-   is kept in the publication store and shown when a read fails or is slow (live-content.mjs,
-   owner's direction 3 December 2026); Connect stays the only source of profiles, and production
-   HTML and media contain no built-in people of their own.
+/* Public profiles are read on a page draw, through the held roster in live-content.mjs: a
+   warm copy asks Connect at most once a minute (the events pattern's hold, NC-5, ruled
+   21 November 2026, build approved 7 December 2026), so an edit or a removal shows within
+   that minute while Connect answers — or at once after a Refresh spoils the hold. The mapped
+   roster from the last successful read is kept in the publication store and shown when a
+   read fails or is slow (live-content.mjs, owner's direction 3 December 2026); Connect stays
+   the only source of profiles, and production HTML and media contain no built-in people of
+   their own.
    Uploaded photos use a fixed Connect path; visitor input can never choose a fetch origin.
    The photos themselves are kept on this site once validated (team-photo-cache.mjs): a page
-   draw still reads the roster live, so it only ever links a photo's current version, and a
-   version the site holds a fresh copy of is answered from that copy instead of fetching the
-   original from Connect again. */
+   draw reads the roster through the hold, so it links a photo's current version as the held
+   roster names it, and a version the site holds a fresh copy of is answered from that copy
+   instead of fetching the original from Connect again. */
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
 import { mapTeam, TEAM_EXPORT } from "../../ops/connect-feed.mjs";
 import { PHOTO_CACHE_FRESH_MS, cachedPhoto, cachePhoto, dropCachedPhoto } from "./team-photo-cache.mjs";
@@ -158,8 +161,8 @@ async function servePhoto(req, id, version, width, { type, body }) {
 
 /* A photo ask. A versioned ask the site holds a fresh copy of is answered from that copy —
    no Connect round trip, no original crossing the wire again — because the roster that linked
-   it was itself read from Connect on this page draw and names the photo's current version
-   (team-photo-cache.mjs sets out the whole arrangement). Any other ask is read from Connect
+   it was itself read from Connect within the roster's one-minute hold and names the photo's
+   current version (team-photo-cache.mjs sets out the whole arrangement). Any other ask is read from Connect
    as before, and what it validates is kept under the version asked for. A stale copy whose
    re-read fails is served rather than lost, the site's last-good habit; a re-read that says
    the photo is gone drops the copy and answers 404. */

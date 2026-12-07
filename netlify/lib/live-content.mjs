@@ -4,6 +4,12 @@
    as stale or unavailable — a failed or slow read from Connect shows the last roster this site
    received, and no visitor is told it may be out of date. Until a first roster has been
    received there is no copy to show, and a failed read reports unavailable as it did before.
+   Every catalogue, the roster included, is asked for at most once a minute by a warm copy —
+   the events pattern's hold (SHARED_FRESH_MS), spoiled at once by the refresh token below —
+   so a busy page costs Connect one read a minute per kind, not one per draw (NC-5, ruled
+   21 November 2026, build approved 7 December 2026). A change in Connect can therefore lag
+   by that minute, the trade the events pattern already accepts; the kept roster's own
+   no-expiry, never-stale fallback above is unchanged.
    One failed catalogue never replaces
    another with an empty success. Only mapped public data is persisted — and, since 23 November
    2026, the team photos themselves, as validated copies under each upload's current version
@@ -99,40 +105,51 @@ async function oneCatalogue(snap, kind, now, token) {
    answer that lands after the fuse still replaces the kept copy for the next draw. */
 export const TEAM_FUSE_MS = 2_000;
 
-/* The team roster's kept copy (owner's direction, 3 December 2026). Every draw asks Connect
-   first, so an edit or a removal in Connect shows at once while Connect answers; a read that
-   fails — or does not answer within the fuse — serves the roster from the last successful read.
-   Unlike resources and the wall, the kept roster never expires and is never labelled stale or
-   unavailable: the team sections show it as the roster, with no unavailable message and no
-   out-of-date notice, and a removal in Connect takes effect on the next successful read. Only
-   the mapped public roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is
-   not a published public field before teamNow returns it. */
-async function teamCatalogue(now) {
+/* The team roster's kept copy (owner's direction, 3 December 2026), held the way the other
+   catalogues and the events list are held (NC-5, ruled 21 November 2026, build approved
+   7 December 2026): a warm copy asks Connect at most once a minute (SHARED_FRESH_MS, the
+   events pattern's own hold) and the refresh token spoils the hold at once, so an edit or a
+   removal in Connect shows within the minute — or at once after a Refresh — instead of on
+   the very next draw as it did before NC-5. A read that fails — or does not answer within
+   the fuse — serves the roster from the last successful read. Unlike resources and the wall,
+   the kept roster never expires and is never labelled stale or unavailable: the team
+   sections show it as the roster, with no unavailable message and no out-of-date notice, and
+   a removal in Connect takes effect on the next successful read. Only the mapped public
+   roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is not a published
+   public field before teamNow returns it. */
+async function teamCatalogue(now, token) {
   const cfg = serviceConfigNow();
   const source = cfg?.url || '';
+  const key = `${source}:team`;
+  const cached = held.get(key);
+  if (cached && cached.until > now && (token === undefined || cached.token === token)) return cached.promise;
   const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
-  /* A store failure never turns a successful read into an unavailable section. */
-  const persist = async value => { try { await noteSet(storeKey, { source, at: now, value }); } catch { /* the read itself already succeeded */ } };
-  const attempt = teamNow();
-  try {
-    const value = await Promise.race([
-      attempt,
-      new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
-    ]);
-    await persist(value);
-    return { value, stale: false, unavailable: false };
-  } catch (e) {
-    /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
-       kept copy for the next draw; a failed one is reported here, once. */
-    attempt.then(persist, () => {});
-    console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
-    let previous = null;
-    try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
-    if (previous?.source === source && previous.value && Array.isArray(previous.value.people)) return { value: previous.value, stale: false, unavailable: false };
-    /* No roster has ever been received, so there is no copy to fall back on: the unavailable
-       state stands, as it did before the roster was kept. */
-    return { value: empty('team'), stale: true, unavailable: true };
-  }
+  const promise = (async () => {
+    /* A store failure never turns a successful read into an unavailable section. */
+    const persist = async value => { try { await noteSet(storeKey, { source, at: now, value }); } catch { /* the read itself already succeeded */ } };
+    const attempt = teamNow();
+    try {
+      const value = await Promise.race([
+        attempt,
+        new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
+      ]);
+      await persist(value);
+      return { value, stale: false, unavailable: false };
+    } catch (e) {
+      /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
+         kept copy for the next draw after the hold; a failed one is reported here, once. */
+      attempt.then(persist, () => {});
+      console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
+      let previous = null;
+      try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
+      if (previous?.source === source && previous.value && Array.isArray(previous.value.people)) return { value: previous.value, stale: false, unavailable: false };
+      /* No roster has ever been received, so there is no copy to fall back on: the unavailable
+         state stands, as it did before the roster was kept. */
+      return { value: empty('team'), stale: true, unavailable: true };
+    }
+  })();
+  held.set(key, { until: now + SHARED_FRESH_MS, promise, token });
+  return promise;
 }
 
 export function combineShared(...parts) {
@@ -144,19 +161,20 @@ export function combineShared(...parts) {
 export async function sharedNow(snap, { now = Date.now(), kinds = ['team', 'resources', 'wall'] } = {}) {
   if (snap?.prototype || snap?.shared?.source !== 'connect') return null;
   const wanted = kinds.filter(k => (k === 'alumni' || k === 'legal' || k === 'team' || SPECS[k]) && (k === 'alumni' || k === 'legal' || k === 'resources' || snap.shared.exports?.[k] === true));
-  const token = wanted.some(k => SPECS[k]) ? await tokenNow() : undefined;
+  const token = wanted.some(k => SPECS[k] || k === 'team') ? await tokenNow() : undefined;
   const entries = await Promise.all(wanted.map(async kind => {
     if (kind === 'alumni') return [kind, await alumniNow(snap.alumniSource)];
     if (kind === 'legal') return [kind, { value: await legalNow({ now }), stale: false, unavailable: false }];
     if (kind !== 'team') return [kind, await oneCatalogue(snap, kind, now, token)];
-    return [kind, await teamCatalogue(now)];
+    return [kind, await teamCatalogue(now, token)];
   }));
   return combineShared(Object.fromEntries(entries));
 }
 
 /* The reader is production-only; the image handler accepts only the fixed upload identity/version.
    Eligibility is settled by Connect on every read that fills or refreshes a kept copy, and the
-   roster that links a photo is read live on every page draw. No roster is needed to answer an image. */
+   roster that links a photo is the held roster (asked for at most once a minute, above). No
+   roster is needed to answer an image. */
 export async function teamPhotoResponse(req, id) {
   const snap = serverContent().render;
   if (snap?.prototype || !snap?.shared?.exports?.team) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store', 'netlify-cdn-cache-control': 'no-store' } });

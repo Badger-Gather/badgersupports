@@ -29,8 +29,12 @@ test('production keeps public people out of immutable HTML, sitemap, person path
  }
  assert.ok(!fs.existsSync(path.join(OUT,'about/our-team',PERSON.slug,'index.html')));
 });
-test('a successful read settles eligibility at once, including an empty roster',async()=>{
+test('a successful read settles eligibility on the next ask after the hold, including an empty roster',async()=>{
  await get('/about/our-team/');people=[];
+ /* NC-5: the roster is held for a minute (the events pattern's hold), so the empty roster
+    settles once the hold is forgotten here — in production it lapses with the minute, or at
+    once when a Refresh spoils it. */
+ forgetShared();
  assert.equal((await get('/about/our-team/fixture-profile/')).status,404);
  assert.ok(!(await(await get('/about/our-team/')).text()).includes(PERSON.name));
 });
