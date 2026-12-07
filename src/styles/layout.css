@@ -319,13 +319,15 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-bottom p { margin: 0; line-height: 1.5; }
 .footer-bottom .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
 /* The strip's closing block (owner, 7 Dec 2026): the build's own line and the copyright
-   line stand together in one cell spanning the strip's full width under the groups, a
-   small gap apart. The version is a disclosure on the site's native <details> pattern:
-   its summary is the click target at the band's control height, its plus turns as it
-   opens, and the commit it was built from (src/render/layout.mjs, from ops/build-info.mjs)
-   shows under it. Build data, not wording. The copyright line closes the block, in
-   Badger Gather's name (owner, 4 Dec 2026). */
-.footer-bottom .footer-close { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s1); }
+   line stand together in the Legal and Staff group, under its list — they stood in a
+   full-width row of their own under the groups until the owner had them moved into the
+   group to make the footer more compact (owner, 7 Dec 2026). A small gap sets them off
+   from the list above. The version is a disclosure on the site's native <details>
+   pattern: its summary is the click target at the band's control height, its plus turns
+   as it opens, and the commit it was built from (src/render/layout.mjs, from
+   ops/build-info.mjs) shows under it. Build data, not wording. The copyright line
+   closes the block, in Badger Gather's name (owner, 4 Dec 2026). */
+.footer-bottom .footer-close { display: flex; flex-direction: column; gap: var(--s1); margin-top: var(--s3); }
 .footer-version summary { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; cursor: pointer; list-style: none; }
 .footer-version summary::-webkit-details-marker { display: none; }
 .footer-version .footer-version-ic { width: 1rem; height: 1rem; flex: none; }

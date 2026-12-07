@@ -215,18 +215,20 @@ function footer(ctx) {
     <div class="footer-group">
       <h2>${ctx.t("footer.legalLabel")}</h2>
       <ul class="legal-list">${f.legal.map((l) => html`<li>${l.href.replace(/\/?$/, "") === "/operations/accessibility" ? link(ctx, l.href, l.label, { attrs: { "data-a11y-open": "" } }) : link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+      ${/* The strip's closing block: the build's own line and the copyright line stand
+           together in the Legal and Staff group, under its list. They stood in a row of
+           their own under the groups until the owner had them moved here to make the
+           footer more compact (owner, 7 Dec 2026). The version stands open (versioning
+           convention, 28 Nov 2026) and the commit it was built from folds under it on the
+           site's native <details> pattern (owner, 7 Dec 2026): the version is the click
+           target, and opening it shows the commit, so anyone can still tell what is live.
+           The words are the footer.version and footer.commit text keys, like every word
+           on the site; the build fills their values from its stamp (ops/build-info.mjs).
+           A render with no build behind it, or no version to show, draws no version
+           line. The copyright line, the footer's last word, stands in Badger Gather's
+           name (owner, 4 Dec 2026); its words are the footer.copyright text key. */
+      html`<div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<p class="footer-copy">${ctx.t("footer.copyright")}</p></div>`}
     </div>
-    ${/* The strip's closing block: the build's own line and the copyright line stand
-         together under the groups. The version stands open (versioning convention,
-         28 Nov 2026) and the commit it was built from folds under it on the site's native
-         <details> pattern (owner, 7 Dec 2026): the version is the click target, and opening
-         it shows the commit, so anyone can still tell what is live. The words are the
-         footer.version and footer.commit text keys, like every word on the site; the build
-         fills their values from its stamp (ops/build-info.mjs). A render with no build
-         behind it, or no version to show, draws no version line. The copyright line, the
-         footer's last word, stands in Badger Gather's name (owner, 4 Dec 2026); its words
-         are the footer.copyright text key. */
-    html`<div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<p class="footer-copy">${ctx.t("footer.copyright")}</p></div>`}
   </div>
 </div></footer>`;
 }

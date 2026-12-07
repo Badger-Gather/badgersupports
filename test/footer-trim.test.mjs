@@ -5,7 +5,8 @@
    shared 44px target the band's other lists keep. The strip's closing block: the version
    stands as a <details> disclosure in the site's native pattern, the commit it was built
    from folded under it until the version is opened, and the copyright line stands with
-   it in the same block. */
+   it in the same block — in the Legal and Staff group, under its list, not in a row of
+   its own under the groups (the relocation, owner, 7 Dec 2026). */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -48,6 +49,17 @@ test("the version is a closed disclosure; the commit shows only inside it, and t
   assert.ok(!footer.replace(block[0], "").includes("commit"), "no commit stands outside the disclosure");
   const close = footer.indexOf("footer-close");
   assert.ok(close >= 0 && close < footer.indexOf("footer-version") && footer.indexOf("footer-version") < footer.indexOf("footer-copy"), "version and copyright stand together in the closing block");
+});
+
+test("the closing block stands in the legal group under its list, not in a row of its own", () => {
+  const footer = footerOf(read("index.html"));
+  const legalHeading = footer.indexOf("Legal and staff");
+  const legalList = footer.indexOf("legal-list");
+  const close = footer.indexOf("footer-close");
+  assert.ok(legalHeading >= 0 && legalList > legalHeading && close > legalList, "the closing block stands in the legal group, under its list");
+  assert.ok(footer.indexOf("footer-copy") > close, "the copyright stands in the closing block");
+  const sheet = css();
+  assert.ok(!/\.footer-close\{[^}]*grid-column/.test(sheet), "the closing block spans no grid row of its own");
 });
 
 test("the link columns take a 32px target; the band's shared list rule keeps 44px", () => {
