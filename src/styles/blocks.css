@@ -1725,6 +1725,30 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 [data-page="pg-about-team"] .person-role { font-size: 1rem; overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
 [data-page="pg-about-team"] .person-name { font-size: var(--fs-h3); font-weight: 700; }
 [data-page="pg-about-team"] .person.is-role .person-role { display: grid; align-items: end; }
+/* The roster itself (owner, 7 Dec 2026: the cream ground and the composition rejected —
+   "poorly designed... try again"). The block frame carries the panel now: the brand red
+   ground the hero and the closing call to action wear (frame "block" in about-team.json),
+   so the white person cards sit on the red the way the style guide's cards sit on the
+   cream. What stands on the red turns cream: the section heading and the group headings,
+   which also give up their centring and take the page head's left place, so the heading
+   sits with its section. The group bar wraps inside the panel instead of scrolling
+   sideways past its edge, and stands in the deep red with the group in view on cream —
+   the block now loads secnav.js (team.mjs), so the mark is real and names the group the
+   reader is looking at. The advisors block below keeps the quiet shelf it had. */
+[data-page="pg-about-team"] [data-block="b-team"] > .wrap { padding-block: var(--s5); overflow: clip; }
+[data-page="pg-about-team"] [data-block="b-team"] .team-head { justify-items: start; text-align: left; }
+[data-page="pg-about-team"] [data-block="b-team"] .team-head h2 { color: var(--cream); }
+[data-page="pg-about-team"] [data-block="b-team"] .team-group-h { text-align: left; color: var(--cream); }
+[data-page="pg-about-team"] [data-block="b-team"] .secnav ul { flex-wrap: wrap; overflow-x: visible; background: var(--red-deep); }
+[data-page="pg-about-team"] [data-block="b-team"] .secnav-item { color: var(--cream); }
+[data-page="pg-about-team"] [data-block="b-team"] .secnav-item:hover { background: var(--red); }
+[data-page="pg-about-team"] [data-block="b-team"] .secnav-item[aria-current="location"] { background: var(--cream); color: var(--red-deep); box-shadow: none; }
+[data-page="pg-about-team"] [data-block="b-team"] :focus-visible { outline-color: var(--focus-on-red); }
+/* at phone width the bar wraps to a row of its own per group, where the pill radius would
+   round the whole bar into a blob; it takes the card radius the stack variant uses instead */
+@media (max-width: 860px) {
+  [data-page="pg-about-team"] [data-block="b-team"] .secnav ul { border-radius: var(--r-card); }
+}
 [data-page="pg-about-team"] [data-block="b-team-head"] { padding-block: var(--s5); }
 [data-page="pg-about-team"] [data-block="b-team-head"] h1 { font-size: var(--fs-page); }
 [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-photos { grid-template-rows: repeat(2, 8rem); }

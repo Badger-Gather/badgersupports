@@ -100,3 +100,17 @@ test("What We Do and the FAQ open with one heading and one big button", () => {
   }
   assert.match(section(read("about/what-we-do/index.html"), "b-wwd-craft"), /class="[^"]*\bis-flip\b/);
 });
+
+/* The roster's ground and its group bar (owner, 7 Dec 2026: the cream ground and the
+   composition rejected). The block frame is the red panel, not the quiet shelf; and the
+   bar the block renders is the section navigation, so the block must load the script
+   that marks the group in view — without it no segment is ever marked and the bar can
+   name a different group from the one on screen (the directions and places blocks,
+   which render the same bar, declare it). */
+test("the roster sits in the block frame and loads the script its group bar needs", async () => {
+  const def = (await import("../src/render/blocks/team.mjs")).default;
+  assert.ok([].concat(def.client || []).includes("secnav.js"), "the team block declares secnav.js");
+  const page = read("about/our-team/index.html");
+  assert.match(section(page, "b-team"), /class="[^"]*\bframe--block\b/, "the roster's frame is the block panel");
+  assert.match(section(page, "b-team-advisors"), /class="[^"]*\bframe--quiet\b/, "the advisors keep the quiet shelf");
+});
