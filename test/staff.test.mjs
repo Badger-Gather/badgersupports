@@ -16,7 +16,7 @@ import { freshServer, workshopAnswers, post, ORIGIN } from "./helpers.mjs";
 import * as router from "../netlify/lib/router.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { useConnect, resetQuoteCache } from "../netlify/lib/connect.mjs";
-import { deliverDue, deliveriesSettled } from "../netlify/lib/deliver.mjs";
+import { deliverDue, deliveriesSettled, MAX_ATTEMPTS } from "../netlify/lib/deliver.mjs";
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { netlifyLocation } from "../ops/dev-server.mjs";
 import { many, one, q, migrate } from "../netlify/lib/db.mjs";
@@ -25,7 +25,7 @@ import { build, loadContent } from "../ops/build.mjs";
 import { currentRevision, useStore, memoryStore, usePurger, noteGet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { currentForm, setSwitch } from "../netlify/lib/intake.mjs";
-import { launchForms } from "../src/shared/forms.mjs";
+import { servedForms } from "../src/shared/form-window.mjs";
 import { layStructure, emptyStructure } from "../src/shared/structure.mjs";
 import * as structureModule from "../src/shared/structure.mjs";
 
@@ -65,10 +65,16 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
     statusMethods: [],
     quotes: [],       // publicSigninQuotes: Connect's one shared list, [] when its Show switch is off
     quoteCalls: 0,
-    /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. */
+    /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. The page is
+       served at this address with or without a query; what Connect takes direction from is the fragment.
+       The one query value it may be handed is a return path on the site that sent it (P-3: Public
+       settles the value itself rather than passing a visitor's through) — anything else fails here. */
     approve(location) {
-      assert.ok(location.startsWith(`${CONNECT}/public-sso.html#`), `sign-in goes to Connect's page, not ${location}`);
-      const f = new URLSearchParams(location.split("#")[1]);
+      const u = new URL(location);
+      assert.equal(`${u.origin}${u.pathname}`, `${CONNECT}/public-sso.html`, `sign-in goes to Connect's page, not ${location}`);
+      for (const k of u.searchParams.keys()) assert.equal(k, "return", "nothing but a return path rides in the query");
+      if (u.searchParams.has("return")) assert.match(u.searchParams.get("return"), /^\/(?!\/)/, "and the return is a path on the site that sent it");
+      const f = new URLSearchParams(u.hash.slice(1));
       const code = b64u(crypto.randomBytes(24));
       codes.set(code, { client: f.get("client"), challenge: f.get("challenge"), redirect: f.get("redirect"), nonce: f.get("nonce"), used: false });
       return { code, state: f.get("state"), fragment: f };
@@ -191,7 +197,8 @@ test("a director signs in through Connect, and the staff page knows who they are
   assert.equal(f.get("client"), "badgersupports-public");
   assert.equal(f.get("redirect"), `${ORIGIN}/api/auth/callback`);
   assert.ok(f.get("challenge") && f.get("nonce"));
-  assert.ok(!loc.split("#")[0].includes("?"), "nothing about the sign-in is in the query string, where servers log it");
+  assert.ok(!/[?&](state|code|challenge|nonce)=/.test(loc.split("#")[0]), "no state, code or challenge is in the query string, where servers log it");
+  assert.equal(new URLSearchParams(loc.split("#")[0].split("?")[1] || "").get("return"), "/staff/", "the one query value is the return path, as returnPath() settled it");
   const authCookie = setCookies(start).find((c) => c.startsWith("bss_auth="));
   assert.match(authCookie, /HttpOnly/);
   assert.match(authCookie, /SameSite=Lax/);
@@ -298,6 +305,39 @@ test("a sign-in start works once, only in the browser that began it, and not for
   assert.equal((await one("SELECT return_to FROM auth_starts ORDER BY created_at DESC, return_to LIMIT 1")).return_to, "/staff/");
 });
 
+/* The address Connect receives is the function's Location as the platform delivers it: Netlify keeps
+   a request's query on a redirect whose address has none of its own (netlifyLocation, applied here as
+   the rig applies it). Before this fix the start's address had no query, so a visitor's ?return= rode
+   on to Connect exactly as sent; now the address carries the return as returnPath() settled it. */
+test("the address that reaches Connect carries the return as this site settled it, never as it was sent", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  const delivered = (res, search) => netlifyLocation(search, res.status, res.headers.get("location"));
+  const hostile = [
+    "https://elsewhere.test/landing",
+    "//elsewhere.test/landing",
+    "/" + "x".repeat(400),
+    "/staff/\r\nLocation: https://elsewhere.test/",
+    "javascript:alert(1)",
+  ];
+  for (const value of hostile) {
+    const search = `?return=${encodeURIComponent(value)}`;
+    const start = await handle(get(`/api/auth/start${search}`, { json: false }), ip());
+    assert.equal(start.status, 302);
+    const onward = delivered(start, search);
+    assert.ok(!onward.includes("elsewhere.test"), `nothing of the sent value reaches Connect: ${JSON.stringify(value.slice(0, 40))}`);
+    assert.ok(!onward.includes(encodeURIComponent(value)), "and not its encoded form either");
+    const u = new URL(onward);
+    assert.deepEqual([...u.searchParams.keys()], ["return"], "the return is the only thing in the query");
+    assert.equal(u.searchParams.get("return"), "/staff/", "and it is the settled path on this site");
+  }
+  // A good return is carried as itself.
+  const search = `?return=${encodeURIComponent("/forms/workshop-request/")}`;
+  const start = await handle(get(`/api/auth/start${search}`, { json: false }), ip());
+  assert.equal(new URL(delivered(start, search)).searchParams.get("return"), "/forms/workshop-request/");
+});
+
 test("Connect saying no, a note that does not check out, or Connect not answering, signs nobody in", async () => {
   await freshServer();
   for (const [mode, status, words] of [["refuse", 403, /did not confirm/], ["badsig", 403, /did not confirm/], ["wrongnonce", 403, /did not confirm/], ["down", 502, /./]]) {
@@ -372,7 +412,8 @@ test("a director reads only the forms Connect lets them read, edits only with si
   useConnect(editor.cfg);
   const e = await signIn(editor);
   const list = await (await handle(get("/api/staff/forms", { cookie: e.cookie }), ip())).json();
-  assert.deepEqual(list.forms, []);
+  assert.equal(list.forms.length, 14);
+  assert.ok(list.forms.every(f => f.canEdit && !f.canRead && !f.canSwitch && f.total === 0 && f.latest === null), "a wording editor gets form settings without answers or intake controls");
   assert.equal((await handle(staffPost("/api/staff/outbox/retry", {}, e.cookie), ip())).status, 403);
   const em = await (await handle(get("/api/staff/me", { cookie: e.cookie }), ip())).json();
   assert.deepEqual([em.canEdit, em.canPublish, em.waiting], [true, false, 0], "an editor still sees how many changes wait");
@@ -427,7 +468,8 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   assert.deepEqual([later.canRead, later.readAgain, later.canEdit, later.canPublish], [false, true, true, true], "an hour on, reading stops and the page says to sign in again");
   assert.deepEqual(await refusal(await answersFor(cookie)), [403, "auth.again"], "a direct request for answers is refused");
   assert.deepEqual(await refusal(await handle(staffPost("/api/staff/outbox/retry", {}, cookie), ip())), [403, "auth.again"]);
-  assert.deepEqual((await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms, [], "no form is listed");
+  const wordingOnly = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
+  assert.ok(wordingOnly.length === 14 && wordingOnly.every(f => !f.canRead && f.canEdit && f.total === 0 && f.latest === null), "wording settings remain available without answer access");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 200, "changing words still works");
   assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "and so does the publish file");
   assert.equal(fake.statusCalls, 0, "nothing asked Connect");
@@ -484,7 +526,9 @@ test("with Connect's status check on, a session is checked again after ten minut
   ({ cookie } = await signIn(fake));
   fake.scopes = ["forms.read:workshop-request", "site.edit", "site.publish"];
   await age(11);
-  assert.deepEqual((await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms.map((f) => f.key), ["workshop-request"]);
+  const narrowedForms = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
+  assert.deepEqual(narrowedForms.filter(f => f.canRead).map(f => f.key), ["workshop-request"]);
+  assert.ok(narrowedForms.filter(f => !f.canRead).every(f => f.canEdit && f.total === 0 && f.latest === null), "wording access cannot restore answer access");
   assert.deepEqual(await refusal(await answersFor(cookie, "programming-feedback")), [403, "staff.forbidden"]);
 
   // Switched off in Connect: the next check ends the session here.
@@ -660,7 +704,9 @@ test("a delivery that fails waits longer each time, shows as failing, and Try ag
   r = await row();
   assert.equal(r.attempts, 2);
   assert.ok(r.wait > 220 && r.wait <= 240, `four minutes, not ${r.wait}s`);
-  await q("UPDATE outbox SET attempts = 12 WHERE kind = 'connect.ingest'");
+  // Near the ceiling: the next wait would be sixteen minutes with no cap on it. (What happens AT the
+  // ceiling — the row parks, and only a person's Try again claims it — is the outbox suite's own test.)
+  await q(`UPDATE outbox SET attempts = ${MAX_ATTEMPTS - 2} WHERE kind = 'connect.ingest'`);
   await deliverDue({ force: true });
   assert.ok((await row()).wait <= 6 * 3600, "never more than six hours");
 
@@ -1108,14 +1154,14 @@ test("§12 analytics leakage: a page the API draws is not counted and not for se
 test("§12 editor to public page: a save is on the page the next visitor gets, and Restore puts it back", async () => {
   await freshServer();
   const out = path.join(ROOT, "local/test-build-editor-to-page");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
   const content = JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8"));
   useContent(content);
   useDist(out);
   const fake = fakeConnect({ scopes: ["site.edit"] });
   useConnect(fake.cfg);
   const { cookie } = await signIn(fake);
-  const visitor = async () => (await handlePage(new Request(`${ORIGIN}/`), { today: "2026-10-20" })).text();
+  const visitor = async () => (await handlePage(new Request(`${ORIGIN}/`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text();
   const before = await visitor();
   assert.equal(before, fs.readFileSync(path.join(out, "index.html"), "utf8"));
   const shown = content.editable[HERO].shown;
@@ -1134,7 +1180,7 @@ test("§12 editor to public page: a save is on the page the next visitor gets, a
 test("item 17: the switch opens and closes a form with no deploy, Open needs a second yes, and only forms.switch may use it", async () => {
   await freshServer();
   const out = path.join(ROOT, "local/test-build-form-switch");
-  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
   useContent(JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8")));
   useDist(out);
   const cleared = [];
@@ -1145,11 +1191,13 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     const other = await as({ scopes: ["forms.switch:workshop-request"] });
     const switcher = await as({ scopes: ["forms.switch:*"], name: "Avery Example" });
     const flip = (cookie, key, body, opts) => handle(staffPost(`/api/staff/forms/${key}/switch`, body, cookie, opts), ip());
-    const visitor = async (p) => (await handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20" })).text();
+    const visitor = async (p) => (await handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text();
     const FORM = "resource-problem", PAGE = "/forms/resource-problem/";
-    const before = await visitor(PAGE);
-    assert.equal(before, fs.readFileSync(path.join(out, "forms/resource-problem/index.html"), "utf8"), "no switch row: the build's page byte for byte");
-    assert.match(before, /data-form-closed="resource-problem"/);
+    const built = await visitor(PAGE);
+    assert.equal(built, fs.readFileSync(path.join(out, "forms/resource-problem/index.html"), "utf8"), "no switch row: the build's page byte for byte");
+    assert.doesNotMatch(built, /data-form-closed/, "shipped open");
+    await setSwitch(FORM, "closed", "fixture");
+    assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/, "a director closed it");
 
     assert.equal((await handle(post(`/api/staff/forms/${FORM}/switch`, { state: "open", confirm: FORM }), ip())).status, 401, "signed out");
     assert.deepEqual(await refusal(await flip(reader.cookie, FORM, { state: "open", confirm: FORM })), [403, "staff.forbidden"], "reading answers is not switching");
@@ -1160,7 +1208,7 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     assert.deepEqual(await refusal(await flip(switcher.cookie, FORM, { state: "open", confirm: "workshop-request" })), [409, "switch.confirm"], "a yes for another form");
     assert.deepEqual(await refusal(await flip(switcher.cookie, FORM, { state: "on" })), [400, "switch.state"]);
     assert.deepEqual(await refusal(await flip(switcher.cookie, "no-such-form", { state: "closed" })), [404, "form.unknown"]);
-    assert.equal((await many("SELECT * FROM form_state")).length, 0, "nothing refused was written");
+    assert.deepEqual((await many("SELECT form_key, state FROM form_state")).map((r) => [r.form_key, r.state]), [[FORM, "closed"]], "nothing refused was written");
     assert.deepEqual(cleared, [], "and nothing was cleared");
 
     const opened = await flip(switcher.cookie, FORM, { state: "open", confirm: FORM });
@@ -1192,12 +1240,13 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/);
 
     // A door to a form shows its state on the pages that carry the door: the home page and Get Involved.
+    await flip(switcher.cookie, "staff-application", { state: "closed" });
     cleared.length = 0;
     const doors = async () => [await visitor("/"), await visitor("/join/get-involved/")].map((h) => (h.match(/chip--closed/g) || []).length);
     const shut = await doors();
     assert.ok(shut.every((n) => n > 0), "the staff application's door says Applications Closed");
     assert.equal((await flip(switcher.cookie, "staff-application", { state: "open", confirm: "staff-application" })).status, 200);
-    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-get-involved", "page:pg-home"]);
+    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-form-staff-application", "page:pg-get-involved", "page:pg-home"]);
     assert.deepEqual(await doors(), shut.map((n) => n - 1), "open: the doors drop the tag");
     await flip(switcher.cookie, "staff-application", { state: "closed" });
     assert.deepEqual(await doors(), shut);
@@ -1217,18 +1266,25 @@ test("item 17: a switch the CDN could not clear still holds, and the reply says 
   } finally { usePurger(null); }
 });
 
-test("item 17: at launch a form points to its Google Form until the switch decides; then the switch alone says open or closed", async () => {
+test("item 17: a form serves its shipped state until the switch decides; then the switch alone says open or closed", async () => {
   await freshServer();
-  useContent({ ...serverContent(), forms: launchForms(serverContent().forms) });
+  useContent({ ...serverContent(), forms: servedForms(serverContent().forms) });
   const at = await currentForm("workshop-request");
-  assert.equal(at.state, "closed");
-  assert.match(at.def.elsewhere, /^https:\/\/docs\.google\.com\/forms\//, "no switch row: the launch build's link stands");
-  await setSwitch("workshop-request", "open", "test");
-  const open = await currentForm("workshop-request");
-  assert.deepEqual([open.state, open.def.elsewhere], ["open", undefined]);
+  assert.deepEqual([at.state, at.def.elsewhere ? "elsewhere" : null], ["open", null], "no switch row: the shipped open state stands");
   await setSwitch("workshop-request", "closed", "test");
   const shut = await currentForm("workshop-request");
-  assert.deepEqual([shut.state, shut.def.elsewhere], ["closed", undefined], "closed by a director: its own message, not the Google Form");
+  assert.deepEqual([shut.state, shut.def.elsewhere], ["closed", undefined], "closed by a director: its own message, not a Google Form");
+  await setSwitch("workshop-request", "open", "test");
+  assert.equal((await currentForm("workshop-request")).state, "open");
+});
+
+test("a shipped intake window closes a form with no saved dates on its own date; saved dates replace it", async () => {
+  await freshServer();
+  const before = Date.parse("2026-12-19T05:58:00Z"), after = Date.parse("2026-12-19T05:59:00Z");
+  const open = await currentForm("staff-application", { now: before });
+  assert.deepEqual([open.state, open.settings.closesAt, open.settings.version], ["open", "2026-12-18T23:59", 0]);
+  const ended = await currentForm("staff-application", { now: after });
+  assert.deepEqual([ended.state, ended.stateReason], ["closed", "ended"]);
 });
 
 /* ------------------------------------------------------------------ pages: drafts, preview, restore (item 16) */
@@ -1239,7 +1295,7 @@ async function pagesSite(t) {
   await freshServer();
   if (!pagesBuild) {
     const out = path.join(ROOT, "local/test-build-pages");
-    await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20" });
+    await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
     pagesBuild = { out, content: JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8")) };
   }
   useContent(pagesBuild.content);
@@ -1252,7 +1308,7 @@ async function pagesSite(t) {
 }
 const pagesNow = async (cookie) => (await handle(get("/api/staff/pages", { cookie }), ip())).json();
 const change = async (cookie, body, opts) => { const r = await handle(staffPost("/api/staff/pages", body, cookie, opts), ip()); return { status: r.status, body: await r.json() }; };
-const visit = (p) => handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20" });
+const visit = (p) => handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
 const preview = (cookie, id) => handle(get(`/api/staff/preview/${id}`, { cookie, json: false }), ip());
 const saveWord = async (cookie, target, expected, value) => (await handle(staffPost("/api/staff/edit/save", { target, expected, value }, cookie), ip())).json();
 const sourceOf = async (cookie, id) => (await (await handle(get(`/api/staff/edit/source?page=${id}`, { cookie }), ip())).json()).entries;
@@ -1570,8 +1626,8 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   const publisher = await as(["site.edit", "site.publish"]);
   const P = "pg-about-what-we-do", URL_ = "/about/what-we-do/";
   const s = await sectionsOf(publisher, P);
-  assert.deepEqual(s.body.sections.map((x) => x.id), ["b-wwd-head", "b-wwd-groups", "b-wwd-craft", "b-wwd-workshops", "b-wwd-more", "b-wwd-uhs"]);
-  const first = await change(editor, { action: "sectionOrder", expected: s.body.version, page: P, order: ["b-wwd-head", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-more", "b-wwd-uhs"] });
+  assert.deepEqual(s.body.sections.map((x) => x.id), ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-workshops", "b-wwd-more", "b-wwd-uhs"]);
+  const first = await change(editor, { action: "sectionOrder", expected: s.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-more", "b-wwd-uhs"] });
   assert.equal(first.status, 200, JSON.stringify(first.body));
   const no = await change(editor, { action: "sectionRetire", expected: first.body.version, page: P, section: "b-wwd-craft" });
   assert.equal(no.status, 403, "retiring from a live page is a publisher's");
@@ -1586,12 +1642,12 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   assert.equal((await saveWord(editor, open.target, open.current, "Made-up Words Kept")).changed, true, "a save already open on its words is still taken");
   const listed = await sectionsOf(editor, P);
   assert.deepEqual(listed.body.retired.map((x) => x.id), ["b-wwd-craft"]);
-  const o = await change(editor, { action: "sectionOrder", expected: listed.body.version, page: P, order: ["b-wwd-head", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-uhs"] });
+  const o = await change(editor, { action: "sectionOrder", expected: listed.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft-gallery", "b-wwd-uhs"] });
   assert.equal(o.status, 200, JSON.stringify(o.body));
   const back = await change(editor, { action: "sectionBack", expected: o.body.version, page: P, section: "b-wwd-craft" });
   assert.equal(back.status, 200, JSON.stringify(back.body));
   assert.deepEqual(blockOrder(await (await visit(URL_)).text()).filter((x) => x.startsWith("b-wwd-")),
-    ["b-wwd-head", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-uhs"], "back after the section it followed when it went");
+    ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-uhs"], "back after the section it followed when it went");
   assert.equal(await craftWords(), offered, "Put Back returns its words to the edit list");
   assert.match(await (await visit(URL_)).text(), /Made-up Words Kept/, "the words saved while it was retired show when it is back");
   const twiceBack = await change(editor, { action: "sectionBack", expected: back.body.version, page: P, section: "b-wwd-craft" });
@@ -1601,6 +1657,11 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   const retireFrom = async (page, section) => change(publisher, { action: "sectionRetire", expected: (await sectionsOf(publisher, page)).body.version, page, section });
   const linkTo = async (page, href) => (await sourceOf(publisher, page)).find((e) => e.kind === "link" && e.current === href);
   assert.deepEqual((await retireFrom("pg-home", "b-home-craft")).body.error, "section.linked", "the hero's circle lands on its anchor");
+  // Establish the cross-page anchor explicitly; referral defaults may link to the whole page.
+  const housingLink = await linkTo("pg-referral-cards", "/initiatives/housing-hub/");
+  assert.ok(housingLink);
+  const housingSaved = await saveWord(publisher, housingLink.target, housingLink.current, "/initiatives/housing-hub/#resources");
+  assert.equal(housingSaved.changed, true, JSON.stringify(housingSaved));
   assert.deepEqual((await retireFrom("pg-housing-hub", "b-hh-resources")).body.error, "section.linked", "another page links to its anchor");
   const own = await linkTo("pg-about-faq", "#b-faq-ops");
   assert.ok(own, "the FAQ links to its own section");
@@ -1771,7 +1832,7 @@ test("item 15, settings (a): a publisher's new site name is in every page's titl
     "/about/our-team/": `Our Team — ${SITE_NAME}`,
     "/directions/sac-mhh/": `Directions to Student Mental Health Hub — ${SITE_NAME}`,
     "/about/our-team/avery-example/": `Avery Example, Executive Director — ${SITE_NAME}`,
-    "/forms/email-list/preview/": `Preview: Join Our Email List — ${SITE_NAME}`,
+    "/forms/email-list/": `Request Email Updates — ${SITE_NAME}`,
     "/programs/spring-retreat/": `Spring Retreat — ${SITE_NAME}`,
     "/staff/": `Staff Sign-In — ${SITE_NAME}`,
     "/no-such-page-here/": `Page Not Found — ${SITE_NAME}`,
@@ -1868,6 +1929,11 @@ test("item 15, settings (e): a stale tab is refused 409; another field, a bad ad
     [{ accessibilityEmail: "one@@example.org" }, "settings.email"],
     [{ accessibilityEmail: `${"x".repeat(243)}@example.org` }, "settings.email"],
     [{ accessibilityEmail: "" }, "settings.email"],
+    [{ craftPhotoCount: 0 }, "settings.craftPhotoCount"],
+    [{ craftPhotoCount: 13 }, "settings.craftPhotoCount"],
+    [{ craftPhotoCount: "six" }, "settings.craftPhotoCount"],
+    [{ craftLayout: "rows" }, "settings.craftLayout"],
+    [{ craftLayout: "" }, "settings.craftLayout"],
   ];
   for (const [values, code] of refused) {
     const no = await saveSettings(publisher, values, now);
@@ -1893,7 +1959,8 @@ test("item 15, settings (f): one save sets all three, publishes them, and clears
   assert.deepEqual((await currentRevision()).structure.settings, all, "the published revision carries them");
   const list = await pagesNow(publisher);
   assert.deepEqual(list.settings, all);
-  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL });
+  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
+    "the three saved, and the Safety Exit destination and the Craft Nights gallery's two at the build's own values, unsaved");
 });
 
 test("item 15, settings (g): bringing back an earlier version brings back its settings, and one from before any brings back the build's", async (t) => {
@@ -1964,7 +2031,7 @@ test("item 15, settings (i): a stale tab's refusal carries the settings saved si
   const typed = { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL };
   const stale = await saveSettings(mine, typed, v.version);
   assert.deepEqual([stale.status, stale.body.error, stale.body.current], [409, "pages.conflict", other.body.version]);
-  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org" },
+  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
     "the refusal carries the settings as saved at the version it names");
   assert.equal(await homeTitle(), "Their Test Name — peer support at UW–Madison", "nothing of mine was saved");
   const page = await change(mine, { action: "add", expected: v.version, title: "Spring Retreat", path: "/programs/spring-retreat/" });
@@ -2010,11 +2077,11 @@ test("item 15, rooms (a): a publisher's new room words show on the list of rooms
   assert.doesNotMatch(craft, /SAC Caucus Room/, "the file's short name is gone from the page");
   const { eventSections, calendarFile, forgetEvents } = await import("../netlify/lib/live-events.mjs");
   forgetEvents();
-  const feed = await eventSections("pg-craft-nights", { today: "2026-10-20" });
+  const feed = await eventSections("pg-craft-nights", { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
   assert.ok(Object.values(feed.blocks).some((h) => unescape(h).includes(`<strong>${ROOM_WORDS.short}</strong>`)), "the page's event feed (/api/events)");
-  const roomFeed = await eventSections(`pg-place-${ROOM}`, { today: "2026-10-20" });
+  const roomFeed = await eventSections(`pg-place-${ROOM}`, { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
   assert.ok(Object.values(roomFeed.blocks).some((h) => new RegExp(`<h1 id="[^"]+">${ROOM_WORDS.name}</h1>`).test(unescape(h))), "the room page's own feed (/api/events), which draws the room");
-  const ics = (await calendarFile("craft-2026-10-20", { today: "2026-10-20" })).text.replace(/\r\n /g, "");
+  const ics = (await calendarFile("craft-2026-10-20", { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text.replace(/\r\n /g, "");
   assert.match(ics, new RegExp(`LOCATION:${ROOM_WORDS.name}\\\\, ${ROOM_WORDS.building}\\\\, `), "the calendar file (/api/calendar)");
 });
 
@@ -2175,4 +2242,149 @@ test("a resource form with no choices refuses Open without persisting a false op
   const res = await handle(staffPost("/api/staff/forms/resource-problem/switch", { state: "open", confirm: "resource-problem" }, cookie), ip());
   assert.equal(res.status, 409); assert.equal((await res.json()).error, "switch.empty");
   assert.equal((await many("SELECT * FROM form_state WHERE form_key = 'resource-problem'")).length, 0);
+});
+
+
+test("FAQ saved answers, question-section copies and page copies work through staff APIs", async t => {
+  const { as } = await pagesSite(t), editor = await as(["site.edit", "site.publish"]);
+  const target = "page:pg-about-faq:b-faq-groups/items/0/a";
+  const entry = (await sourceOf(editor, "pg-about-faq")).find(e => e.target === target);
+  assert.ok(entry, "the original saved answer target remains available");
+  assert.equal((await saveWord(editor, target, entry.current, "Example saved peer support answer.")).changed, true);
+  const sections = await sectionsOf(editor, "pg-about-faq");
+  const copied = await change(editor, { action: "sectionCopy", expected: sections.body.version, page: "pg-about-faq", section: "b-faq-groups" });
+  assert.equal(copied.status, 200, JSON.stringify(copied.body));
+  let html = await (await visit("/about/faq/")).text();
+  assert.deepEqual(twice(html), [], "question and display group ids are unique after copying");
+  assert.equal((html.match(/Example saved peer support answer/g) || []).length, 2);
+  const pages = await pagesNow(editor);
+  const page = await change(editor, { action: "copy", expected: pages.version, page: "pg-about-faq", title: "Example FAQ Copy", path: "/about/example-faq/" });
+  assert.equal(page.status, 200, JSON.stringify(page.body));
+  html = await (await preview(editor, page.body.page)).text();
+  assert.deepEqual(twice(html), []);
+  assert.match(html, /id="b-faq-groups-first-visit"/);
+  assert.match(html, /id="q-group-therapy"/);
+  assert.match(html, /Example saved peer support answer/);
+});
+
+test("FAQ grouping and peer expectations links protect their sections through the staff API", async t => {
+  const { as } = await pagesSite(t), publisher = await as(["site.edit", "site.publish"]);
+  for (const [page, section] of [["pg-about-faq", "b-faq-groups"], ["pg-peer-groups", "b-pg-how"]]) {
+    const state = await sectionsOf(publisher, page);
+    const r = await change(publisher, { action: "sectionRetire", expected: state.body.version, page, section });
+    assert.equal(r.status, 422, JSON.stringify(r.body));
+    assert.equal(r.body.error, "section.linked");
+  }
+});
+
+
+test("Craft saved wording, archive copies and copied page anchors work through staff APIs", async t => {
+  const { as } = await pagesSite(t), editor = await as(["site.edit", "site.publish"]);
+  const targets = ["page:pg-craft-nights:b-cn-expect/items/2/text", "page:pg-craft-nights:b-cn-access/body/0"];
+  for (const [i,target] of targets.entries()) {
+    const row = (await sourceOf(editor, "pg-craft-nights")).find(e=>e.target===target);assert.ok(row,target);
+    assert.equal((await saveWord(editor,target,row.current,`Example saved craft wording ${i}.`)).changed,true);
+  }
+  let state = await sectionsOf(editor,"pg-craft-nights");
+  const copied = await change(editor,{action:"sectionCopy",expected:state.body.version,page:"pg-craft-nights",section:"b-cn-past-work"});
+  assert.equal(copied.status,200,JSON.stringify(copied.body));
+  let html = await (await visit("/join/craft-nights/")).text();assert.deepEqual(twice(html),[]);
+  const source = await sourceOf(editor,"pg-craft-nights");
+  assert.ok(source.some(r=>r.target===`page:pg-craft-nights:${copied.body.section}/items/0/title`));
+  for (const section of ["b-cn-expect","b-cn-past-work","b-cn-cta"]) {
+    state=await sectionsOf(editor,"pg-craft-nights");
+    const refused=await change(editor,{action:"sectionRetire",expected:state.body.version,page:"pg-craft-nights",section});
+    assert.equal(refused.body.error,"section.linked",JSON.stringify(refused.body));
+  }
+  const pages=await pagesNow(editor),r=await change(editor,{action:"copy",expected:pages.version,page:"pg-craft-nights",title:"Example Craft Copy",path:"/join/example-craft/"});
+  assert.equal(r.status,200,JSON.stringify(r.body));html=await(await preview(editor,r.body.page)).text();assert.deepEqual(twice(html),[]);
+  for (const id of ["b-cn-expect","b-cn-past-work","b-cn-cta"])assert.ok(html.includes(`id="${id}"`),id);
+  assert.match(html,/Example saved craft wording 0/);assert.match(html,/Example saved craft wording 1/);
+});
+
+test("Workshop details save, preview and restore activity text without losing quotation edits", async (t) => {
+  const { as } = await pagesSite(t), editor = await as(["site.edit"]);
+  for (const [suffix, short] of [["support-networks", "sn"], ["stress-management-self-care", "sc"], ["navigating-housing", "nh"]]) {
+    const id = `pg-btw-${suffix}`, address = `/join/request-a-workshop/behind-the-workshop/${suffix}/`;
+    const source = await sourceOf(editor, id);
+    for (const path of [`b-btw-${short}-activity/disclosure`, `b-btw-${short}-activity/preview/0`, `b-btw-${short}-quote/body/0`]) {
+      const target = `page:${id}:${path}`, row = source.find(e => e.target === target), phrase = "Example saved workshop detail.";
+      assert.ok(row, target); assert.equal((await saveWord(editor, target, row.current, phrase)).changed, true);
+      assert.ok((await (await visit(address)).text()).includes(phrase));
+      const r = await preview(editor, id); assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store"); assert.ok((await r.text()).includes(phrase));
+      const historyPath = `/api/staff/edit/history?target=${encodeURIComponent(target)}`;
+      const before = await (await handle(get(historyPath, {cookie:editor}), ip())).json();
+      assert.equal((await saveWord(editor, target, phrase, row.current)).changed, true);
+      const after = await (await handle(get(historyPath, {cookie:editor}), ip())).json();
+      assert.equal(after.versions.length, before.versions.length + 1); assert.deepEqual(after.versions.slice(1), before.versions);
+    }
+  }
+});
+
+test("Workshop comparison saves, restores and previews new and old fields through existing staff APIs", async (t) => {
+  const { as } = await pagesSite(t), editor = await as(["site.edit"]);
+  const id = "pg-request-a-workshop", address = "/join/request-a-workshop/";
+  const source = await sourceOf(editor, id);
+  const targets = ["b-rw-networks/body/0", "b-rw-networks/audience", "b-rw-networks/disclosure", "b-rw-networks/preview/0", "b-rw-head/links/0/label"];
+  for (const [i, path] of targets.entries()) {
+    const target = `page:${id}:${path}`, row = source.find(e => e.target === target);
+    assert.ok(row, target);
+    const phrase = `Example workshop wording ${i + 1}`;
+    const saved = await saveWord(editor, target, row.current, phrase);
+    assert.equal(saved.changed, true, JSON.stringify(saved));
+    assert.match(await (await visit(address)).text(), new RegExp(phrase));
+    const r = await preview(editor, id);
+    assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
+    assert.match(await r.text(), new RegExp(phrase));
+    const historyPath = `/api/staff/edit/history?target=${encodeURIComponent(target)}`;
+    const before = await (await handle(get(historyPath, { cookie: editor }), ip())).json();
+    const restored = await saveWord(editor, target, phrase, row.current);
+    assert.equal(restored.changed, true);
+    const after = await (await handle(get(historyPath, { cookie: editor }), ip())).json();
+    assert.equal(after.versions.length, before.versions.length + 1);
+    assert.deepEqual(after.versions.slice(1), before.versions);
+  }
+  const publisher = await as(["site.edit", "site.publish"], "Avery Example");
+  let now = await pagesNow(publisher);
+  const linked = await change(publisher, { action: "sectionRetire", page: id, section: "b-rw-networks", expected: now.version });
+  assert.equal(linked.body.error, "section.linked");
+  now = await pagesNow(editor);
+  const copied = await change(editor, { action: "copy", page: id, expected: now.version, title: "Example Workshop Comparison", path: "/example-workshop-comparison/" });
+  assert.equal(copied.status, 200, JSON.stringify(copied.body));
+  const r = await preview(editor, copied.body.page), html = await r.text();
+  assert.equal(r.status, 200); assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
+  for (const part of ["networks", "selfcare", "advocacy", "housing"]) {
+    assert.match(html, new RegExp(`href="#b-rw-${part}"`));
+    assert.match(html, new RegExp(`id="b-rw-${part}"`));
+    assert.match(html, new RegExp(`id="b-rw-${part}-preview"`));
+  }
+  assert.equal((await visit("/example-workshop-comparison/")).status, 404);
+  assert.match(html, /topic=support_network/);
+});
+
+
+test("History saves, previews and restores narrative and links with existing permissions", async (t) => {
+  const {as}=await pagesSite(t), editor=await as(["site.edit"]), id="pg-about-history";
+  const source=await sourceOf(editor,id);
+  const paths=["b-history-head/title","b-history-head/lead","b-history-head/links/0/label","b-history-head/links/0/href","b-history-era-1/title","b-history-era-6/body/1","b-history-era-8/links/0/label","b-history-era-8/links/0/href"];
+  for(const [i,path] of paths.entries()) {
+    const target=`page:${id}:${path}`,row=source.find(e=>e.target===target);assert.ok(row,target);
+    const value=path.endsWith("/href")?"/join/craft-nights/":`Example history wording ${i}`;
+    assert.equal((await saveWord(editor,target,row.current,value)).changed,true);
+    assert.ok((await(await visit("/about/history/")).text()).includes(value));
+    const r=await preview(editor,id);assert.equal(r.status,200);assert.equal(r.headers.get("cache-control"),"no-store");assert.ok((await r.text()).includes(value));
+    const hp=`/api/staff/edit/history?target=${encodeURIComponent(target)}`;
+    const before=await(await handle(get(hp,{cookie:editor}),ip())).json();
+    assert.equal((await saveWord(editor,target,value,row.current)).changed,true);
+    const after=await(await handle(get(hp,{cookie:editor}),ip())).json();assert.equal(after.versions.length,before.versions.length+1);assert.deepEqual(after.versions.slice(1),before.versions);
+    const stale=await handle(staffPost("/api/staff/edit/save",{target,expected:value,value:path.endsWith("/href")?"/join/peer-support-groups/":"Stale history edit"},editor),ip());assert.equal(stale.status,409);
+  }
+  const target=`page:${id}:b-history-head/title`;
+  for(const scopes of [["forms.read:workshop-request"],["site.publish"]]) {
+    const limited=await as(scopes);
+    assert.equal((await handle(get(`/api/staff/edit/source?page=${id}`,{cookie:limited}),ip())).status,403);
+    assert.equal((await handle(get(`/api/staff/edit/history?target=${encodeURIComponent(target)}`,{cookie:limited}),ip())).status,403);
+    assert.equal((await handle(staffPost("/api/staff/edit/save",{target,expected:"History of Badger Supports",value:"Unauthorized edit"},limited),ip())).status,403);
+  }
+  assert.equal((await handle(get(`/api/staff/edit/source?page=${id}`),ip())).status,401);
 });

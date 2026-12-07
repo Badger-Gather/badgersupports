@@ -15,7 +15,94 @@
       "primary": {
         "label": "608-265-5600 (option 9)",
         "href": "tel:+16082655600"
-      }
+      },
+      "photos": [
+        "m-take-ribbon",
+        "m-window-hand-heart"
+      ]
+    },
+    {
+      "id": "b-res-nav",
+      "steps": [
+        {
+          "id": "start",
+          "options": [
+            {
+              "id": "tutoring",
+              "label": "Tutoring or study skills",
+              "results": [
+                "greater-university-tutoring-service"
+              ]
+            },
+            {
+              "id": "access",
+              "label": "Disability accommodations or access",
+              "results": [
+                "mcburney-disability-resource-center"
+              ]
+            },
+            {
+              "id": "course",
+              "label": "A course that is not going well",
+              "next": "course"
+            },
+            {
+              "id": "direction",
+              "label": "Exploring majors or careers",
+              "results": [
+                "career-exploration-center"
+              ]
+            },
+            {
+              "id": "international",
+              "label": "I am an international student",
+              "results": [
+                "international-student-services"
+              ]
+            },
+            {
+              "id": "technology",
+              "label": "A computer or technology for coursework",
+              "results": [
+                "doit-computer-lending-program"
+              ]
+            }
+          ],
+          "prompt": "What do you need help with?"
+        },
+        {
+          "id": "course",
+          "options": [
+            {
+              "id": "material",
+              "label": "I need help with the material",
+              "results": [
+                "greater-university-tutoring-service"
+              ]
+            },
+            {
+              "id": "barrier",
+              "label": "An access barrier in the course",
+              "results": [
+                "mcburney-disability-resource-center"
+              ]
+            },
+            {
+              "id": "wellbeing",
+              "label": "Stress or wellbeing is affecting my coursework",
+              "results": [
+                "uhs-mhs-workshops",
+                "greater-university-tutoring-service"
+              ]
+            }
+          ],
+          "prompt": "What is getting in the way?"
+        }
+      ],
+      "title": "Not Sure What You Need?",
+      "type": "navigator",
+      "lead": "Two questions, then the offices that fit — with phone numbers.",
+      "note": "This tool points you to resources and their official contacts; it is not academic advising."
     },
     {
       "id": "b-res-list",
@@ -23,35 +110,112 @@
       "title": "Browse by Topic",
       "source": "resources",
       "topics": [
-        { "id": "mental-health", "label": "Mental Health & Wellbeing", "category": "mental_emotional_health", "aliases": ["health"] },
-        { "id": "basic-needs", "label": "Basic Needs", "category": "food_essential_needs" },
-        { "id": "housing", "label": "Housing", "category": "housing" },
-        { "id": "safety", "label": "Safety & Survivor Support", "category": "safety_survivor_support" },
-        { "id": "financial", "label": "Financial Support", "category": "financial_support" },
-        { "id": "physical-health", "label": "Physical Health", "category": "physical_health" },
-        { "id": "academic", "label": "Academic Support", "category": "academic_learning" },
-        { "id": "community", "label": "Community & Involvement", "category": "identity_belonging", "aliases": ["identity-based"] },
-        { "id": "student-assistance", "label": "Student Assistance", "category": "navigation_general" },
-        { "id": "career", "label": "Career & Employment", "category": "career_employment" },
-        { "id": "family-care", "label": "Child & Family Care", "category": "parenting_child_care" },
-        { "id": "legal", "label": "Legal Services", "category": "legal_rights" },
-        { "id": "disability", "label": "Disability & Accessibility", "category": "disability_access" },
-        { "id": "technology", "label": "Technology", "category": "technology_access" },
-        { "id": "transportation", "label": "Transportation", "category": "transportation" },
-        { "id": "research", "label": "Research & Creative Work", "category": "research_creation" }
-      ]
+        {
+          "id": "mental-health",
+          "label": "Mental Health & Wellbeing",
+          "category": "mental_emotional_health",
+          "aliases": [
+            "health"
+          ]
+        },
+        {
+          "id": "basic-needs",
+          "label": "Basic Needs",
+          "category": "food_essential_needs"
+        },
+        {
+          "id": "housing",
+          "label": "Housing",
+          "category": "housing"
+        },
+        {
+          "id": "safety",
+          "label": "Safety & Survivor Support",
+          "category": "safety_survivor_support"
+        },
+        {
+          "id": "financial",
+          "label": "Financial Support",
+          "category": "financial_support"
+        },
+        {
+          "id": "physical-health",
+          "label": "Physical Health",
+          "category": "physical_health"
+        },
+        {
+          "id": "academic",
+          "label": "Academic Support",
+          "category": "academic_learning"
+        },
+        {
+          "id": "community",
+          "label": "Community & Involvement",
+          "category": "identity_belonging",
+          "aliases": [
+            "identity-based"
+          ]
+        },
+        {
+          "id": "student-assistance",
+          "label": "Student Assistance",
+          "category": "navigation_general"
+        },
+        {
+          "id": "career",
+          "label": "Career & Employment",
+          "category": "career_employment"
+        },
+        {
+          "id": "family-care",
+          "label": "Child & Family Care",
+          "category": "parenting_child_care"
+        },
+        {
+          "id": "legal",
+          "label": "Legal Services",
+          "category": "legal_rights"
+        },
+        {
+          "id": "disability",
+          "label": "Disability & Accessibility",
+          "category": "disability_access"
+        },
+        {
+          "id": "technology",
+          "label": "Technology",
+          "category": "technology_access"
+        },
+        {
+          "id": "transportation",
+          "label": "Transportation",
+          "category": "transportation"
+        },
+        {
+          "id": "research",
+          "label": "Research & Creative Work",
+          "category": "research_creation"
+        }
+      ],
+      "feedback": [
+        "For requests or feedback on this resource list, please email us."
+      ],
+      "feedbackLink": {
+        "label": "directors@badgersupports.org",
+        "href": "mailto:directors@badgersupports.org"
+      }
     },
     {
-      "id": "b-res-feedback",
+      "id": "b-res-explore",
       "type": "text",
+      "title": "Explore Campus",
       "body": [
-        "For requests or feedback on this resource list, please email us."
+        "Explore Campus gathers the campus tools in one place."
       ],
       "links": [
         {
-          "label": "directors@badgersupports.org",
-          "href": "mailto:directors@badgersupports.org",
-          "icon": "mail"
+          "label": "Explore Campus",
+          "href": "/explore/"
         }
       ]
     }

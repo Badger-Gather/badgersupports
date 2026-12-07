@@ -68,14 +68,21 @@ export const fill = (s, vars = {}) => String(s).replace(/\{\{(\w+)\}\}/g, (m, v)
    JSON island; ops/editable.mjs checks every t("…") in src/client/ is listed here. A key ending
    in ".*" takes every key under it. */
 export const CLIENT_TEXT = {
-  "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.title", "form.done.ref", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left"],
-  "mood.js": ["mood.error", "mood.count.one", "mood.count.other"],
+  "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.title", "form.done.ref", "form.draft.*", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left", "form.step.of", "form.review.yes", "form.review.blank", "form.review.change", "form.review.changeFor"],
+  "mood.js": ["mood.error", "mood.sending", "mood.count.one", "mood.count.other"],
   "strip.js": ["strip.count"],
-  "schedule.js": ["schedule.today"],
-  "hero.js": ["hero.pause", "hero.play"],
+  "carousel.js": ["carousel.count"],
+  "schedule.js": ["schedule.today", "schedule.happening", "schedule.nextUp"],
+  "hero.js": ["hero.pause", "hero.play", "hero.youFace", "hero.youWord"],
   "staff.js": ["staff.*"],
+  "form-setup.js": ["staff.*"],
   "edit.js": ["edit.*"],
-  "resources.js": ["resources.count.*"],
+  "resources.js": ["resources.count.*", "resources.chip.remove", "resources.loading", "resources.failed"],
+  "courses.js": ["classes.count.*", "classes.loading", "classes.failed"],
+  "search.js": ["search.loading", "search.failed", "search.count.*"],
+  "campus-events.js": ["explore.events.*", "schedule.today", "date.dow.*"],
+  "bus-routes.js": ["explore.bus.*"],
+  "email.js": ["email.*"],
 };
 
 export function clientTable(table, modules) {

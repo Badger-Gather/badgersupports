@@ -10,9 +10,11 @@
 import { html, raw, attrs, jsonIsland } from "./html.mjs";
 import { BLOCKS, liveBlocks, refreshes, renderBlock } from "./registry.mjs";
 import { spillLogo, SPILL_CLIENT } from "./spill.mjs";
+import { icon } from "./icons.mjs";
+import { openingPortraits } from "./team.mjs";
 import { link } from "./context.mjs";
 import { clientTable } from "../shared/text.mjs";
-import { bareTitle, TITLE_JOIN } from "../shared/structure.mjs";
+import { bareTitle, TITLE_JOIN, safetyExitHref } from "../shared/structure.mjs";
 
 /* The page whose title puts the site's name first, and whose description is the site's search description. */
 const HOME = "pg-home";
@@ -35,8 +37,10 @@ export const pageDescription = (page, site) => (page.id === HOME ? site.descript
    instead of a Sign in button that would vanish a moment later; staff.js takes it off, and the
    timer does if staff.js never runs (src/render/blocks/staff.mjs). In that browser it also takes
    code and state off the address and leaves the rest: Netlify puts the sign-in callback's query on
-   the redirect that follows it (netlify/lib/staff.mjs), and a redirect cannot take it off again. */
-export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');if(/(?:^|; )bss_staff_hint=1(?:;|$)/.test(document.cookie)){d.classList.add('staff-hint');setTimeout(function(){d.classList.remove('staff-hint')},8000);var u=new URL(location.href),p=u.searchParams;if(p.has('code')&&p.has('state')){p.delete('code');p.delete('state');history.replaceState(history.state,'',u.href)}}";
+   the redirect that follows it (netlify/lib/staff.mjs), and a redirect cannot take it off again. On the
+   resources page an address that carries a topic, search or filter adds res-pre, which reserves the chip
+   row while resources.js loads (src/styles/blocks.css). */
+export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');if(/(?:^|; )bss_staff_hint=1(?:;|$)/.test(document.cookie)){d.classList.add('staff-hint');setTimeout(function(){d.classList.remove('staff-hint')},8000);var u=new URL(location.href),p=u.searchParams;if(p.has('code')&&p.has('state')){p.delete('code');p.delete('state');history.replaceState(history.state,'',u.href)}}var r=location.pathname;if((r==='/resources/'||r==='/resources')&&/[?&](?:topic|q|cost|where|how)=[^&]/.test(location.search))d.classList.add('res-pre');";
 
 function navItem(ctx, item, currentPath) {
   if (item.children) {
@@ -48,6 +52,12 @@ function navItem(ctx, item, currentPath) {
 function navLink(ctx, item, currentPath) {
   const r = ctx.link(item.href);
   const current = !r.pending && !r.external && r.href === currentPath;
+  /* Search stands in the header as its magnifier, not its word (owner, 16 Nov 2026): the
+     word stays in the link, where the phone menu's list shows it and the icon steps aside
+     (layout.css), and the link's name carries the word at every width. */
+  if (item.id === "nav-search") {
+    return html`<a${attrs({ class: "nav-search", href: r.href, "aria-label": item.label, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${icon("search", "nav-search-ic")}<span class="nav-search-word">${item.label}</span></a>`;
+  }
   return html`<a${attrs({ href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${item.label}</a>`;
 }
 
@@ -59,6 +69,25 @@ function header(ctx, path) {
   <nav class="nav" id="site-nav" aria-label="${ctx.t("header.navLabel")}"><ul>${s.nav.map((i) => navItem(ctx, i, path))}</ul></nav>
   ${s.headerAction ? html`<div class="header-action">${link(ctx, s.headerAction.href, s.headerAction.label, { class: "btn btn--quiet" })}</div>` : ""}
 </div></header>`;
+}
+
+/* The Safety Exit floats at the bottom right of the screen on every page (moved out of the
+   header at the owner's direction, 12 Nov 2026, to sit where SPILL and Connect put theirs):
+   the same pill, the same destination, the same plain link for anyone without JavaScript.
+   site.js gives a press its quick-leave behaviour. */
+function safetyExit(ctx) {
+  const s = ctx.site;
+  return html`<a class="safety-exit" href="${safetyExitHref(s)}" data-safety-exit>${icon("out", "safety-exit-ic")}<span>${ctx.t("header.safetyExit")}</span></a>`;
+}
+
+/* The development notice: while this site is being built, a visitor arriving at it gets one
+   pop-up saying so, with the way to the live site — Badger SPILL's announcement pop-up is the
+   model (its "in development" announcement). Drawn here on every page but the staff page and
+   the prototype, whose strip already says the copy is not live; site.js opens it. It is never
+   a modal: the Safety Exit pill stays pressable while it is up. */
+function devNotice(ctx, page) {
+  if (ctx.prototype || page.id === "pg-staff") return "";
+  return html`<dialog class="dev-notice" data-dev-notice aria-labelledby="dev-notice-h"><div class="dev-notice-head"><h2 id="dev-notice-h">${ctx.t("devNotice.title")}</h2><button type="button" class="btn btn--quiet" data-dev-close>${ctx.t("devNotice.close")}</button></div><p>${ctx.t("devNotice.body")}</p><div class="dev-notice-actions">${link(ctx, "https://badgersupports.org", ctx.t("devNotice.link"), { class: "btn btn--big", icon: "arrow" })}<button type="button" class="btn" data-dev-close>${ctx.t("devNotice.dismiss")}</button></div></dialog>`;
 }
 
 function supportLine(ctx) {
@@ -98,19 +127,46 @@ function footer(ctx) {
   <div class="footer-top">
     <div class="footer-brand">
       <div class="brand-row"><img src="/assets/brand/bss-hand-cream.png" width="301" height="440" alt=""><span class="wordmark">${ctx.t("header.wordmark")}</span></div>
-      <p>${f.address}</p>
+      ${f.email ? html`<p class="footer-mail">${icon("mail", "footer-mail-ic")}<a href="${f.email.href}">${f.email.label}</a></p>` : ""}
       <p>${f.affiliation}</p>
       <p>${f.funding}</p>
-      ${f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "6rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
     </div>
     ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></div>`)}
+    ${/* The SPILL chip stands after the columns in the source, where it renders — at the foot of the
+         brand column, below the columns' links — so reading and focus order match the page as seen
+         (UX placement audit finding 7, 16 Nov 2026). The footer's grid places it back into the brand
+         column's cell (layout.css, footer); its words, link and styling are unchanged. */
+    f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "6rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
   </div>
   <div class="footer-bottom">
     <p>${accessibility(ctx)}</p>
-    <ul class="social" aria-label="${ctx.t("footer.socialLabel")}">${f.social.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>
-    <ul aria-label="${ctx.t("footer.legalLabel")}">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, f.staffSignIn.label)}</li>` : ""}</ul>
+    <ul class="social" aria-label="${ctx.t("footer.socialLabel")}">${f.social.map((l) => html`<li>${link(ctx, l.href, html`${icon(l.icon || "out", "social-ic")}<span class="sr-only">${l.label}</span>`, { class: "social-link", attrs: { title: l.label } })}</li>`)}</ul>
+    <ul aria-label="${ctx.t("footer.legalLabel")}">${f.legal.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`${icon("account", "staff-ic")}<span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
   </div>
 </div></footer>`;
+}
+
+/* The Director Sign-In pop-up (owner's pick, 14 Nov 2026): Badger SPILL's solo sign-in card
+   translated — a narrow centred card, a brand band with soft bubbles holding the lockup, a
+   wave at the band's foot, a centred body, and a hard offset shadow. The band is the brand's
+   red and the lockup on it is the white one with the brand red heart in the palm
+   (bss-lockup-white-redheart.png; the all-white asset loses the heart - owner, 14 Nov 2026),
+   as the variant was mocked (owner redo, 14 Nov
+   2026: an earlier cut inverted the pair — red lockup on a cream band — and is superseded);
+   the wave at the band's foot is the pop-up's own: one smooth curve drawn twice — the body's
+   paper in front, the band's lighter red as a fringe on the same line just above it (owner fix,
+   14 Nov 2026: the borrowed SPILL wave's two mismatched curves left the fringe showing as
+   separate flat lens shapes, and is superseded).
+   Opening the pop-up starts the move to Connect on its own (site.js): the pop-up is the
+   signing-in state, not another button — its one link is there if that move stalls: it points
+   at the staff page in the markup, and site.js upgrades it to the button's own address when it
+   wires the pop-up, so no page carries the API's address as a link. Its words are the staff
+   page's words. Without JavaScript
+   the footer's link still goes to the staff page, whose own button signs in as it always has. */
+function signinPop(ctx) {
+  const f = ctx.site.footer;
+  if (!f.staffSignIn) return "";
+  return html`<dialog class="signin-pop" data-signin-pop data-analytics="off" aria-labelledby="signin-pop-h"><div class="signin-pop-band"><span class="signin-pop-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><img class="signin-pop-lockup" src="/assets/brand/bss-lockup-white-redheart.png" width="700" height="415" alt=""><button type="button" class="signin-pop-close" data-signin-close aria-label="${ctx.t("staff.popClose")}">${icon("close", "signin-pop-close-ic")}</button><svg class="signin-pop-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="signin-pop-wave-back" d="M0 17C33 17 67 8 100 8C133 8 167 22 200 22C233 22 267 9 300 9C333 9 367 16 400 16L400 40L0 40Z"/><path class="signin-pop-wave-fill" d="M0 22C33 22 67 13 100 13C133 13 167 27 200 27C233 27 267 14 300 14C333 14 367 21 400 21L400 40L0 40Z"/></svg></div><div class="signin-pop-body"><h2 id="signin-pop-h">${ctx.t("staff.popTitle")}</h2><p class="signin-pop-line">${ctx.t("staff.popLine")}</p><p class="signin-pop-status" role="status"><svg class="signin-pop-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="signin-pop-spin-track" cx="12" cy="12" r="9"></circle><path class="signin-pop-spin-arc" d="M21 12a9 9 0 0 0-9-9"></path></svg>${ctx.t("staff.checking")}</p><p class="signin-pop-retry"><a href="/staff/">${ctx.t("staff.popGo")}</a></p></div></dialog>`;
 }
 
 function protoNotice(ctx) {
@@ -128,12 +184,21 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
   // publishes; schedule.js does the asking (netlify/lib/live-events.mjs answers).
   const eventClock = blocks.some(refreshes);
   const refreshing = ctx.liveEvents && eventClock;
-  const clients = [...new Set([...blocks.flatMap((b) => [].concat(BLOCKS[b.type].client || [])), ...(eventClock ? ["schedule.js"] : []), ...extra, ...(ctx.site.footer.spill ? [SPILL_CLIENT] : [])])];
+  // analytics.js rides on every page: it is the only script that may load Google's tag, and it
+  // decides from the page's own label whether this page is measured at all (docs/ANALYTICS.md).
+  const clients = [...new Set(["analytics.js", ...blocks.flatMap((b) => [].concat(BLOCKS[b.type].client || [])), ...(eventClock ? ["schedule.js"] : []), ...extra, ...(ctx.site.footer.spill ? [SPILL_CLIENT] : [])])];
   const a = ctx.assets;
+  /* A block may name a vendored library (its `vendor` list — the bus map's Leaflet): the
+     library's own stylesheet loads with the page, after the site's, from the build's
+     hash-named copy. Its script is the block script's to load, from the address the
+     block itself stamps into the page. */
+  const vendorCss = [...new Set(blocks.flatMap((b) => [].concat(BLOCKS[b.type].vendor || [])))].map((name) => a.vendor?.[name]?.css).filter(Boolean);
   const canonical = ctx.site.origin + page.path;
   const title = pageTitle(page, ctx.site);
   const description = pageDescription(page, ctx.site);
+  const shareImage = page.noindex ? null : ctx.site.origin + "/assets/brand/bss-lockup-red.png";
   const preload = page.preloadImage ? html`<link rel="preload" as="image" href="${page.preloadImage.href}" imagesrcset="${page.preloadImage.srcset}" imagesizes="${page.preloadImage.sizes}" type="${page.preloadImage.type}" fetchpriority="high">` : "";
+  const portraits = page.id === "pg-about-team" ? openingPortraits(ctx, [...top, ...main]) : [];
   return html`<!doctype html>
 <html lang="${ctx.site.lang}">
 <head>
@@ -147,16 +212,32 @@ ${page.noindex || ctx.prototype ? html`<meta name="robots" content="noindex">` :
 ${description ? html`<meta property="og:description" content="${description}">` : ""}
 <meta property="og:url" content="${canonical}">
 <meta property="og:type" content="website">
+${shareImage ? html`<meta property="og:image" content="${shareImage}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="700">
+<meta property="og:image:height" content="414">
+<meta property="og:image:alt" content="${ctx.site.name}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+${description ? html`<meta name="twitter:description" content="${description}">` : ""}
+<meta name="twitter:image" content="${shareImage}">
+<meta name="twitter:image:alt" content="${ctx.site.name}">` : ""}
 <meta name="theme-color" content="#B60000">
-<link rel="icon" href="/assets/brand/bss-hand-red.png" type="image/png">
+<link rel="icon" href="/assets/brand/bss-hex.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/brand/favicon-64.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/montserrat-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/montserrat-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/montserrat-800.woff2" as="font" type="font/woff2" crossorigin>
 ${preload}
+${portraits.map(photo => html`<link${attrs({ rel: "preload", as: "image", href: photo.href, imagesrcset: photo.srcset || null, imagesizes: photo.sizes || null, media: photo.media })}>`)}
 <link rel="stylesheet" href="${a.css}">
+${vendorCss.map((href) => html`<link rel="stylesheet" href="${href}">`)}
 <script>${raw(INLINE_JS)}</script>
 <script type="module" src="${a.js["site.js"]}"></script>
 ${clients.map((c) => html`<script type="module" src="${a.js[c]}"></script>`)}
-${Object.keys(clientTable(ctx.t.table, clients)).length ? jsonIsland("bss-text", clientTable(ctx.t.table, clients)) : ""}
+${Object.keys(clientTable(ctx.t.table, ["email.js", ...clients])).length ? jsonIsland("bss-text", clientTable(ctx.t.table, ["email.js", ...clients])) : ""}
+${a.ga ? jsonIsland("bss-analytics", a.ga) : ""}
 </head>
 <body${attrs({ "data-page": page.id, "data-analytics": page.analytics || "public", "data-status": status, "data-refresh": refreshing ? "events" : null })}>
 <a class="skip" href="#main">${ctx.t("page.skip")}</a>
@@ -168,6 +249,9 @@ ${body ?? main.map((b) => renderBlock(b, ctx))}
 </main>
 ${supportLine(ctx)}
 ${footer(ctx)}
+${signinPop(ctx)}
+${safetyExit(ctx)}
+${devNotice(ctx, page)}
 </body>
 </html>
 `;

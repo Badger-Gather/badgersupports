@@ -27,20 +27,27 @@ import { deliverDue } from "./deliver.mjs";
 import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath } from "./staff.mjs";
 import { formsFor, latestAnswers } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
+import { listNotes, saveNote, removeNote, clearNotes } from "./notes.mjs";
 import { forgetSharedEverywhere, teamPhotoResponse } from "./live-content.mjs";
 import { eventSections, calendarFile, forgetEventsEverywhere } from "./live-events.mjs";
+import { campusEventsNow } from "./campus-events.mjs";
+import { geocodeAddress } from "./transit.mjs";
+import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
 import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
-import { SECTION_ACTIONS, laySettings } from "../../src/shared/structure.mjs";
+import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
 import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
 import { html } from "../../src/render/html.mjs";
-import { readRaw, allQuestions, QUESTION_TYPES } from "../../src/shared/forms.mjs";
+import { readRaw, allQuestions, QUESTION_TYPES, hiringContext } from "../../src/shared/forms.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
+import { composeSite } from "../../src/render/site.mjs";
+import { saveFormSettings, COPY_FIELDS } from "./form-settings.mjs";
+import { saveFormSetup } from "./form-setup.mjs";
 
 export const TIERS = new Set(["public", "director"]);
 export const FORM_PER_HOUR = 40;
@@ -66,14 +73,24 @@ async function page(status, pageInfo, body, clients = []) {
   return htmlResponse(status, String(renderPage(ctx, { analytics: "none", noindex: true, ...pageInfo, title }, { body: body(ctx), clients })));
 }
 
-function formPage(def) {
-  const p = serverContent().formPages?.[def.key];
-  return { id: p?.id || `pg-form-${def.key}`, path: p?.path || `/forms/${def.key}/`, title: p?.title || def.title, blockId: p?.blockId, blockTitle: p?.blockTitle };
+async function formPage(def) {
+  const c = serverContent();
+  let p = c.formPages?.[def.key];
+  // Replies use the same published page wording as a fresh GET, including closed introductions.
+  if (c.render) try {
+    const revision = await currentRevision();
+    const site = composeSite(c.render, revision?.edits, revision?.structure);
+    const page = site.pages.find(p => p.blocks?.some(b => b.type === "form" && b.form === def.key && !b.preview));
+    const block = page?.blocks.find(b => b.type === "form" && b.form === def.key && !b.preview);
+    if (block) p = { id: page.id, path: page.path, title: page.title, blockId: block.id, blockTitle: block.title, closedIntro: block.closedIntro };
+  } catch { /* The shipped metadata remains available when published wording cannot be read. */ }
+  return { id: p?.id || `pg-form-${def.key}`, path: p?.path || `/forms/${def.key}/`, title: p?.title || def.title, blockId: p?.blockId, blockTitle: p?.blockTitle, closedIntro: p?.closedIntro };
 }
 
-const formReply = async (status, def, inner) => {
-  const p = formPage(def);
-  return page(status, p, (ctx) => formSection(def, inner(ctx), { id: p.blockId, title: p.blockTitle, ctx }), ["form.js"]);
+const formReply = async (status, def, inner, { closed = false } = {}) => {
+  const p = await formPage(def);
+  const introduction = closed && p.closedIntro && !def.settingsIntroduction ? { ...def, intro: [p.closedIntro] } : def;
+  return page(status, def.settingsTitle ? { ...p, title: def.title } : p, (ctx) => formSection(introduction, inner(ctx), { id: p.blockId, title: p.blockTitle, ctx }), ["form.js"]);
 };
 
 /* The signed-in person, or 401. configured tells the staff page whether signing in can work on
@@ -123,7 +140,7 @@ async function formState(req, [key]) {
   noQuery(req);
   const f = await currentForm(key);
   if (!f) throw new HttpError(404, "form.unknown");
-  return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null }, stateCache(key));
+  return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null }, f.settings.opensAt || f.settings.closesAt ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : stateCache(key));
 }
 
 async function formSubmit(req, [key], context) {
@@ -136,7 +153,7 @@ async function formSubmit(req, [key], context) {
     if (e.code !== "rate.limited" || asJson) throw e;
     const f = await currentForm(key);
     if (!f) throw new HttpError(404, "form.unknown");
-    const reply = await formReply(429, f.def, (ctx) => renderForm(f.def, { t: ctx.t, ctx, values: readRaw(f.def, body), notice: { title: ctx.t("form.errors.title"), text: ctx.t("form.status.rateLimited") }, idemKey: body.get("_key") || "" }));
+    const reply = await formReply(429, f.def, (ctx) => renderForm(f.def, { t: ctx.t, ctx, values: readRaw(f.def, body), notice: { title: ctx.t("form.errors.title"), text: ctx.t("form.status.rateLimited") }, idemKey: body.get("_key") || "", submissionContext: hiringContext(key, body) }));
     for (const [k, v] of Object.entries(e.headers || {})) reply.headers.set(k, v);
     return reply;
   }
@@ -144,7 +161,7 @@ async function formSubmit(req, [key], context) {
   if (r.ok && !r.duplicate && !r.trapped) afterReply(context, () => deliverDue({ limit: 5 }));
   const changed = r.versionSeen && r.versionSeen !== r.version;
   const corrected = (ctx) => renderForm(r.def, {
-    t: ctx.t, ctx, values: r.raw, errors: r.errors,
+    t: ctx.t, ctx, values: r.raw, errors: r.errors, submissionContext: r.context,
     notice: changed ? { title: ctx.t("form.updated.title"), text: ctx.t("form.updated.body"), kept: r.gone, keptText: ctx.t("form.updated.gone") } : null,
     idemKey: typeof body.get === "function" ? body.get("_key") || "" : body._key || "",
   });
@@ -157,7 +174,7 @@ async function formSubmit(req, [key], context) {
     return json(422, { ok: false, error: r.error, errors: r.errors, version: r.version, ...(changed ? { form: String(corrected(renderContext())) } : {}) });
   }
   if (r.ok) return formReply(200, r.def, (ctx) => renderDone(r.def, r.ref, ctx.t));
-  if (r.error === "form.closed") return formReply(409, r.def, (ctx) => renderClosed(r.def, ctx.t, { title: ctx.t("form.closedNow.title"), answers: answersForPerson(r.def, r.raw) }));
+  if (r.error === "form.closed") return formReply(409, r.def, (ctx) => renderClosed(r.def, ctx.t, { title: ctx.t("form.closedNow.title"), answers: answersForPerson(r.def, r.raw) }), { closed: true });
   return formReply(422, r.def, corrected);
 }
 
@@ -182,8 +199,15 @@ async function signinQuotesRoute() {
   return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store" });
 }
 
+/* The check-in's set as published now: the build's, with a publisher's saved feelings laid over
+   them (settingsNow reads the published revision's structure), so a tap answers with the same
+   feelings the home page showed. */
+async function moodCfg() {
+  return layMood(serverContent().mood, await settingsNow());
+}
+
 async function moodRead() {
-  return json(200, { ok: true, ...(await moodCounts(chicagoDate())) });
+  return json(200, { ok: true, ...(await moodCounts(chicagoDate(), await moodCfg())) });
 }
 
 async function moodTap(req, _m, context) {
@@ -191,7 +215,7 @@ async function moodTap(req, _m, context) {
   const body = await readBody(req);
   await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
   const id = typeof body.get === "function" ? body.get("mood") : body.mood;
-  const r = await recordMood(String(id || ""));
+  const r = await recordMood(String(id || ""), new Date(), await moodCfg());
   if (asJson) return json(200, r);
   return page(200, { id: "pg-mood", path: "/", titleKey: "mood.pageTitle" }, (ctx) => html`<section class="mood mood--page band" aria-labelledby="mood-h"><div class="wrap">
   <h1 id="mood-h">${ctx.t("mood.pageTitle")}</h1>
@@ -286,7 +310,43 @@ async function formSwitch(req, [key], _c, who) {
   await setSwitch(key, state, who.sub);
   let purgeError = null;
   try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
-  return json(200, { ok: true, key, state, ...(purgeError ? { purgeError } : {}) });
+  const updated = await currentForm(key);
+  return json(200, { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) });
+}
+
+async function formSettings(req, [key], _c, who) {
+  const f = await currentForm(key);
+  if (!f) throw new HttpError(404, "form.unknown");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  const datesChanged = ["opensAt", "closesAt", "deadline"].some(k => body[k] !== f.settings[k]);
+  const wordsChanged = COPY_FIELDS.some(k => body[k] !== f.settings[k]);
+  if (datesChanged) need(who, `forms.switch:${key}`);
+  if (wordsChanged) need(who, "site.edit");
+  if (!datesChanged && !wordsChanged && !can(who, "site.edit")) need(who, `forms.switch:${key}`);
+  await saveFormSettings(key, body, who.sub);
+  let purgeError = null;
+  try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  return json(200, { ok: true, ...(await formsFor(who)), ...(purgeError ? { purgeError } : {}) });
+}
+
+async function formSetup(req, [key], _c, who) {
+  const f = await currentForm(key);
+  if (!f) throw new HttpError(404, "form.unknown");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  if (!body?.settings) throw new HttpError(400, "settings.shape");
+  if (body.state !== "keep" && (body.formVersion !== f.def.version || body.expectedState !== f.manualState)) throw new HttpError(409, "settings.conflict");
+  const datesChanged = ["opensAt", "closesAt", "deadline"].some(k => body.settings[k] !== f.settings[k]);
+  const wordsChanged = COPY_FIELDS.some(k => body.settings[k] !== f.settings[k]);
+  if (datesChanged || body.state !== "keep") need(who, `forms.switch:${key}`);
+  if (wordsChanged) need(who, "site.edit");
+  if (!datesChanged && !wordsChanged && body.state === "keep" && !can(who, "site.edit")) need(who, `forms.switch:${key}`);
+  if (body.state === "open" && (!allQuestions(f.def).length || allQuestions(f.def).some(({ q }) => q.type === "resource" && !q.resources?.length))) throw new HttpError(409, "switch.empty");
+  await saveFormSetup(key, body, who.sub);
+  let purgeError = null;
+  try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  return json(200, { ok: true, ...(await formsFor(who)), ...(purgeError ? { purgeError } : {}) });
 }
 
 async function editSourceRoute(req, _m, _c, who) {
@@ -428,6 +488,35 @@ async function restoreRoute(req, [n], context, who) {
   return json(200, { ok: true, ...r, ...(await publishAll(who, context)) });
 }
 
+/* Notes mode (lib/notes.mjs): the notes editors pin to pages, behind the same scope as the edit
+   button itself. A note is read and written only by someone who may edit; nothing here is served
+   to a visitor, and no note is part of a page, an edit or a publish. */
+async function notesListRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  return json(200, { ok: true, ...(await listNotes()) });
+}
+
+async function notesSaveRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await saveNote(who, body)) });
+}
+
+async function notesRemoveRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await removeNote(who, body)) });
+}
+
+async function notesClearRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await clearNotes(who, body)) });
+}
+
 /* ?download=1 is the file a publish lays over the site: saved as content/edits.json. Changing words
    and handing them to a publish are separate permissions, so this needs site.publish. */
 async function editsFileRoute(req, _m, _c, who) {
@@ -468,6 +557,34 @@ async function eventCalendar(req, [eventId]) {
   return new Response(r.text, { status: 200, headers: { "content-type": "text/calendar; charset=utf-8", "x-content-type-options": "nosniff", ...(r.stale ? STALE_CACHE : LIVE_CACHE) } });
 }
 
+
+async function campusEventsRoute(req) {
+  noQuery(req);
+  const r = await campusEventsNow();
+  return json(200, { ok: true, today: r.today, updated: r.updated, stale: r.stale, events: r.events, interests: r.interests, report: r.report || null }, { ...(r.stale ? STALE_CACHE : LIVE_CACHE), "netlify-cache-tag": "campus-events" });
+}
+
+
+async function geocodeRoute(req) {
+  const q = new URL(req.url).searchParams.get("q") || "";
+  const results = await geocodeAddress(q);
+  return json(200, { ok: true, results }, { "cache-control": "no-store" });
+}
+
+/* The bus page's live answers: the static timetable merged with Metro's
+ * GTFS-RT feeds inside transit-live.mjs, which holds the one shared read of
+ * each feed. no-store on purpose — times are only useful current, and the
+ * sharing already happened in the function. */
+async function transitDeparturesRoute(req) {
+  const r = await transitDepartures(new URL(req.url).searchParams);
+  return json(200, r, { "cache-control": "no-store" });
+}
+
+async function transitVehiclesRoute(req) {
+  const r = await transitVehicles(new URL(req.url).searchParams);
+  return json(200, r, { "cache-control": "no-store" });
+}
+
 export const ROUTES = [
   ...["GET", "HEAD"].map(method => ({ name: "teamPhoto", method, pattern: /^\/api\/team-photo\/([A-Za-z0-9_-]{1,100})$/, tier: "public", run: (req, [id]) => teamPhotoResponse(req, id) })),
   { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async () => json(200, { ok: true }) },
@@ -476,6 +593,10 @@ export const ROUTES = [
   { name: "formFile", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/files$/, tier: "public", run: formFile },
   { name: "eventsPage", method: "GET", pattern: /^\/api\/events\/(pg-[a-z0-9-]{2,80})$/, tier: "public", run: eventsPage },
   { name: "eventCalendar", method: "GET", pattern: /^\/api\/calendar\/([A-Za-z0-9_-]{1,120})\.ics$/, tier: "public", run: eventCalendar },
+  { name: "campusEvents", method: "GET", pattern: /^\/api\/campus-events$/, tier: "public", run: campusEventsRoute },
+  { name: "geocode", method: "GET", pattern: /^\/api\/geocode$/, tier: "public", run: geocodeRoute },
+  { name: "transitDepartures", method: "GET", pattern: /^\/api\/transit\/departures$/, tier: "public", run: transitDeparturesRoute },
+  { name: "transitVehicles", method: "GET", pattern: /^\/api\/transit\/vehicles$/, tier: "public", run: transitVehiclesRoute },
   { name: "moodRead", method: "GET", pattern: /^\/api\/mood$/, tier: "public", run: moodRead },
   { name: "moodTap", method: "POST", pattern: /^\/api\/mood$/, tier: "public", run: moodTap },
   { name: "authStart", method: "GET", pattern: /^\/api\/auth\/start$/, tier: "public", run: authStart },
@@ -487,11 +608,17 @@ export const ROUTES = [
   { name: "staffForms", method: "GET", pattern: /^\/api\/staff\/forms$/, tier: "director", run: staffForms },
   { name: "staffSubmissions", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/submissions$/, tier: "director", run: staffSubmissions },
   { name: "formSwitch", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/switch$/, tier: "director", run: formSwitch },
+  { name: "formSetup", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/setup$/, tier: "director", run: formSetup },
+  { name: "formSettings", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/settings$/, tier: "director", run: formSettings },
   { name: "staffRetry", method: "POST", pattern: /^\/api\/staff\/outbox\/retry$/, tier: "director", run: staffRetry },
   { name: "editSource", method: "GET", pattern: /^\/api\/staff\/edit\/source$/, tier: "director", run: editSourceRoute },
   { name: "editHistory", method: "GET", pattern: /^\/api\/staff\/edit\/history$/, tier: "director", run: editHistoryRoute },
   { name: "editSave", method: "POST", pattern: /^\/api\/staff\/edit\/save$/, tier: "director", run: editSave },
   { name: "editsFile", method: "GET", pattern: /^\/api\/staff\/edits$/, tier: "director", run: editsFileRoute },
+  { name: "notesList", method: "GET", pattern: /^\/api\/staff\/notes$/, tier: "director", run: notesListRoute },
+  { name: "notesSave", method: "POST", pattern: /^\/api\/staff\/notes\/save$/, tier: "director", run: notesSaveRoute },
+  { name: "notesRemove", method: "POST", pattern: /^\/api\/staff\/notes\/remove$/, tier: "director", run: notesRemoveRoute },
+  { name: "notesClear", method: "POST", pattern: /^\/api\/staff\/notes\/clear$/, tier: "director", run: notesClearRoute },
   { name: "refresh", method: "POST", pattern: /^\/api\/staff\/refresh$/, tier: "director", run: refreshRoute },
   { name: "pages", method: "GET", pattern: /^\/api\/staff\/pages$/, tier: "director", run: pagesRoute },
   { name: "pagesChange", method: "POST", pattern: /^\/api\/staff\/pages$/, tier: "director", run: pagesChangeRoute },

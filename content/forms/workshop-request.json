@@ -111,7 +111,7 @@
           "id": "option_3",
           "type": "datetime",
           "label": "Third choice",
-          "required": true
+          "required": false
         },
         {
           "id": "location",
@@ -152,7 +152,7 @@
           "id": "group_notes",
           "type": "long",
           "label": "Anything we should know about your group?",
-          "required": true,
+          "required": false,
           "maxLength": 4000,
           "rows": 4,
           "review": "Required in the Google Form."
@@ -161,7 +161,7 @@
           "id": "access_needs",
           "type": "long",
           "label": "Access needs or accommodations for your group",
-          "required": true,
+          "required": false,
           "maxLength": 2000,
           "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
@@ -173,14 +173,15 @@
   "confirmation": {
     "title": "Request received",
     "body": [
-      "Thank you for your interest in a Badger Supports workshop. A member of our team will reach out within one week to confirm your request."
+      "Thank you for your interest in a Badger Supports workshop. Your request will be reviewed by the Programs team. A request is not a confirmed booking."
     ],
-    "review": "The one-week promise is the Google Form's own wording, not verified with the Programs team."
+    "review": "The unverified one-week response promise was removed under WORK26. Programs confirms availability; no booking is made by submitting the request."
   },
   "workflow": {
     "connectQueue": "programs.workshop-requests",
     "owner": "Programs",
     "receipt": "proposed",
+    "notify": "on",
     "backup": "proposed"
   },
   "source": {

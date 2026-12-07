@@ -51,7 +51,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load eager · b
 
 ### Event timetable — `schedule`
 
-Reads: `events` · analytics: `page` · photos load eager · browser module `schedule.js`
+Reads: `events` · analytics: `page` · photos load eager · browser modules `schedule.js`, `carousel.js`
 
 | Field | Type | |
 |---|---|---|
@@ -64,10 +64,11 @@ Reads: `events` · analytics: `page` · photos load eager · browser module `sch
 | `home` | one published room (content/places) |  |
 | `dropIn` | for a program, the page its Drop in button opens (otherwise it opens the room's directions) |  |
 | `connect` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+| `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 
 ### Program section — `program`
 
-Reads: `events` · analytics: `page` · photos load lazy · browser modules `strip.js`, `embed.js`
+Reads: `events`, `eventsState` · analytics: `page` · photos load lazy · browser module `strip.js`
 
 | Field | Type | |
 |---|---|---|
@@ -77,7 +78,7 @@ Reads: `events` · analytics: `page` · photos load lazy · browser modules `str
 | `title` | one line of text | **required** |
 | `lead` | one line of text |  |
 | `body` | one or more paragraphs |  |
-| `list` | rows of a term and its text (and, for topics, an optional link) |  |
+| `list` | a label and items of term/text with optional href; ordered chooses a native numbered list without moving item paths |  |
 | `facts` | rows of a term and its text (and, for topics, an optional link) |  |
 | `note` | one line of text |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
@@ -85,7 +86,9 @@ Reads: `events` · analytics: `page` · photos load lazy · browser modules `str
 | `links` | several links, in order |  |
 | `upcoming` | which events to list: source, program, how many |  |
 | `topics` | rows of a term and its text (and, for topics, an optional link) |  |
+| `disclosure` | one line of text |  |
 | `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+| `boxed` | on or off |  |
 
 ### Wall of Support — `wall`
 
@@ -129,6 +132,8 @@ Reads: `forms` · analytics: `page` · photos load eager · browser module `form
 |---|---|---|
 | `form` | form | **required** |
 | `title` | one line of text |  |
+| `heading` | one of `h1`, `h2` |  |
+| `closedIntro` | one line of text |  |
 
 ### Text — `text`
 
@@ -138,12 +143,14 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 |---|---|---|
 | `title` | one line of text |  |
 | `heading` | one of `h1`, `h2` |  |
+| `variant` | one of `plain`, `era` |  |
 | `body` | one or more paragraphs | **required** |
 | `links` | several links, in order |  |
+| `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 
 ### Directions to a room — `directions`
 
-Reads: `places`, `events` · analytics: `page` · photos load eager
+Reads: `places`, `events`, `eventsState` · analytics: `page` · photos load eager
 
 | Field | Type | |
 |---|---|---|
@@ -160,6 +167,7 @@ Reads: `places` · analytics: `page` · photos load lazy
 | `title` | one line of text | **required** |
 | `heading` | one of `h1`, `h2` |  |
 | `roomsTitle` | one line of text |  |
+| `lead` | one line of text |  |
 
 ### Questions and answers — `questions`
 
@@ -168,7 +176,8 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | Field | Type | |
 |---|---|---|
 | `title` | one line of text | **required** |
-| `items` | questions with an id, the question, and one or more answer paragraphs | **required** |
+| `items` | questions with an id, the question, one or more answer paragraphs and optional answer links (label, href, icon) | **required** |
+| `groups` | optional display groups (id, title, questionIds); each existing question appears exactly once without moving its source or edit paths |  |
 | `ask` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
 | `note` | one line of text |  |
 
@@ -182,11 +191,11 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy · br
 | `lead` | one line of text |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 | `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
-| `items` | workshops, each with an id, a tab name, a title, what the full workshop covers, an optional link, and one activity: a network map (two to four circles, each with ways and examples), bingo (nine squares and a line message), a choice (a scenario, a question, and options each with a verdict), or flip cards (terms and meanings, and a note) | **required** |
+| `items` | workshops, each with an id, a tab name, a title, what the full workshop covers, an optional link, an optional stable workshop request topic id for the shared primary action, and one activity: a network map (two to four circles, each with ways and examples), bingo (nine squares and a line message), a choice (a scenario, a question, and options each with a verdict), flip cards (terms and meanings, and a note), or situations (a prompt, two to five situations each with a question and options with a verdict and reason, exactly one marked clear, and a note) | **required** |
 
 ### Instagram video — `embed`
 
-Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser module `embed.js`
+Reads: nothing but its own fields · analytics: `page` · photos load lazy
 
 | Field | Type | |
 |---|---|---|
@@ -196,7 +205,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy · br
 
 ### Event cards — `events`
 
-Reads: `events` · analytics: `page` · photos load eager · browser module `schedule.js`
+Reads: `events`, `eventsState` · analytics: `page` · photos load eager · browser module `schedule.js`
 
 | Field | Type | |
 |---|---|---|
@@ -218,7 +227,7 @@ Reads: `events` · analytics: `page` · photos load eager · browser module `sch
 
 ### Event hero — `eventhero`
 
-Reads: `events` · analytics: `page` · photos load eager · browser module `schedule.js`
+Reads: `events`, `eventsState` · analytics: `page` · photos load eager · browser module `schedule.js`
 
 | Field | Type | |
 |---|---|---|
@@ -229,6 +238,7 @@ Reads: `events` · analytics: `page` · photos load eager · browser module `sch
 | `program` | one of `peer`, `craft`, `workshops`, `other` |  |
 | `series` | a page's own events, by the id of a series in content/connect-feed.json (`dogs-on-call`, `housing-hub`): Connect's events whose titles carry that series' words; it wins over `program` |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
+| `links` | several links, in order |  |
 
 ### What to expect — `expect`
 
@@ -242,6 +252,13 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | `links` | several links, in order |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 | `flip` | on or off |  |
+| `audience` | one line of text |  |
+| `disclosure` | one line of text |  |
+| `preview` | one or more paragraphs |  |
+| `whole` | on or off |  |
+| `boxed` | on or off |  |
+| `icon` | one line of text |  |
+| `program` | one of `peer`, `craft`, `workshops`, `other` |  |
 
 ### Closing call to action — `cta`
 
@@ -255,6 +272,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | `links` | several links, in order |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 | `whole` | on or off |  |
+| `quiet` | on or off |  |
 
 ### Team — `team`
 
@@ -291,20 +309,24 @@ Reads: nothing but its own fields · analytics: `page` · photos load eager
 | `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
 | `links` | several links, in order |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
+| `firstLinkPrimary` | on or off |  |
+| `whole` | on or off |  |
 
 ### Photo cards — `cards`
 
-Reads: `events` · analytics: `page` · photos load lazy
+Reads: `events`, `resources` · analytics: `page` · photos load lazy
 
 | Field | Type | |
 |---|---|---|
 | `variant` | one of `days`, `activities`, `whole` | **required** |
 | `title` | one line of text | **required** |
 | `lead` | one line of text |  |
-| `items` | cards, each with an id, a title, short lines shown in bold (a time, a slogan), one quieter line of text, an optional photo (a library photo or a pasted link), an optional icon shown when there is no photo, and an optional link | **required** |
+| `steps` | rows of a term and its text (and, for topics, an optional link) |  |
+| `items` | cards, each with an id, a title, short lines shown in bold (a time, a slogan), one quieter line of text, an optional photo (a library photo or a pasted link), an optional icon shown when there is no photo, an optional program whose colour the card wears (peer, craft, workshops or other), and an optional link | **required** |
 | `links` | several links, in order |  |
 | `source` | a named data source (events, wall notes, team, resources) |  |
 | `program` | one of `peer`, `craft`, `workshops`, `other` |  |
+| `craftGallery` | on or off |  |
 
 ### Word cloud — `words`
 
@@ -315,6 +337,22 @@ Reads: nothing but its own fields · analytics: `none` · photos load lazy
 | `title` | one line of text | **required** |
 | `items` | words, in order: each its text, or its `text` and a `size` (1 small, 2 medium, 3 large) | **required** |
 | `note` | one line of text |  |
+
+### Ribbon cards — `ribbons`
+
+Reads: nothing but its own fields · analytics: `none` · photos load lazy · browser module `ribbons.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `items` | words, in order: each its text, or its `text` and a `size` (1 small, 2 medium, 3 large) | **required** |
+| `meanings` | reference groups keyed by ribbon color or pattern; each has a title, a list of associated causes, optional note, and source references retained as metadata rather than public links. A card’s explicit color chooses its group; plain saved text never inherits a group from its position | **required** |
+| `note` | one line of text |  |
+| `openLabel` | one line of text | **required** |
+| `closeLabel` | one line of text | **required** |
+| `dialogLabel` | one line of text | **required** |
+| `localLabel` | one line of text | **required** |
+| `otherLabel` | one line of text | **required** |
 
 ### Badger SPILL — `spill`
 
@@ -347,6 +385,59 @@ Reads: `resources`, `resourcesSample`, `resourcesUpdated`, `resourcesState` · a
 | `lead` | one line of text |  |
 | `source` | a named data source (events, wall notes, team, resources) | **required** |
 | `topics` | topics, in order: each an `id` (the address word, `?topic=`), a `label`, one of Connect's sixteen resource categories (`category`), and optional old address words (`aliases`) that open it; a topic no resource carries is not shown | **required** |
+| `feedback` | one or more paragraphs |  |
+| `feedbackLink` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+
+### Academic Support Navigator — `navigator`
+
+Reads: `resources` · analytics: `none` · photos load lazy · browser module `navigator.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `lead` | one line of text |  |
+| `note` | one line of text |  |
+| `steps` | the navigator's steps, in order; the first is where the walk starts. Each step has an `id`, its question (`prompt`) and its choices (`options`); each choice has an `id`, its words (`label`), and goes to one place: a next step (`next`, another step's id) or a set of resources (`results`, ids from the resource library). Every step must be reachable from the first and able to reach a set of resources | **required** |
+
+### Discover Classes by Interest — `courses`
+
+Reads: `courses`, `courseInterests`, `coursesSample`, `coursesUpdated` · analytics: `none` · photos load lazy · browser module `courses.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `lead` | one line of text |  |
+
+### Site search — `sitesearch`
+
+Reads: `searchIndex`, `resources` · analytics: `none` · photos load lazy · browser module `search.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `lead` | one line of text |  |
+
+### Campus Events Explorer — `exploreevents`
+
+Reads: `campusEvents`, `campusInterests` · analytics: `none` · photos load lazy · browser module `campus-events.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `lead` | one line of text |  |
+| `count` | a whole number |  |
+
+### Bus Routes — `busroutes`
+
+Reads: `transitData`, `transitPanels` · analytics: `none` · photos load lazy · browser module `bus-routes.js`
+
+| Field | Type | |
+|---|---|---|
+| `nextTitle` | one line of text | **required** |
+| `routeTitle` | one line of text | **required** |
+| `addressTitle` | one line of text | **required** |
+| `privacy` | one line of text |  |
+| `credit` | one line of text |  |
 
 ### Directory — `directory`
 
@@ -359,10 +450,41 @@ Reads: nothing but its own fields · analytics: `none` · photos load lazy
 | `groups` | groups in order, each with an id, a heading, an optional second line and its places: each a name, an optional address and an optional link | **required** |
 | `links` | several links, in order |  |
 
+### Alumni history — `alumni`
+
+Reads: `alumni`, `alumniState` · analytics: `none` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `lead` | one line of text |  |
+| `contact` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
+
+### Legal document from Connect — `legal`
+
+Reads: `legal` · analytics: `none` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `doc` | one line of text | **required** |
+
+### Statement banner — `statement`
+
+Reads: nothing but its own fields · analytics: `page` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `text` | one line of text | **required** |
+| `points` | short statements, each its `text` and an optional `icon` (see Icons) |  |
+| `body` | one or more paragraphs |  |
+| `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+| `links` | several links, in order |  |
+| `program` | one of `peer`, `craft`, `workshops`, `other` |  |
+
 ## Icons
 
 Wherever a field takes an icon, it is one of these, each with its own small move when its link is pointed at or
-pressed: `arrow`, `back`, `down`, `out`, `pin`, `mail`, `calendar`, `chat`, `scissors`, `bulb`, `badge`, `question`, `plus`, `star`, `check`, `play`, `pause`, `jar`, `pencil`, `ribbon`, `hand`, `hand-cream`. The build refuses any other name.
+pressed: `arrow`, `back`, `down`, `out`, `pin`, `mail`, `copy`, `calendar`, `chat`, `scissors`, `bulb`, `house`, `badge`, `question`, `face`, `face2`, `face3`, `face4`, `face5`, `plus`, `star`, `check`, `play`, `pause`, `jar`, `pencil`, `ribbon`, `search`, `account`, `paw`, `instagram`, `tiktok`, `linkedin`, `win`, `sliders`, `close`, `hand`, `hand-cream`. The build refuses any other name.
 
 ## Photos
 
@@ -452,6 +574,7 @@ may show only when an earlier answer holds, and a workflow (Connect queue, owner
 | `rank` | select | yes |  |
 | `file` | file |  | one PDF, 3 MB |
 | `resource` | select | the site's resource list |  |
+| `agree` | checkbox |  |  |
 
 A question has an `id`, a `type`, a `label` and may have:
 
@@ -479,18 +602,24 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-575 keys. Keys are permanent. Required text cannot be published empty and must keep each
+971 keys. Keys are permanent. Required text cannot be published empty and must keep each
 `{{placeholder}}` its default has; optional text disappears from the page when published empty.
 
-### Every page (16)
+### Every page (29)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `page.skip` | Skip to Content | First link on every page, for keyboard users. |  |
+| `email.copied` | Email address copied | The note at the top of the small popup that opens when an email link is pressed, once the address has been copied. |  |
+| `email.copyFailed` | Copy this email address | The note at the top of the email link popup when the browser would not copy the address itself; the address under it can be copied by hand. |  |
+| `email.copyAgain` | Copy again | The button in the email link popup that copies the address once more. |  |
+| `email.openMail` | Open in mail app | The button in the email link popup that opens the visitor's mail program with the address filled in. |  |
+| `email.close` | Close | The name of the × button that closes the email link popup, read by screen readers. |  |
 | `header.wordmark` | badger supports | The name beside the hand, in the header and the footer. |  |
 | `header.homeSuffix` | — home | Read aloud after the name in the header link, so it says where the link goes. |  |
 | `header.menu` | Menu | The menu button on a phone. |  |
 | `header.navLabel` | Main | The main menu's name, read by screen readers. |  |
+| `header.safetyExit` | Safety Exit | The pill at the right of the header, on every page: one press opens Google in a new tab and replaces this page in the Back history. |  |
 | `link.toConnect` | (opens Badger Supports Connect) | Read aloud after every link that leaves for Connect. |  |
 | `support.label` | If you need help now | The crisis-line band's name, read by screen readers. The band's sentence is edited in Site settings. |  |
 | `footer.socialLabel` | Badger Supports elsewhere | The social links' name, read by screen readers. |  |
@@ -498,24 +627,33 @@ the site adds the markup.
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team's real inbox. | Second sentence of the prototype strip. | optional |
+| `devNotice.title` | This Site Is Still in Development | The development pop-up, on every page of the new site but the staff page: its heading. |  |
+| `devNotice.body` | This new Badger Supports site is still being built. For everything today, use the live site. | The development pop-up: the sentence under its heading. |  |
+| `devNotice.link` | Go to the Live Site | The development pop-up: the button that opens badgersupports.org. |  |
+| `devNotice.dismiss` | Got It | The development pop-up: the button that closes it and stays on this site. |  |
+| `devNotice.close` | Close | The development pop-up: the button at its top right that closes it. |  |
 | `embed.play` | Play the Reel | Button on an Instagram video; pressing it loads Instagram’s player. |  |
 | `embed.notice` | Playing it loads Instagram, which may set its own cookies. | Under the Play button on an Instagram video. |  |
 | `embed.open` | Watch on Instagram | Link under an Instagram video. |  |
 | `media.linkAlt` | A photo from a Badger Supports event. | Read aloud for a pasted photo link that has no description of its own |  |
+| `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
+| `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (29)
+### Homepage sections (41)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `hero.taglineLabel` | What we do | The hero's three-word list, read by screen readers. |  |
 | `hero.photosLabel` | Photos from Badger Supports programs | The hero photos' name, read by screen readers. |  |
-| `hero.pause` | Pause | Button in the corner of the hero's photo circles that stops them drifting. |  |
-| `hero.play` | Play | The same button once the circles are paused; it starts them drifting again. |  |
+| `hero.pause` | Pause the Moving Photos | Name and tooltip of the round button among the white dots of the hero's photo circles; it stops them drifting. Screen readers read it; it is not shown as text. |  |
+| `hero.play` | Play the Moving Photos | The same round button once the circles are paused; it starts them drifting again. Screen readers read it; it is not shown as text. |  |
+| `hero.youFace` | Show the Smiley Face | Name of the hero's middle circle while it shows its word; pressing it turns the circle over to a smiley face. Screen readers read it; it is not shown as text. |  |
+| `hero.youWord` | Show the Word in the Middle | The same middle circle while it shows the smiley face; pressing it turns the circle back to its word. Screen readers read it; it is not shown as text. |  |
 | `schedule.today` | Today | Tag on today's date in the timetable. |  |
+| `schedule.nextUp` | Next Up | Tag on the next peer support group day or visit that is not today, so a visitor can spot the soonest one. |  |
 | `schedule.todayPrefix` | Today, | Read before today's date by screen readers. |  |
 | `schedule.placeLink` | How to Find It | Link under the usual place in the timetable. |  |
 | `schedule.laterTitle` | Coming Up | Heading over later events, when the timetable block gives none. |  |
-| `schedule.signup.none` | No Sign-Up | Beside an event anyone can walk into. |  |
 | `schedule.dropIn` | Drop In | Button beside an event anyone can walk into. Opens the program’s page (peer support groups) or the room’s directions. |  |
 | `schedule.signup.connect` | Sign Up on Connect | Link beside an event that needs a sign-up on Connect. |  |
 | `schedule.signup.link` | Sign-Up Needed | Beside an event that needs a sign-up somewhere else. |  |
@@ -527,17 +665,27 @@ the site adds the markup.
 | `strip.next` | Next photo | Button that moves a photo strip on. |  |
 | `strip.trackLabel` | {{title}}: photos, scroll sideways for more | A photo strip's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `strip.count` | {{n}} of {{total}} | Position in a photo strip. | `{{n}}` `{{total}}` |
+| `carousel.prev` | Previous photo | Button that moves the Drop In This Week photo carousel back. |  |
+| `carousel.next` | Next photo | Button that moves the Drop In This Week photo carousel on. |  |
+| `carousel.dot` | Go to photo {{n}} | Button that jumps to one photo in the Drop In This Week carousel. {{n}} is its position. | `{{n}}` |
+| `carousel.count` | Photo {{n}} of {{total}} | Position in the Drop In This Week photo carousel, read by screen readers. | `{{n}}` `{{total}}` |
+| `carousel.label` | {{title}}: photos | The Drop In This Week photo carousel's name, read by screen readers. {{title}} is the section heading. | `{{title}}` |
 | `wall.more` | Show Other Notes | Button on the Wall of Support, when the block gives none. |  |
 | `involve.closed` | Applications Closed | Tag on a way to get involved whose application form is switched off. |  |
 | `workshops.inWorkshop` | In the Full Workshop | Above the list of what each workshop covers, beside its preview. |  |
+| `workshops.sceneCount` | Situation {{n}} of {{of}} | Above each situation in a workshop preview that runs through a few, such as Navigating Housing. | `{{n}}` `{{of}}` |
+| `workshops.sceneNext` | Next Situation | Button under a situation once it is answered; shows the next one. |  |
+| `workshops.sceneAgain` | Start Again | Button after the last situation is answered; clears the answers and goes back to the first. |  |
 | `workshops.examples` | For example: {{who}} | Under the ways a kind of support shows up, in the support-network preview. | `{{who}}` |
 | `mood.error` | Unable to record that just now. Try again in a minute — nothing was saved. | When a mood tap could not be saved. |  |
+| `mood.sending` | Sending… | While a mood tap is being saved. |  |
 | `mood.count.one` | {{n}} Badger has checked in today: | Above the counts, when one person has checked in. | `{{n}}` |
 | `mood.count.other` | {{n}} Badgers have checked in today: | Above the counts, when more than one has. | `{{n}}` |
 | `mood.pageTitle` | Thanks for Checking In | Heading of the page shown after a mood tap without JavaScript. |  |
 | `mood.back` | Back to the Homepage | Link on that page. |  |
+| `schedule.happening` | Happening Now | Shown on an event once it has finished. |  |
 
-### Event cards (12)
+### Event cards (21)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -553,8 +701,17 @@ the site adds the markup.
 | `schedule.directions` | Get Directions | Day-card directions or no-upcoming-group action. |  |
 | `schedule.updates` | Join Our Email List | Day-card directions or no-upcoming-group action. |  |
 | `schedule.weekEmpty` | No peer support groups are scheduled in the next seven days. | Peer day cards when the current seven-day window has no occurrences. |  |
+| `schedule.timeUnconfirmed` | Time needs confirmation. Please contact us before attending. | Event with a nonexistent local time or invalid start/end order. |  |
+| `schedule.confirmTime` | Confirm the Time | Contact action instead of Drop In for an unresolved event time. |  |
+| `program.nextGroup` | Next Peer Support Group | Peer-group first-visit action from the current event source. |  |
+| `program.groupNone` | No upcoming peer support group is listed in the next seven days. | Peer-group first-visit action from the current event source. |  |
+| `program.groupUnavailable` | We couldn’t confirm the current schedule. Please email us before you visit. | Peer-group first-visit action from the current event source. |  |
+| `program.askSchedule` | Ask About the Schedule | Peer-group first-visit action from the current event source. |  |
+| `program.askLocation` | Ask About the Location | Peer-group first-visit action from the current event source. |  |
+| `events.unavailable` | We couldn’t confirm the current event schedule. Please check with us before you visit. | Event hero and upcoming event list when their source is unavailable. |  |
+| `events.askSchedule` | Ask About an Event | Contact action when the current event schedule cannot be confirmed. |  |
 
-### Rooms and directions (9)
+### Rooms and directions (17)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -567,6 +724,14 @@ the site adds the markup.
 | `directions.pageTitle` | Directions to {{place}} | A room page’s title in the browser tab and in search results; the site’s name is added after it. | `{{place}}` |
 | `directions.pageDescription` | How to find {{place}}: {{address}}. | A room page’s summary in search results and link previews. | `{{place}}` `{{address}}` |
 | `directions.eventRooms` | Event Rooms | Heading over the rooms events are held in, under the Hub on the list of rooms. |  |
+| `directions.hub` | Our Hub | Label identifying the ongoing organizational location on its directions page. |  |
+| `directions.eventRoom` | Event Location | Label distinguishing an event room from the ongoing Hub. |  |
+| `directions.onPage` | On This Page | Accessible label for local navigation on directions pages. |  |
+| `directions.noEvents` | No upcoming events are listed here in the next three weeks. | Room page when a current event feed has no upcoming event at this room. |  |
+| `directions.programs` | Browse Programs | Useful next action from a room without listed events. |  |
+| `directions.accessTitle` | Access Questions | Heading for the room access contact. |  |
+| `directions.accessBody` | For disability-related accommodations or questions about getting to the room, please contact us. | Room access guidance without promising a verified accessible route. |  |
+| `directions.accessContact` | Contact Us About Access | Link to the organizational accessibility contact on room pages. |  |
 
 ### Dates and times (40)
 
@@ -613,7 +778,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (68)
+### Forms (98)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -625,6 +790,9 @@ the site adds the markup.
 | `form.onlyIf` | Only if you chose {{options}} above. | Above a section that only applies after a certain answer. Hidden once JavaScript shows and hides sections itself. | `{{options}}` |
 | `form.or` | or | Between two answers in that line. |  |
 | `form.send` | Send | The button at the end of a form, unless the form names its own. |  |
+| `form.send.workshopRequest` | Send workshop request | The Send button on the workshop request form, on its Check your answers step. |  |
+| `form.send.application` | Send application | The Send button on the volunteer application form, on its Check your answers step. |  |
+| `form.send.emailList` | Sign me up | The Send button on the email updates form. |  |
 | `form.trap` | Leave this empty | A field only automated spam fills in. People never see it. |  |
 | `form.errors.title` | Unable to send yet | Heading of the box listing answers that need a look. |  |
 | `form.errors.one` | One answer needs a look. Your other answers are kept. | In that box, for one answer. |  |
@@ -644,6 +812,9 @@ the site adds the markup.
 | `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept. | When the site failed. |  |
 | `form.done.title` | Received | Heading after sending, when the form gives none of its own. |  |
 | `form.done.ref` | Your reference is {{ref}} | After sending. {{ref}} is the submission's reference. | `{{ref}}` |
+| `form.draft.note` | Answers are saved on this device as you type. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
+| `form.draft.clear` | Clear saved answers | The applications, the button beside the draft note: it removes the saved answers and empties the form. |  |
+| `form.draft.cleared` | Saved answers cleared. | The applications, the form's status line after Clear saved answers is pressed. |  |
 | `form.error.thisQuestion` | this question | Stands in for a question's label in an error, if it has none. |  |
 | `form.error.required` | Fill in “{{label}}”. | A required question left empty. | `{{label}}` |
 | `form.error.requiredChoice` | Choose an answer for “{{label}}”. | A required choice left empty. | `{{label}}` |
@@ -658,6 +829,8 @@ the site adds the markup.
 | `form.error.dateShape` | Enter a date. | A date question with no real date. |  |
 | `form.error.datetimeShape` | Enter a date and a time. | A date-and-time question missing one. |  |
 | `form.error.confirmNeeded` | Tick the box to continue. | A box that must be ticked. |  |
+| `form.error.agreementOutOfDate` | These words changed after you opened the page. Read the current version, then tick the box again. | Beside an agreement box when the document was published again before Send. |  |
+| `form.agree.read` | Read the {{title}} | The fold-out holding a legal document's words above its agreement box on a form. | `{{title}}` |
 | `form.error.other` | Check this answer. | Any other problem with an answer. |  |
 | `form.rankLabel` | {{option}}: rank | The name of each drop-down in a ranking question, read by screen readers. {{option}} is the row it ranks. | `{{option}}` |
 | `form.error.requiredFile` | Upload a PDF for “{{label}}”. | A required file left empty. | `{{label}}` |
@@ -685,15 +858,45 @@ the site adds the markup.
 | `form.preview.file` | Preview only: {{name}} would upload here. Nothing was sent. | Under a file question of a form preview once a PDF is chosen. | `{{name}}` |
 | `form.preview.pageTitle` | Preview: {{form}} | The browser-tab title of a closed form's preview page on the prototype site; the site's name is added after it. | `{{form}}` |
 | `form.preview.pageDescription` | {{form}}, shown for review while it is closed. | The summary of a closed form's preview page on the prototype site. | `{{form}}` |
+| `form.steps.label` | Steps in this form | The name of the list of steps across the top of a long form, read by screen readers. |  |
+| `form.step.of` | Step {{n}} of {{m}} | Above the title of the step of a long form being read. | `{{n}}` `{{m}}` |
+| `form.step.back` | Back | The button under a long form that returns to the step before. |  |
+| `form.step.continue` | Continue | The button under a long form that goes on to the next step. |  |
+| `form.review.title` | Check your answers | The title of the last step of a long form, which lists every answer before it is sent. |  |
+| `form.review.intro` | Check your answers before you send the form. You can go back and change any answer. | Under that title. |  |
+| `form.review.change` | Change | The button beside an answer on that step, which returns to its question. |  |
+| `form.review.changeFor` | Change the answer to “{{label}}” | That button's name, read by screen readers. | `{{label}}` |
+| `form.review.blank` | No answer given | On that step, beside a question left empty. |  |
+| `form.review.yes` | Yes | On that step, as the answer to a question answered by ticking a box to confirm or agree. |  |
+| `form.workshopTopic` | Workshop from your link: {{topic}} | Workshop request, the offered topic carried from a workshop page. | `{{topic}}` |
+| `form.workshopGoogleSignIn` | Google sign-in is required to use this form. You can also email your workshop request. | Under the trusted Google workshop request fallback; not shown on an open native form or an intentional closure. |  |
+| `form.workshopEmail` | Request by Email | Workshop request alternative when the trusted Google Form requires sign-in. |  |
+| `form.upload.alternativeTitle` | PDF Uploads Need JavaScript | Heading for the usable contact alternative to a PDF form when scripting is disabled. |  |
+| `form.upload.alternativeBody` | For another way to submit this form and its PDFs, please contact the team. | Explains that the no-script contact asks for another submission route; it does not confirm submission. |  |
+| `form.upload.alternativeContact` | Contact the Team | Email action for an alternate PDF form submission route. |  |
+| `form.window.opensAt` | Opens: | Editable form settings and intake window information. |  |
+| `form.window.closesAt` | Closes: | Editable form settings and intake window information. |  |
+| `form.window.deadline` | Deadline: | Editable form settings and intake window information. |  |
+| `form.window.priority` | Priority Deadline: | Editable form settings and intake window information. |  |
+| `form.window.zone` | Central Time | Editable form settings and intake window information. |  |
+| `form.programType` | Request: {{topic}} | Selected program type carried from a native request link, also preserved in the original Google fallback. | `{{topic}}` |
 
-### Team and profiles (11)
+### Team and profiles (21)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
+| `team.aboutFirst` | About {{first}} | Heading over the rest of a person's bio on their profile page, below the facts band, when Connect synced more than one paragraph. | `{{first}}` |
 | `team.all` | Our Team | Link back to the team page at the top of each person's profile page. |  |
 | `team.classOf` | Class of {{year}} | After a student's pronouns on their profile page, from the class year in their Connect profile. | `{{year}}` |
 | `team.connectWith` | Connect with {{first}} | The email link on a profile page, shown only when the person chose to publish a contact. | `{{first}}` |
+| `team.factClass` | Class | Label in the facts band on a profile page, over the class year from the person's Connect profile. |  |
+| `team.factPronouns` | Pronouns | Label in the facts band on a profile page, over the pronouns from the person's Connect profile. |  |
+| `team.factTitle` | Title | Label in the facts band on a profile page, over the title from the person's Connect profile. |  |
 | `team.more` | More of Our Team | Heading over the other people in the same group, at the foot of a profile page. |  |
+| `team.nextGroups` | Come to a peer support group | A way forward at the foot of a profile page, linking to the Peer Support Groups page. |  |
+| `team.nextHeading` | Get Involved | Heading over the ways forward at the foot of a profile page, below the person's card. |  |
+| `team.nextJoin` | Join or volunteer | A way forward at the foot of a profile page, linking to the Get Involved page. |  |
+| `team.nextWorkshop` | Request a workshop | A way forward at the foot of a profile page, linking to the Request a Workshop page. |  |
 | `team.pageTitle` | {{name}}, {{title}} | Browser tab and search result title of a profile page; the site's name is added after it. | `{{name}}` `{{title}}` |
 | `team.pageDescription` | {{name}} is {{title}} at Badger Supports. | Search result description of a profile page. | `{{name}}` `{{title}}` |
 | `team.none` | Profiles of our directors, staff and volunteers will appear here. | Under Our Team when nobody has published a profile on Connect yet; the advisors' heading is left out until one does. |  |
@@ -701,6 +904,8 @@ the site adds the markup.
 | `team.pageIncomplete` | Read {{name}}’s Badger Supports profile. | Profile description when no title is supplied. | `{{name}}` |
 | `team.unavailable` | Team profiles are temporarily unavailable. Please try again later. | Team section when the source and recent safe fallback are unavailable. |  |
 | `team.stale` | These are the most recently available profiles. Some details may have changed. | Team section when Connect could not refresh its public export. |  |
+| `team.connect` | Contact This Person | Contact action for a public profile whose name is not supplied. |  |
+| `team.tryAgain` | Try Again | Reload action when current team profiles cannot be read. |  |
 
 ### Problems (2)
 
@@ -709,14 +914,18 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (349)
+### Staff page and edit button (508)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `staff.signedInAs` | Signed in as {{name}} | Staff page, top of the tools: who is signed in. | `{{name}}` |
 | `staff.signedIn` | Signed in | Staff page, top of the tools, when Connect is set not to share first names. |  |
 | `staff.signOut` | Sign Out | Staff page, button beside the name. |  |
-| `staff.checking` | Checking your sign-in… | Staff page, in place of the Sign in button while the page checks whether this browser is still signed in. |  |
+| `staff.checking` | Checking your sign-in… | Staff page, in place of the Sign in button while the page checks whether this browser is still signed in. The Director Sign-In pop-up says the same while it moves the director to Connect. |  |
+| `staff.popTitle` | Staff Sign-In | Director Sign-In pop-up, on every page: its heading. The staff page's own heading is the same words, held in that page's content. |  |
+| `staff.popLine` | For Badger Supports directors and admins, with your Badger Supports Connect account. | Director Sign-In pop-up: the line under its heading. The staff page carries the same line in its own content. |  |
+| `staff.popGo` | Sign in with Connect | Director Sign-In pop-up: the link pressed if the automatic move to Connect stalls. The staff page's button is the same words, held in that page's content. |  |
+| `staff.popClose` | Close | Director Sign-In pop-up: the name of the × button in its band, read by screen readers. |  |
 | `staff.ended` | Your sign-in has ended. Sign in again to carry on. | Staff page, above the Sign in button, when this browser was signed in before and is not now. |  |
 | `staff.returnTo` | Back to the Page You Were On | Staff page, for someone already signed in who was sent here from another page. |  |
 | `staff.notConfigured` | Staff sign-in is not switched on for this copy of the site yet. It needs Badger Supports Connect to be set up first. | Staff page, in place of the Sign in button when Connect is not set up. |  |
@@ -726,6 +935,8 @@ the site adds the markup.
 | `staff.nothing` | Your Connect role does not include any of the tools on this page. A super admin can change that in Connect, under Website Forms. | Staff page, for someone signed in whose role reaches neither forms nor words. |  |
 | `staff.readAgain` | For the privacy of the people who wrote in, answers can be read for an hour after signing in. Sign in again to keep reading. | Staff page, in place of the forms, or of one form's answers, once reading needs a fresh sign-in. |  |
 | `staff.signInAgain` | Sign In Again | Staff page, button under the note that reading answers needs a fresh sign-in. |  |
+| `staff.find.label` | Find a setting | Staff page, the find box above the tools: jumps to the named setting or section. |  |
+| `staff.find.none` | No setting matches that. | Staff page, under the find box when nothing matches. |  |
 | `staff.forms.title` | Website Forms | Staff page, heading above the list of forms. |  |
 | `staff.forms.how` | Working through answers — replying, assigning, closing — happens in Connect, under Website Forms. | Staff page, under Website Forms, for someone who may read answers. |  |
 | `staff.forms.empty` | No forms to show. | Staff page, when there are no forms your role can read. |  |
@@ -733,6 +944,7 @@ the site adds the markup.
 | `staff.forms.count.one` | {{n}} answer | Staff page, under a form with one answer. | `{{n}}` |
 | `staff.forms.count.other` | {{n}} answers | Staff page, under a form with several answers. | `{{n}}` |
 | `staff.forms.latest` | latest {{when}} | Staff page, after the count: when the newest answer came in. | `{{when}}` |
+| `staff.forms.problemsOnly` | Failed or stuck only | Staff page, above the forms: a tick that shows only the forms with failed or stuck deliveries. |  |
 | `staff.forms.state.open` | Open | Staff page, label beside a form that takes answers. |  |
 | `staff.forms.state.closed` | Closed | Staff page, label beside a form that is closed. |  |
 | `staff.switch.open` | Open This Form | Staff page, button under a closed form, for someone Connect lets open and close it. |  |
@@ -749,6 +961,7 @@ the site adds the markup.
 | `staff.delivery.sent` | {{n}} in Connect | Staff page, how many answers reached Connect. | `{{n}}` |
 | `staff.delivery.waiting` | {{n}} waiting to send | Staff page, how many answers have not gone to Connect yet. | `{{n}}` |
 | `staff.delivery.failed` | {{n}} could not be sent | Staff page, how many answers failed to reach Connect. | `{{n}}` |
+| `staff.delivery.stuck` | {{n}} needs a person | Staff page, how many answers failed so often that sending them is now a person's to start again. | `{{n}}` |
 | `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are kept here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
 | `staff.retry` | Send Waiting Answers Now | Staff page, button under the forms when some have not reached Connect. |  |
 | `staff.retrying` | Sending… | Staff page, on the send button while waiting answers are sent. |  |
@@ -763,11 +976,13 @@ the site adds the markup.
 | `staff.answers.delivery` | Connect | Staff page, column for whether an answer reached Connect. |  |
 | `staff.answers.none` | No answers yet. | Staff page, when a form's answers are opened and there are none. |  |
 | `staff.answers.openConnect` | Work Through Answers in Connect | Staff page, link under the forms. |  |
+| `staff.answers.inConnect` | Work in Connect | Staff page, on a form's card: opens that form's queue in Connect. |  |
 | `staff.row.sent` | In Connect | Staff page, answers table: this answer reached Connect. |  |
 | `staff.row.pending` | Waiting | Staff page, answers table: not sent yet. |  |
 | `staff.row.failed` | Not Sent Yet | Staff page, answers table: sending failed and will be tried again. |  |
 | `staff.row.held` | Held | Staff page, answers table: kept back on purpose. |  |
 | `staff.row.cancelled` | Not Sent | Staff page, answers table: will not be sent. |  |
+| `staff.row.stuck` | Needs a Person | Staff page, answers table: sending failed for the last time; a person starts it again. |  |
 | `staff.edit.title` | Words on the Site | Staff page, heading above the edit tools. |  |
 | `staff.edit.how` | Open any page of this site and press Edit text in the bottom corner. Every word you can change gets a dotted outline; choose one, change it and save. | Staff page, how to use the edit button. |  |
 | `staff.edit.none` | Every saved change is already on the site. | Staff page, when nothing waits to publish. |  |
@@ -859,6 +1074,7 @@ the site adds the markup.
 | `staff.pages.error.retireTo` | Choose a page that is on the site. | Staff page, a refused destination for a retired page. |  |
 | `staff.pages.error.menu` | The menu changed in a way it cannot take. Reload this page and try again. | Staff page, a refused menu. |  |
 | `staff.pages.error.failed` | That did not save. What you typed is still here; try again. | Staff page, a change that failed. |  |
+| `staff.pages.error.mood` | Check the feelings: each one needs an emoji, a word, a colour and at least one reply line, and there can be no more than eight. | Staff page, a refused Feeling Check-In save. |  |
 | `staff.pages.menu.title` | The Menu | Staff page, heading of the menu tools. |  |
 | `staff.pages.menu.how` | Move entries up or down, take one off or put one back, then save. Each entry keeps its saved name. | Staff page, how to change the menu. |  |
 | `staff.pages.menu.up` | Move {{label}} up | Staff page, button name for screen readers. | `{{label}}` |
@@ -872,18 +1088,39 @@ the site adds the markup.
 | `staff.pages.menu.backName` | Put {{label}} back on the menu | Staff page, button name for screen readers. | `{{label}}` |
 | `staff.pages.error.siteName` | Give the site a name of up to 60 characters, without a long dash (—). | Under Site Settings on the staff page, when the site name is empty, too long or holds the dash that joins it to page titles. |  |
 | `staff.pages.error.email` | Use one email address, like name@example.org. | Under Site Settings on the staff page, when the accessibility email is not one address. |  |
-| `staff.settings.title` | Site Settings | Heading of the part of the staff page, for a publisher, that changes the site's name, search description and accessibility email. |  |
+| `staff.pages.error.safetyExit` | Use one web address starting with https://, like https://www.google.com/. | Under Site Settings on the staff page, when the Safety Exit destination is not one https address. |  |
+| `staff.pages.error.craftCount` | Use a whole number of photos from 1 to 12. | Under Site Settings on the staff page, when the Craft Nights photo count is not a whole number in range. |  |
+| `staff.pages.error.craftLayout` | Choose One Row or Grid. | Under Site Settings on the staff page, when the Craft Nights gallery layout is not one of its two choices. |  |
+| `staff.settings.title` | Site Settings | Heading of the part of the staff page, for a publisher, that changes the site's name, search description, accessibility email and Safety Exit destination. |  |
 | `staff.settings.field.name` | Site Name | Label of the site name field under Site Settings. |  |
 | `staff.settings.help.name` | Added to the title of every page. | Under the Site Name label: what the name changes. |  |
 | `staff.settings.field.description` | Search Description | Label of the search description field under Site Settings. |  |
 | `staff.settings.help.description` | What search engines show for the home page. A new page starts with it as its own. | Under the Search Description label: what the description changes. |  |
 | `staff.settings.field.email` | Accessibility Email | Label of the accessibility email field under Site Settings. |  |
 | `staff.settings.help.email` | Linked in the accessibility line at the foot of every page. | Under the Accessibility Email label: where the address shows. |  |
-| `staff.settings.save` | Save Settings | Button under Site Settings: saves the three settings as one change, which publishes. |  |
+| `staff.settings.field.safetyExit` | Safety Exit destination | Label of the Safety Exit destination field under Site Settings. |  |
+| `staff.settings.help.safetyExit` | Where the Safety Exit button at the bottom right of every page takes people. It must be one https address; if the saved value is ever empty or not a valid address, the button uses Google instead. A change takes effect on the next publish. | Under the Safety Exit destination label: what the address changes, and the fallback. |  |
+| `staff.settings.field.craftCount` | Craft Nights Photos to Show | Label of the Craft Nights photo count field under Site Settings. |  |
+| `staff.settings.help.craftCount` | How many photos the Made at Past Craft Nights gallery shows, from 1 to 12. It starts at six. A change takes effect on the next publish. | Under the Craft Nights Photos to Show label: what the count changes, its range, and when it applies. |  |
+| `staff.settings.field.craftLayout` | Craft Nights Gallery Layout | Label of the Craft Nights gallery layout field under Site Settings. |  |
+| `staff.settings.help.craftLayout` | One Row: the gallery's photos in a single row of smaller pictures; on a phone the row scrolls sideways. Grid: the photos in rows of two, each at its own shape. A change takes effect on the next publish. | Under the Craft Nights Gallery Layout label: what each layout looks like, and when a change applies. |  |
+| `staff.settings.layout.row` | One Row | The One Row choice in the Craft Nights Gallery Layout field under Site Settings. |  |
+| `staff.settings.layout.grid` | Grid | The Grid choice in the Craft Nights Gallery Layout field under Site Settings. |  |
+| `staff.settings.save` | Save Settings | Button under Site Settings: saves the four settings as one change, which publishes. |  |
 | `staff.settings.done` | Settings saved. | Read out once Site Settings are saved and published. |  |
 | `staff.settings.conflict` | Someone saved settings since you opened this page. Their values are under each field. Save Settings again to replace them with yours. | Under Site Settings, when someone else saved settings after this page was opened; the fields keep what was typed. |  |
 | `staff.settings.since` | Saved since you opened this page: {{value}} | Under a Site Settings field whose saved value changed after this page was opened, with that value. | `{{value}}` |
 | `staff.settings.none` | (none) | Shown as the value saved since when that value is empty (a search description left blank). |  |
+| `staff.mood.title` | Feeling Check-In | Heading of the part of the staff page, for a publisher, that changes the feelings on the home page check-in. |  |
+| `staff.mood.help` | The feelings on the home page check-in, in the order they show. A tap adds one to that feeling's count for the day and answers with one of its reply lines, picked at random. Saving publishes with the site; the day's counts belong to each feeling itself, so renaming a feeling keeps its counts. | Under the Feeling Check-In heading: what the feelings do and what saving changes. |  |
+| `staff.mood.field.emoji` | Emoji | Label of a feeling's emoji field under Feeling Check-In: the picture shown over the word. |  |
+| `staff.mood.field.label` | Feeling | Label of a feeling's word field under Feeling Check-In: the word shown under its emoji, and the name its count is read out with. |  |
+| `staff.mood.field.color` | Colour | Label of a feeling's colour field under Feeling Check-In: the colour of its button and its bar in the day's counts. |  |
+| `staff.mood.field.messages` | Reply lines (one per line) | Label of a feeling's reply lines field under Feeling Check-In: a tap answers with one of them. |  |
+| `staff.mood.remove` | Remove | Button on a feeling under Feeling Check-In: takes it off the list when the feelings are saved. |  |
+| `staff.mood.add` | Add a Feeling | Button under Feeling Check-In: adds one more feeling to the list, up to eight. |  |
+| `staff.mood.save` | Save Feelings | Button under Feeling Check-In: saves the feelings as one change, which publishes. |  |
+| `staff.mood.done` | Feelings saved. | Read out once the Feeling Check-In feelings are saved and published. |  |
 | `staff.rooms.title` | Rooms | Heading of the Rooms part of the staff page, for someone who may publish: each room's words and its steps' words and photos. |  |
 | `staff.rooms.how` | A saved room shows on its own page, the list of rooms and every event held there. | Under the Rooms heading on the staff page: where a room's saved words show. |  |
 | `staff.rooms.open` | Change Room | Button on each room under Rooms: opens its words and photos. |  |
@@ -996,6 +1233,10 @@ the site adds the markup.
 | `edit.saving` | Saving… | Edit box, while a change is being saved. |  |
 | `edit.saved` | Saved. Visitors see it now. | After saving, when the page already shows the change. |  |
 | `edit.savedWaiting` | Saved, but not on the site yet. | After saving, when the change waits for a publish. |  |
+| `edit.refresh` | Refresh Now | Edit bar, while saved changes wait: puts them on the site now instead of within 30 minutes. |  |
+| `edit.refreshing` | Refreshing… | The Refresh Now button in the edit bar while it works. |  |
+| `edit.refreshed` | Refreshed. Every page shows the newest words. | Read aloud after Refresh Now in the edit bar worked. |  |
+| `edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Read aloud when Refresh Now in the edit bar was pressed too often. |  |
 | `edit.waitingNote` | Saved, but not on the site yet. | Edit box, when the words have a change waiting. |  |
 | `edit.conflict` | Someone else changed these words while you were editing. Their words are in the box now; change them again if you need to. | Edit box, when two people edit the same words. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
@@ -1009,6 +1250,40 @@ the site adds the markup.
 | `edit.error.number` | Give a whole number from 0 to 99. | Edit box, when a number cannot be saved as written. |  |
 | `edit.error.date` | Give a date such as 2026-11-01. | Edit box, when a date cannot be saved as written. |  |
 | `edit.error.video` | A video is the address of an Instagram post or reel. | Edit box, when a video address cannot be saved as written. |  |
+| `edit.notes` | Notes ({{n}}) | Edit bar, the Notes mode button beside the pencil, shown while editing: the number is the site's open notes. | `{{n}}` |
+| `edit.notes.list` | Notes | Edit bar, the button that opens the list of notes while Notes mode is on; also that list's heading. |  |
+| `edit.notes.copy` | Copy notes | Edit bar and the notes list, while Notes mode is on: copies every open note on the site as one plain-text block. |  |
+| `edit.notes.title` | Note {{n}} | Heading of the note box, and the name of a note's pin and of its line in the notes list. | `{{n}}` |
+| `edit.notes.on` | On: | Note box, before the words the note is pinned to. |  |
+| `edit.notes.done` | Done | Note box, the button that closes it; with nothing typed it keeps no note. |  |
+| `edit.notes.remove` | Remove | Note box, the button that takes the note off the list. |  |
+| `edit.notes.clearAll` | Clear all | Notes list, the button that takes every note off the list; it is pressed twice. |  |
+| `edit.notes.clearAll.armed` | Clear all? | Notes list, the Clear all button once pressed, asking for the second press. |  |
+| `edit.notes.cleared` | {{n}} cleared | Edit bar and the notes list: notes whose pinned words have changed, counted until the list is opened or the notes are copied. | `{{n}}` |
+| `edit.notes.notOnPage` | Not on this page | Notes list, the group of notes whose pinned words are not on the page any more. |  |
+| `edit.notes.notFound` | Location: not found on the page any more | The copied notes, under a note whose pinned words are not on its page any more. |  |
+| `edit.notes.copyHead` | NOTES — Badger Supports (public site) — {{n}} open notes | First line of the copied notes. | `{{n}}` |
+| `edit.notes.copiedBy` | Copied {{when}} by {{name}} | Second line of the copied notes. | `{{when}}` `{{name}}` |
+| `edit.notes.copyIntro` | Fix each note at the location given, then the note clears itself. | Third line of the copied notes. |  |
+| `edit.notes.pageLine` | {{n}}. Page: {{name}} — {{url}} | The copied notes, the line that opens each note: its number, its page and that page's address. | `{{n}}` `{{name}}` `{{url}}` |
+| `edit.notes.whereLine` | Where: {{snippet}} [{{kind}}: {{id}}] | The copied notes, under the page line: the pinned words and the edit target they belong to. | `{{snippet}}` `{{kind}}` `{{id}}` |
+| `edit.notes.whereSelector` | Where: {{snippet}} [selector: {{selector}}] | The copied notes, under the page line of a note pinned to words with no edit target: the pinned words and the way to find them. | `{{snippet}}` `{{selector}}` |
+| `edit.notes.positionLine` | Position: {{position}} | The copied notes, under the Where line: where in the pinned words the note was made. | `{{position}}` |
+| `edit.notes.noteLine` | Note: {{text}} | The copied notes, the note itself. | `{{text}}` |
+| `edit.notes.position` | On {{what}}, {{where}} | The copied notes, the position sentence: what was pinned, and where in it the note was made. | `{{what}}` `{{where}}` |
+| `edit.notes.what.pageHeading` | the page heading | The copied notes, in the position sentence: the page's own heading was pinned. |  |
+| `edit.notes.what.heading` | the heading | The copied notes, in the position sentence: a heading was pinned. |  |
+| `edit.notes.what.link` | the link | The copied notes, in the position sentence: a link was pinned. |  |
+| `edit.notes.what.button` | the button | The copied notes, in the position sentence: a button was pinned. |  |
+| `edit.notes.what.photo` | the photo | The copied notes, in the position sentence: a photo was pinned. |  |
+| `edit.notes.what.list` | the list | The copied notes, in the position sentence: a list was pinned. |  |
+| `edit.notes.what.paragraph` | the paragraph | The copied notes, in the position sentence: a paragraph was pinned. |  |
+| `edit.notes.what.text` | the text | The copied notes, in the position sentence: words that are none of the named kinds were pinned. |  |
+| `edit.notes.pos.upper` | upper | The copied notes, in the position sentence: the note was made in the top third of what was pinned. |  |
+| `edit.notes.pos.lower` | lower | The copied notes, in the position sentence: the note was made in the bottom third of what was pinned. |  |
+| `edit.notes.pos.left` | left | The copied notes, in the position sentence: the note was made in the left third of what was pinned. |  |
+| `edit.notes.pos.right` | right | The copied notes, in the position sentence: the note was made in the right third of what was pinned. |  |
+| `edit.notes.pos.centre` | centre | The copied notes, in the position sentence: the note was made in the middle of what was pinned. |  |
 | `edit.on` | On | Edit box option for a section switched on. |  |
 | `edit.off` | Off | Edit box option for a section switched off. |  |
 | `edit.error.target` | These words cannot be changed here. | Edit box, when the words are not editable. |  |
@@ -1062,8 +1337,97 @@ the site adds the markup.
 | `auth.error.rateLimited` | Too many sign-in attempts from this connection. Wait a few minutes, then try again. | Sign-in problem: too many attempts. |  |
 | `auth.error.failed` | Something went wrong signing in. Start again from the staff page. | Sign-in problem: anything else. |  |
 | `auth.error.back` | Back to the Staff Page | Link at the bottom of the sign-in problem page. |  |
+| `edit.field.quiet` | Use a quieter text layout | Name of a value: on or off. |  |
+| `edit.field.firstLinkPrimary` | Make the first link the main action | Name of a value: on or off. |  |
+| `staff.formSettings.title` | Form Settings | Editable form settings and intake window information. |  |
+| `staff.formSettings.opensAt` | Starts Accepting — Central Time | Editable form settings and intake window information. |  |
+| `staff.formSettings.closesAt` | Stops Accepting — Central Time | Editable form settings and intake window information. |  |
+| `staff.formSettings.deadline` | Displayed Deadline — Central Time | Editable form settings and intake window information. |  |
+| `staff.formSettings.priority` | Priority Deadline — Central Time | Editable form settings and intake window information. |  |
+| `staff.formSettings.titleLabel` | Form Title | Editable form settings and intake window information. |  |
+| `staff.formSettings.introduction` | Introduction | Editable form settings and intake window information. |  |
+| `staff.formSettings.closedMessage` | Closed Message | Editable form settings and intake window information. |  |
+| `staff.formSettings.help` | Dates apply when saved. Open enables intake within the start and stop times; Close overrides every date. Blank start or stop times leave that bound unset. The displayed deadline does not stop submissions. A repeated daylight-saving hour uses its first occurrence. | Editable form settings and intake window information. |  |
+| `staff.formSettings.save` | Save Form Settings | Editable form settings and intake window information. |  |
+| `staff.formSettings.saving` | Saving… | Editable form settings and intake window information. |  |
+| `staff.formSettings.saved` | Form settings saved. | Editable form settings and intake window information. |  |
+| `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload the page to review their changes before saving. | Editable form settings and intake window information. |  |
+| `staff.formSettings.invalid` | Check the dates and wording. Stop time must follow start time; dates must exist in Central Time. Keep a title and closed message. | Editable form settings and intake window information. |  |
+| `staff.formSettings.scheduled` | Scheduled | Editable form settings and intake window information. |  |
+| `staff.formSettings.ended` | Closed by Date | Editable form settings and intake window information. |  |
+| `staff.formSettings.enabledLater` | {{title}} is enabled and will open at its start time. | Editable form settings and intake window information. | `{{title}}` |
+| `staff.setup.start` | Set Up Forms | Guided form setup on the staff page. |  |
+| `staff.setup.loading` | Loading Forms… | Guided form setup on the staff page. |  |
+| `staff.setup.saving` | Saving… | Guided form setup on the staff page. |  |
+| `staff.setup.title` | Form Setup | Guided form setup on the staff page. |  |
+| `staff.setup.step` | Step {{n}} of {{total}} — {{step}} | Guided form setup on the staff page. | `{{n}}` `{{total}}` `{{step}}` |
+| `staff.setup.step0` | Choose a Form | Guided form setup on the staff page. |  |
+| `staff.setup.step1` | Wording | Guided form setup on the staff page. |  |
+| `staff.setup.step2` | Availability and Dates | Guided form setup on the staff page. |  |
+| `staff.setup.step3` | Review Changes | Guided form setup on the staff page. |  |
+| `staff.setup.complete` | Setup Complete | Guided form setup on the staff page. |  |
+| `staff.setup.intro` | Choose any form you may configure. Nothing changes until you review and save. | Guided form setup on the staff page. |  |
+| `staff.setup.choose` | Choose a form | Guided form setup on the staff page. |  |
+| `staff.setup.form` | Form | Guided form setup on the staff page. |  |
+| `staff.setup.wordsReadOnly` | Your account may change availability and dates. Wording is shown here for review. | Guided form setup on the staff page. |  |
+| `staff.setup.datesReadOnly` | Your account may change wording. Opening, closing and dates require form-switch access. | Guided form setup on the staff page. |  |
+| `staff.setup.availability` | After Saving | Guided form setup on the staff page. |  |
+| `staff.setup.state.keep` | Keep Current Availability | Guided form setup on the staff page. |  |
+| `staff.setup.state.open` | Open Within the Dates Below | Guided form setup on the staff page. |  |
+| `staff.setup.state.closed` | Close This Form | Guided form setup on the staff page. |  |
+| `staff.setup.warning.membership` | A Google Group manager still handles membership requests. Receiving a request does not add someone to the list. | Guided form setup on the staff page. |  |
+| `staff.setup.warning.recruitment` | Confirm the current recruitment dates, offered roles and authorized reviewers before opening. | Guided form setup on the staff page. |  |
+| `staff.setup.warning.materials` | Check current supplies and the fulfillment wording before opening requests. | Guided form setup on the staff page. |  |
+| `staff.setup.warning.delivery` | Check the receiving workflow in Connect before opening a form for normal intake. | Guided form setup on the staff page. |  |
+| `staff.setup.review` | Review the settings below. Back lets you change them before saving. | Guided form setup on the staff page. |  |
+| `staff.setup.reviewOpen` | Saving will enable submissions within the dates below. Review the wording and dates before opening. | Guided form setup on the staff page. |  |
+| `staff.setup.blank` | Not Set | Guided form setup on the staff page. |  |
+| `staff.setup.was` | Previously: {{value}} | Guided form setup on the staff page. | `{{value}}` |
+| `staff.setup.receiving` | Listed team: {{owner}}. Destination: {{destination}}. Confirm the receiving owner in Connect. | Guided form setup on the staff page. | `{{owner}}` `{{destination}}` |
+| `staff.setup.destination.forms` | Website Forms in Connect | Guided form setup on the staff page. |  |
+| `staff.setup.destination.resources` | Resource Suggestions in Connect | Guided form setup on the staff page. |  |
+| `staff.setup.destination.wall` | Wall of Support, Awaiting Moderation | Guided form setup on the staff page. |  |
+| `staff.setup.deliveryNote` | This setup changes wording, dates and intake availability. It does not grant access to answers or enable receipt emails and backup services. | Guided form setup on the staff page. |  |
+| `staff.setup.saved` | {{title}} has been saved. | Guided form setup on the staff page. | `{{title}}` |
+| `staff.setup.viewForm` | View This Form | Guided form setup on the staff page. |  |
+| `staff.setup.another` | Set Up Another Form | Guided form setup on the staff page. |  |
+| `staff.setup.done` | View Form Settings | Guided form setup on the staff page. |  |
+| `staff.setup.cancel` | Cancel Setup | Guided form setup on the staff page. |  |
+| `staff.setup.back` | Back | Guided form setup on the staff page. |  |
+| `staff.setup.next` | Next | Guided form setup on the staff page. |  |
+| `staff.setup.apply` | Save Form Settings | Guided form setup on the staff page. |  |
+| `staff.setup.applyOpen` | Save and Open Form | Guided form setup on the staff page. |  |
+| `staff.setup.applyClose` | Save and Close Form | Guided form setup on the staff page. |  |
+| `staff.setup.chooseRequired` | Please choose a form. | Guided form setup on the staff page. |  |
+| `staff.setup.conflict` | These settings changed while you were working. Your entries are kept. Reload the current settings, review them and save again. | Guided form setup on the staff page. |  |
+| `staff.setup.reload` | Reload Current Settings | Guided form setup on the staff page. |  |
+| `staff.setup.reloaded` | Current settings reloaded. Your edited fields are kept; review the changes before saving. | Guided form setup on the staff page. |  |
+| `staff.nav.label` | Staff tools | Staff page, signed in: the name of the menu of views, read aloud by screen readers. |  |
+| `staff.nav.overview` | Overview | Staff page, signed in: the first menu item, and the landing view's heading. |  |
+| `staff.nav.scrollBack` | Scroll the menu back | Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back. |  |
+| `staff.nav.scrollForward` | Scroll the menu forward | Staff page, signed in: the button at the right end of the menu of views, read aloud by screen readers; it stands there only while more of the menu is off its right edge. |  |
+| `staff.overview.how` | What needs attention on the site, and the tool for each job. | Staff page, the Overview: the line under the heading. |  |
+| `staff.overview.hidden.title` | Not on the public site | Staff page, the Overview: the heading over the links to what visitors cannot see. |  |
+| `staff.overview.hidden.events` | Find Your People — Campus Events Explorer | Staff page, the Overview: the link that opens the Campus Events Explorer, whose home-page section is switched off. |  |
+| `staff.overview.hidden.explore` | Explore Campus | Staff page, the Overview: the link that opens Explore Campus, the switched-off home-page section's second door. |  |
+| `staff.overview.hidden.open` | Open | Staff page, the Overview: the word at the right of each not-on-the-public-site link. |  |
+| `staff.overview.clear` | Nothing needs attention right now. | Staff page, the Overview: shown when no tool is waiting on anything. |  |
+| `staff.overview.failedSend.one` | {{n}} answer could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.failedSend.other` | {{n}} answers could not be sent to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.stuckSend.one` | {{n}} answer could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.stuckSend.other` | {{n}} answers could not be sent and will not be tried again. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.waitingSend.one` | {{n}} answer is waiting to send to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.waitingSend.other` | {{n}} answers are waiting to send to Connect. | Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms. | `{{n}}` |
+| `staff.overview.drafts.one` | {{n}} draft page is not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
+| `staff.overview.drafts.other` | {{n}} draft pages are not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
+| `staff.overview.tool.forms` | Answers to the site's forms, and opening and closing each one. | Staff page, the Overview: the Website Forms card. |  |
+| `staff.overview.tool.words` | Saved word changes, when the site last updated, and the edits file. | Staff page, the Overview: the Words on the Site card. |  |
+| `staff.overview.tool.pages` | The site's pages and drafts, their sections, and the menu. | Staff page, the Overview: the Pages on the Site card. |  |
+| `staff.overview.tool.rooms` | Each room's words, its steps and their photos. | Staff page, the Overview: the Rooms card. |  |
+| `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
+| `staff.overview.tool.settings` | The site's name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 
-### Resource list (39)
+### Resource list (61)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1078,6 +1442,8 @@ the site adds the markup.
 | `resources.none.title` | No Resources Match Your Search. | On the resource list: the heading when a search finds nothing. |  |
 | `resources.none.body` | Try another search term or browse by topic. | On the resource list: the line under that heading. |  |
 | `resources.none.reset` | Start Over | On the resource list: the button that clears the search and the topic. |  |
+| `resources.none.topics` | Browse by Topic: | On the resource list: the line over the topic buttons in the no-matches block, which offer the list's topics as a next step. |  |
+| `resources.none.sitesearch` | Try Site Search | On the resource list: the link in the no-matches block to the site search, carrying the words that were typed. |  |
 | `resources.cost.free` | Free | On the resource list: the cost chip on a card. |  |
 | `resources.cost.covered` | Free for Students | On the resource list: the cost chip on a card. |  |
 | `resources.cost.reduced` | Reduced Cost | On the resource list: the cost chip on a card. |  |
@@ -1087,6 +1453,18 @@ the site adds the markup.
 | `resources.where.onCampus` | On Campus | On the resource list: the place chip on a card. |  |
 | `resources.where.madison` | In Madison | On the resource list: the place chip on a card. |  |
 | `resources.where.national` | National | On the resource list: the place chip on a card. |  |
+| `resources.filters.toggle` | Filters | The button beside the resource search that opens the Cost, Location and Access filters; they stay closed until it is pressed. |  |
+| `resources.filters.cost` | Cost | Heading over the Cost filter on the resource list. |  |
+| `resources.filters.where` | Location | Heading over the Location filter on the resource list. |  |
+| `resources.filters.how` | Access | Heading over the Access filter (how to reach a resource) on the resource list. |  |
+| `resources.how.person` | In Person | Access filter option: resources met in person. |  |
+| `resources.how.online` | Online | Access filter option: resources reached online. |  |
+| `resources.how.phone` | Phone | Access filter option: resources reached by phone. |  |
+| `resources.how.text` | Text or Chat | Access filter option: resources reached by text or chat. |  |
+| `resources.how.email` | Email | Access filter option: resources reached by email. |  |
+| `resources.active` | Showing: | Before the chips of the topic, search and filters in use on the resource list. |  |
+| `resources.chip.remove` | Remove | Read by screen readers on each chip of a filter in use; pressing the chip removes that filter. |  |
+| `resources.clearAll` | Clear All | Button beside the filters in use: clears the search, topic and every filter. |  |
 | `resources.fit` | Recommended For | On the resource list: the words before who a resource suits, on each card. |  |
 | `resources.more` | Additional Details | On the resource list: the button on a card that opens the rest of its record. |  |
 | `resources.view` | View Details | On the resource list: a card's button when its record's own button label is a phone number, starts with Call, is long or is missing. |  |
@@ -1099,13 +1477,179 @@ the site adds the markup.
 | `resources.detail.cost` | Cost: | On the resource list: a line in Additional Details. |  |
 | `resources.scope` | Details change. Check the official page before relying on hours, availability or eligibility. | On the resource list: the note under the list. |  |
 | `resources.updated` | Last Updated {{monLong}} {{dom}}, {{year}} | On the resource list: the date the list was last checked, after the note under the list. | `{{monLong}}` `{{dom}}` `{{year}}` |
-| `resources.report.problem` | Report a Problem | On the resource list: in each resource's Additional Details, the link to report a problem with it. |  |
-| `resources.report.update` | Suggest an Update | On the resource list: in each resource's Additional Details, the link to suggest a change to it. |  |
+| `resources.source` | Source: | On the resource list: the label before the source a card's record names, on a card whose record carries one. |  |
+| `resources.source.kb` | UW–Madison KnowledgeBase | On the resource list: the source named on a card whose record comes from the UW–Madison KnowledgeBase. |  |
+| `resources.source.badger` | Badger Supports | On the resource list: the source named on a card whose record is one of Badger Supports' own resources. |  |
+| `resources.reviewed` | Last Reviewed {{monLong}} {{dom}}, {{year}} | On the resource list: the date a card's record was last reviewed, after its source. | `{{monLong}}` `{{dom}}` `{{year}}` |
+| `resources.report.problem` | Report a Problem | On the resource list: at the foot of each resource's card, the link to report a problem with it. |  |
+| `resources.report.update` | Suggest an Update | On the resource list: at the foot of each resource's card, the link to suggest a change to it. |  |
 | `resources.report.suggest` | Suggest a Resource | On the resource list: the link under the list to suggest a resource it does not have. |  |
 | `resources.empty` | No resources are listed right now. Please contact us if you need help finding a resource. | Resource catalogue state or recovery action. |  |
 | `resources.unavailable` | The resource list is temporarily unavailable. Please try again later, or contact us. | Resource catalogue state or recovery action. |  |
 | `resources.stale` | Showing the most recently available resource list. Some details may have changed. | Resource catalogue state or recovery action. |  |
 | `resources.contact` | Email Us | Resource catalogue state or recovery action. |  |
+| `resources.loading` | Loading the resources… | On the resource list: the count line while the full resource list is on its way. |  |
+| `resources.failed` | The resources could not be loaded. The first resources are listed below. | On the resource list: the count line when the full resource list does not arrive. |  |
+| `resources.retry` | Try Again | On the resource list: the button under the count line when the full resource list does not arrive. |  |
+| `resources.showMore` | Show More | On the resource list: the button that reveals more of the resources that match the current search and filters. |  |
+
+### Site search (17)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `search.label` | Site Search | On the search page: the label over the search box. |  |
+| `search.hint` | Search by a word on the page, such as craft, housing, or a room's name. | On the search page: the line under the search label. |  |
+| `search.clear` | Clear Search | On the search page: the button beside the search box once something is typed. |  |
+| `search.loading` | Loading the list of pages… | On the search page: the count line while the list of pages is on its way. |  |
+| `search.nojs` | Search runs in your browser and needs JavaScript. | On the search page: the count line before the script runs, and for a browser without JavaScript. |  |
+| `search.failed` | The list of pages could not be loaded. | On the search page: the count line when the list of pages does not arrive. |  |
+| `search.retry` | Try Again | On the search page: the button under the count line when the list of pages does not arrive. |  |
+| `search.count.all` | {{n}} Pages | On the search page: how many pages the search covers, shown when nothing is typed and no results stand on the page. | `{{n}}` |
+| `search.count.one` | 1 Page | On the search page: the count when the search covers one page. |  |
+| `search.count.some` | Showing {{shown}} of {{total}} Pages | On the search page: the count after words narrow the list. | `{{shown}}` `{{total}}` |
+| `search.relaxed` | No exact match. Showing pages that begin with your search words. | On the search page: the line under the count when no page carries every word typed. |  |
+| `search.none.title` | No Pages Match Your Search. | On the search page: the heading when no page matches. |  |
+| `search.none.body` | Try another word, or start over. | On the search page: the line under the no-matches heading. |  |
+| `search.none.reset` | Start Over | On the search page: the button when no page matches, which clears the search box. |  |
+| `search.none.closest` | Closest Matches: | On the search page: the line over the suggested pages in the no-matches block, the pages whose words begin the same way as the words typed. |  |
+| `search.none.resources` | Try Resource Search | On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed. |  |
+| `search.scope` | This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
+
+### Explore Campus (78)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `explore.events.search` | Search events | On the Campus Events Explorer: the search box label. |  |
+| `explore.events.interests` | Interests | On the Campus Events Explorer: the heading over the interest buttons. |  |
+| `explore.events.loading` | Loading the events… | On the Campus Events Explorer: the count line while the full event list is on its way. |  |
+| `explore.events.category` | Category | On the Campus Events Explorer: the category menu label. |  |
+| `explore.events.categoryAll` | All categories | On the Campus Events Explorer: the category menu's first choice. |  |
+| `explore.events.source` | Source | On the Campus Events Explorer: the source menu label. |  |
+| `explore.events.sourceAll` | All sources | On the Campus Events Explorer: the source menu's first choice. |  |
+| `explore.events.from` | From | On the Campus Events Explorer: the first date field's label. |  |
+| `explore.events.to` | To | On the Campus Events Explorer: the second date field's label. |  |
+| `explore.events.view` | View | On the Campus Events Explorer: the label for the List and Calendar buttons. |  |
+| `explore.events.viewList` | List | On the Campus Events Explorer: the button that shows events as a list. |  |
+| `explore.events.viewCalendar` | Calendar | On the Campus Events Explorer: the button that shows events on a calendar. |  |
+| `explore.events.reset` | Clear filters | On the Campus Events Explorer: the button that clears every filter. |  |
+| `explore.events.failed` | Events could not be loaded just now. | On the Campus Events Explorer: the count line when no list could be loaded. |  |
+| `explore.events.retry` | Try again | On the Campus Events Explorer: the button that tries loading the events again. |  |
+| `explore.events.updated` | Last updated {{when}} | On the Campus Events Explorer: when the listings were last read from their sources. | `{{when}}` |
+| `explore.events.count.one` | 1 event | On the Campus Events Explorer: the count when one event matches. |  |
+| `explore.events.count.other` | {{n}} events | On the Campus Events Explorer: the count when more than one event matches. | `{{n}}` |
+| `explore.events.count.none` | No events | On the Campus Events Explorer: the count when nothing matches. |  |
+| `explore.events.none.title` | No events match these filters | On the Campus Events Explorer: the heading when nothing matches. |  |
+| `explore.events.none.body` | Clear a filter or widen the dates to see more. | On the Campus Events Explorer: the line under the no-matches heading. |  |
+| `explore.events.program` | Badger Supports program | On the Campus Events Explorer: the label on a Badger Supports event card, so it is distinct from an outside listing by words, not colour. |  |
+| `explore.events.sourceLine` | Source: {{name}} | On the Campus Events Explorer: the line naming where a listing came from. | `{{name}}` |
+| `explore.events.official` | Official listing | On the Campus Events Explorer: the link to the event on its own source's site. |  |
+| `explore.events.soldOut` | Sold out | On the Campus Events Explorer: shown on a card only when the source itself says the event is sold out. |  |
+| `explore.events.allDay` | All day | On the Campus Events Explorer: in place of a time, for an event the source lists as all day. |  |
+| `explore.events.prevMonth` | Previous month | On the Campus Events Explorer's calendar: the button for the month before. |  |
+| `explore.events.nextMonth` | Next month | On the Campus Events Explorer's calendar: the button for the month after. |  |
+| `explore.events.name.uw` | UW–Madison Events | On the Campus Events Explorer: the source menu's name for the campus calendar, and the name on its cards. |  |
+| `explore.events.name.union` | Wisconsin Union | On the Campus Events Explorer: the source menu's name for the Union calendar, and the name on its cards. |  |
+| `explore.events.name.badger` | Badger Supports | On the Campus Events Explorer: the source menu's name for our own programs, and the name on their cards. |  |
+| `explore.events.more` | +{{n}} more | On the Campus Events Explorer's calendar: how many more events a day holds beyond the three named. | `{{n}}` |
+| `explore.events.showMore` | Show More | On the Campus Events Explorer: the button under the list that reveals more of the events that match the current search and filters. |  |
+| `explore.events.onlyBadger` | All Badger Supports events | On the Campus Events Explorer: the toggle beside the source menu that limits the list to Badger Supports' own programs, the events from Badger Supports Connect. |  |
+| `explore.bus.address` | Address {{n}} | On the Bus Route Explorer: the label over each address box. | `{{n}}` |
+| `explore.bus.addAddress` | Add another address | On the Bus Route Explorer: the button that adds an address box. |  |
+| `explore.bus.remove` | Remove address {{n}} | On the Bus Route Explorer: the spoken name of an address box's remove button. | `{{n}}` |
+| `explore.bus.compare` | Show My Buses | On the Bus Routes page: the button that reads the addresses and shows each one's next buses. |  |
+| `explore.bus.looking` | Looking up the addresses… | On the Bus Route Explorer: the status while addresses are being placed. |  |
+| `explore.bus.lookingCount` | Looking up address {{n}} of {{total}}… | On the Bus Route Explorer: the status while each address is being placed, when more than one address was given. | `{{n}}` `{{total}}` |
+| `explore.bus.working` | Working out the bus routes… | On the Bus Route Explorer: the status while the comparison runs. |  |
+| `explore.bus.notFound` | No match near Madison for “{{q}}”. Check the address and try again. | On the Bus Route Explorer: when an address cannot be placed. | `{{q}}` |
+| `explore.bus.failed` | The comparison could not be made just now. Try again. | On the Bus Route Explorer: when the comparison itself fails. |  |
+| `explore.bus.lookupFailed` | The address lookup is not answering just now, so “{{q}}” could not be placed. Try again. | On the Bus Route Explorer: when the address lookup service itself fails while placing an address — the address the visitor typed is not the problem. | `{{q}}` |
+| `explore.bus.outsideArea` | “{{q}}” matched {{place}}, which is outside the Madison area this explorer covers. Check the address and try again. | On the Bus Route Explorer: when an address resolves to a place outside the area the comparison covers, so no comparison is run for it. | `{{q}}` `{{place}}` |
+| `explore.bus.elsewhere` | This matched an address in {{city}}, not Madison. If you meant a Madison address, check it and try again. | On the Bus Route Explorer: the line under a results row's address when the match is in another town or city, so the row is not read as a Madison answer. | `{{city}}` |
+| `explore.bus.needAddress` | Add at least one address. | On the Bus Route Explorer: when Compare is pressed with every address box empty. |  |
+| `explore.bus.loading` | Loading the next buses… | On the Bus Routes page: the status over the panels and in each empty panel while the first departures are read. |  |
+| `explore.bus.statusLive` | Live times from Madison Metro, with the published timetable underneath. | On the Bus Routes page: the status line when the live feed answered. |  |
+| `explore.bus.statusScheduled` | Scheduled times from Metro's published timetable. Live times are not answering right now. | On the Bus Routes page: the status line when the live feed did not answer and the timetable stands alone. |  |
+| `explore.bus.statusDown` | Bus times could not be loaded just now. | On the Bus Routes page: the status line when neither the live feed nor a first answer arrived. |  |
+| `explore.bus.retry` | Try Again | On the Bus Routes page: the button under a panel or the route departures when a load failed. |  |
+| `explore.bus.to` | To | On the Bus Routes page: before a bus's destination, in a departure row and in the route's direction menu. |  |
+| `explore.bus.then` | then | On the Bus Routes page: before the departures that follow the next one, in a departure row. |  |
+| `explore.bus.free` | Free | On the Bus Routes page: the tag on the campus routes that cost nothing to ride. |  |
+| `explore.bus.due` | Due | On the Bus Routes page: in place of a countdown, when a live bus is at the stop. |  |
+| `explore.bus.min` | {{n}} min | On the Bus Routes page: a live countdown under an hour, in a departure row. | `{{n}}` |
+| `explore.bus.late` | {{n}} min late | On the Bus Routes page: after a live time, when the bus is running late. | `{{n}}` |
+| `explore.bus.early` | {{n}} min early | On the Bus Routes page: after a live time, when the bus is running early. | `{{n}}` |
+| `explore.bus.cancelled` | Cancelled | On the Bus Routes page: in place of a time, when Metro reports the trip or the stop cancelled. |  |
+| `explore.bus.scheduledTag` | Scheduled | On the Bus Routes page: after a time that comes from the published timetable rather than the live feed. |  |
+| `explore.bus.noneToday` | No more buses in the next few hours. | On the Bus Routes page: in a panel, the route box, or an address card when nothing is due. |  |
+| `explore.bus.noStop` | No stop within a short walk of this address. | On the Bus Routes page: in an address card when no stop is close enough. |  |
+| `explore.bus.tracker` | Live times at Metro Bus Tracker | On the Bus Routes page: the link under each stop panel to Metro's own tracker. |  |
+| `explore.bus.routeLabel` | Routes | On the Bus Routes page: the spoken name of the row of route buttons. |  |
+| `explore.bus.variantLabel` | Direction | On the Bus Routes page: the spoken name of the route's direction menu. |  |
+| `explore.bus.fromStop` | From {{stop}} | On the Bus Routes page: the line naming the stop the route's next departures leave from. | `{{stop}}` |
+| `explore.bus.mapLabel` | Map of the route | On the Bus Routes page: the spoken name of the route map. |  |
+| `explore.bus.walkMin` | {{stop}} · {{n}} min walk | On the Bus Routes page: in an address card's departure row, the stop and the walk to it. | `{{stop}}` `{{n}}` |
+| `explore.bus.door` | Door-to-door directions: | On the Bus Routes page: the line before the links to the two trip planners. |  |
+| `explore.bus.transitApp` | Transit app | On the Bus Routes page: the link to the Transit app for door-to-door directions. |  |
+| `explore.bus.googleMaps` | Google Maps | On the Bus Routes page: the link to Google Maps for door-to-door directions. |  |
+| `explore.events.when` | When | On the Campus Events Explorer: the heading over the date-window buttons. |  |
+| `explore.events.window.tonight` | Tonight | On the Campus Events Explorer: the window button, group heading and count line for today's events running at or across 5 PM. |  |
+| `explore.events.window.today` | Today | On the Campus Events Explorer: the window button, group heading and count line for today's events. |  |
+| `explore.events.window.weekend` | This Weekend | On the Campus Events Explorer: the window button, group heading and count line for the coming Saturday and Sunday. |  |
+| `explore.events.window.all` | All Dates | On the Campus Events Explorer: the window button, group heading and count line for every listed date. |  |
+| `explore.events.countOurs` | {{n}} from Badger Supports | On the Campus Events Explorer: in the count line, how many of the events shown are Badger Supports' own programs. | `{{n}}` |
+
+### Alumni History (6)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `alumni.sample` | Fictional alumni records for layout review. | Prototype history notice. |  |
+| `alumni.bss` | Badger Supports | Historical program provenance label. |  |
+| `alumni.bsn` | Badger Support Network | Historical predecessor provenance label. |  |
+| `alumni.disabled` | For alumni history or corrections, please email us. | History source not activated; do not imply a public roster exists. |  |
+| `alumni.empty` | No alumni history is published here yet. | Approved source with no public records. |  |
+| `alumni.unavailable` | Alumni history could not be loaded. Please try again later or email us. | History source is temporarily unavailable; never a claim that no alumni exist. |  |
+
+### Discover Classes by Interest (27)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `classes.open` | Open for {{term}} | On the classes page: the label on a course with published sections in a current or upcoming term; {{term}} is that term, such as Fall 2026. | `{{term}}` |
+| `classes.offered` | Offered {{term}} | On the classes page: the label on a course last offered in a past term; {{term}} is the most recent verified term, such as Summer 2026. | `{{term}}` |
+| `classes.group.available` | Available | On the classes page: the heading over the courses with published sections in a current or upcoming term. |  |
+| `classes.group.recent` | Recently Offered | On the classes page: the heading over the courses whose most recent verified offering is in a past term. |  |
+| `classes.count.all` | {{n}} Courses | On the classes page: how many courses there are, when no interest is chosen and nothing is searched. | `{{n}}` |
+| `classes.count.one` | 1 Course | On the classes page: the count when the list holds one course. |  |
+| `classes.count.some` | Showing {{shown}} of {{total}} Courses | On the classes page: the count after an interest or a search narrows the list. | `{{shown}}` `{{total}}` |
+| `classes.interests.all` | All Interests | On the classes page: the first interest button, which shows every course. |  |
+| `classes.credit.one` | 1 Credit | On the classes page: the credits on a course worth one credit. |  |
+| `classes.credits` | {{n}} Credits | On the classes page: the credits on a course card; {{n}} is the credit value or range the course carries. | `{{n}}` |
+| `classes.view` | View in UW Course Search | On the classes page: the link on a course card to the course in UW Course Search, the official listings. |  |
+| `classes.source` | Courses and terms are from UW Course Search, University of Wisconsin–Madison. | On the classes page: the line under the list naming where the course data comes from. |  |
+| `classes.updated` | Last Updated {{monLong}} {{dom}}, {{year}} | On the classes page: the date the course data was last refreshed, after the source line. | `{{monLong}}` `{{dom}}` `{{year}}` |
+| `classes.empty` | No courses are listed right now. Please check UW Course Search for the current listings. | On the classes page: shown when the course data holds no courses. |  |
+| `classes.loading` | Loading the courses… | On the classes page: the count line while the full course list is on its way. |  |
+| `classes.failed` | The courses could not be loaded. The first courses are listed below. | On the classes page: the count line when the full course list does not arrive. |  |
+| `classes.retry` | Try Again | On the classes page: the button under the count line when the full course list does not arrive. |  |
+| `classes.showMore` | Show More | On the classes page: the button under the list that reveals more of the courses that match the current interest, availability and search. |  |
+| `classes.search.label` | Course Search | On the classes page: the label over the search box. |  |
+| `classes.search.hint` | Search by course name, subject or number, such as fungi, Botany, or 333. | On the classes page: the line under the search label. |  |
+| `classes.search.clear` | Clear Search | On the classes page: the button in the search box once something is typed. |  |
+| `classes.none.title` | No Courses Match Your Search. | On the classes page: the heading when a search finds nothing. |  |
+| `classes.none.body` | Try another search term or browse by interest. | On the classes page: the line under that heading. |  |
+| `classes.none.reset` | Start Over | On the classes page: the button that clears the search and the interest. |  |
+| `classes.browse` | Browse {{label}} | On the classes page: on an interest tile, the way into that interest's courses. | `{{label}}` |
+| `classes.group.all` | All | On the classes page: the availability button that shows an interest's courses whether or not they are offered now. |  |
+| `classes.availability` | Availability | On the classes page: the spoken name of the availability buttons. |  |
+
+### Academic Support Navigator (5)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `navigator.back` | Back | On the Academic Support Navigator: the button that returns to the question before. |  |
+| `navigator.startOver` | Start Over | On the Academic Support Navigator: the button that returns to the first question. |  |
+| `navigator.all` | See All Resources | On the Academic Support Navigator: the link to the full Resource Finder, present at every step. |  |
+| `navigator.results` | Resources That Fit | On the Academic Support Navigator: the heading over the resources a finished path leads to. |  |
+| `navigator.start` | Start the two questions | On the Academic Support Navigator: the button on the opening panel that begins the questions. |  |
 
 ## Also edited in Connect
 

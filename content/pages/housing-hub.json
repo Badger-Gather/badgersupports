@@ -15,31 +15,92 @@
       "program": "workshops",
       "series": "housing-hub",
       "photos": [
-        "m-workshop-housing-team",
-        "m-hub-peer-poster",
-        "m-workshop-room"
+        "m-housing-toolkit",
+        "m-housing-flyer",
+        "m-oh-sea-guest"
       ]
     },
     {
-      "id": "b-hh-intro",
-      "type": "expect",
-      "title": "Thinking about off-campus housing next year?",
-      "body": [
-        "Get a head start on Madison’s early & fast-paced leasing season at a Navigating Housing workshop & panel!"
-      ],
+      "id": "b-hh-path",
+      "type": "cards",
+      "variant": "activities",
+      "title": "Three Ways In",
       "items": [
         {
-          "icon": "pencil",
-          "text": "Free & Drop-in Workshops: No registration necessary!"
+          "id": "learn",
+          "title": "Learn the Basics",
+          "icon": "bulb",
+          "text": "Budgeting, leases, Madison-specific timelines, common pitfalls, roommates and campus resources.",
+          "link": {
+            "label": "How It Works",
+            "href": "#b-hh-how",
+            "icon": "arrow"
+          }
         },
         {
-          "icon": "chat",
-          "text": "Workshop | Q&A Panel w/ Students & Local Housing Professionals"
+          "id": "resources",
+          "title": "Use the Resources",
+          "icon": "search",
+          "text": "Tools to plan, budget and get help, from Badger Supports and our partners.",
+          "link": {
+            "label": "See the Resources",
+            "href": "#resources",
+            "icon": "arrow"
+          }
+        },
+        {
+          "id": "next-step",
+          "title": "Take the Next Step",
+          "icon": "arrow",
+          "text": "Request a tailored Navigating Housing workshop for your RSO, department, or yourself.",
+          "link": {
+            "label": "Request a Workshop",
+            "href": "#next-step",
+            "icon": "arrow"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b-hh-how",
+      "type": "program",
+      "variant": "topics",
+      "program": "workshops",
+      "title": "How It Works",
+      "lead": "Madison’s leasing season starts early and moves fast. Get a head start at a free workshop and panel, led by students.",
+      "topics": [
+        {
+          "term": "Drop In",
+          "text": "Free workshops, no registration needed."
+        },
+        {
+          "term": "Learn the Basics",
+          "text": "Budgeting, leases, Madison-specific timelines, common pitfalls, roommates and campus resources."
+        },
+        {
+          "term": "Ask Anything",
+          "text": "A Q&A panel with UW–Madison students and local housing professionals. You can submit questions anonymously."
+        },
+        {
+          "term": "Take the Toolkit",
+          "text": "Clarify your needs and wants, make a plan, and find housing with confidence.",
+          "href": "https://toolkit.badgersupports.org"
         }
       ],
       "photos": [
-        "m-workshop-housing",
         "m-housing-handouts"
+      ],
+      "links": [
+        {
+          "label": "View the Presentation",
+          "href": "https://canva.link/navigatinghousingweb",
+          "icon": "out"
+        },
+        {
+          "label": "Try Before You Sign",
+          "href": "/#w-housing",
+          "icon": "arrow"
+        }
       ]
     },
     {
@@ -54,58 +115,25 @@
       "count": 6
     },
     {
-      "id": "b-hh-cover",
-      "type": "program",
-      "variant": "topics",
-      "program": "workshops",
-      "title": "We’ll Cover",
-      "topics": [
-        {
-          "term": "Budgeting"
-        },
-        {
-          "term": "Leases"
-        },
-        {
-          "term": "Madison-Specific Timelines"
-        },
-        {
-          "term": "Common Pitfalls"
-        },
-        {
-          "term": "Roommates"
-        },
-        {
-          "term": "Campus Resource(s)"
-        },
-        {
-          "term": "& Much More!"
-        }
-      ],
-      "photos": [
-        "m-workshop-herald-room"
-      ],
-      "primary": {
-        "label": "View the Presentation!",
-        "href": "https://canva.link/navigatinghousingweb"
-      }
-    },
-    {
       "id": "b-hh-panel",
       "type": "expect",
-      "title": "Panels Feature",
+      "title": "Who’s on the Panel",
       "flip": true,
       "items": [
         {
+          "icon": "chat",
           "text": "UW-Madison Students"
         },
         {
+          "icon": "house",
           "text": "UW Off-Campus Housing Services"
         },
         {
+          "icon": "badge",
           "text": "Tenant Resource Center"
         },
         {
+          "icon": "pin",
           "text": "Property Management Professionals"
         }
       ],
@@ -122,8 +150,11 @@
         }
       ],
       "photos": [
-        "m-workshop-herald-team",
+        "m-workshop-housing-panelists",
         "m-housing-panel"
+      ],
+      "body": [
+        "Every panel brings together people who know Madison housing from different sides."
       ]
     },
     {
@@ -136,7 +167,7 @@
       "topics": [
         {
           "term": "Download the Toolkit",
-          "href": "http://toolkit.badgersupports.org",
+          "href": "https://toolkit.badgersupports.org",
           "text": "Clarify your needs & wants · Make a plan · Find housing with confidence!"
         },
         {
@@ -181,17 +212,16 @@
         }
       ],
       "photos": [
-        "m-housing-tenant-center"
+        "m-housing-audience"
       ]
     },
     {
       "id": "b-hh-more",
       "type": "cta",
       "title": "Have more questions or want extra guidance?",
-      "body": "Drop in to a Peer Support Group to connect with other Badgers and hear about their off-campus housing experiences. Request a tailored Navigating Housing workshop for your RSO, department, or yourself!",
       "primary": {
         "label": "Request a Workshop",
-        "href": "/forms/workshop-request/"
+        "href": "/forms/workshop-request/?topic=housing"
       },
       "links": [
         {
@@ -200,8 +230,9 @@
         }
       ],
       "photos": [
-        "m-peer-circle"
-      ]
+        "m-people-tabling-talk"
+      ],
+      "anchor": "next-step"
     },
     {
       "id": "b-hh-apply",
@@ -213,6 +244,24 @@
         {
           "label": "Get Involved",
           "href": "/join/get-involved/"
+        }
+      ]
+    },
+    {
+      "id": "b-hh-explore",
+      "type": "text",
+      "title": "Getting to campus",
+      "body": [
+        "Before you sign, check the bus: the Bus Route Explorer compares housing addresses against the campus buildings you pick — a direct bus, one transfer, or no suitable connection, with walking distances only."
+      ],
+      "links": [
+        {
+          "label": "Bus Routes from Home",
+          "href": "/explore/bus-routes/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
         }
       ]
     }

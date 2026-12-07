@@ -33,8 +33,10 @@ import path from "node:path";
 import { call, serviceConfig } from "../netlify/lib/connect.mjs";
 import { addDays } from "../src/render/events.mjs";
 import { chicagoDate } from "../src/render/context.mjs";
+import { validChicagoInstant } from "../src/shared/chicago-time.mjs";
 import { photoProblems } from "../src/render/media.mjs";
-import { TEAM_SCHEMA, GROUPS } from "../src/render/team.mjs";
+import { canonicalPlaceName } from "../src/shared/place-names.mjs";
+import { TEAM_SCHEMA, GROUPS, publicTeamOrder } from "../src/render/team.mjs";
 
 export const FEED_SCHEMA = "bss.connect-feed/1";
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -119,7 +121,7 @@ function seriesFor(rules, title) {
 
 /* Connect's two lists as the site's event source (src/render/events.mjs): recurring rows from the
    weekly groups, dated rows from the events. Words that name no room become a place of their own,
-   shown unlinked. Returns { events, dropped, unnamed }, `dropped` naming each event left out and why, and `unnamed` each
+   shown unlinked under the full form of its name (src/shared/place-names.mjs). Returns { events, dropped, unnamed }, `dropped` naming each event left out and why, and `unnamed` each
    event type the rules do not name, sorted by type, with the events of that type and the program each was shown as. */
 export function mapEvents(reply, rules) {
   const recurring = [];
@@ -130,7 +132,7 @@ export function mapEvents(reply, rules) {
   const placeFor = (room, fallback) => {
     const id = roomFor(rules, room);
     if (id) return id;
-    const text = String(room || "").trim();
+    const text = canonicalPlaceName(String(room || "").trim());
     if (!text) return fallback || null;
     const key = `connect-room:${words(text).trim().replace(/ /g, "-")}`;
     rooms[key] = { name: text.slice(0, 120), detail: "", href: null };
@@ -181,6 +183,8 @@ export function mapEvents(reply, rules) {
       id: `connect-${e.id}`, program: s?.program || t.program, ...(s ? { series: s.id } : {}),
       title: String(e.title).slice(0, 160), short: String(e.short || e.title).slice(0, 160),
       date: e.date, ...(endDate ? { endDate } : {}), start: e.start, ...(HM.test(e.end || "") ? { end: e.end } : {}),
+      ...(validChicagoInstant(e.startUtc, e.date, e.start) ? { startUtc: e.startUtc } : {}),
+      ...(validChicagoInstant(e.endUtc, endDate || e.date, e.end) ? { endUtc: e.endUtc } : {}),
       place: placeFor(e.room, null), signup: "none", ...(href ? { href } : {}),
     });
   }
@@ -224,6 +228,9 @@ export function mapTeam(reply) {
     const person = { published: true, id: p.id, slug: p.slug, name: "", title: "", role: "", bio: [] };
     for (const k of PROFILE_FIELDS) if (typeof p[k] === "string") person[k] = p[k].trim();
     person.group = p.group;
+    const order = publicTeamOrder(p.order);
+    if (order !== null) person.order = order;
+    else if (Object.hasOwn(p, "order")) dropped.push(`profile ${at}: invalid public order omitted`);
     person.bio = Array.isArray(p.bio) ? p.bio.filter(x => typeof x === "string").map(x => x.trim()).filter(Boolean) : [];
     if (person.contact && !/@(badgersupports\.org|wisc\.edu|example\.org|example\.com)$/.test(person.contact)) {
       delete person.contact; dropped.push(`profile ${at}: invalid public contact omitted`);
@@ -232,7 +239,9 @@ export function mapTeam(reply) {
       if (typeof p.photo?.url === "string" && !photoProblems({ link: p.photo.url }, { production: true }).length) person.photo = { link: p.photo.url, ...(typeof p.photo.alt === "string" && p.photo.alt.trim() ? { alt: p.photo.alt.trim() } : {}) };
       else dropped.push(`profile ${at}: photo has no approved url, so none is shown`);
     }
-    const extra = Object.keys(p).filter(k => k !== "published" && k !== "photo" && !PROFILE_FIELDS.includes(k)).sort();
+    // Compatibility aliases are public addresses only, never arbitrary account fields.
+    if (Array.isArray(p.aliases)) person.aliases = [...new Set(p.aliases.filter(a => typeof a === "string" && a.length <= 400 && /^\/about\/our-team\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(a)))];
+    const extra = Object.keys(p).filter(k => k !== "published" && k !== "photo" && k !== "aliases" && k !== "order" && !PROFILE_FIELDS.includes(k)).sort();
     if (extra.length) dropped.push(`profile ${at}: ignored ${extra.join(", ")}`);
     people.push(person);
   }

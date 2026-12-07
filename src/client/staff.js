@@ -30,6 +30,7 @@
  */
 
 import { t } from "./text.js";
+import { formSetupWizard } from "./form-setup.js";
 
 const app = document.querySelector("[data-staff-app]");
 const signIn = document.querySelector("[data-staff-signin]");
@@ -109,7 +110,8 @@ function deliveryLine(f, connect) {
   if (d.sent) parts.push(t("staff.delivery.sent", { n: d.sent }));
   if (d.pending) parts.push(t("staff.delivery.waiting", { n: d.pending }));
   if (d.failed) parts.push(t("staff.delivery.failed", { n: d.failed }));
-  return parts.length ? el("p", { className: d.failed ? "staff-delivery is-failing" : "staff-delivery", textContent: parts.join(" · ") }) : null;
+  if (d.stuck) parts.push(t("staff.delivery.stuck", { n: d.stuck }));
+  return parts.length ? el("p", { className: d.failed || d.stuck ? "staff-delivery is-failing" : "staff-delivery", textContent: parts.join(" · ") }) : null;
 }
 
 function answersTable(r) {
@@ -135,9 +137,10 @@ function switchControl(f, chip) {
   const shown = () => box.querySelector("button");
   function draw() {
     chip.className = `staff-chip is-${f.state}`;
-    chip.textContent = t(`staff.forms.state.${f.state}`);
-    const button = el("button", { type: "button", className: "btn btn--quiet", textContent: t(f.state === "open" ? "staff.switch.close" : "staff.switch.open") });
-    button.addEventListener("click", () => (f.state === "open" ? send(button, "closed") : ask()));
+    chip.textContent = t(f.stateReason === "scheduled" ? "staff.formSettings.scheduled" : f.stateReason === "ended" ? "staff.formSettings.ended" : `staff.forms.state.${f.state}`);
+    const enabled = (f.manualState || f.state) === "open";
+    const button = el("button", { type: "button", className: "btn btn--quiet", textContent: t(enabled ? "staff.switch.close" : "staff.switch.open") });
+    button.addEventListener("click", () => (enabled ? send(button, "closed") : ask()));
     box.replaceChildren(el("div", { className: "staff-actions" }, button));
   }
   function ask() {
@@ -163,8 +166,10 @@ function switchControl(f, chip) {
       return;
     }
     f.state = r.body.state;
+    f.manualState = r.body.manualState || r.body.state;
+    f.stateReason = r.body.stateReason;
     draw();
-    const words = [t(f.state === "open" ? "staff.switch.opened" : "staff.switch.closed", { title: f.title }), r.body.purgeError ? t("staff.switch.slow") : ""].filter(Boolean).join(" ");
+    const words = [t(f.stateReason === "scheduled" ? "staff.formSettings.enabledLater" : f.stateReason === "ended" ? "staff.formSettings.ended" : f.state === "open" ? "staff.switch.opened" : "staff.switch.closed", { title: f.title }), r.body.purgeError ? t("staff.switch.slow") : ""].filter(Boolean).join(" ");
     box.append(el("p", { textContent: words }));
     shown().focus();
     say(words);
@@ -173,7 +178,51 @@ function switchControl(f, chip) {
   return box;
 }
 
-function formCard(f, connect) {
+function formSettingsControl(f, saved) {
+  if (!f.settings || (!f.canSwitch && !f.canEdit)) return null;
+  const summary = el("summary", { textContent: t("staff.formSettings.title") });
+  const box = el("details", { className: "staff-form-settings" }, summary);
+  const inputs = {}, initial = {}, fields = [];
+  for (const k of ["opensAt", "deadline", "closesAt", "title", "introduction", "closedMessage"]) {
+    const date = ["opensAt", "closesAt", "deadline"].includes(k);
+    if (date ? !f.canSwitch : !f.canEdit) continue;
+    const value = date ? f.settings[k] : f.settings[k] ?? f.defaults[k];
+    const input = el(date || k === "title" ? "input" : "textarea", { ...(date ? { type: "datetime-local" } : k === "title" ? { type: "text", maxLength: 200 } : { rows: 4, maxLength: 8000 }), value: value || "" });
+    input.id = `settings-${f.key}-${k}`; inputs[k] = input; initial[k] = input.value;
+    const label = k === "deadline" && f.key === "staff-application" ? "priority" : k === "title" ? "titleLabel" : k;
+    fields.push(el("div", { className: "field" }, el("label", { htmlFor: input.id, textContent: t(`staff.formSettings.${label}`) }), input));
+  }
+  const note = el("p", { textContent: t("staff.formSettings.help") });
+  const error = el("p", { role: "alert", hidden: true });
+  const button = el("button", { type: "submit", className: "btn", textContent: t("staff.formSettings.save") });
+  const form = el("form", { noValidate: true }, note, ...fields, error, button);
+  form.addEventListener("submit", async e => {
+    e.preventDefault(); if (isBusy(button)) return;
+    const body = { ...f.settings };
+    for (const [k,input] of Object.entries(inputs)) if (input.value !== initial[k]) body[k] = input.value;
+    const done = busy(button, t("staff.formSettings.saving"));
+    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/settings`, { method: "POST", body }).catch(offline); done();
+    if (!form.isConnected) return;
+    if (r.status !== 200) {
+      error.hidden = false;
+      error.textContent = t(r.body.error === "settings.conflict" ? "staff.formSettings.conflict" : r.body.error?.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
+      say(error.textContent); return;
+    }
+    saved(r.body.forms.find(x => x.key === f.key));
+    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : ""));
+  });
+  box.append(form); return box;
+}
+
+/* A form's saved dates are Chicago wall times (netlify/lib/form-settings.mjs), not instants:
+   they are shown as written, so the line reads the same in any browser. */
+const whenLocal = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(v || "");
+  if (!m) return v || "";
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
+};
+
+function formCard(f, connect, connectUrl) {
   const panel = el("div", { className: "staff-answers", id: `answers-${f.key}`, hidden: true });
   const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.answers.show") });
   toggle.setAttribute("aria-expanded", "false");
@@ -207,17 +256,56 @@ function formCard(f, connect) {
   const state = el("span", { className: `staff-chip is-${f.state}`, textContent: t(`staff.forms.state.${f.state}`) });
   // A form someone may switch but not read shows its title and switch only: no counts, no answers.
   const read = f.canRead !== false;
-  return el("li", { className: "staff-form" },
+  /* This form's queue in Connect (its Website Forms pane, scoped to the form), in a new tab so
+     the console keeps its place. The section's own link at the foot stays for the whole queue. */
+  const inConnect = read && connectUrl ? el("a", { className: "btn btn--quiet", href: `${connectUrl}/#/admin/webforms/${encodeURIComponent(f.key)}`, target: "_blank", rel: "noopener", textContent: t("staff.answers.inConnect") }) : null;
+  /* The saved start and stop on the card's face, beside the switch they govern, so neither has
+     to be opened out of the fold to be checked. Only for a form whose dates are set. */
+  const dates = f.settings && (f.settings.opensAt || f.settings.closesAt)
+    ? el("p", { className: "staff-form-dates", textContent: [f.settings.opensAt && `${t("staff.formSettings.opensAt")}: ${whenLocal(f.settings.opensAt)}`, f.settings.closesAt && `${t("staff.formSettings.closesAt")}: ${whenLocal(f.settings.closesAt)}`].filter(Boolean).join(" · ") })
+    : null;
+  const card = el("li", { className: "staff-form" },
     el("h3", {}, el("span", { textContent: f.title }), " ", state),
     read ? el("p", { textContent: f.total ? `${t(f.total === 1 ? "staff.forms.count.one" : "staff.forms.count.other", { n: f.total })} · ${t("staff.forms.latest", { when: when(f.latest) })}` : t("staff.forms.none") }) : null,
     read ? deliveryLine(f, connect) : null,
-    read && f.total ? toggle : null,
+    read && (f.total || inConnect) ? el("div", { className: "staff-actions" }, f.total ? toggle : null, inConnect) : null,
     read ? panel : null,
-    f.canSwitch ? switchControl(f, state) : null);
+    dates,
+    f.canSwitch ? switchControl(f, state) : null,
+    formSettingsControl(f, updated => { const next = formCard(updated, connect, connectUrl); card.replaceWith(next); next.querySelector("summary")?.focus(); }));
+  card.dataset.formCard = f.key;
+  return card;
 }
 
-function formsSection(me) {
+function formsSection(me, onData) {
   const list = el("ul", { className: "staff-forms" });
+  const setupPlace = el("div");
+  const setup = el("button", { type: "button", className: "btn", textContent: t("staff.setup.start"), hidden: true });
+  setup.addEventListener("click", async () => {
+    if (isBusy(setup)) return;
+    const done = busy(setup, t("staff.setup.loading"));
+    const r = await call("/api/staff/forms").catch(offline); done();
+    if (!setup.isConnected) return;
+    if (r.status !== 200) { const [why, words] = refused(r); setupPlace.replaceChildren(why); say(words); return; }
+    setup.hidden = true; list.hidden = true;
+    setupPlace.replaceChildren(formSetupWizard({ forms: r.body.forms, connectUrl: me.connectUrl, call, say, busy,
+      onSaved: updated => { const old = list.querySelector(`[data-form-card="${updated.key}"]`); old?.replaceWith(formCard(updated, r.body.connect, me.connectUrl)); },
+      onClose: key => { setupPlace.replaceChildren(); list.hidden = false; setup.hidden = false; const card = key ? list.querySelector(`[data-form-card="${key}"]`) : null; const target = card?.querySelector("summary"); if (target) { target.parentElement.open = true; target.focus(); } else setup.focus(); }
+    }));
+  });
+  /* Show only the forms carrying a failed or stuck delivery. The tick stands only while some
+     form does, and a list drawn again with none left clears it, so the filter never hides the
+     whole list behind a problem that has gone. */
+  let onlyProblems = false;
+  const problems = new Map();
+  const problemsTick = el("input", { type: "checkbox" });
+  const problemsWrap = el("div", { className: "staff-actions", hidden: true },
+    el("label", {}, problemsTick, " ", t("staff.forms.problemsOnly")));
+  problemsTick.addEventListener("change", () => {
+    onlyProblems = problemsTick.checked;
+    for (const card of list.querySelectorAll("[data-form-card]")) card.hidden = onlyProblems && !problems.get(card.dataset.formCard);
+    say(t("staff.forms.problemsOnly"));
+  });
   const off = el("p", { className: "staff-note", textContent: t("staff.delivery.off"), hidden: true });
   const retry = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.retry"), hidden: true });
   const retryProblem = el("div", { hidden: true });
@@ -225,10 +313,18 @@ function formsSection(me) {
   const work = me.connectUrl ? el("a", { href: `${me.connectUrl}/`, textContent: t("staff.answers.openConnect") }) : null;
 
   function draw(r) {
-    list.replaceChildren(...r.forms.map((f) => formCard(f, r.connect)));
+    problems.clear();
+    for (const f of r.forms) problems.set(f.key, !!(f.delivery?.failed || f.delivery?.stuck));
+    problemsWrap.hidden = !r.forms.some((f) => problems.get(f.key));
+    if (problemsWrap.hidden) onlyProblems = false;
+    problemsTick.checked = onlyProblems;
+    list.replaceChildren(...r.forms.map((f) => { const card = formCard(f, r.connect, me.connectUrl); card.hidden = onlyProblems && !problems.get(f.key); return card; }));
+    setup.hidden = !r.forms.some(f => f.settings && (f.canEdit || f.canSwitch));
     if (!r.forms.length) list.replaceChildren(el("li", { textContent: t("staff.forms.empty") }));
     off.hidden = r.connect;
-    retry.hidden = !r.connect || !r.forms.some((f) => f.delivery.pending || f.delivery.failed);
+    retry.hidden = !r.connect || !r.forms.some((f) => f.delivery.pending || f.delivery.failed || f.delivery.stuck);
+    /* The overview hears what the forms are carrying: answers waiting, failed or stuck, or no Connect at all. */
+    onData?.({ connect: !!r.connect, pending: r.forms.reduce((n, f) => n + (f.delivery?.pending || 0), 0), failed: r.forms.reduce((n, f) => n + (f.delivery?.failed || 0), 0), stuck: r.forms.reduce((n, f) => n + (f.delivery?.stuck || 0), 0) });
   }
   retry.addEventListener("click", async () => {
     if (isBusy(retry)) return;
@@ -266,7 +362,7 @@ function formsSection(me) {
   again.addEventListener("click", () => { if (!isBusy(again)) load(); });
 
   const section = el("section", { className: "staff-part" }, el("h2", { id: "staff-forms-h", textContent: t("staff.forms.title") }),
-    el("p", { textContent: t("staff.forms.how") }), me.readAgain ? readAgain() : null, off, list, retryProblem,
+    el("p", { textContent: t("staff.forms.how") }), me.readAgain ? readAgain() : null, off, el("div", { className: "staff-actions staff-setup-launch" }, setup), setupPlace, problemsWrap, list, retryProblem,
     el("div", { className: "staff-actions" }, retry, ...(work ? [work] : [])));
   section.setAttribute("aria-labelledby", "staff-forms-h");
   load();
@@ -311,9 +407,9 @@ function editSection(me) {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-edit-h", textContent: t("staff.edit.title") }),
     me.canEdit && el("p", { textContent: t("staff.edit.how") }),
-    line,
+    /* Refresh Now stands with the waiting line it answers, not a line below it. */
+    el("div", { className: "staff-actions" }, line, refresh),
     update,
-    el("div", { className: "staff-actions" }, refresh),
     problem,
     download && el("p", {}, download),
     download && el("p", { className: "staff-note", textContent: t("staff.edit.publish") }));
@@ -331,7 +427,7 @@ let pagesChanged = () => {};
 /* Each change names the version of the pages it started from; a refusal keeps what was typed and says why. */
 const PAGE_ERRORS = { "page.path": "path", "page.path.reserved": "reserved", "page.path.taken": "taken", "page.title": "title",
   "page.description": "description", "page.fixed": "fixed", "page.retireTo": "retireTo", "menu.entry": "menu", "menu.group": "menu",
-  "settings.name": "siteName", "settings.description": "description", "settings.email": "email" };
+  "settings.name": "siteName", "settings.description": "description", "settings.email": "email", "settings.safetyExitUrl": "safetyExit", "settings.mood": "mood", "settings.craftPhotoCount": "craftCount", "settings.craftLayout": "craftLayout" };
 const STATE_CHIP = { live: "is-open", draft: "is-closed", retired: "is-closed" };
 let fieldCount = 0;
 /* A labelled field; `help`, when given, goes between the label and the control and is read with the control. */
@@ -488,7 +584,7 @@ function sectionsBox(me, changed) {
   };
 }
 
-function pagesSection(me) {
+function pagesSection(me, onData) {
   const body = el("div", {}, el("p", { textContent: t("staff.pages.loading") }));
   const problem = el("div", { hidden: true });
   const preview = previewBox();
@@ -512,7 +608,6 @@ function pagesSection(me) {
     if (!section.isConnected) return;
     if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
     now = r.body;
-    syncSettings();
     draw();
   }
   /* Send one change; on success the list is drawn again from the server. Returns whether it saved. */
@@ -641,24 +736,77 @@ function pagesSection(me) {
     return part;
   }
 
-  /* The site's settings, a publisher's: its name, search description and accessibility email, saved together as one
-     change. The fields are made once, so what was typed stays through a refusal and through the list being drawn again;
+  /* Drafts first, then the pages on the site by address, then retired pages made here. */
+  const RANK = { draft: 0, live: 1, retired: 2 };
+  function draw() {
+    const shown = now.pages.filter((p) => p.state !== "retired" || p.made)
+      .sort((a, b) => RANK[a.state] - RANK[b.state] || a.path.localeCompare(b.path));
+    body.replaceChildren(...[me.canEdit && addForm, el("ul", { className: "staff-forms" }, ...shown.map(card)), me.canPublish && menuPart()].filter(Boolean));
+    /* The overview hears how many pages are still drafts. */
+    onData?.({ drafts: now.pages.filter((p) => p.state === "draft").length });
+  }
+  pagesChanged = () => { if (section.isConnected) load(); };
+  load();
+  return section;
+}
+
+/* ---------- settings ---------- */
+
+function settingsSection(me) {
+  const body = el("div", {}, el("p", { textContent: t("staff.pages.loading") }));
+  const section = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-settings-h", textContent: t("staff.settings.title") }), body);
+  section.setAttribute("aria-labelledby", "staff-settings-h");
+  let now = null;
+
+  /* `where`: the box a refusal is shown in. */
+  const show = (box, words, where) => { where.replaceChildren(box); where.hidden = false; say(words); };
+  function failed(r, where) {
+    if (r.status === 409) return show(noteBox(t("staff.pages.conflict")), t("staff.pages.conflict"), where);
+    if (r.status === 422 || r.status === 400) { const w = t(`staff.pages.error.${PAGE_ERRORS[r.body.error] || "failed"}`); return show(noteBox(w), w, where); }
+    const [box, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r);
+    return show(box, words, where);
+  }
+  async function load() {
+    const r = await call("/api/staff/pages").catch(offline);
+    if (!section.isConnected) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    now = r.body;
+    syncSettings();
+    draw();
+  }
+  function draw() {
+    body.replaceChildren(settingsPart(), moodPart());
+  }
+
+  /* The site's settings, a publisher's: its name, search description, accessibility email, Safety Exit
+     destination and the Craft Nights gallery's photo count and layout, saved together as one change. The
+     fields are made once, so what was typed stays through a refusal and through the list being drawn again;
      they take the saved values only when first drawn and after a save that lands. The part keeps its own version token
      and the values that token stands for (`seen`): a stale save is refused with the settings saved since (structure.mjs),
      each shown under its field when it differs from what the fields started with, and only then does the token move to
      theirs, so Save Settings again replaces them knowingly. A refusal with nothing new to show (settings already seen,
      or back to what the fields started with: another part's change) is sent again once with the new token. A list drawn
-     again moves the token only when its settings are the ones already seen. */
+     again moves the token only when its settings are the ones already seen. The settings live with the
+     pages in the server's answer, so this part in its own view reads that answer for itself, and after a save
+     tells the pages part to draw again: a save here moves the version the pages part's changes name. */
   const settingsProblem = el("div", { hidden: true });
   const siteName = textInput();
   const siteDescription = el("textarea", { rows: 4 });
   const siteEmail = el("input", { type: "email", autocomplete: "off", spellcheck: false });
-  const SETTINGS = [["name", siteName], ["description", siteDescription], ["accessibilityEmail", siteEmail]];
+  const siteSafetyExit = el("input", { type: "url", autocomplete: "off", spellcheck: false });
+  const siteCraftCount = el("input", { type: "number", min: 1, max: 12, step: 1, autocomplete: "off" });
+  const siteCraftLayout = choice([["row", t("staff.settings.layout.row")], ["grid", t("staff.settings.layout.grid")]], "row");
+  const SETTINGS = [["name", siteName], ["description", siteDescription], ["accessibilityEmail", siteEmail],
+    ["safetyExitUrl", siteSafetyExit], ["craftPhotoCount", siteCraftCount], ["craftLayout", siteCraftLayout]];
   const settingsSave = el("button", { type: "submit", className: "btn", textContent: t("staff.settings.save") });
   const settingsFields = {
     name: field(t("staff.settings.field.name"), siteName, t("staff.settings.help.name")),
     description: field(t("staff.settings.field.description"), siteDescription, t("staff.settings.help.description")),
     accessibilityEmail: field(t("staff.settings.field.email"), siteEmail, t("staff.settings.help.email")),
+    safetyExitUrl: field(t("staff.settings.field.safetyExit"), siteSafetyExit, t("staff.settings.help.safetyExit")),
+    craftPhotoCount: field(t("staff.settings.field.craftCount"), siteCraftCount, t("staff.settings.help.craftCount")),
+    craftLayout: field(t("staff.settings.field.craftLayout"), siteCraftLayout, t("staff.settings.help.craftLayout")),
   };
   const sinceLines = Object.fromEntries(SETTINGS.map(([k, input]) => {
     const line = el("p", { className: "staff-since", id: `${input.id}-since`, hidden: true });
@@ -666,9 +814,11 @@ function pagesSection(me) {
     return [k, line];
   }));
   const settingsForm = el("form", { className: "staff-form staff-settings", noValidate: true },
-    el("h3", { textContent: t("staff.settings.title") }), settingsProblem, ...Object.values(settingsFields),
+    settingsProblem, ...Object.values(settingsFields),
     el("div", { className: "staff-actions" }, settingsSave));
-  const valuesOf = (site) => ({ name: site?.name || "", description: site?.description || "", accessibilityEmail: site?.accessibilityEmail || "" });
+  /* The gallery's two values read as the words the form holds: the count the site's default (six) when
+     none is saved, the layout "row" when none is saved — the defaults structure.mjs draws with. */
+  const valuesOf = (site) => ({ name: site?.name || "", description: site?.description || "", accessibilityEmail: site?.accessibilityEmail || "", safetyExitUrl: site?.safetyExitUrl || "", craftPhotoCount: site?.craftPhotoCount == null ? "6" : String(site.craftPhotoCount), craftLayout: site?.craftLayout || "row" });
   const sameValues = (a, b) => SETTINGS.every(([k]) => a[k] === b[k]);
   let started = null, seen = null;
   /* The line under a field: the value saved since, or none (null). Read with the field while it shows. */
@@ -706,13 +856,14 @@ function pagesSection(me) {
         show(noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed"), settingsProblem);
       } else show(noteBox(t("staff.settings.conflict")), t("staff.settings.conflict"), settingsProblem);
       await load();
+      pagesChanged();
       return;
     }
     if (r.status !== 200) { failed(r, settingsProblem); return; }
-    problem.hidden = true;
     settingsProblem.hidden = true;
     say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.settings.done"));
     published();
+    pagesChanged();
     await load();
     fillSettings();
   }
@@ -727,14 +878,94 @@ function pagesSection(me) {
     return settingsForm;
   }
 
-  /* Drafts first, then the pages on the site by address, then retired pages made here. */
-  const RANK = { draft: 0, live: 1, retired: 2 };
-  function draw() {
-    const shown = now.pages.filter((p) => p.state !== "retired" || p.made)
-      .sort((a, b) => RANK[a.state] - RANK[b.state] || a.path.localeCompare(b.path));
-    body.replaceChildren(...[me.canEdit && addForm, el("ul", { className: "staff-forms" }, ...shown.map(card)), me.canPublish && menuPart(), me.canPublish && settingsPart()].filter(Boolean));
+  /* The feeling check-in's set, a publisher's, saved as one settings change like the settings above:
+     each feeling's emoji, word, colour and reply lines, in the order they show. The rows are filled
+     from what the server says the check-in shows now (now.moodCheckin: the build's set with any saved
+     one laid over it). A feeling keeps the id it was filled with — the day's counts are kept under it,
+     so renaming the word keeps them — and a feeling added here is given an id from its word when the
+     set is collected. The rows are filled again whenever the part is drawn and what they hold is what
+     they were filled with, so a set saved elsewhere is picked up; rows a publisher is part-way
+     through changing are left alone. */
+  const moodRowsBox = el("div", { className: "staff-mood-rows" });
+  const moodAdd = el("button", { type: "button", className: "btn", textContent: t("staff.mood.add") });
+  const moodSave = el("button", { type: "submit", className: "btn", textContent: t("staff.mood.save") });
+  const moodProblem = el("div", { hidden: true });
+  const moodForm = el("form", { className: "staff-form staff-mood", noValidate: true },
+    el("h3", { textContent: t("staff.mood.title") }), el("p", { textContent: t("staff.mood.help") }), moodProblem,
+    moodRowsBox, el("div", { className: "staff-actions" }, moodAdd, moodSave));
+  let moodFilled = null;
+  function moodRow(m = {}) {
+    const emoji = textInput(m.emoji || "");
+    const label = textInput(m.label || "");
+    const color = el("input", { type: "color", value: /^#[0-9a-f]{6}$/i.test(m.color || "") ? m.color : "#b60000" });
+    const messages = el("textarea", { rows: 3 });
+    messages.value = (m.messages || []).join("\n");
+    const remove = el("button", { type: "button", className: "btn", textContent: t("staff.mood.remove") });
+    const row = el("div", { className: "staff-mood-row" },
+      field(t("staff.mood.field.emoji"), emoji), field(t("staff.mood.field.label"), label),
+      field(t("staff.mood.field.color"), color), field(t("staff.mood.field.messages"), messages),
+      el("div", { className: "staff-mood-remove" }, remove));
+    row.dataset.id = m.id || "";
+    row.mood = { emoji, label, color, messages, remove };
+    remove.addEventListener("click", () => { row.remove(); moodSync(); });
+    return row;
   }
-  pagesChanged = () => { if (section.isConnected) load(); };
+  const moodSlug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "feeling";
+  function collectMood() {
+    const used = new Set();
+    return [...moodRowsBox.children].map((row) => {
+      const f = row.mood;
+      let id = row.dataset.id || moodSlug(f.label.value);
+      const base = id; let n = 2;
+      while (used.has(id)) id = `${base}_${n++}`;
+      used.add(id);
+      return { id, emoji: f.emoji.value.trim(), label: f.label.value.trim(), color: f.color.value,
+        messages: f.messages.value.split("\n").map((x) => x.trim()).filter(Boolean) };
+    });
+  }
+  function moodSync() {
+    moodAdd.disabled = moodRowsBox.children.length >= 8;
+    for (const row of moodRowsBox.children) row.mood.remove.disabled = moodRowsBox.children.length <= 1;
+  }
+  function fillMood() {
+    moodRowsBox.replaceChildren(...(now.moodCheckin?.moods || []).map(moodRow));
+    moodSync();
+    moodFilled = JSON.stringify(collectMood());
+  }
+  function moodPart() {
+    if (moodFilled === null || JSON.stringify(collectMood()) === moodFilled) fillMood();
+    return moodForm;
+  }
+  moodAdd.addEventListener("click", () => {
+    const row = moodRow();
+    moodRowsBox.append(row);
+    moodSync();
+    row.mood.emoji.focus();
+  });
+  moodForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+  /* The check-in's save, on the settings endpoint with this view's version token, as the settings
+     form's save works: a refusal shows in the form's own box, a stale token reloads the view, and a
+     save that lands announces itself and moves the pages part's version too. */
+  async function sendMood() {
+    if (isBusy(moodSave)) return false;
+    const undo = busy(moodSave, t("staff.pages.saving"));
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: seen.version } }).catch(offline);
+    undo();
+    if (!section.isConnected) return false;
+    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) await load(); return false; }
+    moodProblem.hidden = true;
+    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.mood.done"));
+    published();
+    pagesChanged();
+    await load();
+    return true;
+  }
+    if (await sendMood()) fillMood();
+    // The list is drawn again after a save, which moves the form: focus goes back to its button.
+    if (moodForm.isConnected && (!document.activeElement || document.activeElement === document.body)) moodSave.focus();
+  });
+
   load();
   return section;
 }
@@ -1007,16 +1238,192 @@ function before(mode) {
   if (quote) quote.hidden = !quote.textContent || mode !== "signIn";
 }
 
+/* ---------- overview ---------- */
+
+/* The landing view, in SPILL's Today shape: what needs attention first, in the order it blocks the
+   site, each line the whole way into the view that deals with it; then a card for every other view
+   this account may use. The session note already carries the words state; the forms and pages parts
+   report what they find as they load (answers waiting or failed, pages still drafts) through the
+   two notes returned here, and the list is drawn again whenever one lands. An account with no tool
+   at all gets the standing note instead, where it stood before. */
+function overviewSection(me, go, offered, bare) {
+  const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
+    rooms: "staff.rooms.title", versions: "staff.versions.title", settings: "staff.settings.title" };
+  const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
+    rooms: t("staff.overview.tool.rooms"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings") };
+  const found = { deliveries: null, drafts: null };
+  const needs = el("div", { className: "staff-needs" });
+  const draw = () => {
+    if (bare) { needs.replaceChildren(el("p", { className: "staff-note", textContent: t("staff.nothing") })); return; }
+    const items = [];
+    if (me.publishError) items.push(["words", t("staff.edit.updateFailed")]);
+    const d = found.deliveries;
+    if (d && !d.connect) items.push(["forms", t("staff.delivery.off")]);
+    else if (d) {
+      if (d.stuck) items.push(["forms", t(d.stuck === 1 ? "staff.overview.stuckSend.one" : "staff.overview.stuckSend.other", { n: d.stuck })]);
+      if (d.failed) items.push(["forms", t(d.failed === 1 ? "staff.overview.failedSend.one" : "staff.overview.failedSend.other", { n: d.failed })]);
+      if (d.pending) items.push(["forms", t(d.pending === 1 ? "staff.overview.waitingSend.one" : "staff.overview.waitingSend.other", { n: d.pending })]);
+    }
+    if (me.waiting) items.push(["words", t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting })]);
+    if (found.drafts) items.push(["pages", t(found.drafts === 1 ? "staff.overview.drafts.one" : "staff.overview.drafts.other", { n: found.drafts })]);
+    needs.replaceChildren(...(items.length ? items.map(([view, line]) => {
+      const a = el("a", { className: "staff-need", href: `#${view}` },
+        el("span", { textContent: line }), el("span", { className: "staff-need-go", textContent: t(TITLES[view]) }));
+      a.addEventListener("click", (e) => { e.preventDefault(); go(view); });
+      return a;
+    }) : [el("div", { className: "staff-clear" },
+      el("p", { textContent: t("staff.overview.clear") }),
+      ...(offered.some(([id]) => id === "words") ? [el("p", { className: "staff-note", textContent: updateLine(me) })] : []))]));
+  };
+  const cards = el("div", { className: "staff-tools" }, ...offered.map(([id, titleKey]) => {
+    const a = el("a", { className: "staff-tool", href: `#${id}` },
+      el("span", { className: "staff-tool-name", textContent: t(titleKey) }),
+      el("span", { textContent: LINES[id] }));
+    a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
+    return a;
+  }));
+  /* What visitors cannot see, one click away: the Find Your People section is switched off on
+     the home page (content/pages/home.json, b-home-explore) until it is ready for release, so
+     its two doors stand here instead, where anyone signed in can open them. */
+  const hiddenLink = (href, words) => el("a", { className: "staff-need", href },
+    el("span", { textContent: words }),
+    el("span", { className: "staff-need-go", textContent: t("staff.overview.hidden.open") }));
+  const hidden = el("div", { className: "staff-hidden" },
+    el("h3", { textContent: t("staff.overview.hidden.title") }),
+    el("div", { className: "staff-needs" },
+      hiddenLink("/explore/events/", t("staff.overview.hidden.events")),
+      hiddenLink("/explore/", t("staff.overview.hidden.explore"))));
+  const part = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-overview-h", textContent: t("staff.nav.overview") }),
+    el("p", { textContent: t("staff.overview.how") }), needs, cards, hidden);
+  part.setAttribute("aria-labelledby", "staff-overview-h");
+  draw();
+  return { part, noteForms: (d) => { found.deliveries = d; draw(); }, notePages: (d) => { found.drafts = d.drafts; draw(); } };
+}
+
 function showTools(me) {
   before("none");
   note("");
   intro.hidden = true;
   if (quote) quote.hidden = true;
-  const forms = me.canRead || me.canSwitch ? formsSection(me) : me.readAgain && readAgainSection();
-  const onward = back !== "/staff/" && el("p", {}, el("a", { className: "btn", href: back, textContent: t("staff.returnTo") }));
+  /* One view at a time under the section menu, the shape Connect's app uses: the tools open on the
+     overview, every job lives in its own view, and the menu stays above whichever view is open, so
+     nothing is a scroll through the other jobs. The view named by the address's hash opens when
+     this account may use it; the menu and the overview's cards write the hash as they go, so a
+     reload, and a kept page checking again on pageshow, lands back where the person was working.
+     Every part still loads as it is built: the menu only shows and hides views, so no part's state
+     — typed words, an open card, a stale token — is ever rebuilt by moving between views. */
+  let overview = null;
+  const forms = me.canRead || me.canSwitch || me.canEdit ? formsSection(me, (d) => overview?.noteForms(d)) : me.readAgain && readAgainSection();
   const pages = me.canEdit || me.canPublish;
-  app.replaceChildren(...[onward, whoBar(me), forms, pages && editSection(me), pages && pagesSection(me), me.canPublish && roomsSection(), pages && versionsSection(me)].filter(Boolean));
-  if (!forms && !me.canEdit && !me.canPublish) app.prepend(el("p", { className: "staff-note", textContent: t("staff.nothing") }));
+  const views = [];
+  const add = (id, node, titleKey) => { if (node) views.push([id, node, titleKey]); };
+  add("forms", forms, "staff.forms.title");
+  add("words", pages && editSection(me), "staff.edit.title");
+  add("pages", pages && pagesSection(me, (d) => overview?.notePages(d)), "staff.pages.title");
+  add("rooms", me.canPublish && roomsSection(), "staff.rooms.title");
+  add("versions", pages && versionsSection(me), "staff.versions.title");
+  add("settings", me.canPublish && settingsSection(me), "staff.settings.title");
+  /* Find a setting: one box over every view's own words — the labels of its fields, its folds
+     named by the card they sit on, and its headings — that takes the editor to the one they
+     named: its view opens, a fold holding it opens, and the place is ringed and focused. The
+     index is read from the page as it stands when the box is used, so a part that has not
+     loaded yet is simply not in it. */
+  const words = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  const findInput = el("input", { type: "search", id: "staff-find" });
+  const findResults = el("div", { className: "staff-find-results" });
+  const findBox = el("div", { className: "staff-find" },
+    el("label", { htmlFor: "staff-find", textContent: t("staff.find.label") }), findInput, findResults);
+  const viewTitles = () => Object.fromEntries([["overview", t("staff.nav.overview")], ...views.map(([id, , k]) => [id, t(k)])]);
+  function findIndex() {
+    const out = [];
+    const seen = new Set();
+    const add = (name, target, view) => {
+      const n = words(name);
+      if (!n || seen.has(target)) return;
+      seen.add(target);
+      out.push({ name: n, target, view });
+    };
+    for (const [id, node] of [["overview", overview.part], ...views]) {
+      for (const lab of node.querySelectorAll("label[for]")) {
+        const control = document.getElementById(lab.getAttribute("for"));
+        if (control) add(lab.textContent, control, id);
+      }
+      for (const sum of node.querySelectorAll("summary")) {
+        const title = sum.closest(".staff-form")?.querySelector("h3")?.textContent || "";
+        add(`${words(title)} — ${words(sum.textContent)}`, sum, id);
+      }
+      for (const h of node.querySelectorAll("h2, h3")) add(h.textContent, h, id);
+    }
+    return out;
+  }
+  function findJump(hit) {
+    for (const n of document.querySelectorAll(".staff-found")) n.classList.remove("staff-found");
+    show(hit.view, false);
+    for (let n = hit.target; n; n = n.parentElement) if (n.tagName === "DETAILS") n.open = true;
+    findResults.replaceChildren();
+    findInput.value = "";
+    hit.target.scrollIntoView({ block: "center" });
+    hit.target.classList.add("staff-found");
+    setTimeout(() => hit.target.classList.remove("staff-found"), 3000);
+    if (!/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(hit.target.tagName)) hit.target.tabIndex = -1;
+    hit.target.focus?.({ preventScroll: true });
+    say(hit.name);
+  }
+  findInput.addEventListener("input", () => {
+    const q = words(findInput.value).toLowerCase();
+    if (q.length < 2) { findResults.replaceChildren(); return; }
+    const hits = findIndex().filter((h) => h.name.toLowerCase().includes(q)).slice(0, 8);
+    const titles = viewTitles();
+    findResults.replaceChildren(...(hits.length
+      ? hits.map((h) => {
+          const b = el("button", { type: "button", className: "btn btn--quiet" }, el("span", { textContent: h.name }), " ", el("span", { className: "staff-find-view", textContent: titles[h.view] || "" }));
+          b.addEventListener("click", () => findJump(h));
+          return b;
+        })
+      : [el("p", { textContent: t("staff.find.none") })]));
+  });
+  overview = overviewSection(me, (id) => show(id, true), views.map(([id, , titleKey]) => [id, titleKey]), !views.length);
+  const all = [["overview", overview.part], ...views.map(([id, node]) => [id, node])];
+  const links = {};
+  const list = el("ul", {}, ...[["overview", t("staff.nav.overview")], ...views.map(([id, , titleKey]) => [id, t(titleKey)])].map(([id, label]) => {
+    const a = el("a", { className: "secnav-item", href: `#${id}`, textContent: label });
+    a.addEventListener("click", (e) => { e.preventDefault(); show(id, true); });
+    links[id] = a;
+    return el("li", {}, a);
+  }));
+  /* The menu scrolls sideways when its words run wider than the bar — on a phone the last views
+     sit off the right edge with nothing to say they are there. A button stands at each end while
+     the menu can scroll that way, and a press scrolls one comfortable step; at an end, and
+     whenever the whole menu fits, that button is not there, so a wide screen's bar is unchanged. */
+  const scrollBtn = (words, dir) => {
+    const b = el("button", { type: "button", className: "btn staff-nav-scroll", ariaLabel: words },
+      el("span", { ariaHidden: "true", textContent: dir < 0 ? "‹" : "›" }));
+    b.addEventListener("click", () => list.scrollBy({ left: dir * Math.max(list.clientWidth * 0.8, 160), behavior: "smooth" }));
+    return b;
+  };
+  const backBtn = scrollBtn(t("staff.nav.scrollBack"), -1);
+  const fwdBtn = scrollBtn(t("staff.nav.scrollForward"), 1);
+  const nav = el("nav", { className: "secnav staff-nav", ariaLabel: t("staff.nav.label") }, backBtn, list, fwdBtn);
+  const fitScrollBtns = () => {
+    const max = list.scrollWidth - list.clientWidth;
+    backBtn.hidden = !(max > 1 && list.scrollLeft > 1);
+    fwdBtn.hidden = !(max > 1 && list.scrollLeft < max - 1);
+  };
+  list.addEventListener("scroll", fitScrollBtns, { passive: true });
+  new ResizeObserver(fitScrollBtns).observe(list);
+  document.fonts?.ready.then(fitScrollBtns);
+  function show(id, focus = false) {
+    const current = id === "overview" || views.some(([v]) => v === id) ? id : "overview";
+    for (const [v, node] of all) node.hidden = v !== current;
+    for (const [v, a] of Object.entries(links)) { if (v === current) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    history.replaceState(null, "", `#${current}`);
+    if (focus) { const h = all.find(([v]) => v === current)[1].querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); } }
+  }
+  const onward = back !== "/staff/" && el("p", {}, el("a", { className: "btn", href: back, textContent: t("staff.returnTo") }));
+  app.replaceChildren(...[onward, whoBar(me), views.length ? findBox : null, nav, ...all.map(([, node]) => node)].filter(Boolean));
+  show(location.hash.slice(1));
+  requestAnimationFrame(fitScrollBtns);
   app.hidden = false;
   say(me.name ? t("staff.signedInAs", { name: me.name }) : t("staff.signedIn"));
 }

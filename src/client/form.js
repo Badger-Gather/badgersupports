@@ -4,6 +4,9 @@
  *   - answers are checked with the server's own rules before sending;
  *   - each form carries one idempotency key, so pressing Send twice, or again after a network
  *     failure, can never create a second submission;
+ *   - the applications keep a draft of their text answers on this device alone, so a reload
+ *     loses nothing typed; a successful send clears it, and Clear saved answers in the foot
+ *     bar removes it and empties the form;
  *   - a form closed while the tab was open says so before anyone types more, and again if they
  *     press Send — the server refuses either way;
  *   - a form whose questions changed while the tab was open says so, and at Send the server's
@@ -15,7 +18,7 @@
  * form key only. It never reads answers into them.
  */
 
-import { visibility, validateAnswers, readRaw, errorText, allQuestions, QUESTION_TYPES } from "./forms.mjs";
+import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES, hiringContext } from "./forms.mjs";
 import { t } from "./text.js";
 
 const STALE_MS = 10 * 60 * 1000;
@@ -45,6 +48,7 @@ function applyVisibility(form, def) {
   }
   for (const f of form.querySelectorAll(".field[data-show-if]")) f.hidden = !vis.questions.has(f.dataset.q);
   for (const p of form.querySelectorAll("[data-only-if]")) p.hidden = true;
+  form._stepper?.refresh();
   for (const box of form.querySelectorAll(".choices")) {
     const otherRadio = box.querySelector("[data-other]");
     const otherText = box.querySelector(".other-text");
@@ -119,12 +123,137 @@ function showErrors(form, def, errors) {
   }));
   sum.hidden = false;
   sum.setAttribute("role", "alert");
+  form._stepper?.reveal(errors);
   sum.focus();
 }
 
+/* A long form walked a section at a time (steppedForm in src/shared/forms.mjs; the steps, the
+   review and the Back and Continue buttons are rendered by src/render/form.mjs, hidden until
+   this runs). Stepping only ever shows and hides: which sections are live is applyVisibility's,
+   by the hidden attribute, and the step being read is a class, so nothing here changes what is
+   asked, what is checked, or what is sent. Send shows only on the last step and checks the
+   whole form; Continue checks only the step being read. The last step lists
+   every answer the form will send, each with its way back to its question. */
+const REVIEW = "__review";
+function makeStepper(form, def) {
+  const nav = form.querySelector("[data-step-nav]");
+  const reviewBox = form.querySelector("[data-review]");
+  const back = form.querySelector("[data-step-back]");
+  const next = form.querySelector("[data-step-next]");
+  const submit = form.querySelector("[data-submit]");
+  if (!nav || !reviewBox || !back || !next || !submit) return null;
+  const sections = [...form.querySelectorAll("[data-section]")].map((el) => ({ id: el.dataset.section, el }));
+  const eyebrow = (parent, before) => {
+    const eb = Object.assign(document.createElement("span"), { className: "step-eyebrow" });
+    parent.insertBefore(eb, before);
+    return eb;
+  };
+  for (const s of sections) {
+    const legend = s.el.querySelector(":scope > legend");
+    s.eyebrow = legend ? eyebrow(legend, legend.firstChild) : eyebrow(s.el, s.el.querySelector("h2"));
+  }
+  const reviewEyebrow = eyebrow(reviewBox, reviewBox.querySelector("h2"));
+  let current = form.querySelector(".field.has-error")?.closest("[data-section]")?.dataset.section || null;
+
+  const steps = () => [...sections.filter((s) => !s.el.hidden).map((s) => s.id), REVIEW];
+  function show(id, { focus = false } = {}) {
+    current = id;
+    const ids = steps();
+    const at = ids.indexOf(id);
+    for (const s of sections) {
+      s.el.classList.toggle("is-current", s.id === id);
+      const i = ids.indexOf(s.id);
+      if (i >= 0) s.eyebrow.textContent = t("form.step.of", { n: i + 1, m: ids.length });
+    }
+    reviewBox.hidden = id !== REVIEW;
+    reviewEyebrow.textContent = t("form.step.of", { n: ids.length, m: ids.length });
+    if (id === REVIEW) buildReview();
+    for (const li of nav.querySelectorAll("[data-step-item]")) {
+      const mine = li.dataset.stepItem;
+      li.hidden = !ids.includes(mine);
+      const link = li.querySelector("[data-step-link]");
+      link.classList.toggle("is-done", ids.indexOf(mine) >= 0 && ids.indexOf(mine) < at);
+      if (mine === id) link.setAttribute("aria-current", "step");
+      else link.removeAttribute("aria-current");
+    }
+    back.hidden = at <= 0;
+    next.hidden = id === REVIEW;
+    submit.hidden = id !== REVIEW;
+    submit.className = "btn";
+    if (focus) {
+      const h = id === REVIEW ? reviewBox.querySelector("h2") : sections.find((s) => s.id === id)?.el.querySelector("h2");
+      if (h) { h.tabIndex = -1; h.focus(); }
+    }
+  }
+  function buildReview() {
+    const { answers } = validateAnswers(def, rawFrom(form, def));
+    const vis = visibility(def, answers);
+    const list = reviewBox.querySelector("[data-review-list]");
+    list.replaceChildren();
+    for (const { section, q } of allQuestions(def)) {
+      if (!vis.questions.has(q.id)) continue;
+      const item = Object.assign(document.createElement("div"), { className: "review-item" });
+      const text = Object.assign(document.createElement("div"), { className: "review-text" });
+      const aEl = Object.assign(document.createElement("p"), { className: "review-a" });
+      let words;
+      if (q.type === "file") words = form.querySelector(`[data-upload="${q.id}"] [data-upload-status]`)?.textContent.trim() || "";
+      else if (q.type === "confirm" || q.type === "agree") words = answers[q.id] ? t("form.review.yes") : "";
+      else {
+        const w = answerWords(q, answers[q.id]);
+        words = Array.isArray(w) ? w.join(q.type === "rank" || q.type === "links" ? "\n" : ", ") : w;
+        const other = answers[`${q.id}${OTHER}`];
+        if (other) words = words ? `${words}: ${other}` : other;
+      }
+      if (!words) { aEl.textContent = t("form.review.blank"); aEl.classList.add("is-blank"); }
+      else aEl.textContent = words;
+      text.append(Object.assign(document.createElement("p"), { className: "review-q", textContent: q.label }), aEl);
+      const change = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet review-change", textContent: t("form.review.change") });
+      change.setAttribute("aria-label", t("form.review.changeFor", { label: q.label }));
+      change.addEventListener("click", () => { show(section.id); form.querySelector(`#f-${q.id}`)?.focus(); });
+      item.append(text, change);
+      list.append(item);
+    }
+  }
+  const stepper = {
+    refresh() {
+      const ids = steps();
+      if (current !== REVIEW && !ids.includes(current)) current = ids[0];
+      show(current);
+    },
+    reveal(errors) {
+      const first = allQuestions(def).find(({ q }) => errors[q.id]);
+      if (first && first.section.id !== current) show(first.section.id);
+    },
+  };
+  nav.addEventListener("click", (e) => {
+    const link = e.target.closest("[data-step-link]");
+    if (link) show(link.dataset.stepLink, { focus: true });
+  });
+  back.addEventListener("click", () => { const ids = steps(); show(ids[Math.max(0, ids.indexOf(current) - 1)], { focus: true }); });
+  next.addEventListener("click", () => {
+    const check = validateAnswers(def, rawFrom(form, def));
+    const mine = {};
+    for (const { section, q } of allQuestions(def)) if (section.id === current && check.errors[q.id]) mine[q.id] = check.errors[q.id];
+    if (Object.keys(mine).length) { showErrors(form, def, mine); return; }
+    clearErrors(form);
+    const ids = steps();
+    show(ids[Math.min(ids.length - 1, ids.indexOf(current) + 1)], { focus: true });
+  });
+  form.classList.add("is-stepped");
+  nav.hidden = false;
+  form._stepper = stepper;
+  stepper.refresh();
+  return stepper;
+}
+
+/* The heading a panel this script builds takes: a form rendered inside a page, under that
+   page's own h1, carries data-level="2" and its panels head at h3, as its server-rendered
+   headings do (src/render/form.mjs). */
+const headTag = (form) => (form.dataset.level === "2" ? "h3" : "h2");
+
 function notice(form, title, ...lines) {
   const n = form.querySelector("[data-form-notice]");
-  n.replaceChildren(Object.assign(document.createElement("h2"), { textContent: title }), ...lines.filter(Boolean).map((l) => Object.assign(document.createElement("p"), { textContent: l })));
+  n.replaceChildren(Object.assign(document.createElement(headTag(form)), { textContent: title }), ...lines.filter(Boolean).map((l) => Object.assign(document.createElement("p"), { textContent: l })));
   n.hidden = false;
 }
 
@@ -132,7 +261,7 @@ function done(form, def, ref) {
   const panel = document.createElement("div");
   panel.className = "done-panel";
   panel.dataset.formDone = "";
-  const h = Object.assign(document.createElement("h2"), { textContent: def.confirmation?.title || t("form.done.title"), tabIndex: -1 });
+  const h = Object.assign(document.createElement(headTag(form)), { textContent: def.confirmation?.title || t("form.done.title"), tabIndex: -1 });
   const p = document.createElement("p");
   const [before, after = ""] = t("form.done.ref").split("{{ref}}");
   p.append(before, Object.assign(document.createElement("span"), { className: "ref", textContent: ref }), after);
@@ -223,6 +352,108 @@ function swapForm(form, markup) {
   return true;
 }
 
+/* ------------------------------------------------------------------ the on-device draft */
+
+/* The applications (draftForm in src/shared/forms.mjs) keep their text answers on this device,
+   so a reload, a crash or a wrong turn costs nothing typed. The draft is written and read only
+   here — nothing in it is sent anywhere — and a successful send clears it. Two kinds of answer
+   are never part of it: a file (its id names an upload held for the sending in progress, not
+   for a later visit; the draft's note says a file is attached again) and a confirmation or an
+   agreement (affirmed again on the visit that sends). A draft saved under an older version of
+   the questions is dropped, not poured into questions that have changed. Storage that refuses
+   — a private window, a full disk — simply means no draft; the form works as it always has. */
+const NO_DRAFT = new Set(["file", "confirm", "agree"]);
+
+function draftStore(key) {
+  const name = `bss-form-draft:${key}`;
+  return {
+    read() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(name) || "null");
+        return saved && typeof saved === "object" && saved.answers && typeof saved.answers === "object" ? saved : null;
+      } catch { return null; }
+    },
+    write(record) { try { localStorage.setItem(name, JSON.stringify(record)); } catch { /* storage off: no draft */ } },
+    drop() { try { localStorage.removeItem(name); } catch { /* storage off: nothing to drop */ } },
+  };
+}
+
+/* The control names a question's answers travel under: its own, a ranking's one select per
+   option, and the Other box where the question has one. */
+const draftNames = (q) => (q.type === "rank" ? (q.options || []).map((o) => `${q.id}.${o.id}`) : [q.id]);
+
+/* Builds the draft's row in the form's foot bar — the note and Clear saved answers, shown only
+   while a draft is held — and returns its save, restore and drop. */
+function formDraft(form, def) {
+  const store = draftStore(def.key);
+  const status = form.querySelector("[data-form-status]");
+  const row = Object.assign(document.createElement("p"), { className: "form-draft", hidden: true });
+  row.dataset.formDraft = "";
+  const clear = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet", textContent: t("form.draft.clear") });
+  row.append(Object.assign(document.createElement("span"), { textContent: t("form.draft.note") }), clear);
+  form.querySelector(".form-actions")?.append(row);
+  let held = false;
+  const show = () => { row.hidden = !held; };
+
+  const controls = (name) => {
+    const found = form.elements.namedItem(name);
+    return found ? (found instanceof RadioNodeList ? [...found] : [found]) : [];
+  };
+  const put = (name, value) => {
+    for (const el of controls(name)) {
+      if (el.type === "radio") el.checked = el.value === value;
+      else if (el.type === "checkbox") el.checked = (Array.isArray(value) ? value : [value]).includes(el.value);
+      else el.value = Array.isArray(value) ? value[0] ?? "" : value ?? "";
+    }
+  };
+  const wipe = (name) => {
+    for (const el of controls(name)) {
+      if (el.type === "radio" || el.type === "checkbox") el.checked = false;
+      else {
+        el.value = "";
+        // A wiped long answer's counter reads the box again, as it does at a keystroke.
+        if (el.tagName === "TEXTAREA") el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+  };
+  const eachName = (fn) => {
+    for (const { q } of allQuestions(def)) {
+      if (NO_DRAFT.has(q.type)) continue;
+      for (const name of draftNames(q)) fn(name);
+      if (q.allowOther) fn(`${q.id}${OTHER}`);
+    }
+  };
+
+  const save = () => {
+    const fd = new FormData(form);
+    const answers = {};
+    eachName((name) => {
+      const all = fd.getAll(name).filter((v) => v !== "");
+      if (all.length) answers[name] = all.length > 1 ? all : all[0];
+    });
+    if (Object.keys(answers).length) { store.write({ version: def.version, answers }); held = true; }
+    else { store.drop(); held = false; }
+    show();
+  };
+  const restore = () => {
+    const saved = store.read();
+    if (!saved) return;
+    if (saved.version !== def.version) { store.drop(); return; }
+    eachName((name) => { if (Object.hasOwn(saved.answers, name)) put(name, saved.answers[name]); });
+    held = true;
+    show();
+  };
+  clear.addEventListener("click", () => {
+    eachName(wipe);
+    store.drop();
+    held = false;
+    show();
+    applyVisibility(form, def);
+    if (status) status.textContent = t("form.draft.cleared");
+  });
+  return { save, restore, drop: store.drop };
+}
+
 function enhance(form, { started = false } = {}) {
   const key = form.dataset.form;
   const def = JSON.parse(document.getElementById(`form-def-${key}`).textContent);
@@ -230,6 +461,16 @@ function enhance(form, { started = false } = {}) {
   const status = form.querySelector("[data-form-status]");
   const idem = form.querySelector("[data-idem]");
   const preview = "preview" in form.dataset;
+  if (key === "recommendation-letter" && !form.querySelector('input[name="_cycle"]')) {
+    const params = new URLSearchParams(location.search);
+    if (params.has("cycle")) {
+      const values = params.getAll("cycle");
+      const context = hiringContext(key, { _cycle: values.length === 1 ? values[0] : values });
+      const field = document.createElement("input");
+      field.type = "hidden"; field.name = "_cycle"; field.value = context.hiringCycleId;
+      form.append(field);
+    }
+  }
   if (!idem.value) idem.value = newKey();
   form.noValidate = true;
   /* A resource named by the address (?resource=<id>) is chosen on the page as it first loads, when
@@ -265,8 +506,15 @@ function enhance(form, { started = false } = {}) {
   // "Wait for your file" goes once nothing is going up, so it never outlasts the upload it meant.
   const settled = () => { if (!uploads.size && status.textContent === t("form.upload.wait")) status.textContent = ""; };
   for (const box of form.querySelectorAll("[data-upload]")) uploader(form, key, box, { preview, uploads, onClosed: close, onSettled: settled });
+  /* The on-device draft, restored before the counters, the branches and the steps read the
+     answers, so all of them see what came back. A form the server swapped in starts from the
+     answers it kept, so its draft is written from those instead. A preview keeps none. */
+  const draft = def.draft && !preview ? formDraft(form, def) : null;
+  if (draft && !started) draft.restore();
+  else if (draft) draft.save();
   counters(form);
   applyVisibility(form, def);
+  if (def.stepped) makeStepper(form, def);
   // A preview is of a closed form, so it neither asks whether the form is open nor counts a start.
   if (!preview) {
     checkState();
@@ -278,8 +526,9 @@ function enhance(form, { started = false } = {}) {
   form.addEventListener("input", () => {
     if (!started && !preview) { started = true; announce("form_start", { form: key }); }
     applyVisibility(form, def);
+    draft?.save();
   });
-  form.addEventListener("change", () => applyVisibility(form, def));
+  form.addEventListener("change", () => { applyVisibility(form, def); draft?.save(); });
 
   let sending = false;
   form.addEventListener("submit", async (e) => {
@@ -304,6 +553,7 @@ function enhance(form, { started = false } = {}) {
     }
     sending = false;
     if (res.ok && body.ok) {
+      draft?.drop();
       announce("form_submit_success", { form: key });
       done(form, def, body.ref);
       return;

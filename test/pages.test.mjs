@@ -37,12 +37,21 @@ test("the four workshop previews each carry their own activity, and work as plai
   assert.deepEqual(panels, ["w-networks", "w-selfcare", "w-advocacy", "w-housing"]);
   for (const id of panels) assert.match(ws, new RegExp(`<a class="ws-tab" href="#${id}" data-tab="${id}">`), id);
   assert.doesNotMatch(ws, /<article class="ws-panel"[^>]*\shidden/, "every panel shows until the script makes them tabs");
-  assert.deepEqual([...ws.matchAll(/data-act="([a-z]+)"/g)].map((m) => m[1]), ["network", "bingo", "choose", "flip"]);
+  assert.deepEqual([...ws.matchAll(/data-act="([a-z]+)"/g)].map((m) => m[1]), ["network", "bingo", "choose", "scenarios"]);
   assert.equal([...ws.matchAll(/<input type="checkbox" name="w-selfcare-bingo"/g)].length, 9);
   assert.equal([...ws.matchAll(/<input type="radio" name="w-advocacy-say"/g)].length, 3);
-  assert.ok([...ws.matchAll(/<details class="flip"/g)].length >= 2, "flip cards open with no script");
+  const scenes = [...ws.matchAll(/<li class="scene" id="w-housing-(s-[a-z-]+)" data-scene>/g)].map((m) => m[1]);
+  assert.equal(scenes.length, 4, "four housing situations, all shown with no script");
+  for (const s of scenes) assert.equal([...ws.matchAll(new RegExp(`<input type="radio" name="w-housing-${s}"`, "g"))].length, 3, s);
+  assert.match(ws, /data-scene-nav hidden/, "Next exists only once the script runs");
+  assert.match(ws, /For education only, not legal advice/, "the housing note stays");
   assert.equal([...ws.matchAll(/<a class="net-btn" href="#w-networks-a-[a-z]+"/g)].length, 4);
-  assert.equal([...ws.matchAll(/href="\/forms\/workshop-request\/" class="btn"/g)].length, 4, "each preview ends on the request form");
+  const topics = { "w-networks": "support_network", "w-selfcare": "stress_self_care", "w-advocacy": "self_advocacy", "w-housing": "housing" };
+  for (const [id, topic] of Object.entries(topics)) {
+    const panel = ws.match(new RegExp(`<article class="ws-panel" id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1];
+    assert.ok(panel, id);
+    assert.ok(panel.includes(`href="/forms/workshop-request/?topic=${topic}" class="btn"`), `${id}: its own request topic arrives without a script`);
+  }
 });
 
 test("a workshop preview that is missing a part fails the build instead of showing half a card", () => {
@@ -51,6 +60,11 @@ test("a workshop preview that is missing a part fails the build instead of showi
   assert.ok(workshopProblems({ id: "b", items: [{ ...ok, activity: { kind: "bingo", cells: ["x"], win: "line" } }] }).some((x) => /nine squares/.test(x)));
   assert.ok(workshopProblems({ id: "b", items: [ok, ok] }).some((x) => /duplicate id/.test(x)));
   assert.ok(workshopProblems({ id: "b", items: [{ ...ok, activity: { kind: "quiz" } }] }).some((x) => /activity kind/.test(x)));
+  const step = (tones) => ({ id: "s-a", scenario: "S", question: "Q", options: tones.map((tone, i) => ({ id: `o-${i}`, text: "x", verdict: "v", tone })) });
+  const scenes = (steps) => ({ ...ok, activity: { kind: "scenarios", prompt: "P", steps } });
+  assert.deepEqual(workshopProblems({ id: "b", items: [scenes([step(["clear", "soft"]), { ...step(["soft", "clear"]), id: "s-b" }])] }), []);
+  assert.ok(workshopProblems({ id: "b", items: [scenes([step(["clear", "soft"])])] }).some((x) => /two to five situations/.test(x)), "one situation is not a run");
+  assert.ok(workshopProblems({ id: "b", items: [scenes([step(["soft", "soft"]), { ...step(["clear", "soft"]), id: "s-b" }])] }).some((x) => /exactly one/.test(x)), "each situation has one best answer");
 });
 
 test("Drop in sends a peer support group to its page and anything else to its room", () => {
@@ -64,17 +78,21 @@ test("Drop in sends a peer support group to its page and anything else to its ro
   assert.ok(drops.some(([, t]) => t !== "Peer support group"), "a non-group event is in the fixture week");
 });
 
-test("the peer support groups page keeps the live page's order: drop in, the week, the Hub, the talk, the activities, why/what/how, Badger SPILL, a request", () => {
+test("the peer support groups page leads with how to join: drop in, the week with its steps, what a group is like (open), the talk, the activities, the Hub, Badger SPILL, a request", () => {
   const page = read("join/peer-support-groups/index.html");
   const ids = [...page.matchAll(/data-block="(b-pg-[a-z]+)"/g)].map((m) => m[1]);
-  // Badger SPILL is the one addition to the live page's order (owner, 20 Oct 2026)
-  assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-hub", "b-pg-talk", "b-pg-activities", "b-pg-how", "b-pg-spill", "b-pg-request", "b-pg-note"]);
+  // what to expect comes before the extras; the Hub directions sit after them, each group card links its own room
+  assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-how", "b-pg-talk", "b-pg-activities", "b-pg-hub", "b-pg-spill", "b-pg-request", "b-pg-note"]);
+  assert.match(block(page, "b-pg-intro"), /<p class="feature-primary"><a href="#b-pg-days" class="btn btn--big">/, "one main action near the top");
+  assert.doesNotMatch(block(page, "b-pg-intro"), /Your First Visit/, "the visit steps live with the week, not in the header");
   assert.match(page, /<section class="directions band is-section" id="get-directions"[^>]*data-block="b-pg-hub">/);
   assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
   assert.match(block(page, "b-pg-intro"), /href="[^"]*\/join\/email-list\/?"[^>]*><span class="go-label">Join Our Email List</, "the email list, as the live hero has it (the live page until ours is built)");
 
   const days = block(page, "b-pg-days");
-  const cards = [...days.matchAll(/<li class="card has-photo" id="(day-[0-9-]+)">([\s\S]*?)<\/li>/g)];
+  assert.equal([...days.matchAll(/<ol class="card-steps">[\s\S]*?<\/ol>/g)].length, 1, "how to join, as numbered steps above the week");
+  assert.equal([...days.match(/<ol class="card-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>/g)].length, 3);
+  const cards = [...days.matchAll(/<li class="card has-photo day-card[^"]*" id="(day-[0-9-]+)" data-date="[0-9-]+">([\s\S]*?)<\/li>/g)];
   assert.deepEqual(cards.map((m) => m[1]), ["day-2026-10-20", "day-2026-10-21", "day-2026-10-22", "day-2026-10-26"]);
   for (const [, id, card] of cards) {
     assert.match(card, /<div class="photo"><picture/, `${id}: a photo of people`);
@@ -93,8 +111,27 @@ test("the peer support groups page keeps the live page's order: drop in, the wee
 
   const how = block(page, "b-pg-how");
   for (const w of ["Why", "What", "How"]) assert.match(how, new RegExp(`<strong>${w}</strong>`), w);
+  assert.doesNotMatch(how, /<details/, "what a group is like shows without a fold");
+  assert.match(how, /<ol class="topics" id="b-pg-how-details">/, "and keeps the anchor the FAQ links to");
   assert.match(block(page, "b-pg-request"), /<a href="[^"]*\/request-a-program\/?" class="btn btn--big"/);
-  assert.match(block(page, "b-pg-note"), /Requests should be made 3 days before any peer support group\./);
+  assert.match(block(page, "b-pg-note"), /accessibility@badgersupports\.org/);
+  assert.doesNotMatch(block(page, "b-pg-note"), /Requests should be made \d+ days before/);
+});
+
+test("on a phone the peer page's week stands between the hero's words and its reel, and nowhere else changes order", () => {
+  const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
+  // the reorder lives in one phone-width block of its own, scoped to this page alone
+  const scoped = [...css.matchAll(/body\[data-page="pg-peer-groups"\] [^{]+\{[^}]*\}/g)].map((m) => m[0]);
+  assert.equal(scoped.length, 6, "the six phone rules for this page");
+  assert.ok(css.indexOf('body[data-page="pg-peer-groups"]') > css.indexOf(".reel figcaption"), "the rules stand with the reel's own rules");
+  assert.match(css, /@media \(max-width: 860px\) \{\n  body\[data-page="pg-peer-groups"\] main \{ display: flex; flex-direction: column; \}/, "the page's sections order only at phone widths");
+  assert.match(css, /body\[data-page="pg-peer-groups"\] #b-pg-intro, body\[data-page="pg-peer-groups"\] #b-pg-intro \.wrap \{ display: contents; \}/, "the hero gives up its box so the week can stand inside its stack");
+  assert.match(css, /body\[data-page="pg-peer-groups"\] #b-pg-days \{ order: -2; \}/, "the week follows the hero's words");
+  assert.match(css, /body\[data-page="pg-peer-groups"\] #b-pg-intro \.program-reel \{\n    order: -1;/, "the reel follows the week");
+  // the hero keeps the anchor that lands on the week, and the week's own id is the one ordered
+  const page = read("join/peer-support-groups/index.html");
+  assert.match(block(page, "b-pg-intro"), /<a href="#b-pg-days" class="btn btn--big">/, "Find a Group This Week still points at the week");
+  assert.match(page, /<section class="cards cards--days band" id="b-pg-days"/, "the ordered section is the week's own");
 });
 
 test("a cards or words block that is missing a part fails the build instead of showing half a row", () => {
@@ -112,9 +149,9 @@ test("a cards or words block that is missing a part fails the build instead of s
 
 test("a directory keeps every office's own link and address, and refuses a group with no places", () => {
   const sac = block(read("initiatives/student-activity-center/index.html"), "b-sac-floors");
-  assert.equal(sac.match(/class="dy-group"/g).length, 9, "floors 3 to 11");
+  assert.equal(sac.match(/class="dy-group"/g).length, 9, "the original floor anchors 3 to 11 remain");
   assert.match(sac, /href="\/directions\/sac-mhh\/"/, "the Hub opens its room page");
-  assert.match(sac, /href="https:\/\/asm\.wisc\.edu\/sac\/"/);
+  assert.match(sac, /href="https:\/\/soli\.wisc\.edu\/student-activity-center-sac\/"/);
   const us = block(read("initiatives/university-square/index.html"), "b-us-sides");
   assert.match(us, /href="\/initiatives\/student-activity-center\/"[^]*?333 East Campus Mall/, "the square links the tower");
   assert.ok(!/data-pending/.test(sac + us));
@@ -126,13 +163,17 @@ test("a directory keeps every office's own link and address, and refuses a group
   assert.ok(directoryProblems({ id: "b", groups: [] }).some((x) => /at least one group/.test(x)));
 });
 
-test("the reel loads nothing from Instagram until it is pressed, and the policy allows only its frame", () => {
+test("the peer page shows Instagram's reel player without a press, and no other page frames anything", () => {
   const page = read("join/peer-support-groups/index.html");
-  assert.match(page, /<figure class="reel" data-embed data-src="https:\/\/www\.instagram\.com\/reel\/[A-Za-z0-9_-]+\/embed\/"/);
-  assert.match(page, /<button type="button" class="reel-play" data-embed-play>/);
+  const frames = [...page.matchAll(/<iframe[^>]*>/g)].map((m) => m[0]);
+  assert.equal(frames.length, 1, "one frame: the reel");
+  assert.match(frames[0], /src="https:\/\/www\.instagram\.com\/reel\/[A-Za-z0-9_-]+\/embed\/"/);
+  assert.match(frames[0], /title="[^"]+"/, "a frame names what it holds");
+  assert.match(frames[0], /loading="lazy"/);
+  assert.doesNotMatch(page, /data-embed-play/, "no Play button stands in front of it");
   for (const f of fs.readdirSync(OUT, { recursive: true }).filter((f) => f.endsWith(".html"))) {
     const h = read(f);
-    assert.doesNotMatch(h, /<iframe/, f);
+    if (f !== path.join("join", "peer-support-groups", "index.html")) assert.doesNotMatch(h, /<iframe/, f);
     assert.doesNotMatch(h, /<script[^>]+src="https?:\/\//, f);
   }
   const csp = read("_headers").match(/Content-Security-Policy: (.*)/)[1];
@@ -142,20 +183,24 @@ test("the reel loads nothing from Instagram until it is pressed, and the policy 
   assert.equal(embedProblems({ url: "https://example.com/video", title: "x" }).length, 1);
 });
 
-test("the hero's circles drift only once its script runs, and that script brings a Pause button", () => {
+test("the hero's circles drift only once its script runs, and that script brings a round pause control among the dots", () => {
   const home = read("index.html");
   const hero = block(home, "b-home-hero");
-  assert.match(hero, /<button type="button" class="still" data-still hidden>[\s\S]*?<span>Pause<\/span><\/button>/, "hidden until hero.js shows it");
+  assert.match(hero, /<button type="button" class="still" data-still hidden>(?:<svg[\s\S]*?<\/svg>){2}<span class="sr-only">Pause the Moving Photos<\/span><\/button>/, "hidden until hero.js shows it; icons only, its name for screen readers");
   assert.match(home, /<script type="module" src="\/assets\/js\/[a-z0-9]+\/hero\.js">/);
   const words = JSON.parse(home.match(/<script type="application\/json" id="bss-text">([^<]*)<\/script>/)[1]);
-  assert.equal(words["hero.pause"], "Pause");
-  assert.equal(words["hero.play"], "Play");
+  assert.equal(words["hero.pause"], "Pause the Moving Photos");
+  assert.equal(words["hero.play"], "Play the Moving Photos");
+  assert.match(fs.readFileSync(path.join(ROOT, "src/client/hero.js"), "utf8"), /button\.title = label\.textContent/, "its name is also its tooltip");
   const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
   for (const sel of [".hub", ".bubble"]) {
     const rule = css.match(new RegExp(`^\\${sel} \\{[^}]*\\}`, "m"))[0];
     assert.match(rule, /infinite[^;]*;\s*animation-play-state: running, paused;/, `${sel}: the loop waits, paused, without the script`);
   }
   assert.match(css, /\.network\.is-moving \.hub, \.network\.is-moving \.bubble \{ animation-play-state: running; \}/);
+  const z = (n) => Number(css.match(new RegExp(`^\\.hub-${n} \\{[^}]*z-index: (\\d+)`, "m"))[1]);
+  assert.ok(z(1) > z(3), "peer support groups sit in front of craft nights, so its label's icon is not covered");
+  assert.match(css, /^\.still \{[^}]*width: 48px; height: 48px;[^}]*border-radius: 50%;/m, "the control is a round dot at least 44 px");
 });
 
 test("the Hub's old address goes to its directions page", () => {
@@ -283,7 +328,7 @@ test("Get involved opens on people: up to three photos beside its heading", () =
 test("Get involved keeps what the live page said: the hiring steps as a list, what volunteers do, and the Equal Opportunity line", () => {
   const page = read("join/get-involved/index.html");
   const ways = block(page, "b-gi-ways");
-  assert.match(ways, /<li class="door[^"]*"><a href="#hiring" class="door-link">/, "the staff door opens the hiring steps");
+  assert.match(ways, /<li class="door[^"]*"><a href="\/forms\/staff-application\/" class="door-link">/, "while applications are open, the staff door opens the application");
   const hiring = ways.match(/<section class="more[^"]*" id="hiring"[\s\S]*?<\/section>/)?.[0];
   assert.ok(hiring, "a hiring panel");
   assert.equal([...hiring.match(/<ol class="more-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>/g)].length, 3, "three steps, numbered");
@@ -296,10 +341,10 @@ test("Get involved keeps what the live page said: the hiring steps as a list, wh
   assert.doesNotMatch(block(read("index.html"), "b-home-involved"), /class="more"/, "the homepage's compact doors carry no panels");
 });
 
-test("an email address in a pill or a closed notice is kept whole, may break before its @, and is still escaped", () => {
+test("an email address in a pill or a closing notice is kept whole, may break before its @, and is still escaped", () => {
   const page = read("join/get-involved/index.html");
-  assert.match(page, /<span class="go-label">Email Us at <span class="addr">hello<wbr>@badgersupports\.org<\/span><\/span>/, "the questions pill");
-  assert.match(page, /<span class="door-text door-closed">[^<]*<span class="addr">hello<wbr>@badgersupports\.org<\/span>\.<\/span>/, "the closed staff door");
+  assert.match(page, /<span class="go-label">Email Us at <span class="addr">hiring<wbr>@badgersupports\.org<\/span><\/span>/, "the questions pill");
+  assert.doesNotMatch(page, /door-closed/, "the staff door is open, so it shows no closing notice");
   assert.equal(String(html`${breakAtSign("a<b@c")}`), '<span class="addr">a&lt;b<wbr>@c</span>');
   assert.equal(breakAtSign("no address"), "no address");
 });
@@ -307,7 +352,7 @@ test("an email address in a pill or a closed notice is kept whole, may break bef
 test("Badger SPILL shows in the hero, in its own band and in every footer, as its own logo that its own motion moves", () => {
   const home = read("index.html");
   const hero = block(home, "b-home-hero");
-  const sticker = hero.match(/<a href="https:\/\/badgerspill\.org\/#write"[^>]*class="hero-spill"[\s\S]*?<\/a>/);
+  const sticker = hero.match(/<a href="https:\/\/badgerspill\.org\/#spill-form"[^>]*class="hero-spill"[\s\S]*?<\/a>/);
   assert.ok(sticker, "the hero's sticker is one link to SPILL's writing page");
   assert.match(sticker[0], /<img class="spill-logo hero-spill-logo" src="\/assets\/brand\/spill-logo-wide-480\.webp"[^>]* alt="" [^>]*loading="eager">/, "the logo has no words of its own and loads with the hero");
   assert.match(sticker[0], /<span class="hero-spill-title">Need to vent\?<\/span>/);
@@ -328,10 +373,10 @@ test("Badger SPILL shows in the hero, in its own band and in every footer, as it
   for (const sel of [".logo-bottle", ".logo-milk"]) assert.match(css, new RegExp(`^\\${sel} \\{ transform-origin: [0-9.]+% [0-9.]+%;\\n  clip-path: polygon\\(`, "m"), sel);
 });
 
-test("each application, the letter form and the four request forms has a preview page to review it by: every section, its new controls, and none of the notes kept for reviewers", () => {
+test("each application, the letter form and the four request forms is open on its own page: every section, its new controls, and none of the notes kept for reviewers", () => {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const expect = {
-    "staff-application": { sections: 11, files: ["resume", "cover_letter"], rank: 4, phone: true },
+    "staff-application": { sections: 13, files: ["resume", "cover_letter"], rank: 4, phone: true },
     "volunteer-application": { sections: 9, files: ["resume"], rank: 0, phone: true },
     "recommendation-letter": { sections: 2, files: ["letter"], rank: 0, phone: true },
     "resource-request": { sections: 2, files: [], rank: 0 },
@@ -341,9 +386,10 @@ test("each application, the letter form and the four request forms has a preview
   };
   for (const [key, want] of Object.entries(expect)) {
     const def = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "forms", `${key}.json`), "utf8"));
-    const page = read(`forms/${key}/preview/index.html`);
-    assert.match(page, /<meta name="robots" content="noindex">/, key);
-    assert.match(page, new RegExp(`<form class="bss-form"[^>]* data-form="${key}"[^>]* data-preview=""`), key);
+    const page = read(`forms/${key}/index.html`);
+    assert.ok(!fs.existsSync(path.join(OUT, "forms", key, "preview")), `${key}: an open form needs no preview page`);
+    assert.match(page, new RegExp(`<form class="bss-form[^"]*"[^>]* data-form="${key}"`), key);
+    assert.doesNotMatch(page, /data-preview=""/, key);
     assert.equal([...page.matchAll(/data-section="/g)].length, want.sections, `${key}: sections`);
     assert.deepEqual([...page.matchAll(/<input id="f-([a-z_]+)"[^>]* type="file" accept="application\/pdf"/g)].map((m) => m[1]), want.files, `${key}: files`);
     assert.equal([...page.matchAll(/<select id="f-directorate_rank[^"]*" name="directorate_rank\.[a-z_]+"/g)].length, want.rank, `${key}: one place per directorate`);

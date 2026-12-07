@@ -14,7 +14,7 @@ import { personPages } from "./team.mjs";
 import { formPreviewPages } from "./blocks/form.mjs";
 import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
-import { layStructure, addMadeSections, laySettings, layRooms } from "../shared/structure.mjs";
+import { layStructure, addMadeSections, laySettings, layRooms, layMood } from "../shared/structure.mjs";
 
 /* The colour each page wears, so a link to it (a circle in the hero, a door) can wear it too ... */
 export const pagePrograms = (pages) => new Map(pages.filter((p) => p.program && p.path).map((p) => [p.path, p.program]));
@@ -22,8 +22,8 @@ export const pagePrograms = (pages) => new Map(pages.filter((p) => p.program && 
 export const sectionPrograms = (page) => (page.blocks || []).filter((b) => PROGRAMS.includes(b.program)).map((b) => [`#${b.anchor || b.id}`, b.program]);
 
 /* What a snapshot holds: the files before any saved word (floor), and everything else the pages read. */
-export function siteSnapshot({ floor, textRegistry, textEdits = {}, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths, shared = null }) {
-  return { shared, schema: "bss.render/1", floor, textRegistry, textEdits, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths };
+export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits = {}, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths, shared = null, alumniSource = null }) {
+  return { shared, alumniSource, schema: "bss.render/1", floor, builtEdits, textRegistry, textEdits, places, team, forms, production, prototype, media, routes, data, assets, liveEvents, builtPaths };
 }
 
 /* Every page with the edits laid over the floor, as loadContent() does, then the page structure (src/shared/structure.mjs):
@@ -32,10 +32,24 @@ export function siteSnapshot({ floor, textRegistry, textEdits = {}, places, team
    settings (name, search description, accessibility email) are laid over its own, the build's kept as site.built.
    Rooms' saved words and photos are laid over the room records before anything draws a room: the room pages, the
    blocks that read `places`, and the room names the event lists carry (`places`, `data`, `roomIds`).
-   With no structure the result is the build's, byte for byte. */
-export function composeSite(snap, edits = {}, structure = null, shared = null) {
+   Without a revision, use the words the build applied. A supplied map is authoritative, including an empty
+   map after Restore, so the source floor remains available. */
+/* A page holding a legal block whose document Connect has published shows its head's title and that document only:
+   the page's own words are the fallback for while nothing is published, never a second version beside it. */
+function withLegal(pages, legal) {
+  if (!legal || !Object.keys(legal).length) return pages;
+  return pages.map((p) => {
+    const blocks = p.blocks || [];
+    if (!blocks.some((b) => b.type === "legal" && legal[b.doc])) return p;
+    // The head keeps its title only: its lead and words belong to the site's own version (an effective date, say).
+    const head = (b) => { const { lead, body, ...rest } = b; return rest; };
+    return { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || (b.type === "legal" && legal[b.doc])).map((b) => (b.type === "pagehead" ? head(b) : b)) };
+  });
+}
+
+export function composeSite(snap, edits = snap.builtEdits || {}, structure = null, shared = null) {
   const team = shared?.team?.value || snap.team;
-  const liveData = { ...snap.data, ...(shared?.team ? { team, teamState: shared.team } : {}), ...(shared?.resources ? { resources: shared.resources.value.resources, resourcesUpdated: shared.resources.value.sourceUpdatedAt, resourcesState: shared.resources } : {}), ...(shared?.wall ? { wallNotes: shared.wall.value.notes, wallState: shared.wall } : {}) };
+  const liveData = { ...snap.data, ...(snap.data?.mood ? { mood: layMood(snap.data.mood, structure?.settings) } : {}), ...(shared?.events ? { events: shared.events.value, eventsState: shared.events } : {}), ...(shared?.team ? { team, teamState: shared.team } : {}), ...(shared?.resources ? { resources: shared.resources.value.resources, resourcesUpdated: shared.resources.value.sourceUpdatedAt, resourcesState: shared.resources } : {}), ...(shared?.wall ? { wallNotes: shared.wall.value.notes, wallState: shared.wall } : {}), ...(shared?.alumni ? { alumni: shared.alumni.value, alumniState: shared.alumni.state } : {}), ...(shared?.legal ? { legal: shared.legal.value || {} } : {}) };
   const site = laySettings(structuredClone(snap.floor.site), structure?.settings);
   const made = Object.values(structure?.pages || {}).filter((r) => r.page).map((r) => structuredClone(r.page));
   const authored = [...structuredClone(snap.floor.pages), ...made];
@@ -48,7 +62,7 @@ export function composeSite(snap, edits = {}, structure = null, shared = null) {
   const data = places === snap.places ? liveData : { ...liveData, places, events: withRoomPlaces(liveData.events, places, roomIds) };
   const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
-  const pages = laid.pages;
+  const pages = withLegal(laid.pages, liveData.legal);
   const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
   return {
     site, pages, drafts: laid.drafts, retired: laid.retired, moves: laid.moves, offMenu: laid.offMenu, all: [...pages, ...laid.drafts, ...laid.retired],
@@ -66,12 +80,13 @@ export const formsOn = (page) => [...new Set((page.blocks || []).flatMap((b) => 
 
 /* One page as HTML. `forms`, when given, replaces those forms' definitions in the snapshot: the forms as
    they stand now, switch included (netlify/lib/pages.mjs). */
-export function renderSitePage(snap, composed, page, today, forms = null) {
+export function renderSitePage(snap, composed, page, today, forms = null, { formTopic = null, now = null } = {}) {
   const base = composed.data || snap.data;
   const data = forms ? { ...base, forms: { ...base.forms, ...forms } } : base;
   const ctx = makeContext({
     site: composed.site, media: snap.media, builtPaths: composed.builtPaths || snap.builtPaths, programs: new Map([...composed.programs, ...sectionPrograms(page)]),
-    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null,
+    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, now,
   });
-  return String(renderPage(ctx, page));
+  const ownForm = (page.blocks || []).find(b => b.type === "form" && forms?.[b.form]?.settingsTitle);
+  return String(renderPage(ctx, ownForm ? { ...page, title: forms[ownForm.form].title } : page));
 }

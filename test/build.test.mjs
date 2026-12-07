@@ -53,18 +53,31 @@ test("the mood check-in is excluded from analytics and works without JavaScript"
   assert.match(html, /<form method="post" action="\/api\/mood"/);
 });
 
-test("a closed application shows its state, from the same switch the API reads", () => {
-  assert.match(read("index.html"), /Applications Closed/);
+test("the mood check-in shows each feeling's emoji over its word, and names its colour", () => {
+  const html = read("index.html");
+  assert.match(html, /<button type="submit" name="mood" value="burnt_out" class="mood-btn mood-burnt_out" data-color="#a40000" aria-pressed="false"><span class="e" aria-hidden="true">😓<\/span><span class="mood-label">Burnt out<\/span><\/button>/);
+  assert.equal([...html.matchAll(/class="mood-btn /g)].length, 5, "the build's five feelings");
+  assert.doesNotMatch(html, /class="mood-btn[^>]*\sstyle=/, "no inline style on a feeling: the client lays its colour on");
 });
 
-test("sample Wall notes say they are samples", () => {
-  assert.match(read("index.html"), /Sample notes written for this prototype/);
+test("an open application carries no Closed tag on the home page (its state comes from the same switch the API reads)", () => {
+  assert.doesNotMatch(read("index.html"), /Applications Closed/);
+});
+
+test("the Wall shows the notes from its sheet, and none are labelled samples", () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /Sample notes/, "the sample label went with the prototype's sample notes");
+  const wall = JSON.parse(fs.readFileSync(path.join(ROOT, "content/fixtures/wall-notes.json"), "utf8"));
+  assert.equal(wall.fixture, false, "the notes are a pull from the sheet (ops/wall-notes.mjs), not samples typed for review");
+  const island = html.match(/<script type="application\/json" id="b-home-wall-notes">([\s\S]*?)<\/script>/);
+  assert.ok(island, "the wall carries the full list behind its Show other notes button");
+  assert.deepEqual(JSON.parse(island[1]), wall.notes, "every note the sheet shows is on the page, wording unchanged");
 });
 
 test("links to pages not built yet go to the live site, never to a dead local path", () => {
   const html = read("index.html");
   for (const m of html.matchAll(/href="(\/[^"]*)"/g)) {
-    const p = m[1].split("#")[0];
+    const p = new URL(m[1].replaceAll("&amp;", "&"), "https://example.org").pathname;
     if (p.startsWith("/assets/") || p.startsWith("/media/") || p === "/") continue;
     assert.ok(report.pages.some((x) => x.path === p), `local link to unbuilt ${p}`);
   }
@@ -80,6 +93,7 @@ test("old addresses move only once their page exists", () => {
   assert.match(file, /^\/home {2}\/ {2}301$/m);
   assert.match(file, /^\/initiatives\/ribbons-%E0%B1%A8%E0%A7%8E {2}\/initiatives\/ribbons\/ {2}301$/m, "a renamed live page moves to its plain address");
   assert.match(file, /^\/resources\/health {2}\/resources\/\?topic=health {2}301$/m, "an old resource page opens its topic");
+  assert.match(file, /^\/classes {2}\/explore\/classes\/ {2}301$/m, "the short classes address moves to the classes page under Explore");
   const routes = [{ live: "/resources/health", path: "/resources/", disposition: "replace" }];
   const before = redirectsFile(routes, [], new Set());
   assert.equal(before.text.trim(), "");

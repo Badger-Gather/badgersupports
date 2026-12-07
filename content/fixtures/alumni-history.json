@@ -1,0 +1,838 @@
+{
+  "schema": "bss.alumni-history/1",
+  "approved": true,
+  "asOf": "2026-11-12",
+  "revision": "old-site-import-2026-11-12",
+  "groups": [
+    {
+      "id": "leadership-2020-2021",
+      "heading": "2020–2021",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "leadership-2020-2021-alexis-machoka",
+          "name": "Alexis Machoka",
+          "years": "2020–2021",
+          "titles": [
+            "Executive Director"
+          ]
+        },
+        {
+          "id": "leadership-2020-2021-izzy-leviton",
+          "name": "Izzy Leviton",
+          "years": "2020–2021",
+          "titles": [
+            "Director of Operations"
+          ]
+        },
+        {
+          "id": "leadership-2020-2021-erin-katz",
+          "name": "Erin Katz",
+          "years": "2020–2021",
+          "titles": [
+            "Director of Marketing & Outreach"
+          ]
+        },
+        {
+          "id": "leadership-2020-2021-sophie-yarosh",
+          "name": "Sophie Yarosh",
+          "years": "2020–2021",
+          "titles": [
+            "Director of Leadership Development"
+          ]
+        },
+        {
+          "id": "leadership-2020-2021-gaby-svec",
+          "name": "Gaby Svec",
+          "years": "2020–2021",
+          "titles": [
+            "Director of Business Development"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leadership-2021-2022",
+      "heading": "2021–2022",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "leadership-2021-2022-alexis-machoka",
+          "name": "Alexis Machoka",
+          "years": "2021–2022",
+          "titles": [
+            "Executive Director"
+          ]
+        },
+        {
+          "id": "leadership-2021-2022-gianna-flipponi",
+          "name": "Gianna Flipponi",
+          "years": "2021–2022",
+          "titles": [
+            "Director of Business Development"
+          ]
+        },
+        {
+          "id": "leadership-2021-2022-jacon-kaffey",
+          "name": "Jacon Kaffey",
+          "years": "2021–2022",
+          "titles": [
+            "Director of Leadership Development"
+          ]
+        },
+        {
+          "id": "leadership-2021-2022-rachel-mcginley",
+          "name": "Rachel McGinley",
+          "years": "2021–2022",
+          "titles": [
+            "Director of Marketing & Outreach"
+          ]
+        },
+        {
+          "id": "leadership-2021-2022-hayden-snow",
+          "name": "Hayden Snow",
+          "years": "2021–2022",
+          "titles": [
+            "Director of Operations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leadership-2022-2023",
+      "heading": "2022–2023",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "leadership-2022-2023-maggie-king",
+          "name": "Maggie King",
+          "years": "2022–2023",
+          "titles": [
+            "Executive Director"
+          ]
+        },
+        {
+          "id": "leadership-2022-2023-sam-williams",
+          "name": "Sam Williams",
+          "years": "2022–2023",
+          "titles": [
+            "Director of Leader Development"
+          ]
+        },
+        {
+          "id": "leadership-2022-2023-cameron-muth",
+          "name": "Cameron Muth",
+          "years": "2022–2023",
+          "titles": [
+            "Director of Business Development"
+          ]
+        },
+        {
+          "id": "leadership-2022-2023-josh-twardoski",
+          "name": "Josh Twardoski",
+          "years": "2022–2023",
+          "titles": [
+            "Director of Outreach"
+          ]
+        },
+        {
+          "id": "leadership-2022-2023-kathryn-illis",
+          "name": "Kathryn Illis",
+          "years": "2022–2023",
+          "titles": [
+            "Director of Marketing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leadership-2023-2024",
+      "heading": "2023–2024",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "leadership-2023-2024-kk-kothe",
+          "name": "KK Kothe",
+          "years": "2023–2024",
+          "titles": [
+            "Executive Director"
+          ]
+        },
+        {
+          "id": "leadership-2023-2024-cameron-muth",
+          "name": "Cameron Muth",
+          "years": "2023–2024",
+          "titles": [
+            "Fall Director of Business Development"
+          ]
+        },
+        {
+          "id": "leadership-2023-2024-nicholas-sinn",
+          "name": "Nicholas Sinn",
+          "years": "2023–2024",
+          "titles": [
+            "Spring Director of Business Development"
+          ]
+        },
+        {
+          "id": "leadership-2023-2024-lily-yalowitz",
+          "name": "Lily Yalowitz",
+          "years": "2023–2024",
+          "titles": [
+            "Director of Marketing & Outreach"
+          ]
+        },
+        {
+          "id": "leadership-2023-2024-claire-bradley",
+          "name": "Claire Bradley",
+          "years": "2023–2024",
+          "titles": [
+            "Director of Leadership Development"
+          ]
+        },
+        {
+          "id": "leadership-2023-2024-mia-braico",
+          "name": "Mia Braico",
+          "years": "2023–2024",
+          "titles": [
+            "Director of Marketing"
+          ]
+        },
+        {
+          "id": "leadership-2023-2024-avery-mysicka",
+          "name": "Avery Mysicka",
+          "years": "2023–2024",
+          "titles": [
+            "Director of Programming"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leadership-2024-2025",
+      "heading": "2024–2025",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "leadership-2024-2025-nicholas-sinn",
+          "name": "Nicholas Sinn",
+          "years": "2024–2025",
+          "titles": [
+            "Executive Director"
+          ]
+        },
+        {
+          "id": "leadership-2024-2025-lucy-heideman",
+          "name": "Lucy Heideman",
+          "years": "2024–2025",
+          "titles": [
+            "Director of Spring Programming"
+          ]
+        },
+        {
+          "id": "leadership-2024-2025-mia-braico",
+          "name": "Mia Braico",
+          "years": "2024–2025",
+          "titles": [
+            "Director of Marketing"
+          ]
+        },
+        {
+          "id": "leadership-2024-2025-avery-mysicka",
+          "name": "Avery Mysicka",
+          "years": "2024–2025",
+          "titles": [
+            "Director of Fall Programming"
+          ]
+        },
+        {
+          "id": "leadership-2024-2025-logan-burwell",
+          "name": "Logan Burwell",
+          "years": "2024–2025",
+          "titles": [
+            "Director of Business Development"
+          ]
+        },
+        {
+          "id": "leadership-2024-2025-tatiana-mamalakis",
+          "name": "Tatiana Mamalakis",
+          "years": "2024–2025",
+          "titles": [
+            "Director of Wellness & Support I"
+          ]
+        },
+        {
+          "id": "leadership-2024-2025-sydnie-felix",
+          "name": "Sydnie Felix",
+          "years": "2024–2025",
+          "titles": [
+            "Director of Wellness & Support II"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leadership-2025-2026",
+      "heading": "2025–2026",
+      "organization": "BSS",
+      "people": [
+        {
+          "id": "leadership-2025-2026-nicholas-sinn",
+          "name": "Nicholas Sinn",
+          "years": "2025–2026",
+          "titles": [
+            "Executive Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-lucy-heideman",
+          "name": "Lucy Heideman",
+          "years": "2025–2026",
+          "titles": [
+            "Managing Director & Fall Programs Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-cece-wiener",
+          "name": "Cece Wiener",
+          "years": "2025–2026",
+          "titles": [
+            "Wellness & Support Director II"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-tatiana-mamalakis",
+          "name": "Tatiana Mamalakis",
+          "years": "2025–2026",
+          "titles": [
+            "Wellness & Support Director I"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-lauren-karas",
+          "name": "Lauren Karas",
+          "years": "2025–2026",
+          "titles": [
+            "In-Training Wellness & Support Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-mary-giersch",
+          "name": "Mary Giersch",
+          "years": "2025–2026",
+          "titles": [
+            "In-Training Wellness & Support Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-luke-schmaling",
+          "name": "Luke Schmaling",
+          "years": "2025–2026",
+          "titles": [
+            "W&S Operations Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-josie-lee",
+          "name": "Josie Lee",
+          "years": "2025–2026",
+          "titles": [
+            "Outreach Director, Spring Comms Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-grace-del-frate",
+          "name": "Grace Del Frate",
+          "years": "2025–2026",
+          "titles": [
+            "Fall Comms Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-emi-au",
+          "name": "Emi Au",
+          "years": "2025–2026",
+          "titles": [
+            "Marketing Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-stacey-chen",
+          "name": "Stacey Chen",
+          "years": "2025–2026",
+          "titles": [
+            "Data & Insights Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-ava-khan",
+          "name": "Ava Khan",
+          "years": "2025–2026",
+          "titles": [
+            "Video Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-reese-mengwasser",
+          "name": "Reese Mengwasser",
+          "years": "2025–2026",
+          "titles": [
+            "Outreach Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-ella-heideman",
+          "name": "Ella Heideman",
+          "years": "2025–2026",
+          "titles": [
+            "Comms Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-nishita-kumar",
+          "name": "Nishita Kumar",
+          "years": "2025–2026",
+          "titles": [
+            "Shadowing Comms Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-ethan-morse",
+          "name": "Ethan Morse",
+          "years": "2025–2026",
+          "titles": [
+            "Associate Director of Campus Relations"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-michelle-ren",
+          "name": "Michelle Ren",
+          "years": "2025–2026",
+          "titles": [
+            "Programming Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-hannah-olson",
+          "name": "Hannah Olson",
+          "years": "2025–2026",
+          "titles": [
+            "Spring Director of Programs"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-ellie-mulvaney",
+          "name": "Ellie Mulvaney",
+          "years": "2025–2026",
+          "titles": [
+            "Programming Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-sofi-chen",
+          "name": "Sofi Chen",
+          "years": "2025–2026",
+          "titles": [
+            "Operations ProgrammingCoordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-lilly-martin",
+          "name": "Lilly Martin",
+          "years": "2025–2026",
+          "titles": [
+            "Director of Business"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-james-egbert",
+          "name": "James Egbert",
+          "years": "2025–2026",
+          "titles": [
+            "Technical Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-alex-lu",
+          "name": "Alex Lu",
+          "years": "2025–2026",
+          "titles": [
+            "Associate Technical Director"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-andrew-trampf",
+          "name": "Andrew Trampf",
+          "years": "2025–2026",
+          "titles": [
+            "Initiatives Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-liana-dilauro",
+          "name": "Liana DiLauro",
+          "years": "2025–2026",
+          "titles": [
+            "Programming Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-sam-knock",
+          "name": "Sam Knock",
+          "years": "2025–2026",
+          "titles": [
+            "Initiatives Coordinator"
+          ]
+        },
+        {
+          "id": "leadership-2025-2026-renata-almachnee",
+          "name": "Renata Almachnee",
+          "years": "2025–2026",
+          "titles": [
+            "Programming & Comms Coordinator"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peer-facilitators-2021-2023",
+      "heading": "2021–2023 Peer Facilitators",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "peer-facilitators-2021-2023-lane-omeara",
+          "name": "Lane O'Meara",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-meredith-buenz",
+          "name": "Meredith Buenz",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-nel-malarz",
+          "name": "Nel Malarz",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-sam-williams",
+          "name": "Sam Williams",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-lily-yalowitz",
+          "name": "Lily Yalowitz",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-ellie-eisenberg",
+          "name": "Ellie Eisenberg",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-dylan-wijas",
+          "name": "Dylan Wijas",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-georgie-weir",
+          "name": "Georgie Weir",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-kathryn-illis",
+          "name": "Kathryn Illis",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-cameron-muth",
+          "name": "Cameron Muth",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-morgan-stieber",
+          "name": "Morgan Stieber",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-gaby-svec",
+          "name": "Gaby Svec",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-lauren-cole",
+          "name": "Lauren Cole",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-jonathan-taney",
+          "name": "Jonathan Taney",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-stephanie-wiener",
+          "name": "Stephanie Wiener",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-mackenna-sarazen",
+          "name": "Mackenna Sarazen",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-mithcell-weinberg-kinsey",
+          "name": "Mithcell Weinberg-Kinsey",
+          "years": "2021–2023",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2021-2023-grace-whelan-tweedt",
+          "name": "Grace Whelan Tweedt",
+          "years": "2021–2023",
+          "titles": []
+        }
+      ]
+    },
+    {
+      "id": "peer-facilitators-2023-2024",
+      "heading": "2023–2024 Peer Facilitators",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "peer-facilitators-2023-2024-kk-kothe",
+          "name": "KK Kothe",
+          "years": "2023–2024",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2023-2024-megan-klinger",
+          "name": "Megan Klinger",
+          "years": "2023–2024",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2023-2024-lily-yalowitz",
+          "name": "Lily Yalowitz",
+          "years": "2023–2024",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2023-2024-avery-mysicka",
+          "name": "Avery Mysicka",
+          "years": "2023–2024",
+          "titles": []
+        }
+      ]
+    },
+    {
+      "id": "peer-facilitators-2024-2025",
+      "heading": "2024–2025 Peer Facilitators",
+      "organization": "BSN",
+      "people": [
+        {
+          "id": "peer-facilitators-2024-2025-riley-schoneman",
+          "name": "Riley Schoneman",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-serena-xiong",
+          "name": "Serena Xiong",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-lily-hannibal",
+          "name": "Lily Hannibal",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-sydney-biala",
+          "name": "Sydney Biala",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-makayla-cha",
+          "name": "Makayla Cha",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-victor-ebirim",
+          "name": "Victor Ebirim",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-liana-dilauro",
+          "name": "Liana DiLauro",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-lily-hannibal-2",
+          "name": "Lily Hannibal",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-landon-prokopinski",
+          "name": "Landon Prokopinski",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-sydnie-felix",
+          "name": "Sydnie Felix",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-james-egbert",
+          "name": "James Egbert",
+          "years": "2024–2025",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2024-2025-mia-braico",
+          "name": "Mia Braico",
+          "years": "2024–2025",
+          "titles": []
+        }
+      ]
+    },
+    {
+      "id": "peer-facilitators-2025-2026",
+      "heading": "2025–2026 Peer Facilitators",
+      "organization": "BSS",
+      "people": [
+        {
+          "id": "peer-facilitators-2025-2026-lauren-karas",
+          "name": "Lauren Karas",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-mary-giersch",
+          "name": "Mary Giersch",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-nishita-kumar",
+          "name": "Nishita Kumar",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-hannah-olson",
+          "name": "Hannah Olson",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-ellie-mulvaney",
+          "name": "Ellie Mulvaney",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-ava-vik",
+          "name": "Ava Vik",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-maddie-muldoon",
+          "name": "Maddie Muldoon",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-isabella-white",
+          "name": "Isabella White",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-nora-mccormick",
+          "name": "Nora McCormick",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-isabella-laws",
+          "name": "Isabella Laws",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-sadie-reilly",
+          "name": "Sadie Reilly",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-jenna-chapman",
+          "name": "Jenna Chapman",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-megan-shebuski",
+          "name": "Megan Shebuski",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-ava-hammen",
+          "name": "Ava Hammen",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-liana-dilauro",
+          "name": "Liana DiLauro",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-nikki-bhimavarapu",
+          "name": "Nikki Bhimavarapu",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-tyler-nelson",
+          "name": "Tyler Nelson",
+          "years": "2025–2026",
+          "titles": []
+        },
+        {
+          "id": "peer-facilitators-2025-2026-andreas-johnson",
+          "name": "Andreas Johnson",
+          "years": "2025–2026",
+          "titles": []
+        }
+      ]
+    }
+  ]
+}

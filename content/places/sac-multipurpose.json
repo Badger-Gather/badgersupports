@@ -10,14 +10,14 @@
   "links": [
     {
       "label": "SAC hours",
-      "href": "https://asm.wisc.edu/sac/"
+      "href": "https://soli.wisc.edu/student-activity-center-sac/"
     }
   ],
   "steps": [
     {
       "id": "s-entrance",
       "text": "Go in by the pillar marked 333, through the double doors with the university’s logo.",
-      "photo": "m-room-sac-entrance"
+      "photo": null
     },
     {
       "id": "s-floor",
@@ -31,5 +31,5 @@
     }
   ],
   "aliases": [],
-  "source": "Named by the October 14 craft night on the live site (Student Activity Center Multipurpose Rm., 4th floor); the live site has no directions for it. Steps are the Caucus Room’s (owner, 20 Oct 2026: “Hearing Room and Multipurpose room can use the Caucus room steps, edit the image of the map to show where the rooms are”); the plan’s own label places the room."
+  "source": "Named by the October 14 craft night on the live site (Student Activity Center Multipurpose Rm., 4th floor); the live site has no directions for it. Steps are the Caucus Room’s (owner, 20 Oct 2026: “Hearing Room and Multipurpose room can use the Caucus room steps, edit the image of the map to show where the rooms are”); the plan’s own label places the room. Official building/address/floor or SAC hours link checked 2026-11-04; this does not reverify the historical interior route or current event use."
 }

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { definitionProblems, visibility, validateAnswers, readRaw, cellText, errorText, OTHER, proseProblem, proseText, withResources, answerWords } from "../src/shared/forms.mjs";
+import { definitionProblems, visibility, validateAnswers, readRaw, cellText, errorText, OTHER, proseProblem, proseText, withResources, answerWords, wordingSlots, withWording } from "../src/shared/forms.mjs";
 import { ingestPayload } from "../netlify/lib/deliver.mjs";
-import { prose } from "../src/render/form.mjs";
+import { prose, publicDefinition, renderForm } from "../src/render/form.mjs";
 import { html } from "../src/render/html.mjs";
 import { makeT, resolveText } from "../src/shared/text.mjs";
 
@@ -40,11 +40,30 @@ test("a resource question offers the resource list, is answered by a resource's 
   assert.equal(payload.answers.words, "Open until 6.");
 });
 
-test("the three resource forms ask nothing about who sends them and are built closed", () => {
+test("resource choices survive the rendered browser definition without internal resource fields", () => {
+  for (const key of ["resource-problem", "resource-update"]) {
+    const def = withResources(load(key), [{ id: "test-resource", name: "Fictional Resource" }]);
+    const question = def.sections.flatMap(s => s.questions).find(q => q.type === "resource");
+    question.resources[0].internalNote = "not public";
+    const markup = String(renderForm(def, { t }));
+    const browser = JSON.parse(markup.match(/id="form-def-[^"]+">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(browser, JSON.parse(JSON.stringify(publicDefinition(def))));
+    const projected = browser.sections.flatMap(s => s.questions).find(q => q.type === "resource");
+    assert.deepEqual(projected.resources, [{ id: "test-resource", name: "Fictional Resource" }]);
+    assert.doesNotMatch(markup, /internalNote|not public/);
+    const selected = markup.match(/<select[^>]*id="f-resource"[^>]*>[\s\S]*?<option value="([^\"]+)"/)[1];
+    assert.equal(selected, projected.resources[0].id);
+    const answers = key === "resource-problem" ? { resource: selected, problem: "Fictional problem" } : { resource: selected, field: "other", words: "Fictional update" };
+    assert.equal(validateAnswers(browser, readRaw(browser, answers)).ok, true, key);
+    assert.equal(validateAnswers(browser, readRaw(browser, { ...answers, resource: "not-listed" })).errors.resource, "option-unknown", key);
+  }
+});
+
+test("the three resource forms ask nothing about who sends them and are shipped open", () => {
   for (const key of ["resource-problem", "resource-update", "resource-suggestion"]) {
     const def = load(key);
     assert.equal(def.anonymous, true, key);
-    assert.equal(def.state, "closed", key);
+    assert.equal(def.state, "open", key);
     assert.equal(def.workflow.connectQueue, "resources.suggestions", key);
     assert.match(def.closedMessage, /directors@badgersupports\.org/, key);
     const types = def.sections.flatMap((s) => s.questions.map((q) => q.type));
@@ -110,7 +129,28 @@ test("secondary help folds under its label: closed, never empty, never nested, s
   }
   assert.deepEqual(proseText(["First.", fold]), ["First.", "Our programs", "Programs", "Peer support"]);
   const out = String(html`${prose(["First.", fold])}`);
-  assert.match(out, /<details class="prose-more"><summary>Our programs<\/summary><div class="prose-more-body"><h3>Programs<\/h3><ol><li>Peer support<\/li><\/ol><\/div><\/details>/);
+  assert.match(out, /<details class="prose-more"><summary>Our programs<\/summary><div class="prose-more-body"><p class="prose-h">Programs<\/p><ol><li>Peer support<\/li><\/ol><\/div><\/details>/);
+  assert.match(String(html`${prose([{ heading: "Programs" }])}`), /<h3>Programs<\/h3>/, "a heading outside a fold stays a heading");
   assert.doesNotMatch(out, /<details[^>]* open/);
   assert.doesNotMatch(String(html`${prose(["First."])}`), /details/);
+});
+
+test("words nested inside a prose fold are wording slots, and Connect's change reaches them", () => {
+  const def = {
+    key: "nested-prose", version: 1, title: "Nested",
+    sections: [{ id: "about", title: "About", intro: [
+      "Opening words.",
+      { more: "Our programs and teams", body: [
+        { heading: "Our Core Programs" },
+        { ordered: true, list: ["Weekly Peer Support Groups", "Badger Break Day / Stress Awareness"] },
+      ] },
+    ], questions: [] }],
+  };
+  const slots = wordingSlots(def);
+  assert.equal(slots["section:about.intro.1.body.0.heading"], "Our Core Programs");
+  assert.equal(slots["section:about.intro.1.body.1.item.0"], "Weekly Peer Support Groups");
+  assert.equal(slots["section:about.intro.1.body.1.item.1"], "Badger Break Day / Stress Awareness");
+  const changed = withWording(def, { "section:about.intro.1.body.0.heading": "Programs at a Glance" });
+  assert.equal(changed.sections[0].intro[1].body[0].heading, "Programs at a Glance");
+  assert.equal(def.sections[0].intro[1].body[0].heading, "Our Core Programs");
 });

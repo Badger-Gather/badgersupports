@@ -14,6 +14,18 @@ export const FORM_SCHEMA = "bss.form/1";
 export const KEY_RE = /^[a-z][a-z0-9-]{1,39}$/;
 export const ID_RE = /^[a-z][a-z0-9_]{0,39}$/;
 export const OTHER = "__other";
+export const HIRING_CYCLE_ID_RE = /^hc-[0-9a-f]{12}$/;
+
+/* Cycle context is filing metadata, never an answer or permission. Explicit invalid context
+   remains present but empty so the receiver cannot silently file it by another intake period. */
+export function hiringContext(key, input) {
+  if (key !== "recommendation-letter") return {};
+  const multi = typeof input?.getAll === "function";
+  if (!(multi ? input.has("_cycle") : Object.hasOwn(input || {}, "_cycle"))) return {};
+  const values = multi ? input.getAll("_cycle") : Array.isArray(input._cycle) ? input._cycle : [input._cycle];
+  const value = values.length === 1 && typeof values[0] === "string" ? values[0] : "";
+  return { hiringCycleId: HIRING_CYCLE_ID_RE.test(value) ? value : "" };
+}
 
 export const QUESTION_TYPES = {
   short:      { input: "text",           max: 200 },
@@ -38,7 +50,14 @@ export const QUESTION_TYPES = {
      the build from the list the resource viewer shows (withResources), never typed into the file,
      so the form and the viewer always offer the same resources. The answer is the resource's id. */
   resource:   { input: "select",         list: true },
+  /* Agreement to one legal document published in Connect (netlify/lib/legal.mjs). `doc` names it; the server lays
+     its current { title, version, sha256, words } on the question as `current` before drawing or checking. The box's
+     value is "<version>:<sha256>", so a Send names the exact words shown. It is carried with the submission as an
+     agreement, never kept as an answer. */
+  agree:      { input: "checkbox" },
 };
+export const LEGAL_DOC_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
+export const AGREE_VALUE_RE = /^([1-9][0-9]{0,8}):([0-9a-f]{64})$/;
 
 /* What Connect keeps as a suggestion's resource id (its suggestionFields()), so no id Connect
    exports is refused here and none it would cut short is sent. */
@@ -47,7 +66,7 @@ export const RESOURCE_ID_RE = /^[A-Za-z0-9_-]{1,120}$/;
 export const LINK_MAX = 2000;
 export const FILE_ID_RE = /^[A-Za-z0-9_-]{32}$/;
 /* Types whose answer is not one value a condition could test. */
-const UNCONDITIONAL = new Set(["links", "rank", "file", "resource"]);
+const UNCONDITIONAL = new Set(["links", "rank", "file", "resource", "agree"]);
 
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,14 +78,6 @@ const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 export function googleFormUrl(def) {
   const id = def?.source?.system === "google-forms" ? String(def.source.publishedId || "") : "";
   return /^[A-Za-z0-9_-]{20,}$/.test(id) ? `https://docs.google.com/forms/d/e/${id}/viewform` : null;
-}
-
-/* The forms as a launch build serves them (owner, 20 Oct 2026): every open form closed, its page
-   linking the Google Form it replaces (`elsewhere`), until Connect shows submissions to the team
-   that answers them. A form already closed keeps its own message. A switch row wins over this,
-   at Send (netlify/lib/intake.mjs) and on the pages that show the form (netlify/lib/pages.mjs). */
-export function launchForms(forms) {
-  return Object.fromEntries(Object.entries(forms).map(([key, def]) => [key, def.state === "open" ? { ...def, state: "closed", elsewhere: googleFormUrl(def) } : def]));
 }
 
 /* The definition with every `resource` question given the site's resource list, by name. The
@@ -108,6 +119,7 @@ export function definitionProblems(def) {
   if (!["open", "closed"].includes(def.state)) add("state-unknown", "state");
   if (def.state === "closed" && !String(def.closedMessage || "").trim()) add("closed-message-missing", "closedMessage");
   if (proseProblem(def.intro)) add("prose-shape", "intro");
+  if (proseProblem(def.after)) add("prose-shape", "after");
   if (!Array.isArray(def.sections)) { add("sections-missing", "sections"); return problems; }
 
   const seenSections = new Set();
@@ -159,6 +171,12 @@ export function definitionProblems(def) {
       if (q.type === "rank" && (q.options || []).length < 2) add("rank-needs-two-options", qat);
       // An anonymous form keeps no name with its answers; a resume would carry one.
       if (q.type === "file" && def.anonymous) add("file-on-anonymous-form", qat);
+      // An agreement names one document, once per form, and is always asked: Connect checks each one it is sent.
+      if (q.type === "agree") {
+        if (!LEGAL_DOC_RE.test(String(q.doc || ""))) add("agree-doc-shape", qat);
+        else if (allQuestions(def).some(({ q: o }) => o !== q && o.type === "agree" && o.doc === q.doc)) add("agree-doc-duplicate", qat);
+        if (q.required !== true || q.showIf || section.showIf) add("agree-required", qat);
+      }
       if (q.showIf) conditionProblems(q.showIf, seen, qat, add);
       seen.set(q.id, q);
       answerable++;
@@ -172,6 +190,7 @@ export function definitionProblems(def) {
     "resource-update": { resource: ["resource", true], field: ["select", true], words: ["long", true] },
     "resource-suggestion": { name: ["short", true], link: ["links", false], about: ["long", false] },
     "wall-note": { note: ["long", true] },
+    "email-list": { email: ["email", true] },
   }[def.key];
   if (delivery) {
     const qs = def.sections.flatMap(s => (s.questions || []).map(q => ({ q, section: s })));
@@ -183,7 +202,7 @@ export function definitionProblems(def) {
     const link = qs.find(({ q }) => q.id === "link")?.q;
     if (link && link.maxLinks !== 1) add("delivery-links", "link");
     if (qs.some(({ q }) => !Object.hasOwn(delivery, q.id))) add("delivery-fields", def.key);
-    if (def.anonymous !== true || def.workflow?.receipt !== "none") add("delivery-anonymous", def.key);
+    if (def.anonymous !== (def.key !== "email-list") || def.workflow?.receipt !== "none") add("delivery-anonymous", def.key);
     if (def.key === "wall-note" && (qs.length !== 1 || qs[0]?.q.maxLength !== 280)) add("wall-shape", def.key);
   }
 
@@ -264,6 +283,23 @@ export function visibility(def, answers) {
     }
   }
   return { sections, questions };
+}
+
+/* A long form is walked a section at a time (src/client/form.js): enough sections to be worth
+   dividing, and enough questions that one scroll is a burden. A short form stays on one page.
+   Sections with no questions still count: they are steps of words (an introduction, an agreement). */
+export function steppedForm(def) {
+  const sections = def.sections || [];
+  const questions = sections.reduce((n, s) => n + (s.questions || []).length, 0);
+  return sections.length >= 2 && questions >= 10;
+}
+
+/* The applications keep a draft of their text answers on the visitor's own device
+   (src/client/form.js): they are the longest forms on the site and are most often filled in
+   more than one sitting. Named here so the render and the browser agree on which forms they
+   are. A draft never holds a file or a confirmation — form.js keeps those out. */
+export function draftForm(def) {
+  return def.key === "staff-application" || def.key === "volunteer-application";
 }
 
 /* ------------------------------------------------------------------ reading raw input */
@@ -409,6 +445,8 @@ function typeProblem(q, v) {
       return DATETIME_RE.test(v) && realDate(v.slice(0, 10)) ? null : "datetime-shape";
     case "confirm":
       return v === "yes" ? null : "confirm-needed";
+    case "agree":
+      return AGREE_VALUE_RE.test(v) ? null : "confirm-needed";
     case "links":
       if (v.length > (q.maxLinks || t.maxItems)) return "links-too-many";
       if (v.some((s) => s.length > LINK_MAX)) return "link-too-long";
@@ -440,6 +478,7 @@ export function errorText(code, q, t) {
   const label = (q && q.label) || t("form.error.thisQuestion");
   switch (code) {
     case "required":
+      if (q?.type === "agree") return t("form.error.confirmNeeded");
       if (q?.type === "file") return t("form.error.requiredFile", { label });
       if (q?.type === "rank") return t("form.error.requiredRank", { label });
       return q && (QUESTION_TYPES[q.type]?.options || QUESTION_TYPES[q.type]?.list) ? t("form.error.requiredChoice", { label }) : t("form.error.required", { label });
@@ -464,6 +503,7 @@ export function errorText(code, q, t) {
     case "date-shape": return t("form.error.dateShape");
     case "datetime-shape": return t("form.error.datetimeShape");
     case "confirm-needed": return t("form.error.confirmNeeded");
+    case "agreement-out-of-date": return t("form.error.agreementOutOfDate");
     default: return t("form.error.other");
   }
 }
@@ -477,6 +517,7 @@ export function errorText(code, q, t) {
 export function answerColumns(def) {
   const cols = [];
   for (const { q } of allQuestions(def)) {
+    if (q.type === "agree") continue;
     cols.push({ id: q.id, label: q.label, type: q.type, ...(q.confidential ? { confidential: true } : {}) });
     if (q.allowOther) cols.push({ id: `${q.id}${OTHER}`, label: `${q.label} (other)`, type: "short", ...(q.confidential ? { confidential: true } : {}) });
   }
@@ -542,4 +583,73 @@ export function canonicalJSON(v) {
     return `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonicalJSON(v[k])}`).join(",")}}`;
   }
   return JSON.stringify(v);
+}
+
+/* ------------------------------------------------------------------ wording slots */
+
+/* Every piece of words on a form, each under a stable slot id built only from the form's own ids and positions, so
+   Connect can change words (its publicFormDefinitions / publicFormWording) and never a question, an option or an id.
+     title · closedMessage · intro.<i> · confirmation.title · confirmation.body.<i>
+     section:<id>.title · section:<id>.intro.<i>
+     question:<id>.label · question:<id>.help.<i> · question:<id>.confirmText · question:<id>.option:<id>.label
+   Prose parts nest under their position: .heading, .item.<j>, .link.<j> (its label), .more, .body.<j>.
+   visit(slot, words, set) is called for each; set(words) replaces those words in the object being walked. */
+const SLOT_MAX = 4000;
+function walkProse(prefix, holder, key, visit) {
+  const v = holder[key];
+  if (typeof v === "string") return visit(`${prefix}.0`, v, (w) => { holder[key] = w; });
+  if (!Array.isArray(v)) return;
+  v.forEach((p, i) => prosePart(`${prefix}.${i}`, p, (w) => { v[i] = w; }, visit));
+}
+
+/* One part of a prose list, and the parts nested inside it: a { more, body } part holds a whole
+   prose list of its own (the renderer draws it with the same prose()), so its headings, list
+   items and link labels are slots too, nested under .body.<j> as the scheme above names them. */
+function prosePart(at, p, set, visit) {
+  if (typeof p === "string") return visit(at, p, set);
+  if (!p || typeof p !== "object") return;
+  if (typeof p.heading === "string") visit(`${at}.heading`, p.heading, (w) => { p.heading = w; });
+  if (Array.isArray(p.list)) p.list.forEach((x, j) => typeof x === "string" && visit(`${at}.item.${j}`, x, (w) => { p.list[j] = w; }));
+  if (Array.isArray(p.links)) p.links.forEach((l, j) => l && typeof l.label === "string" && visit(`${at}.link.${j}`, l.label, (w) => { l.label = w; }));
+  if (typeof p.more === "string") visit(`${at}.more`, p.more, (w) => { p.more = w; });
+  if (Array.isArray(p.body)) p.body.forEach((x, j) => prosePart(`${at}.body.${j}`, x, (w) => { p.body[j] = w; }, visit));
+}
+export function walkWording(def, visit) {
+  const one = (slot, holder, key) => typeof holder?.[key] === "string" && visit(slot, holder[key], (w) => { holder[key] = w; });
+  one("title", def, "title");
+  one("closedMessage", def, "closedMessage");
+  walkProse("intro", def, "intro", visit);
+  if (def.confirmation && typeof def.confirmation === "object") {
+    one("confirmation.title", def.confirmation, "title");
+    if (Array.isArray(def.confirmation.body)) def.confirmation.body.forEach((x, i) => typeof x === "string" && visit(`confirmation.body.${i}`, x, (w) => { def.confirmation.body[i] = w; }));
+  }
+  for (const s of def.sections || []) {
+    one(`section:${s.id}.title`, s, "title");
+    walkProse(`section:${s.id}.intro`, s, "intro", visit);
+    for (const q of s.questions || []) {
+      one(`question:${q.id}.label`, q, "label");
+      walkProse(`question:${q.id}.help`, q, "help", visit);
+      one(`question:${q.id}.confirmText`, q, "confirmText");
+      for (const o of q.options || []) one(`question:${q.id}.option:${o.id}.label`, o, "label");
+    }
+  }
+}
+
+/* The form's words as Connect keeps them: { slot: words }, blank and over-long words left out. */
+export function wordingSlots(def) {
+  const slots = {};
+  walkWording(def, (slot, words) => { if (words.trim() && words.length <= SLOT_MAX) slots[slot] = words; });
+  return slots;
+}
+
+/* The form with Connect's changed words laid on a copy. Only slots this form has are used, only as one line of plain
+   text (the renderer escapes it); an unknown slot or anything else is ignored. */
+export function withWording(def, overrides) {
+  if (!overrides || typeof overrides !== "object" || !Object.keys(overrides).length) return def;
+  const out = structuredClone(def);
+  walkWording(out, (slot, _words, set) => {
+    const w = Object.hasOwn(overrides, slot) ? overrides[slot] : null;
+    if (typeof w === "string" && w.trim() && w.length <= SLOT_MAX && !/[\u0000-\u001f\u007f]/.test(w)) set(w);
+  });
+  return out;
 }

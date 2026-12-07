@@ -12,24 +12,24 @@
       "heading": "h1",
       "title": "Get Involved",
       "photos": [
-        "m-team-openhouse",
-        "m-people-welcome",
-        "m-people-planter-solo"
+        "m-tabling-library",
+        "m-tabling-conversation",
+        "m-involved-tabling-signup"
       ],
       "items": [
         {
           "id": "inv-volunteer",
           "title": "Volunteer",
           "primary": true,
-          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs.",
+          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs. Apply by December 18 for Spring 2027.",
           "link": {
-            "label": "Express Interest",
-            "href": "https://forms.gle/2pXzV917oPX4VodY7"
+            "label": "View Volunteer Application",
+            "href": "/forms/volunteer-application/"
           },
           "icon": "hand",
           "more": {
             "anchor": "volunteering",
-            "photo": "m-involved-volunteers",
+            "photo": "m-involved-tabling-team",
             "title": "Volunteers",
             "lead": "Volunteers at Badger Supports are a new program offered starting 2026–2027, and they are trained to participate in all areas of our Directorates.",
             "lists": [
@@ -42,22 +42,23 @@
                 ]
               }
             ],
-            "after": "New Volunteer Intake revolves around Volunteer Training, which is offered throughout the semester.",
+            "after": "Apply by December 18, 2026 at 11:59 PM for Spring 2027. New volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM. Questions? Email hiring@badgersupports.org.",
             "link": {
-              "label": "Express Interest & Apply Here",
-              "href": "https://forms.gle/2pXzV917oPX4VodY7"
+              "label": "View Volunteer Application",
+              "href": "/forms/volunteer-application/"
             }
-          }
+          },
+          "form": "volunteer-application"
         },
         {
           "id": "inv-staff",
           "title": "Staff Positions",
           "form": "staff-application",
-          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week.",
+          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week. Apply by December 18 for Spring 2027.",
           "icon": "badge",
           "link": {
-            "label": "How Hiring Works",
-            "href": "#hiring"
+            "label": "View Staff Application",
+            "href": "/forms/staff-application/"
           },
           "more": {
             "anchor": "hiring",
@@ -68,8 +69,8 @@
               {
                 "ordered": true,
                 "items": [
-                  "A Letter of Recommendation & Resume",
                   "Written Application",
+                  "Resume",
                   "Up to Two Interviews"
                 ]
               },
@@ -81,20 +82,35 @@
                 ]
               }
             ],
+            "after": "Apply by December 18, 2026 at 11:59 PM for appointments in Spring 2027. Required training for new staff is Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
             "link": {
-              "label": "View Our Application",
-              "href": "https://forms.gle/QM12SgfBVx6euUCD6"
+              "label": "View Staff Application",
+              "href": "/forms/staff-application/"
             }
           }
         },
         {
           "id": "inv-list",
           "title": "Email List",
-          "text": "Stay up-to-date on our latest updates, events, and more.",
           "link": {
             "label": "Join Our Email List",
             "href": "/join/email-list"
           },
+          "icon": "mail"
+        }
+      ]
+    },
+    {
+      "id": "b-gi-contact",
+      "type": "text",
+      "title": "Questions About Volunteering",
+      "body": [
+        "For questions about volunteer opportunities, training or the application, email hiring@badgersupports.org."
+      ],
+      "links": [
+        {
+          "label": "Email About Volunteering",
+          "href": "mailto:hiring@badgersupports.org",
           "icon": "mail"
         }
       ]
@@ -134,7 +150,8 @@
           "id": "q-hiring",
           "q": "Tell me more about your hiring process.",
           "a": [
-            "Applicants submit a Letter of Recommendation and Resume, complete a Written Application, and may include a Personal Portfolio or Sample that highlights their experience or creativity. Selected candidates are then invited to up to two interviews.",
+            "Applicants complete a Written Application and submit a Resume, and may include a Cover Letter or a Personal Portfolio that highlights their experience or creativity. Selected candidates are then invited to up to two interviews.",
+            "For Spring 2027, applications close December 18, 2026 at 11:59 PM. Applicants hear about next steps by January 6, virtual interviews are January 11–12, and everyone hears about appointments by January 15. New staff and volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
             "Interested students do not apply for a specific position. Instead, they share their interests and relevant experiences, and if selected, a role within Badger Supports is offered based on organizational needs and individual fit."
           ]
         },
@@ -158,10 +175,28 @@
         }
       ],
       "ask": {
-        "label": "Email Us at hello@badgersupports.org",
-        "href": "mailto:hello@badgersupports.org"
+        "label": "Email Us at hiring@badgersupports.org",
+        "href": "mailto:hiring@badgersupports.org"
       },
       "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org."
+    },
+    {
+      "id": "b-gi-explore",
+      "type": "text",
+      "title": "Find your people",
+      "body": [
+        "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
+      ],
+      "links": [
+        {
+          "label": "Campus Events Explorer",
+          "href": "/explore/events/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
+        }
+      ]
     }
   ]
 }

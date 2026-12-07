@@ -3,14 +3,30 @@
   "id": "pg-directions",
   "path": "/directions/",
   "title": "Rooms and Directions",
-  "description": "Where Badger Supports meets, with step-by-step directions to each room.",
+  "description": "Find the Student Mental Health Hub and Badger Supports event rooms, with addresses, maps and available arrival directions.",
   "analytics": "public",
   "blocks": [
     {
       "id": "b-dir-rooms",
       "type": "places",
       "heading": "h1",
-      "title": "Find Us"
+      "title": "Find Us",
+      "lead": "The Student Mental Health Hub is our ongoing location. Other listed rooms are event locations. Choose the room shown on your event to find its address and directions."
+    },
+    {
+      "id": "b-dir-access",
+      "type": "text",
+      "title": "Access Questions",
+      "body": [
+        "For disability-related accommodations or access questions, email accessibility@badgersupports.org."
+      ],
+      "links": [
+        {
+          "label": "Contact Us About Access",
+          "href": "mailto:accessibility@badgersupports.org",
+          "icon": "mail"
+        }
+      ]
     }
   ]
 }

@@ -778,3 +778,284 @@ its exact optional `v` content hash, preserves it and adds a separate bounded re
 parameters remain refused. A frozen fictional producer fixture covers sparse profiles and this photo shape. This is
 candidate pairing evidence, not a live-export claim. Preserve both public candidates and reconcile their reviewed
 changes in a new integration tree; do not overlay one working folder onto the other.
+
+## 3 November continuation (Owner scope; delegated implementation)
+
+Nicholas requested continued priority-order implementation in a separate working copy, fixing check failures and leaving a handoff for Claude to verify and publish. Codex is not to publish. Existing form, mail, permissions, personal-data and domain boundaries remain.
+
+This continuation selectively reconciles the paired Connect team's runtime module with the broader public candidate, adds the closed shared email request route, prepares a disabled runtime alumni history component, preserves topic choices through workshop links, improves ended/ongoing event behavior and corrects verified public destinations. Existing block IDs and manual override paths are retained. Source-backed copy and proposed stewardship/page-purpose records refine the current design. The alumni status review resolves eight former members and one onboarding-only exclusion; actual display subset approval and a current appointment recheck remain separate. No real alumni roster is committed.
+
+Verification belongs to the dated shared handoff and its source manifest; local fictional tests do not prove live delivery, CDN invalidation, enrollment or publication. Pre-transition/repeated-hour DST conversion remains a queue limitation. No new policy, owner role or approval ceremony is established by these implementation choices.
+
+
+## 3 November 2026 · Continued local public build (canonical 30–37/62)
+
+Nicholas requested continued building through badger-build-handoff, preserving the tested candidate and using a separate working copy, without publication. The previous candidate and other dirty trees remain protected.
+
+| Routine implementation choice | Basis | Reversal / limit |
+|---|---|---|
+| Preserve dated source startUtc/endUtc only when they round-trip to the supplied Chicago date and minute | Connect already projects these public fields; the consumer discarded them | Revert the consumer mapping; do not reinterpret mismatched source timestamps |
+| Resolve weekly wall times at the event hour; use the earlier occurrence for a repeated hour when no exact instant exists | Matches the existing producer convention; noon offsets are wrong before the switch | Change the resolver only with a coordinated source contract; an exact valid producer timestamp still wins |
+| Leave nonexistent times unresolved; offer time confirmation rather than attendance/calendar actions | A source wall time in the spring gap has no matching instant | Student source owner corrects the event; no false duration or future time is invented |
+| Retain each multiday event's original start, and order resolved repeated-hour rows by instant | All views and calendar files must describe the same event | Revert row/order changes; regression checks demonstrate the failure |
+| Home's existing When/Where fields point to its current timetable | Avoids static promises contradicting approved schedule changes while retaining field paths | Restore wording in those same fields only after deliberately resolving schedule ownership |
+| Add early program choices and request context using existing blocks | Canonical 34–37: attend, request and written support are distinct tasks | Restore the same page fields/links; no backend or intake store changes |
+
+Existing word and typed-edit target paths remain stable. Saved overrides continue to win at their existing scope; actual live overrides were not read. The local migration record separates URL disposition, content and whole-task acceptance. Current recruitment/pay/hours, approved alumni display data, mail enrollment, privacy review and cutover remain outside this local proof.
+
+
+## 3 November 2026 · FAQ and first visit (canonical 39–40)
+
+Nicholas requested resuming the saved build-d working copy, preserving tested candidate 6be6f13, finishing testing and calibration, and updating the same shared handoff. This remains local implementation; no push or publication.
+
+FAQ display groups reference original question IDs instead of moving answer arrays, preserving saved edits and question anchors. Answer actions lead to the schedule, program, room or contact relevant to the question. Question validation rejects hidden, missing or repeated references and unsafe addresses; section copies remap question references independently of group IDs. Linked generated group and expectations anchors protect their sections from retirement. These are reversible implementation choices within the authorized refinement, not new program or governance policy.
+
+The peer introduction uses current event occurrences and their actual room directions. Empty, unavailable, unresolved-time and missing-room states offer the appropriate updates/contact action. A short ordered arrival walkthrough and an optional native expectations disclosure retain the existing peer block order, activity/day photos, reel consent, non-clinical boundary and existing edit targets. Saved overrides continue at their original scope; their live contents were not read.
+
+The shared source review records governing text and current correspondence supporting drop-in visits, check-in/activity, access contact and UHS consultation. No fixed group count, unconditional confidentiality/late-arrival promise or numeric accommodation cutoff was established. Broader affiliation wording remains the existing source-verification dependency; the approved Equity statement is unchanged. Exact test results, source fingerprints and recovery files belong in the shared PUBLIC-SITE handoff.
+
+
+## 3 November 2026 · Craft Night visit and recap (canonical 41)
+
+Nicholas authorized item41 in a separate working copy, preserving8aac3d8 and6be6f13, with testing/fixes and the same handoff updated. No push or publication is authorized for this batch.
+
+The Craft page retains its purple identity, source-driven hero/current room/calendar, existing block IDs, original word/value targets and people photos. Stable jumps lead to practical expectations, a captioned look back and the existing suggestion route. The archived Nostalgic Crafts and planter images were already approved in the library and used on this page; their supported captions avoid claiming to show the latest event. Whole-image recap proportions preserve the people rather than imposing a portrait crop.
+
+Current public invitations support free/drop-in attendance, no registration/experience, and the access email. They do not establish that all future materials are supplied or a universal funding promise. Conflicting three-day/five-day access messages are not a verified governing deadline; contact-only wording replaces the five-day sentence at the same saved target. The shared source review records the dated evidence and draft limitations. No new program policy is created.
+
+Shared event heroes/lists use the existing stale status to withhold unconfirmed current attendance/calendar links and offer contact/updates, while preserving historical recaps. Raw last-good feed storage, retry/cache timing and direct calendar fallback retain their existing behavior. A missing room offers a location question. Common section anchors also work for copied pages and quiet CTAs. These are delegated implementation choices within the usable Craft refinement, not new owner rulings. The source-bound handoff holds the exact tests, recovery and remaining source-owner/live limits.
+
+
+## 3 November 2026 · Public consumer reconciliation (local only)
+
+The CONNECT-TEAM-CONSUMER-MERGE request authorizes reconciliation of the unpublished consumer with the Public owner's
+completed Craft candidate. Runtime-only profiles, current eligibility, the existing catalogue/event pipeline,
+4 MiB photo limits, matching photo identity, HEAD support and no-store failures remain. Optional compatibility
+aliases are validated public team addresses; current canonical pages take precedence and ambiguous aliases choose
+nobody. The current producer exports no credentials or ordering field, so those fields remain excluded. Missing
+names keep the existing Team Member heading and use Contact This Person when a public contact exists. Revision or
+team-preview rendering failure returns a private-safe unavailable response. This is local implementation, not
+live-export verification or activation; existing export settings are inherited without a flag change.
+
+
+## 3 November 2026 · Workshop comparison refinement (42, local only)
+
+Nicholas authorized item42 in a new isolated copy from the reconciled consumer. The catalogue retains existing block
+IDs, outcome/photo fields and request targets, adding equal native jumps, audience guidance and small native activity
+disclosures from existing published material. Home preview actions also carry their own stable topic; saved alternate
+destinations, explicit topic choices and primary labels retain their scope. Native choices remain changeable.
+
+Current signed-out Google respondent views require sign-in and retain topic prefill behind that dialog. The trusted
+fallback now explains sign-in and offers request by email; native-open, manual-closed and unrecognized source cases
+keep their own behavior. The current form's two-week planning request is described without a booking guarantee. Its
+legacy one-week response promise is not adopted. The catalogue's unverified five-day accommodation cutoff is removed
+without creating a new deadline or changing the underlying policy/contact. No new duration/capacity/response promise,
+form definition/state, permission, sending or activation change. Source evidence remains in the shared task record.
+
+
+## 3 November 2026 · Team presentation and workshop previews (38,43,44; local only)
+
+After signed-in review, Nicholas flagged low-resolution portraits, incorrect people order and poor team-page styling, and requested comparison with the current main website. That directory supplies the presentation reference: recognizable role labels and leadership order, square aligned portraits, red names and clear group headings. The public candidate uses specific exported titles when an account tier is generic, and a role-based leadership fallback instead of alphabetical directors. Explicit source order and source group membership remain controlling; no named roster, new personal disclosure, inferred reassignment or private field is introduced. Unknown roles remain deterministic. Quiet paper, a narrower directory and a smaller opening reduce the oversized presentation while preserving the existing grid and approved photos.
+
+Measured live portrait sources are 200 px; the corresponding current-site portrait has substantially more detail. The public proxy returns upstream bytes unchanged. Source upload quality, authoritative group corrections and complete owner-managed display order remain Connect dependencies. This local refinement does not claim to recover missing image detail or correct source personnel records.
+
+The three existing Behind the Workshop pages retain their original quotations, role/team credits, whole slides and topic-preselected closing actions. Small native disclosures provide specific text-equivalent activities using their approved existing slide material. They introduce no answer field, storage or transmission. Historical contributor lists do not establish sole quotation authorship or current public-credit approval, so named attribution remains incomplete pending a verified approved runtime source.
+
+Item44 decision: omit a fourth Self Advocacy detail page for now. The reviewed shared source contains draft and revision material, but no verified approved final deck, quotation or complete attribution. Its existing catalogue preview remains. No new source links containing private evidence or real creator names enter this public repository.
+
+
+## 3 November 2026 · Public history (67; local only)
+
+Nicholas authorized implementing the approved narrative after the workshop refinement. History uses existing editable pagehead/text blocks, eight chronological era headings, the public founding article and current program/involvement/workshop actions. About navigation and What We Do link to it; the return link reaches What We Do. The approved annual student-built training paragraph is unchanged. A single reading column works without JavaScript or animation. Private research, correspondence, registration detail and evidence links remain outside the public repository and payloads. Student leadership and nonclinical boundaries remain; this is implementation, not publication or a new approval process.
+
+The current public workshop pages also explicitly identify their quotation authors, resolving the earlier contributor-list ambiguity. Verified dated credits and existing editor targets are prepared privately for runtime Edit Text overrides; no real names are committed here and no live override is activated by this local build.
+
+
+### Source-owned team order and portrait fallback — 3 November 2026
+
+Nicholas requested photo quality and exact grouping/order in Connect before publishing. The earlier no-order note
+above describes the former producer. Connect now has a local candidate exporting an optional public `order` integer
+from 0 through 99999; the reader accepts that field separately and continues to exclude credentials, account emails
+and the private presentation object. Source groups remain authoritative. Explicit ranks precede older unranked
+exports; equal ranks use name and stable ID, while only two unranked profiles use the compatible role-title fallback.
+Malformed optional ranks are omitted without hiding an eligible profile. No real roster or portrait is committed.
+
+Connect's bounded opaque photo proxy remains the public source. Its new producer can serve a separate larger
+same-crop upload or an approved normalized Drive source while retaining small internal/SPILL photos. The public
+card and profile share a portrait frame: initials remain until a lazy-loaded image succeeds, and a failed image
+leaves those initials. With scripts disabled, an SVG image filter overlays the same initials and paints nothing on error;
+those SVG image nodes load natively without a lazy-loading guarantee. No CSP permission or arbitrary photo origin
+is added. The approved History, workshop copy and Team layout are preserved.
+
+
+## Form setup wizard — 5 November 2026
+
+Nicholas requested that all forms be openable through settings and have a setup wizard. The staff page offers all
+permitted forms, without limiting setup to Workshop Request and Programming Feedback. The wizard changes the same
+wording, Central Time dates and intake switch as the full settings, with review before an atomic save/open. It creates
+no alternate settings store and performs no write on visit, Back or Cancel. Existing permission boundaries, genuine
+resource-option readiness, manual Close precedence and informational deadlines remain. The review labels source team
+metadata as listed, not newly assigned. No receipt, backup, mailbox, account or notification setup is implied.
+
+The selected launch order is Netlify public first, www later, following the existing privacy review and signed-out
+checks. This selects launch order and does not approve the draft policy, automatically open intake or grant broader
+access. Current privacy and live delivery acceptance remain separate until actually verified.
+
+## Resource selections in browser validation — 5 November 2026
+
+Live verification selected an offered resource in Report a Problem, but enhanced validation rejected it before
+submission. The rendered dropdown held the catalog; the public browser definition omitted it. Both resource-choice
+forms now project the same public resource ID and name pairs into that definition. Internal resource properties stay
+out, and unknown selections remain invalid. Regression checks compare the rendered choice with the parsed browser
+definition and send each resource form through the real local intake from desktop and phone browsers. Live acceptance
+of the repair remains a separate deployment check; the failed test produced no accepted submission.
+
+
+## Cycle-specific recommendation links — 5 November 2026
+
+Nicholas requested separate hiring workflows and automatic association with an application cycle. A period-only rule cannot distinguish a letter intended for an older cycle after a new cycle begins. Connect therefore supplies cycle-specific public recommendation links. This sender persists normalized cycle metadata beside answers and carries it through signed delivery; the receiver uses an existing explicit cycle even after its intake window closes. Invalid/unknown explicit context stays Unassigned, while legacy bare links retain period-based filing.
+
+This is cycle membership, not automatic applicant identification. The existing form collects an applicant name; ambiguous person associations remain an explicit review decision. No personal information or authentication token is added to the address. Existing form questions, protected application wording, availability settings and permissions are unchanged. This is a coordinated staged sender/receiver change; publication and live acceptance are recorded separately in the shared handoff.
+
+## 9 November 2026 · The peer page's reel always shows (Owner; queue 70)
+
+Nicholas asked that the Instagram reel on Peer Support Groups always show, with no click first. Offered three
+choices (our own silent looping video file, Instagram's player loaded, or keep the Play button), he chose
+Instagram's player, loaded. The reel's frame is now in the page itself, loaded lazily, with the caption and the
+Watch on Instagram link under it; the Play button, its notice and `src/client/embed.js` are gone. A visitor's
+browser now talks to Instagram when the frame nears the screen, and Instagram may set its own cookies; the
+video still starts on a tap inside Instagram's player. The page itself sends nothing to Instagram; only the
+frame does. The privacy draft (queue 4) must name the Instagram embed before the policy is published. The
+`embed.play` and `embed.notice` text keys stay in `content/text.json`, unused, so no saved edit is orphaned.
+
+## 9 November 2026 · Headings and cards keep whole words (queue 69; routine calls made in the session)
+
+A signed-out read found words split mid-letter in side-column headings, the directions panel heading, a door
+card's button at 320 px and a photo-less recap card, and room tickets' stubs clipping "Directions" and covering
+long room names. Calls made: side-column headings are capped at 1.875rem; the directions panel heading runs
+1.75–2.375rem; below 380 px a door card's icon sits above its words and a room ticket's stub tears off along the
+bottom; on a phone a recap card with no photo takes the whole row. A site-wide interaction check now fails on any
+heading, door title or button that splits a word (hyphen breaks and addresses excepted).
+
+## 10 November 2026 · Forms open by default; hiring forms open with the live text (Owner; session 10, D1–D2)
+
+Nicholas, interviewed on 10 Nov: "forms open by default" means forms accept submissions. This supersedes the
+20 Oct launch ruling that a published build closes every form and links its Google Form. Every definition in
+`content/forms/` now ships `"state": "open"`, and `launchForms()` is retired: a build serves each form in its own
+state (`servedForms()`, `src/shared/form-window.mjs`). A director's switch row still wins at Send and on the page.
+"If there are necessary fields just set them to a default and move on": no definition needed a new field to open
+(the resource forms close themselves while the resource list is empty, as before).
+
+A definition may carry a shipped intake window, `intakeWindow: { opensAt, closesAt, deadline }`, in Chicago wall
+time. The build serves a form closed outside it, the form page names its closing time, and the server uses it as
+the form's dates until a director saves dates in Form Settings (the first save replaces it). The staff and
+volunteer applications and the recommendation letter close at 11:59 PM Chicago on 18 Dec 2026. The staff
+application was rebuilt from the live Google Form (editor `1Apxe3V9HT0X-iFppbX36q8E_9Iem5OcScThyN5lh0YI`, PDF read
+10 Nov); its page-one intro is word for word and also opens the volunteer application (routine call). Each
+difference the native form cannot express is a `review` note on the question. The volunteer form's old Google
+fallback link was removed, so after 18 Dec it shows its closed message, not a retired Google Form.
+Agreements stay off on every live form.
+
+## 10 November 2026 · The housing preview becomes "Before You Sign" (session 10, brief item 14; routine call)
+
+Three concepts were compared for usefulness, accessibility, phones and fit: a run of short lease situations with a
+choice and a reason (chosen); a housing-year timeline that reveals steps (informative, but nothing to decide); and a
+rent budget calculator (engaging, but it needs figures no Badger Supports source gives, and many inputs on a phone).
+The chosen one, the `scenarios` activity kind, shows four situations one at a time with Next and Start Again; every
+reason is the workshop's own definition of the term the situation turns on (shared private, joint and several
+liability, rent concession, sublease), so no new housing or legal guidance was written. "For education only, not
+legal advice" and the Tenant Resource Center line stay. Nothing chosen is kept or sent; without JavaScript all four
+show, each reason revealed by CSS.
+
+## 10 November 2026 · Owner review of session 10: hero line, SPILL card, resource search, next group (Nicholas)
+
+From Nicholas's review of the session-10 screenshots, the same day:
+
+- The home hero drops its supporting paragraph ("A student-led community at UW–Madison…"); the title, the three
+  tagline words and Get Involved stay. The hero block's `body` stays an optional field.
+- Badger SPILL keeps its own design and colours wherever it shows: a card that links to badgerspill.org is marked
+  `data-brand="spill"` and takes SPILL's milk blue (its icon disc `--spill` with `--spill-ink`; its words and button
+  `--spill-deep`, the blue deepened to pass AA on cream). The program list (peer, craft, workshops, other) is
+  unchanged, so Connect's editor contract is untouched.
+- Resource search is one card, after Connect's Find a Resource: the search field (search icon, an inline clear) and
+  a Filters button on one row; the topics under them; Cost, Location and Access only once Filters is pressed, closed
+  by default at every width; what is in use as chips with Clear All. Filters counts what is pressed, so a closed
+  panel still says filters are on. Below 380px Filters shows its icon and count, and its word stays its name.
+  A card whose cost is not known carries no cost tag ("Cost Not Specified" is no longer shown).
+- The Next Peer Support Group box is a card on paper outlined in the program's deep colour, as Craft Nights shows
+  its next night.
+
+## 11 November 2026 · Analytics, the receipt sender, the backup account, the reel notice (Owner; session 13)
+
+Four answers from Nicholas, given in chat while the queues were worked:
+
+- **Google Analytics is wanted** (queue item 22), superseding the 24 Oct position that Netlify Web
+  Analytics, not GA4, is the collector. The build follows `docs/ANALYTICS.md`: a verified property only,
+  the exclusions before any tag loads, no Connect identity. **No consent step**: the tag loads on public
+  pages as the page loads, matching the organisation's existing Google site. This corrects a
+  consent-first note recorded earlier the same day (in the Session 12 handoff): there is no asking first.
+  The property is still unverified — the Analytics connector needs Nicholas's reauthentication — so the
+  forwarder ships unconfigured and measures nothing until a publish build is given the verified id.
+- **The receipt sender is `directors@badgersupports.org`** (item 18; `WORK.md` owner action 4). Receipts
+  still wait for Connect's `publicReceipt` and for `RECEIPT_SENDER` to be set at switch-on.
+- **The backup workbook lives in the `directors@badgersupports.org` account** (item 18; owner action 5).
+- **No notice by the Instagram reel** (privacy draft, Gap 29): the draft stands as Sessions 11–12 left it
+  on this point.
+
+## 12 November 2026 · Icon moves narrowed; label icons no longer move (Owner)
+
+Nicholas, in chat: "on all 3 websites when you click around all of the icon animations play, can it
+be more narrow?" — and, added the same day, a judgement on which icons need animation at all:
+animation is warranted where it signals state, confirms an action, or draws the eye to something
+that changed; it is not warranted for static navigation, labels, or decorative repeats.
+
+What was wrong: `src/client/site.js` played the icons of *any* link, button, summary or label the
+pointer merely entered, or that was clicked — all of its icons at once, wherever in the control the
+pointer was. Ordinary mouse travel on the way to a click crossed control after control (the
+external-link arrow alone appears 2,425 times across the built site), so clicking around set icon
+animations off constantly. A browser probe on the pre-change build counted 8 animation starts from
+hovering the *text* of four external links on `/resources/`, and 4 from three arrow links on the
+home page; no control holds more than two icons and no script re-renders the page, so the breadth
+was in the triggers, not the artwork.
+
+The ruling as built (branch `anim-narrow-2026-11-12`):
+
+- **Still icons.** The external-link arrow, pin, envelope, calendar, speech bubbles, scissors,
+  bulb, badge, question mark, star, hand (as a press move), house, paw, ribbon, jar, search-field
+  magnifier, and the footer social and account icons no longer animate. Their artwork is unchanged;
+  their move rules were removed from `src/styles/motion.css`.
+- **Moving icons, narrowed.** The arrows (`arrow`, `back`, `down`), the tick (`check`), and a plain
+  pop on the close, sliders, pencil, play and pause buttons still move — only when their own
+  button or summary is pressed, the mouse is over the icon itself, or the keyboard reaches their
+  control. Clicking a link, pointing at a link's words, or clicking anywhere else plays nothing.
+- **Untouched.** The homepage hero's drift, float and hand wave (owner, 20 Oct 2026), the SPILL
+  logo's moves (already scoped to the logo itself), the plus-to-minus turn on folded answers, and
+  the animations that mark something appearing or changing (panels, the bingo stamp, a folded card
+  flipping over). Reduced-motion behaviour is unchanged.
+- The arrows keep their move as a judgement call for the owner to veto: they are the badge on the
+  site's main "go" buttons, where the slide is the button's own affordance. The close, sliders and
+  pencil pops are likewise kept and flagged in the handoff.
+
+## 12 November 2026 · The narrowing corrected the same day: triggers narrowed, moves kept (Owner)
+
+Nicholas, later the same day: "public animations should be narrowed, but they shouldn't be
+done away with — narrowing for all 3 sites means they should not fire when they are randomly
+clicked, just when they are interacted with."
+
+That corrects the entry above. Its "still icons" list is withdrawn: every icon kind that has
+a move keeps it — the external-link arrow, pin, envelope, calendar, speech bubbles, scissors,
+bulb, badge, question mark, star and hand (as a press move), and the kinds that only ever had
+the plain pop (house, jar, ribbon, search, account, paw, and the footer social icons). What
+stays narrowed is the trigger, exactly as the entry above built it — a move starts only from
+its own icon: its own button or summary pressed, a mouse over the icon itself, or the keyboard
+reaching its control — and one trigger is added: an icon also plays its move once when it
+first comes into view. Pointing at a link's words, pressing a link, or clicking anywhere else
+still starts nothing. The plus still has no move to keep: its turn into a minus is a transition
+tied to its answer opening, not an animation.
+
+Built on branch `anim-narrow-all-2026-11-12`, on top of the narrowing branch, whose player and
+trigger discipline it keeps; the narrowing branch itself is superseded by this one. Untouched,
+as before: the homepage hero's drift, float and hand wave (owner, 20 Oct 2026), the SPILL logo's
+moves, and the animations that mark something appearing or changing. The arrows and the close,
+sliders and pencil pops are no longer a judgement call awaiting a veto: under the corrected
+rule every kind with a move keeps it, and theirs are moves like any other.

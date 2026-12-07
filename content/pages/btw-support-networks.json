@@ -11,14 +11,13 @@
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Building Support Networks",
-      "lead": "Creating a foundation for personal growth, resilience, and long-term success.",
       "body": [
         "Building Support Networks was created in collaboration with the 2025-2026 Badger Supports Programs Team."
       ],
       "links": [
         {
           "label": "Request a Workshop",
-          "href": "/join/request-a-workshop/",
+          "href": "/forms/workshop-request/?topic=support_network",
           "icon": "back"
         }
       ],
@@ -38,13 +37,41 @@
       ]
     },
     {
+      "id": "b-btw-sn-activity",
+      "type": "expect",
+      "title": "Try a Support Map",
+      "disclosure": "Explore the Circle of Support",
+      "preview": [
+        "The Circle of Support places you at the center, surrounded by emotional, academic, practical, and professional support. Support can come from people, communities, and resources.",
+        "Think of one connection in each category. Which connection could you strengthen, and where could you turn when you need a different kind of support?"
+      ]
+    },
+    {
+      "id": "b-btw-sn-explore",
+      "type": "text",
+      "title": "More places to find your people",
+      "body": [
+        "The Campus Events Explorer gathers clubs, communities and social gatherings from UW-Madison Events and the Wisconsin Union, alongside Badger Supports programs."
+      ],
+      "links": [
+        {
+          "label": "Campus Events Explorer",
+          "href": "/explore/events/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
+        }
+      ]
+    },
+    {
       "id": "b-btw-sn-slide",
       "type": "cta",
       "title": "The Circle of Support",
       "body": "The creator’s favorite slide is “The Circle of Support.” It visually represents how different types of support connect to form your overall network, placing you at the center and showing the many people, communities, and resources that surround and strengthen you. It’s a powerful reminder that support is all around, even when it’s easy to overlook.",
       "primary": {
         "label": "Request This Workshop",
-        "href": "/forms/workshop-request/"
+        "href": "/forms/workshop-request/?topic=support_network"
       },
       "photos": [
         "m-btw-support-networks-slide"

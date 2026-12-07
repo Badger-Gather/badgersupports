@@ -8,7 +8,7 @@
  *           Corners round (~20pt), soft, never sharp. Backgrounds are never a flat fill: a paper
  *           texture in the topic colour. Contrast at least 4.5:1, tap targets 44px.
  *   system  the brand design system (Admin/Design/Badger Supports design system, src/tokens/tokens.css
- *           and its components): the radius scale (sm 8, md 20 the default, lg 32 for cards and
+ *           and its components): the radius scale (sm 8, md 12 the default for cards and
  *           panels, pill for buttons); the poster headline is Montserrat at its heaviest, uppercase and
  *           tight; a button is a flat pill with no shadow; the two CC0 paper textures in
  *           /assets/brand/ (TEXTURES-LICENCE.txt).
@@ -34,6 +34,7 @@
   --red: #B60000;
   --cream: #F2EBE1;
   --ink: #393737;
+  --ink-deep: #242222;         /* the ink darkened: the edit button's hover, Connect's deeper charcoal */
   --khaki: #A99A6F;            /* decoration only: as text it fails 4.5 on the cream */
   --blue: #0479A8;             /* links on white; on the textured cream it measures 3.69, so --link */
 
@@ -85,6 +86,32 @@
   --accent-tint: var(--red-tint);
   --accent-wash: var(--red-wash);
 
+  /* Content colors sampled from the approved ribbon card; text uses the normal ink tokens. */
+  --ribbon-red: #D31820;
+  --ribbon-orange: #FF924D;
+  --ribbon-gold: #FFBD59;
+  --ribbon-yellow: #FFDE5A;
+  --ribbon-lime: #7ED957;
+  --ribbon-green: #03BF64;
+  --ribbon-blue: #004AAD;
+  --ribbon-prevention: #86E7E8;
+  --ribbon-teal: #0497B2;
+  --ribbon-light-blue: #39B7FF;
+  --ribbon-purple: #CC6CE7;
+  --ribbon-pink: #FF66C5;
+  --ribbon-black: #737373;
+  --ribbon-maroon: #781D3B;
+  --ribbon-bright-green: #5CBF37;
+  --ribbon-jade: #079679;
+  --ribbon-turquoise: #35BDB7;
+  --ribbon-periwinkle: #999EDD;
+  --ribbon-lavender: #BEA1DD;
+  --ribbon-silver: #BCBEC5;
+  --ribbon-gray: #8A8D96;
+  --ribbon-black-solid: #28292D;
+  --ribbon-shadow: #3937372B;
+
+
   /* a link: the brand's links are blue. The workshops blue holds 4.5 on every ground here (7.05 on the
      textured cream); the brand blue only on white */
   --link: #304674;
@@ -99,11 +126,12 @@
   --note-6: #E8E8F5;
 
   /* Badger SPILL's own colours (badger-spill site/assets/css/base.css): its milk blue, its ink, its
-     panel and a pale wash of the blue. Only where SPILL shows: its band, the hero's sticker, the footer. */
+     panel and a pale wash of the blue. Only where SPILL shows: its band, the hero's sticker, the footer, a card that links to it. */
   --spill: #7AAAC6;
   --spill-ink: #2A374B;
   --spill-panel: #FFFAF3;
   --spill-tint: #E4EEF4;
+  --spill-deep: #336A8C;       /* the milk blue deepened until words on cream pass AA */
   --spill-drop: #71B0CF;      /* a drop of milk in a splash */
   --spill-hover: #8DB8D0;     /* the SPILL button under a pointer */
   --spill-ripple: #FFFFFFE6;  /* the ring across the puddle */
@@ -114,6 +142,9 @@
   --danger-tint: #FBEDE6;
   --ok: var(--peer);
   --ok-tint: var(--peer-tint);
+  /* a paused or closed state wears the same dark orange, always beside its word, never colour alone */
+  --paused: var(--danger);
+  --paused-tint: var(--danger-tint);
   --focus-ring: #304674;
   --focus-on-red: #F2EBE1;
   --scrim: #39373799;          /* behind the edit dialog: ink at sixty per cent */
@@ -149,11 +180,12 @@
   --measure: 62ch;
   --header-h: 4.5rem;
 
-  /* shape, the design system's scale: --r-card is the brand default (20), --r-panel is for cards,
-     info panels and photo cards (32), --r-input the small mark (8). Bands, header and footer stay
-     square: they run edge to edge. */
-  --r-card: 20px;
-  --r-panel: 32px;
+  /* shape, the scale as the owner tightened it (12 Nov 2026: one smaller standard for boxes,
+     less rounding the better): --r-card is the brand default (12), --r-panel matches it (12)
+     for info panels and photo cards, --r-input the small mark (8). Pills and circles keep
+     their shape (--r-chip, 50%). Bands, header and footer stay square: they run edge to edge. */
+  --r-card: 12px;
+  --r-panel: 12px;
   --r-input: 8px;
   --r-chip: 999px;
   /* the height of SPILL's double wave (src/render/wave.mjs), not drawn on this site since 23 Oct 2026 */
@@ -198,6 +230,8 @@
 [data-program="craft"] { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-light: var(--craft-light); --accent-tint: var(--craft-tint); --accent-wash: var(--craft-wash); }
 [data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); }
 [data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); }
+/* A card that sends people to Badger SPILL wears SPILL's milk blue, not a Badger Supports program colour. */
+[data-brand="spill"] { --accent: var(--spill-deep); --accent-deep: var(--spill-ink); --accent-light: var(--spill); --accent-tint: var(--spill-tint); --accent-wash: var(--spill-tint); }
 
 /* The paper in a section's own colour. A var() inside a custom property is resolved where the property
    is declared, so these are declared again wherever data-program sets the accent: a coloured block is
