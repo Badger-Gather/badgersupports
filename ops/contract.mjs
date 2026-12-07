@@ -239,7 +239,7 @@ export function contract() {
   w("  addresses and the language stay a change in the file.");
   w("- **Media library** (`media/manifest.json`): each photo's description (alt text), focal point and provenance. Any slot");
   w("  may instead hold a pasted link (see Photos), so a photo can be swapped without adding it to the library.");
-  w("- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages.");
+  w("- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages, and the line after a tap — its words, the address its link carries, and the words of it that form the link.");
   return out.join("\n") + "\n";
 }
 
