@@ -296,6 +296,11 @@
   --hairline: 1px solid var(--line);
   --rule-line: 2px solid var(--rule-strong);
   --hairline-on-red: 2px solid rgba(242, 235, 225, .3);
+  /* the outline token: the few borders drawn in the ink itself (the ASM logo card in
+     layout.css, the menu button's frame) read this instead, so the dark set can quiet
+     them without touching the words. In light it is the ink, so light cannot change;
+     the dark block below gives it the dark line's value (dark redesign, 6 Dec 2026). */
+  --outline: var(--ink);
 
   /* paper. Coldpress under a light ground, crumpled under a coloured block, both multiplied into the
      colour beneath and veiled with that colour: 70% on a light ground, 50% on a coloured block. At
@@ -336,25 +341,39 @@
    Higher contrast: the quiet words take the ink's full strength, rules and field edges
    darken a step, and links take their deep shade. Both are variable swaps only, so every
    component keeps its own rules; the dark block's pairings were checked as a theme:
-   cream on the dark paper 12.9:1, the lightened link blue on it 7.0:1. */
+   cream on the dark paper 12.9:1, the lightened link blue on it 7.0:1.
+   Dark redesign, 6 December 2026 (the SPILL dark redesign, approved the same evening,
+   applied here at the owner's direction): the 30 Nov set framed the dark site at near
+   text strength — field edges at 10.2:1 on the field, the ink-drawn frames at 14.3:1,
+   the khaki rule at 6.1:1 — over a near-black ground (lightness 11%, the steps uneven
+   at 11 / 16 / 20 / 26). The grounds are now an even ladder in the ink's own warm
+   family (15 / 20 / 23 / 26), the border tokens sit in the 3:1 neighbourhood of
+   WCAG 1.4.11 while the words keep their strength (cream 12.7:1 on the ground), the
+   khaki rule is desaturated a step, and the red is lightened and desaturated a step
+   (#E28D8D, 6.0:1 on the ground). Panels keep the real boundary look E asks for: the
+   card line measures 3.9:1 against the ground and 3.2:1 against the card itself.
+   Higher contrast in dark keeps its deliberate strength: its line is the rule colour
+   (4.9:1) and its field edges stay the cream itself. Light is untouched: every new
+   value sits inside the dark block, and --outline is the ink in light. */
 html.a11y-dark {
-  --ground: #1E1C1C;
-  --paper: #2B2929;
-  --paper-deep: #454140;
-  --cream-soft: #353231;
+  --ground: #292624;
+  --paper: #37322F;
+  --paper-deep: #47413E;
+  --cream-soft: #3F3A37;
   --ink: #F2EBE1;
-  --ink-deep: #1E1C1C;
+  --ink-deep: #292624;
   --muted: #CFC8B8;
-  --line: #6E6763;
-  --rule-strong: #A99A6F;
-  --field: #1E1C1C;
-  --field-border: #CFC8B8;
+  --line: #8B7F74;
+  --outline: #8B7F74;
+  --rule-strong: #9F917A;
+  --field: #292624;
+  --field-border: #8B7F74;
   --link: #98BAD5;
   --link-deep: #DCEAF3;
   --focus-ring: #98BAD5;
-  --accent: #E57373;
-  --accent-deep: #EE9B9B;
-  --spin-arc: #EE9B9B;  /* the sign-in spinner arc takes the dark accent (DM-11) */
+  --accent: #E28D8D;
+  --accent-deep: #E9A5A5;
+  --spin-arc: #E9A5A5;  /* the sign-in spinner arc takes the dark accent (DM-11) */
   --accent-tint: #4A3436;
   --accent-wash: #4A3436;
   --red-tint: #4A3436;
@@ -383,7 +402,6 @@ html.a11y-dark {
   --craft-mid: #C6C6E4;
   --danger: #EC9A7D;
   --danger-tint: #46291F;
-  --line: #877F76;
   --spill-deep: #8DB8D0;
   --spill-band: #22303E;
   --topic-mental_emotional_health: #71AF7D;
@@ -424,7 +442,7 @@ html.a11y-dark [data-program="peer"] { --accent-on-tint: #71AF7D; }
 html.a11y-dark [data-program="craft"] { --accent-on-tint: #A7A7D8; }
 html.a11y-dark [data-program="workshops"] { --accent-on-tint: #98BAD5; }
 /* data-program="other" names the brand red itself, which does not flip: in dark it takes the dark red set, like the default accent */
-html.a11y-dark [data-program="other"] { --accent: #E57373; --accent-deep: #EE9B9B; --accent-tint: #4A3436; --accent-wash: #4A3436; }
+html.a11y-dark [data-program="other"] { --accent: #E28D8D; --accent-deep: #E9A5A5; --accent-tint: #4A3436; --accent-wash: #4A3436; }
 /* The hero's panel is the crumpled paper over the accent (--tex-block, declared again
    below wherever the accent is set), so the dark accent's lightened red made the panel
    salmon. The hero keeps the brand red itself in dark mode, like the footer and the
