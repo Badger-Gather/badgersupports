@@ -1,3 +1,5 @@
+> **The queue of record moved on 7 December 2026.** Open work for Connect, Public and SPILL now lives on the board in ~/workspace/queue/ (board.json; human view board.html). This file is history — do not add new items here; new work enters the board at Triage.
+
 # Work
 
 Where the rebuild of www.badgersupports.org stands, what is left in order, and what only the owner can do. The
