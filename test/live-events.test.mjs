@@ -138,7 +138,7 @@ test("peer day cards follow changed weekly times and rooms, then removal, withou
   forgetEvents();
   const empty = await cards();
   assert.ok(empty.includes(TEXT["schedule.weekEmpty"]));
-  assert.match(empty, /href="\/join\/email-list\/"/);
+  assert.match(empty, /href="\/join\/email-list\/#b-form-email-list"/);
   assert.doesNotMatch(empty, /class="card-list"|class="ev"/);
   assert.deepEqual(connect.calls, ["publicEvents", "publicEvents", "publicEvents"]);
 });
@@ -393,7 +393,7 @@ test("peer empty and unavailable schedules remain distinct across API and no-JS 
   const now = Date.parse(`${TODAY}T12:00:00${chicagoOffset(TODAY)}`);
   given(fakeConnect({ ...reply([]), weekly: [] }));
   const empty = await get("/api/events/pg-peer-groups");
-  assert.match((await empty.json()).blocks["b-pg-intro"], /No upcoming peer support group/);
+  assert.match((await empty.json()).blocks["b-pg-intro"], /More Groups Coming Soon!/);
   given(fakeConnect(PUBLISHED, { fail: true }));
   const stale = await quietly(() => eventSections("pg-peer-groups", { today: TODAY, now }));
   assert.equal(stale.stale, true);

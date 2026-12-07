@@ -9,6 +9,7 @@
   "blocks": [
     {
       "id": "b-404",
+      "frame": "quiet",
       "type": "text",
       "heading": "h1",
       "title": "We couldn't find that page",
@@ -27,6 +28,10 @@
         {
           "label": "Resources",
           "href": "/resources/"
+        },
+        {
+          "label": "Search",
+          "href": "/search/"
         },
         {
           "label": "Email Us",

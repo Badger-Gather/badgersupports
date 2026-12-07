@@ -1,5 +1,6 @@
 {
   "name": "badgersupports-public-site",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "www.badgersupports.org — the public Badger Supports website. Static pages built from versioned content, native forms, one intake API.",
@@ -10,6 +11,8 @@
     "build": "node ops/build.mjs",
     "dev": "node ops/dev-server.mjs",
     "check": "node ops/check.mjs",
+    "check:fast": "node ops/check.mjs --fast",
+    "scheduled": "node ops/scheduled.mjs",
     "history:start": "python3 .version-history/version_history.py start",
     "history:check": "python3 .version-history/version_history.py check",
     "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",
@@ -27,6 +30,7 @@
     "clean-css": "5.3.3",
     "playwright": "1.62.1",
     "sharp": "0.35.5",
+    "smol-toml": "^1.9.1",
     "terser": "5.51.2"
   },
   "dependencies": {

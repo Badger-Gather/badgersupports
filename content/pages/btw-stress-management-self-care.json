@@ -8,17 +8,17 @@
   "blocks": [
     {
       "id": "b-btw-sc-head",
+      "frame": "panel",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Stress Management & Self Care",
-      "lead": "Combating stress through consistent, practical self-care.",
       "body": [
         "Stress Management & Self Care was created in collaboration with the 2025-2026 Badger Supports Programs Team."
       ],
       "links": [
         {
           "label": "Request a Workshop",
-          "href": "/join/request-a-workshop/",
+          "href": "/forms/workshop-request/?topic=stress_self_care",
           "icon": "back"
         }
       ],
@@ -28,6 +28,7 @@
     },
     {
       "id": "b-btw-sc-quote",
+      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -39,6 +40,7 @@
     },
     {
       "id": "b-btw-sc-activity",
+      "frame": "panel",
       "type": "expect",
       "title": "Make Self-Care Practical",
       "disclosure": "Explore a Self-Care Activity",
@@ -49,6 +51,7 @@
     },
     {
       "id": "b-btw-sc-slide",
+      "frame": "block",
       "type": "cta",
       "title": "Not a Quick Fix",
       "body": "The creator’s favorite slide is “Not a Quick Fix.” This slide highlights that self care strategies can’t solve all of our problems, but they can help us manage them more effectively and prevent burnout.",

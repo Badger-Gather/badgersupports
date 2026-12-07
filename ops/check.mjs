@@ -1,9 +1,12 @@
 /* One command for "does this work": every gate and every suite, ending in a verdict line.
  *
- *   node ops/check.mjs              # source gates, build, tests (no network)
- *   node ops/check.mjs --browser    # …and screenshots, axe, the real forms, menus and uploads in Chromium
+ *   node ops/check.mjs              # source gates, build, tests, and the accessibility gate in Chromium (no network)
+ *   node ops/check.mjs --browser    # …and the other browser suites: screenshots, menus, forms and uploads
  *   node ops/check.mjs --version-history # include the local history review for a release candidate
  *   node ops/check.mjs --no-media   # away from the laptop: placeholders for the photos. Not a publish's gate
+ *   node ops/check.mjs --fast       # the quick check: the source gates and the build, no suites.
+ *                                   # A small build's run (docs/VERIFICATION-RHYTHM.md): the full set
+ *                                   # runs on the assembled set before a publish, and nightly.
  *
  * Nothing here deploys, pushes or contacts anyone. The verdict says whether the work is ready to
  * show; publishing is the owner's decision (WORK.md, owner actions).
@@ -21,6 +24,7 @@ import { finish } from "./finish.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const media = !process.argv.includes("--no-media");
+const fast = process.argv.includes("--fast");
 const results = [];
 const gate = (name, problems, note = "") => {
   results.push({ name, ok: problems.length === 0, problems, note });
@@ -39,7 +43,9 @@ function walk(dir, skip = []) {
   }
   return out;
 }
-const REPO_SKIP = ["node_modules", "dist", "local"];
+/* _work holds other checkouts of this same site (builders' worktrees). Git excludes it
+   too (.git/info/exclude), so it is not part of this repository and the scan skips it. */
+const REPO_SKIP = ["node_modules", "dist", "local", "_work"];
 const repoFiles = walk(ROOT, REPO_SKIP).filter((f) => /\.(mjs|js|json|css|md|sql|toml|html|txt)$/.test(f));
 const rel = (f) => path.relative(ROOT, f);
 
@@ -122,6 +128,48 @@ if (process.argv.includes("--version-history")) {
   gate("WORK.md under 180 lines", !fs.existsSync(f) ? ["WORK.md is missing"] : n >= 180 ? [`${n} lines`] : [], `${n} lines`);
 }
 
+/* 5b. Publish safety: the two faults Netlify refuses before it builds anything — a
+   netlify.toml that does not parse, and two migrations sharing a number. Both are
+   SPILL's lost day, 21–22 Nov 2026; the owner's ruling of 22 Nov 2026 made the checks
+   permanent on all three sites. ops/publish-safety.mjs reads both the way Netlify
+   reads them, so the refusal happens here, where it costs nothing. */
+{
+  const { publishSafetyProblems } = await import("./publish-safety.mjs");
+  gate("publish safety: netlify.toml parses, migration numbers unique", publishSafetyProblems(ROOT), "netlify.toml parsed whole; netlify/database/migrations scanned by number");
+}
+
+/* 5c. Version currency (versioning convention, 28 Nov 2026): package.json's version and the
+   newest versioned heading in docs/VERSION-HISTORY.md must agree, so the site's version is
+   never two different facts in two places. ops/version-check.mjs reads both. */
+{
+  const { versionProblems } = await import("./version-check.mjs");
+  gate("the version agrees: package.json and the version history", versionProblems(ROOT), "package.json version against the newest ## [X.Y.Z] heading in docs/VERSION-HISTORY.md");
+}
+
+/* 5d. Migration safety, reported: a publish may only add database structure (owner
+   ruling, 28 November 2026, item 5 of the GitHub practices review). Migrations added
+   since the ruling are scanned for the strong_migrations dangerous operations, and
+   each one without its waiver written in the migration itself is named here
+   (ops/migration-safety.mjs). Report-only, under the owner's 23:50 ruling the same
+   day: checks report, they never block, so the findings print and the gate passes. */
+{
+  const { migrationSafetyProblems } = await import("./migration-safety.mjs");
+  const found = migrationSafetyProblems(ROOT);
+  for (const p of found) console.log(`        report: ${p}`);
+  gate("migrations add only: dangerous operations are reported", [], `${found.length} reported; migrations added since 28 November 2026, against the strong_migrations list`);
+}
+
+/* 5e. The feature-switch register, reported: every switch owned, none past its date
+   (item 7 of the same review; ops/switch-register.mjs reads
+   docs/FEATURE-SWITCHES.md). Report-only under the same 23:50 ruling: a switch that
+   is unowned or past its date is named here and the gate passes. */
+{
+  const { switchRegisterProblems } = await import("./switch-register.mjs");
+  const found = switchRegisterProblems(ROOT);
+  for (const p of found) console.log(`        report: ${p}`);
+  gate("every switch is registered, owned and in date — reported", [], `${found.length} reported; docs/FEATURE-SWITCHES.md`);
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {
@@ -152,8 +200,9 @@ if (report) {
   gate("delivered files are clean", problems, `${n} files, each on the list, no comment, map or source note`);
 }
 
-/* 7. Every suite, each on its own fresh database. */
-{
+/* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are
+   the assembled set's proof, run before a publish, and the nightly's. */
+if (!fast) {
   const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", "test/*.test.mjs"], { cwd: ROOT, encoding: "utf8", env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
   const out = r.stdout + r.stderr;
   /* The spec reporter prints "ℹ pass 1"; TAP, the default off a terminal, prints "# pass 1". */
@@ -162,15 +211,22 @@ if (report) {
   gate("tests", r.status === 0 ? [] : failed.length ? failed : [out.slice(-2000)], `${num("pass")} passed, ${num("fail")} failed${num("skipped") ? `, ${num("skipped")} skipped` : ""}`);
 }
 
-/* 8. In a browser, against a local server on a free port (never one somebody else is using). */
-if (process.argv.includes("--browser")) {
+/* 8. In a browser, against a local server on a free port (never one somebody else is using).
+   The accessibility suite (ops/a11y.mjs — axe over every built page, the keyboard checks and
+   the real forms) is a standing gate, not an option: it runs on every check, and any failure
+   it reports fails the run, serious and critical axe violations included (WCAG 2.1 AA pass,
+   28 Nov 2026). --browser adds the remaining suites.
+   A fast run skips the browser step whole: the quick check is the source gates and the build
+   (bundled-proof rule, 28 Nov 2026). */
+if (!fast) {
+  const suites = process.argv.includes("--browser") ? SUITES : SUITES.filter((s) => s.script === "ops/a11y.mjs");
   const port = await new Promise((ok) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
   process.env.LOCAL_DB = "pglite";
   const { startServer } = await import("./dev-server.mjs");
   /* One day for the whole run: the server draws its pages for the build's day, and the suites are told it as TODAY. */
   const server = await startServer({ port, media, today: report?.today || null, now: report?.today ? Date.parse(`${report.today}T12:00:00Z`) : null });
   const env = { ...process.env, BASE: `http://127.0.0.1:${port}`, ...(report ? { TODAY: report.today } : {}) };
-  for (const suite of SUITES) {
+  for (const suite of suites) {
     const { problems, note } = judgeSuite(suite, await runSuite(suite.script, { cwd: ROOT, env }));
     gate(suite.name, problems, note);
   }
@@ -181,7 +237,9 @@ const failed = results.filter((r) => !r.ok);
 console.log("");
 console.log(failed.length
   ? `verdict: ${failed.length} gate(s) failed (${failed.map((r) => r.name).join(", ")}) — not ready to show.`
+  : fast
+    ? `verdict: the quick check passed — the source gates and the build. The suites were not run: they run on the assembled set before a publish, and nightly. Nothing was deployed.`
   : !media
-    ? `verdict: everything passed without the photos (--no-media)${process.argv.includes("--browser") ? ", in the browser too" : ""}. A publish runs these gates with them, on the laptop. Nothing was deployed.`
-    : `verdict: everything passed${process.argv.includes("--browser") ? ", in the browser too" : " (browser checks not run: add --browser)"} — ready for Nicholas to review. Nothing was deployed; publishing stays the owner's decision.`);
+    ? `verdict: everything passed without the photos (--no-media)${process.argv.includes("--browser") ? ", in the browser too" : ", accessibility gate included"}. A publish runs these gates with them, on the laptop. Nothing was deployed.`
+    : `verdict: everything passed${process.argv.includes("--browser") ? ", in the browser too" : " (accessibility gate included; the other browser checks were not run: add --browser)"} — ready for Nicholas to review. Nothing was deployed; publishing stays the owner's decision.`);
 finish(failed.length ? 1 : 0);

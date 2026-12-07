@@ -8,7 +8,7 @@
  *           Corners round (~20pt), soft, never sharp. Backgrounds are never a flat fill: a paper
  *           texture in the topic colour. Contrast at least 4.5:1, tap targets 44px.
  *   system  the brand design system (Admin/Design/Badger Supports design system, src/tokens/tokens.css
- *           and its components): the radius scale (sm 8, md 20 the default, lg 32 for cards and
+ *           and its components): the radius scale (sm 8, md 12 the default for cards and
  *           panels, pill for buttons); the poster headline is Montserrat at its heaviest, uppercase and
  *           tight; a button is a flat pill with no shadow; the two CC0 paper textures in
  *           /assets/brand/ (TEXTURES-LICENCE.txt).
@@ -34,6 +34,7 @@
   --red: #B60000;
   --cream: #F2EBE1;
   --ink: #393737;
+  --ink-deep: #242222;         /* the ink darkened: the edit button's hover, Connect's deeper charcoal */
   --khaki: #A99A6F;            /* decoration only: as text it fails 4.5 on the cream */
   --blue: #0479A8;             /* links on white; on the textured cream it measures 3.69, so --link */
 
@@ -77,6 +78,51 @@
   --workshops-light: #98BAD5;
   --workshops-tint: #DCEAF3;
   --workshops-wash: #DCEAF3;
+
+  /* resource topic colours (preview, 23 Nov 2026): each of Connect's sixteen resource
+     categories in a colour family the site already wears — the program colours and the
+     ribbon palette, deepened with color-mix where the ribbon shade is too light to read.
+     The plain name is the deep shade (text, edges); -tint is the light fill behind it.
+     A card or dialog names its primary category in data-cat; blocks.css turns that into
+     --topic and --topic-tint for everything inside. Each deep shade must measure at
+     least 4.5:1 on its own tint (WCAG 1.4.3): the five lightest mixes were deepened
+     28 Nov 2026, after the accessibility pass measured physical health (4.03),
+     disability (3.89), transportation (3.92), research (4.41) and technology (4.48)
+     under it on their tints. Financial support passed at 4.69:1, the thinnest margin of the
+     sixteen; the follow-up set the same evening deepened it 55% -> 48% toward the ink, tint
+     unchanged, and it now measures 5.34:1 — do not lighten it back either. */
+  --topic-mental_emotional_health: var(--peer);
+  --topic-mental_emotional_health-tint: var(--peer-tint);
+  --topic-food_essential_needs: var(--danger);
+  --topic-food_essential_needs-tint: var(--danger-tint);
+  --topic-housing: var(--workshops);
+  --topic-housing-tint: var(--workshops-tint);
+  --topic-safety_survivor_support: var(--red);
+  --topic-safety_survivor_support-tint: var(--red-tint);
+  --topic-financial_support: color-mix(in srgb, var(--khaki) 48%, var(--ink-deep));
+  --topic-financial_support-tint: color-mix(in srgb, var(--khaki) 25%, #FFFFFF);
+  --topic-physical_health: color-mix(in srgb, var(--ribbon-teal) 62%, var(--ink-deep));
+  --topic-physical_health-tint: color-mix(in srgb, var(--ribbon-teal) 15%, #FFFFFF);
+  --topic-academic_learning: var(--ribbon-blue);
+  --topic-academic_learning-tint: color-mix(in srgb, var(--ribbon-blue) 12%, #FFFFFF);
+  --topic-identity_belonging: var(--craft);
+  --topic-identity_belonging-tint: var(--craft-tint);
+  --topic-navigation_general: var(--ink);
+  --topic-navigation_general-tint: var(--paper-deep);
+  --topic-career_employment: var(--ribbon-maroon);
+  --topic-career_employment-tint: color-mix(in srgb, var(--ribbon-maroon) 14%, #FFFFFF);
+  --topic-parenting_child_care: color-mix(in srgb, var(--ribbon-pink) 52%, var(--ink-deep));
+  --topic-parenting_child_care-tint: color-mix(in srgb, var(--ribbon-pink) 18%, #FFFFFF);
+  --topic-legal_rights: color-mix(in srgb, var(--ribbon-purple) 55%, var(--ink-deep));
+  --topic-legal_rights-tint: color-mix(in srgb, var(--ribbon-purple) 16%, #FFFFFF);
+  --topic-disability_access: color-mix(in srgb, var(--ribbon-jade) 68%, var(--ink-deep));
+  --topic-disability_access-tint: color-mix(in srgb, var(--ribbon-jade) 14%, #FFFFFF);
+  --topic-technology_access: color-mix(in srgb, var(--ribbon-light-blue) 45%, var(--ink-deep));
+  --topic-technology_access-tint: color-mix(in srgb, var(--ribbon-light-blue) 16%, #FFFFFF);
+  --topic-transportation: color-mix(in srgb, var(--ribbon-gold) 42%, var(--ink-deep));
+  --topic-transportation-tint: color-mix(in srgb, var(--ribbon-gold) 22%, #FFFFFF);
+  --topic-research_creation: color-mix(in srgb, var(--ribbon-periwinkle) 50%, var(--ink-deep));
+  --topic-research_creation-tint: color-mix(in srgb, var(--ribbon-periwinkle) 20%, #FFFFFF);
 
   /* the colour a section draws in: brand red unless a program says otherwise */
   --accent: var(--red);
@@ -141,9 +187,28 @@
   --danger-tint: #FBEDE6;
   --ok: var(--peer);
   --ok-tint: var(--peer-tint);
+  /* a paused or closed state wears the same dark orange, always beside its word, never colour alone */
+  --paused: var(--danger);
+  --paused-tint: var(--danger-tint);
   --focus-ring: #304674;
   --focus-on-red: #F2EBE1;
   --scrim: #39373799;          /* behind the edit dialog: ink at sixty per cent */
+
+  /* Liquid glass, for the chrome layer only (owner's approval, 23 Nov 2026): the sticky header,
+     the sticky filter bars and the dialog panels. Never content cards, reading, forms, the footer
+     or the announcement strip. Two fills, both of the surface's own white: the bar fill at 90%,
+     measured for the words it carries — the brand red, its hardest reader, clears 4.5:1 over a
+     pure-black photograph (5.6:1) and on the rendered page over the Resources photo hero, where
+     the darkest frosted backdrop measured 5.7:1 against the brand red and 9.6:1 against the ink; the panel fill at 92% over the
+     dimmed page, the dialog pattern Connect measured. The blur stays at 14px, the research's
+     ceiling for a phone's graphics processor. Every glass rule stands behind an @supports test for
+     both backdrop-filter and color-mix, over the solid paper rule, so an engine missing either
+     keeps the solid surface; reduced transparency and more-contrast turn every glass surface
+     solid again in the same files that frost it. */
+  --glass-bar: color-mix(in srgb, var(--paper) 90%, transparent);
+  --glass-panel: color-mix(in srgb, var(--paper) 92%, transparent);
+  --glass-blur: blur(14px) saturate(1.4);
+  --glass-blur-backdrop: blur(8px) saturate(1.3);
 
   /* type: Montserrat only. A headline is Montserrat at its heaviest, uppercase and tight (the design
      system's DisplayHeading); 800 is the heaviest cut shipped here */
@@ -161,26 +226,31 @@
   --lh-body: 1.6;
   --lh-display: .95;
 
-  /* space */
+  /* space. The top of the scale tightened 23 Nov 2026 (owner: the spacing between elements
+     across the site was too large): --s5 to --s8 each step down, so section padding (the
+     --s7 band), page heads, card padding and the gaps between cards and columns all sit
+     closer, while --s0 to --s4 — the steps inside text and inside small cards — stay where
+     they were, so reading and tap spacing do not change. */
   --s0: .25rem;
   --s1: .5rem;
   --s2: .75rem;
   --s3: 1rem;
   --s4: 1.5rem;
-  --s5: 2rem;
-  --s6: 3rem;
-  --s7: 4.5rem;
-  --s8: 6.5rem;
+  --s5: 1.75rem;
+  --s6: 2.25rem;
+  --s7: 3rem;
+  --s8: 4.5rem;
   --gutter: clamp(1rem, .55rem + 2vw, 2.5rem);
   --page: 76rem;
   --measure: 62ch;
   --header-h: 4.5rem;
 
-  /* shape, the design system's scale: --r-card is the brand default (20), --r-panel is for cards,
-     info panels and photo cards (32), --r-input the small mark (8). Bands, header and footer stay
-     square: they run edge to edge. */
-  --r-card: 20px;
-  --r-panel: 32px;
+  /* shape, the scale as the owner tightened it (12 Nov 2026: one smaller standard for boxes,
+     less rounding the better): --r-card is the brand default (12), --r-panel matches it (12)
+     for info panels and photo cards, --r-input the small mark (8). Pills and circles keep
+     their shape (--r-chip, 50%). Bands, header and footer stay square: they run edge to edge. */
+  --r-card: 12px;
+  --r-panel: 12px;
   --r-input: 8px;
   --r-chip: 999px;
   /* the height of SPILL's double wave (src/render/wave.mjs), not drawn on this site since 23 Oct 2026 */

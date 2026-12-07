@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-faq-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Frequently Asked Questions",
       "primary": {
@@ -32,7 +33,7 @@
         }
       ],
       "photos": [
-        "m-hub-sea",
+        "m-team-openhouse",
         "m-hub-entrance",
         "m-peer-talk"
       ]
@@ -40,6 +41,7 @@
     {
       "id": "b-faq-groups",
       "type": "questions",
+      "boxed": true,
       "title": "Peer Support Groups",
       "items": [
         {
@@ -163,6 +165,7 @@
     {
       "id": "b-faq-ops",
       "type": "questions",
+      "boxed": true,
       "anchor": "b-faq-ops",
       "title": "About Badger Supports",
       "items": [
@@ -188,7 +191,7 @@
         {
           "id": "q-leader",
           "q": "How can I get involved as a leader?",
-          "a": "You can learn more on our Get Involved page! If you have specific questions not covered there, please don’t hesitate to contact us at hello@badgersupports.org.",
+          "a": "You can learn more on our Get Involved page! If you have specific questions not covered there, please don’t hesitate to contact us at hiring@badgersupports.org.",
           "links": [
             {
               "label": "Get Involved",
@@ -227,30 +230,24 @@
     },
     {
       "id": "b-faq-website-problem",
+      "frame": "quiet",
       "anchor": "b-faq-website-problem",
       "type": "text",
       "title": "Report a Website Problem",
       "body": [
-        "Email the student directors about a broken page, link or control. Include the public page title and a short description of what went wrong. The student directors review website reports.",
-        "Please leave out private links, form answers, personal details and support conversations. Your email address will be visible to the people reading the inbox. We do not attach page details or screenshots automatically.",
-        "The email link opens your email app. Review your message and send it there. Opening a draft does not submit a report. If the link does not open, email directors@badgersupports.org with the subject Website problem.",
-        "For information that needs correcting in a listed resource, use that resource’s Report a Problem or Suggest an Update link on the Resources page. Website reporting is separate from confidential concerns and peer support."
+        "Found a broken page, link, or button? Include the page title and a brief description of the issue."
       ],
       "links": [
         {
           "label": "Email the Student Directors",
           "href": "mailto:directors@badgersupports.org?subject=Website%20problem",
           "icon": "mail"
-        },
-        {
-          "label": "Find the Resource to Correct",
-          "href": "/resources/",
-          "icon": "arrow"
         }
       ]
     },
     {
       "id": "b-faq-cta",
+      "frame": "block",
       "type": "cta",
       "title": "Seeing a question not answered?",
       "body": "Reach out at hello@badgersupports.org. On Wisconsin!",
@@ -260,7 +257,7 @@
         "icon": "mail"
       },
       "photos": [
-        "m-people-nostalgic"
+        "m-people-nostalgic-crafts"
       ]
     }
   ]

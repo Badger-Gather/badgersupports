@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-sac-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "333 East Campus Mall",
       "label": "University Square",
@@ -24,7 +25,8 @@
           "label": "Rooms and Directions",
           "href": "/directions/"
         }
-      ]
+      ],
+      "side": "directory"
     },
     {
       "id": "b-sac-find",
@@ -33,6 +35,7 @@
       "body": [
         "The Student Activity Center occupies floors 3–4 of 333 East Campus Mall. Other student services are on the upper floors. Choose a service below, then open its website for current hours, appointments and arrival information."
       ],
+      "linksStyle": "cards",
       "links": [
         {
           "label": "The Hub, Food Pantry and Printing",
@@ -70,6 +73,7 @@
     },
     {
       "id": "b-sac-floors",
+      "frame": "quiet",
       "type": "directory",
       "title": "Student Services Tower Directory",
       "groups": [

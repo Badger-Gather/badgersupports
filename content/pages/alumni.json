@@ -8,15 +8,13 @@
   "blocks": [
     {
       "id": "b-al-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Badger Supports Alumni",
       "lead": "Alumni of Badger Supports, Badger Support Network, and Badger SPILL remain part of our community. Former staff, volunteers, Student Supporters and leaders are welcome to stay connected.",
-      "body": [
-        "Join our email list to receive Badger Supports updates. Stay in touch through an email address you plan to keep after graduation."
-      ],
       "primary": {
         "label": "Request Email Updates",
-        "href": "/forms/email-list/",
+        "href": "/forms/alumni-updates/",
         "icon": "mail"
       },
       "links": [
@@ -32,10 +30,12 @@
       ],
       "photos": [
         "m-involved-volunteers"
-      ]
+      ],
+      "timeline": true
     },
     {
       "id": "b-alumni-history",
+      "frame": "quiet",
       "type": "alumni",
       "anchor": "history",
       "title": "Alumni History",
@@ -45,6 +45,13 @@
         "href": "mailto:directors@badgersupports.org",
         "icon": "mail"
       }
+    },
+    {
+      "id": "b-alumni-updates",
+      "type": "form",
+      "form": "alumni-updates",
+      "heading": "h2",
+      "title": "Alumni Email Updates"
     }
   ]
 }

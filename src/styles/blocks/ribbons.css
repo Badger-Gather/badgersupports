@@ -10,21 +10,26 @@
 .ribbon-card > summary::-webkit-details-marker { display: none; }
 .ribbon-card > summary:hover, .ribbon-card > summary:focus-visible { background: var(--paper); }
 .ribbon-card-art { display: grid; place-items: center; }
-.ribbon-caption { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 2.3em; }
+/* The caption box is two lines tall, the longest a name needs (23 Nov 2026): at one line and a
+   bit, a name that wrapped to two lines ("Two-Tone Blue", "Parkinson's UK") made its tile 4px
+   taller than its neighbour's in the row. */
+.ribbon-caption { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 2.7em; }
 .ribbon-name { min-width: 0; font: 800 1rem/1.35 var(--font-body); color: var(--ink); text-align: center; }
 .ribbon-open { display: inline-flex; flex-shrink: 0; color: var(--accent); }
 .ribbon-open .ic { width: 1rem; height: 1rem; }
 .ribbon-art { --ribbon-fill: var(--ribbon-red); --ribbon-second: var(--ribbon-fill); width: 9rem; height: auto; overflow: visible; filter: drop-shadow(0 .25rem .2rem var(--ribbon-shadow)); transition: transform .18s ease; }
 .ribbon-card > summary:hover .ribbon-art { transform: rotate(-2deg) translateY(-2px); }
-.ribbon-tail { stroke: color-mix(in srgb, var(--ribbon-fill) 75%, var(--ink)); stroke-width: .55; stroke-linejoin: round; }
-.ribbon-satin { stop-color: var(--ribbon-fill); }
-.ribbon-shine { stop-color: color-mix(in srgb, var(--ribbon-fill) 62%, var(--paper)); }
-.ribbon-shade { stop-color: color-mix(in srgb, var(--ribbon-fill) 73%, var(--ink)); }
-.ribbon-front-base { stop-color: var(--ribbon-second); }
-.ribbon-front-shine { stop-color: color-mix(in srgb, var(--ribbon-second) 60%, var(--paper)); }
-.ribbon-front-shade { stop-color: color-mix(in srgb, var(--ribbon-second) 73%, var(--ink)); }
-.ribbon-fold { fill: var(--ink); opacity: .13; }
-.ribbon-edge-light { fill: none; stroke: var(--paper); stroke-width: 1; opacity: .45; }
+.ribbon-a0, .ribbon-a1, .ribbon-a2, .ribbon-a3, .ribbon-a4, .ribbon-b0, .ribbon-b1, .ribbon-b2, .ribbon-b3, .ribbon-b4 { stroke-width: .7; stroke-linejoin: round; }
+.ribbon-a0 { fill: color-mix(in srgb, var(--ribbon-fill) 52%, var(--ink)); stroke: color-mix(in srgb, var(--ribbon-fill) 52%, var(--ink)); }
+.ribbon-a1 { fill: color-mix(in srgb, var(--ribbon-fill) 78%, var(--ink)); stroke: color-mix(in srgb, var(--ribbon-fill) 78%, var(--ink)); }
+.ribbon-a2 { fill: var(--ribbon-fill); stroke: var(--ribbon-fill); }
+.ribbon-a3 { fill: color-mix(in srgb, var(--ribbon-fill) 88%, var(--paper)); stroke: color-mix(in srgb, var(--ribbon-fill) 88%, var(--paper)); }
+.ribbon-a4 { fill: color-mix(in srgb, var(--ribbon-fill) 66%, var(--paper)); stroke: color-mix(in srgb, var(--ribbon-fill) 66%, var(--paper)); }
+.ribbon-b0 { fill: color-mix(in srgb, var(--ribbon-second) 52%, var(--ink)); stroke: color-mix(in srgb, var(--ribbon-second) 52%, var(--ink)); }
+.ribbon-b1 { fill: color-mix(in srgb, var(--ribbon-second) 78%, var(--ink)); stroke: color-mix(in srgb, var(--ribbon-second) 78%, var(--ink)); }
+.ribbon-b2 { fill: var(--ribbon-second); stroke: var(--ribbon-second); }
+.ribbon-b3 { fill: color-mix(in srgb, var(--ribbon-second) 88%, var(--paper)); stroke: color-mix(in srgb, var(--ribbon-second) 88%, var(--paper)); }
+.ribbon-b4 { fill: color-mix(in srgb, var(--ribbon-second) 66%, var(--paper)); stroke: color-mix(in srgb, var(--ribbon-second) 66%, var(--paper)); }
 .ribbon-red { --ribbon-fill: var(--ribbon-red); }
 .ribbon-maroon { --ribbon-fill: var(--ribbon-maroon); }
 .ribbon-orange { --ribbon-fill: var(--ribbon-orange); }
@@ -64,22 +69,44 @@
 .ribbon-causes { padding-left: 1.2rem; display: grid; gap: var(--s2); }
 .ribbon-context { margin-top: var(--s3); color: var(--muted); font-size: var(--fs-small); }
 .ribbon-references { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-top: var(--s4); }
-.ribbon-source { color: var(--muted); font-size: var(--fs-small); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.ribbon-source { color: var(--muted); font-size: var(--fs-small); overflow-wrap: anywhere; }
 .ribbon-source .ic { width: 1em; height: 1em; margin-left: var(--s1); }
 .ribbon-plain { padding: var(--s4); display: grid; place-items: center; }
 .ribbon-dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: var(--hairline); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--note-shadow); margin: auto; overscroll-behavior: contain; }
-.ribbon-dialog::backdrop { background: var(--ribbon-shadow); backdrop-filter: blur(4px); }
+.ribbon-dialog::backdrop { background: var(--ribbon-shadow); -webkit-backdrop-filter: var(--glass-blur-backdrop); backdrop-filter: var(--glass-blur-backdrop); }
+/* Liquid glass: this dialog began the site's dialog pattern (its backdrop blurred the page
+   first); the pattern is now shared (blocks.css, layout.css), so the panel takes the same
+   near-opaque frosted fill (tokens.css) over its solid paper rule above, and the backdrop blur
+   rises to the shared token. The preference blocks turn the panel solid again; the backdrop
+   keeps its dim and loses its blur with them. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, currentColor 50%, transparent)) {
+  .ribbon-dialog { background: var(--glass-panel); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ribbon-dialog { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ribbon-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .ribbon-dialog { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ribbon-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .ribbon-dialog { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ribbon-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .ribbon-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s4); background: var(--tex-ground); background-blend-mode: normal, multiply; border-bottom: var(--hairline); }
 .ribbon-dialog-head p { font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
 .ribbon-dialog-head h2 { font: 800 var(--fs-h2)/1.2 var(--font-body); color: var(--accent); margin-top: var(--s1); }
 .ribbon-close { flex-shrink: 0; min-height: 44px; }
 .ribbon-close .ic { width: 1rem; height: 1rem; transform: rotate(45deg); }
 .ribbon-dialog .ribbon-details { border: 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s4); align-items: start; padding: var(--s4); }
+/* Inside the dialog the local box sits on the paper alone: no ground fill, a hairline edge instead. */
+.ribbon-dialog .ribbon-local { background: transparent; border: var(--hairline); }
 .ribbon-dialog .ribbon-popup-art { position: sticky; top: 0; }
 @media (max-width: 1100px) { .ribbon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .ribbon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s2); row-gap: var(--s3); } .ribbon-art { width: 7rem; max-width: 100%; } .ribbon-caption { gap: var(--s1); } }
 @media (max-width: 480px) { .ribbon-dialog .ribbon-details { grid-template-columns: minmax(0, 1fr); padding: var(--s4); } .ribbon-dialog .ribbon-popup-art { position: static; margin: 0; } .ribbon-dialog .ribbon-popup-art .ribbon-art { width: 6.5rem; height: auto; } .ribbon-dialog-head { gap: var(--s2); padding: var(--s3); } .ribbon-close .ic { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ribbon-card > summary, .ribbon-art { transition: none; } .ribbon-card > summary:hover .ribbon-art { transform: none; } }
-@media (forced-colors: active) { .ribbon-local { background: Canvas; } .ribbon-art { filter: none; } .ribbon-tail { stroke: CanvasText; } }
+@media (forced-colors: active) { .ribbon-local { background: Canvas; } .ribbon-art { filter: none; } .ribbon-a0, .ribbon-b0 { fill: ButtonText; stroke: ButtonText; } .ribbon-a1, .ribbon-b1, .ribbon-a2, .ribbon-b2 { fill: CanvasText; stroke: CanvasText; } .ribbon-a3, .ribbon-b3, .ribbon-a4, .ribbon-b4 { fill: Canvas; stroke: Canvas; } }
 
 html.ribbon-pinned { overflow: hidden; }

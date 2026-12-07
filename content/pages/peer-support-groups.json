@@ -26,14 +26,10 @@
         },
         {
           "label": "Join Our Email List",
-          "href": "/join/email-list/",
+          "href": "/join/email-list/#b-form-email-list",
           "icon": "mail"
         }
       ],
-      "embed": {
-        "title": "Badger Supports on Instagram: peer support groups",
-        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
-      },
       "upcoming": {
         "source": "events",
         "program": "peer"
@@ -42,6 +38,10 @@
         "label": "Find a Group This Week",
         "href": "#b-pg-days",
         "icon": "calendar"
+      },
+      "embed": {
+        "title": "Badger Supports on Instagram: peer support groups",
+        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
       }
     },
     {
@@ -84,7 +84,7 @@
         },
         {
           "term": "Walk In",
-          "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like."
+          "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like. Running a little late? That’s okay — just come in."
         }
       ]
     },
@@ -94,7 +94,6 @@
       "variant": "topics",
       "program": "peer",
       "title": "What a Group Is Like",
-      "lead": "Free, student-led peer support for enrolled UW–Madison students.",
       "topics": [
         {
           "term": "Why",
@@ -102,7 +101,7 @@
         },
         {
           "term": "What",
-          "text": "Groups include a short check-in and an activity, with room for conversation. You choose what to share."
+          "text": "Groups include a short check-in and an activity, with room for conversation."
         },
         {
           "term": "How",
@@ -111,43 +110,80 @@
       ],
       "photos": [
         "m-peer-group-circle"
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-pg-talk",
       "type": "words",
       "title": "In peer support groups, Badgers talk about:",
+      "invite": "Tap a topic to hear how a student might put it.",
       "items": [
         {
           "text": "Stress",
-          "size": 2
+          "size": 2,
+          "quote": "I have three exams in two days and I cannot tell what to study first."
         },
-        "Homesickness",
-        "Food security",
-        "Family dynamics",
+        {
+          "text": "Homesickness",
+          "quote": "I love it here, but some nights I really miss my family and my dog."
+        },
+        {
+          "text": "Food security",
+          "quote": "My meal plan runs low before the end of the semester, and groceries add up fast."
+        },
+        {
+          "text": "Family dynamics",
+          "quote": "My parents mean well, but every call home turns into questions about my grades."
+        },
         {
           "text": "Relationships",
-          "size": 2
+          "size": 2,
+          "quote": "My partner and I are at different schools now, and the distance is harder than I thought."
         },
         {
           "text": "Identity",
-          "size": 2
+          "size": 2,
+          "quote": "I am still figuring out how all the parts of who I am fit together here."
         },
         {
           "text": "Housing",
-          "size": 3
+          "size": 3,
+          "quote": "Everyone is signing leases already and I do not even know who I want to live with."
         },
-        "Roommates",
-        "Sleep",
-        "Friendships",
+        {
+          "text": "Roommates",
+          "quote": "My roommate's alarm goes off at six every morning, and I do not know how to bring it up."
+        },
+        {
+          "text": "Sleep",
+          "quote": "I stay up way too late studying and then I can barely get up for my morning class."
+        },
+        {
+          "text": "Friendships",
+          "quote": "I know a lot of people here, but I am still looking for my people."
+        },
         {
           "text": "Academic challenges",
-          "size": 2
+          "size": 2,
+          "quote": "I did really well in high school, and my first midterm grade here really shook me."
         },
-        "Imposter syndrome",
-        "Winter blues",
-        "Drinking culture",
-        "Career pressure"
+        {
+          "text": "Imposter syndrome",
+          "quote": "Everyone in my classes seems so sure of themselves. I keep wondering if I belong here."
+        },
+        {
+          "text": "Winter blues",
+          "quote": "By February it feels like it has been dark and cold forever, and my motivation is gone."
+        },
+        {
+          "text": "Drinking culture",
+          "quote": "It feels like everything social here involves drinking, and that is not really my thing."
+        },
+        {
+          "text": "Career pressure",
+          "quote": "Everyone around me already has an internship lined up, and I have not even started applying."
+        }
       ]
     },
     {
@@ -181,7 +217,7 @@
             "Contribute to our campus-wide awareness ribbon campaign!"
           ],
           "icon": "ribbon",
-          "photo": "m-peer-ribbon",
+          "photo": "m-peer-tabling-table",
           "link": {
             "label": "Learn More",
             "href": "/initiatives/ribbons/"
@@ -218,20 +254,25 @@
     },
     {
       "id": "b-pg-request",
+      "frame": "block",
       "type": "cta",
       "title": "Request a Peer Support Group",
-      "body": "For your student organization, campus unit, or yourself!",
       "primary": {
         "label": "Request a Peer Support Group",
         "href": "/request-a-program/"
       },
       "photos": [
-        "m-people-welcome"
+        "m-peer-facilitator-panel"
       ]
     },
     {
       "id": "b-pg-note",
       "type": "text",
+      "variant": "panel",
+      "icons": [
+        "chat",
+        "account"
+      ],
       "title": "Good to Know",
       "body": [
         "Peer support groups are not a substitute for ongoing counseling and do not provide mental health treatment. Facilitators listen to shared concerns, support reflection and problem solving, and help participants experience what peer support can feel like in a supportive, student led setting.",

@@ -8,13 +8,14 @@
   "blocks": [
     {
       "id": "b-gi-ways",
+      "frame": "quiet",
       "type": "involve",
       "heading": "h1",
       "title": "Get Involved",
       "photos": [
-        "m-team-openhouse",
-        "m-people-welcome",
-        "m-people-planter-solo"
+        "m-tabling-library",
+        "m-tabling-conversation",
+        "m-involved-tabling-signup"
       ],
       "items": [
         {
@@ -29,7 +30,7 @@
           "icon": "hand",
           "more": {
             "anchor": "volunteering",
-            "photo": "m-involved-volunteers",
+            "photo": "m-involved-tabling-team",
             "title": "Volunteers",
             "lead": "Volunteers at Badger Supports are a new program offered starting 2026–2027, and they are trained to participate in all areas of our Directorates.",
             "lists": [
@@ -92,10 +93,9 @@
         {
           "id": "inv-list",
           "title": "Email List",
-          "text": "Stay up-to-date on our latest updates, events, and more.",
           "link": {
             "label": "Join Our Email List",
-            "href": "/join/email-list"
+            "href": "/join/email-list/#b-form-email-list"
           },
           "icon": "mail"
         }
@@ -103,21 +103,23 @@
     },
     {
       "id": "b-gi-contact",
+      "frame": "quiet",
       "type": "text",
       "title": "Questions About Volunteering",
       "body": [
-        "For questions about volunteer opportunities, training or the application, email directors@badgersupports.org."
+        "For questions about volunteer opportunities, training or the application, email hiring@badgersupports.org."
       ],
       "links": [
         {
           "label": "Email About Volunteering",
-          "href": "mailto:directors@badgersupports.org",
+          "href": "mailto:hiring@badgersupports.org",
           "icon": "mail"
         }
       ]
     },
     {
       "id": "b-gi-spill",
+      "frame": "quiet",
       "type": "spill",
       "title": "Write Back as a Student Supporter",
       "body": [
@@ -135,8 +137,30 @@
       ]
     },
     {
+      "id": "b-gi-spill-share",
+      "frame": "quiet",
+      "type": "spillshare",
+      "title": "Put the SPILL Form on Your Website",
+      "body": [
+        "Any website can offer the Badger SPILL form — a residence hall page, a student org site, a campus resource list. Students write their SPILL on your page, and it goes only to Badger SPILL. Your site cannot see what they write."
+      ],
+      "codeLead": "Copy this code and paste it into your page where you want the form to appear:",
+      "copyCode": "Copy the Code",
+      "plainLabel": "Smaller code, without the script",
+      "copyPlain": "Copy the Smaller Code",
+      "buttonLead": "No room for the full form? Link a button to Badger SPILL instead:",
+      "copyButton": "Copy the Button Code",
+      "styledLead": "On your page, that link can be styled as a button, like this:",
+      "copied": "Copied — paste it into your page.",
+      "primary": {
+        "label": "Submit a SPILL",
+        "href": "https://badgerspill.org"
+      }
+    },
+    {
       "id": "b-gi-faq",
       "type": "questions",
+      "boxed": true,
       "title": "Questions",
       "items": [
         {
@@ -176,10 +200,29 @@
         }
       ],
       "ask": {
-        "label": "Email Us at hello@badgersupports.org",
-        "href": "mailto:hello@badgersupports.org"
+        "label": "Email Us at hiring@badgersupports.org",
+        "href": "mailto:hiring@badgersupports.org"
       },
       "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org."
+    },
+    {
+      "id": "b-gi-explore",
+      "type": "text",
+      "boxed": true,
+      "title": "Find your people",
+      "body": [
+        "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
+      ],
+      "links": [
+        {
+          "label": "Campus Events Explorer",
+          "href": "/explore/events/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
+        }
+      ]
     }
   ]
 }

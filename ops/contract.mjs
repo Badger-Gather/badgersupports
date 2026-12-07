@@ -29,6 +29,7 @@ const FIELD_TYPES = {
   link: "a label and an address (a page on this site, Connect, or another site), and an optional icon",
   "link[]": "several links, in order",
   "media[]": "photos, in order: each a library photo or a pasted link (see Photos)",
+  "resource[]": "resource cards to show, in order: each a resource's `id` and the `topic` label the page's list gives it",
   termlist: "rows of a term and its text (and, for topics, an optional link)",
   rows: "doors, each with an id, a title, an icon, optional text, an optional form whose open/closed switch they show, and one link (one door may be marked primary); a door may carry more: a panel under the doors with an anchor, an optional photo, a title, a lead line, lists (each with a label, numbered or ticked, and its items), a closing line and one link",
   circles: "up to three photo circles, each with a photo (a library photo or a pasted link), a label, an address and an icon",
@@ -37,7 +38,7 @@ const FIELD_TYPES = {
   workshops: "workshops, each with an id, a tab name, a title, what the full workshop covers, an optional link, an optional stable workshop request topic id for the shared primary action, and one activity: a network map (two to four circles, each with ways and examples), bingo (nine squares and a line message), a choice (a scenario, a question, and options each with a verdict), flip cards (terms and meanings, and a note), or situations (a prompt, two to five situations each with a question and options with a verdict and reason, exactly one marked clear, and a note)",
   cards: "cards, each with an id, a title, short lines shown in bold (a time, a slogan), one quieter line of text, an optional photo (a library photo or a pasted link), an optional icon shown when there is no photo, an optional program whose colour the card wears (peer, craft, workshops or other), and an optional link",
   directory: "groups in order, each with an id, a heading, an optional second line and its places: each a name, an optional address and an optional link",
-  words: "words, in order: each its text, or its `text` and a `size` (1 small, 2 medium, 3 large)",
+  words: "words, in order: each its text, or its `text` with a `size` (1 small, 2 medium, 3 large) and/or a `quote` (an example of how a student might put the topic, shown under the words when the word is picked)",
   ribbonmeanings: "reference groups keyed by ribbon color or pattern; each has a title, a list of associated causes, optional note, and source references retained as metadata rather than public links. A card’s explicit color chooses its group; plain saved text never inherits a group from its position",
   qa: "questions with an id, the question, one or more answer paragraphs and optional answer links (label, href, icon)",
   qagroups: "optional display groups (id, title, questionIds); each existing question appears exactly once without moving its source or edit paths",
@@ -219,8 +220,8 @@ export function contract() {
   w();
   w("## Every other word (`content/text.json`)");
   w();
-  w(`${Object.keys(registry.text).length} keys. Keys are permanent. Required text cannot be published empty and must keep each`);
-  w("`{{placeholder}}` its default has; optional text disappears from the page when published empty.");
+  w(`${Object.keys(registry.text).length} keys. Keys are permanent. Required text cannot be published empty; a`);
+  w("`{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.");
   w();
   for (const g of registry.groups) {
     const keys = Object.entries(registry.text).filter(([, e]) => e.group === g.id);

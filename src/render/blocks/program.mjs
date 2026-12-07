@@ -15,6 +15,7 @@ import { picture } from "../media.mjs";
 import { nextDated, rowsBetween, dateParts, timeRange, dayRange } from "../events.mjs";
 import { reel } from "./embed.mjs";
 import { eventState } from "../../shared/event-state.mjs";
+import { programForEvents } from "../../shared/programs.mjs";
 import { timeUnconfirmed } from "../ics.mjs";
 
 const ARROW_L = html`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -29,10 +30,14 @@ function firstVisit(b, ctx) {
   if (!b.upcoming) return "";
   if (ctx.data.eventsState?.stale) return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupUnavailable")}</p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askSchedule"), "mail")}</div>`;
   const [next] = rowsBetween(ctx.data.events || {}, ctx.today, 7).filter(r => r.program === b.upcoming.program && eventState(r, ctx.now) !== "ended");
-  if (!next) return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/", ctx.t("schedule.updates"), "mail")}</div>`;
+  if (!next) {
+    const prog = programForEvents(b.upcoming.program, null);
+    if (prog?.comingSoon) return html`<div data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p>${prog.requestHref ? html`<p>${go(ctx, prog.requestHref, ctx.t(prog.requestLabel))}</p>` : ""}<p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p></div>`;
+    return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
+  }
   const p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
   return html`<div data-live="visit"><article${attrs({ class: eventClass("visit-event ev", next, ctx.now), "data-starts": next.startsAt, "data-ends": next.endsAt, "data-date": next.date })}>
-    <p class="visit-label">${b.upcoming.label || ctx.t("program.nextGroup")}</p>
+    <p class="visit-label">${b.upcoming.label || ctx.t("program.nextGroup")}${next.date === ctx.today ? html`<span class="sr-only visit-sep">, </span>` : ""}<span class="visit-tags">${next.date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</span></p>
     <p class="ev-time"><strong>${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}</strong> · ${timeRange(next.start, next.end, ctx.t)}</p>
     ${next.place ? html`<p class="visit-room">${next.place.name}${next.place.detail ? ` · ${next.place.detail}` : ""}</p>` : ""}
     <div class="visit-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? link(ctx, next.place.href, ctx.t("schedule.directions"), { class: "btn visit-action", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${eventTags(ctx, next)}</div>
@@ -76,7 +81,7 @@ function gallery(b, ctx) {
     ${paras(b.body)}
     <div data-live="next">${next.length ? html`<h3 class="sr-only">${b.upcoming.label || ctx.t("program.upcomingLabel")}</h3><ul class="next-list">${next.map((r) => {
       const p = dateParts(r.date, ctx.t);
-      return html`<li${attrs({ "data-starts": r.startsAt, "data-ends": r.endsAt })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span><span class="dom">${p.dom}</span><span class="mon">${p.mon}</span></div><div><strong>${r.short}</strong><span><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${timeRange(r.start, r.end, ctx.t)}${r.place ? ` · ${r.place.name}` : ""}</span>${timeNotice(ctx, r)}</div></li>`;
+      return html`<li${attrs({ "data-starts": r.startsAt, "data-ends": r.endsAt })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${r.short}</strong> <span><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${timeRange(r.start, r.end, ctx.t)}${r.place ? ` · ${r.place.name}` : ""}</span> ${timeNotice(ctx, r)}</div></li>`;
     })}</ul>` : ""}</div>
     ${links(ctx, b.links)}
   </div>
@@ -107,7 +112,7 @@ const VARIANTS = { feature, gallery, topics };
 export default {
   type: "program",
   label: "Program section",
-  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link" },
+  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
   data: ["events", "eventsState"],
   client: ["strip.js"],
   refresh: (b) => !!b.upcoming,
@@ -116,6 +121,6 @@ export default {
   render(b, ctx) {
     const v = VARIANTS[b.variant];
     if (!v) throw new Error(`${b.id}: unknown program variant ${b.variant}`);
-    return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
+    return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""}${b.boxed ? " is-boxed" : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
   },
 };

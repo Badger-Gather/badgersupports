@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-us-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "University Square",
       "links": [
@@ -23,7 +24,8 @@
           "label": "Rooms and Directions",
           "href": "/directions/"
         }
-      ]
+      ],
+      "side": "directory"
     },
     {
       "id": "b-us-find",
@@ -32,6 +34,7 @@
       "body": [
         "Find selected campus offices, shops and places to eat around University Square. Choose a street below. Each place’s website has current hours and visiting information."
       ],
+      "linksStyle": "cards",
       "links": [
         {
           "label": "Campus Offices — West Johnson Street",
@@ -57,6 +60,7 @@
     },
     {
       "id": "b-us-sides",
+      "frame": "quiet",
       "type": "directory",
       "title": "University Square Directory",
       "groups": [

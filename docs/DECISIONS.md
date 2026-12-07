@@ -1001,3 +1001,120 @@ Four answers from Nicholas, given in chat while the queues were worked:
 - **The backup workbook lives in the `directors@badgersupports.org` account** (item 18; owner action 5).
 - **No notice by the Instagram reel** (privacy draft, Gap 29): the draft stands as Sessions 11–12 left it
   on this point.
+
+## 12 November 2026 · Icon moves narrowed; label icons no longer move (Owner)
+
+Nicholas, in chat: "on all 3 websites when you click around all of the icon animations play, can it
+be more narrow?" — and, added the same day, a judgement on which icons need animation at all:
+animation is warranted where it signals state, confirms an action, or draws the eye to something
+that changed; it is not warranted for static navigation, labels, or decorative repeats.
+
+What was wrong: `src/client/site.js` played the icons of *any* link, button, summary or label the
+pointer merely entered, or that was clicked — all of its icons at once, wherever in the control the
+pointer was. Ordinary mouse travel on the way to a click crossed control after control (the
+external-link arrow alone appears 2,425 times across the built site), so clicking around set icon
+animations off constantly. A browser probe on the pre-change build counted 8 animation starts from
+hovering the *text* of four external links on `/resources/`, and 4 from three arrow links on the
+home page; no control holds more than two icons and no script re-renders the page, so the breadth
+was in the triggers, not the artwork.
+
+The ruling as built (branch `anim-narrow-2026-11-12`):
+
+- **Still icons.** The external-link arrow, pin, envelope, calendar, speech bubbles, scissors,
+  bulb, badge, question mark, star, hand (as a press move), house, paw, ribbon, jar, search-field
+  magnifier, and the footer social and account icons no longer animate. Their artwork is unchanged;
+  their move rules were removed from `src/styles/motion.css`.
+- **Moving icons, narrowed.** The arrows (`arrow`, `back`, `down`), the tick (`check`), and a plain
+  pop on the close, sliders, pencil, play and pause buttons still move — only when their own
+  button or summary is pressed, the mouse is over the icon itself, or the keyboard reaches their
+  control. Clicking a link, pointing at a link's words, or clicking anywhere else plays nothing.
+- **Untouched.** The homepage hero's drift, float and hand wave (owner, 20 Oct 2026), the SPILL
+  logo's moves (already scoped to the logo itself), the plus-to-minus turn on folded answers, and
+  the animations that mark something appearing or changing (panels, the bingo stamp, a folded card
+  flipping over). Reduced-motion behaviour is unchanged.
+- The arrows keep their move as a judgement call for the owner to veto: they are the badge on the
+  site's main "go" buttons, where the slide is the button's own affordance. The close, sliders and
+  pencil pops are likewise kept and flagged in the handoff.
+
+## 12 November 2026 · The narrowing corrected the same day: triggers narrowed, moves kept (Owner)
+
+Nicholas, later the same day: "public animations should be narrowed, but they shouldn't be
+done away with — narrowing for all 3 sites means they should not fire when they are randomly
+clicked, just when they are interacted with."
+
+That corrects the entry above. Its "still icons" list is withdrawn: every icon kind that has
+a move keeps it — the external-link arrow, pin, envelope, calendar, speech bubbles, scissors,
+bulb, badge, question mark, star and hand (as a press move), and the kinds that only ever had
+the plain pop (house, jar, ribbon, search, account, paw, and the footer social icons). What
+stays narrowed is the trigger, exactly as the entry above built it — a move starts only from
+its own icon: its own button or summary pressed, a mouse over the icon itself, or the keyboard
+reaching its control — and one trigger is added: an icon also plays its move once when it
+first comes into view. Pointing at a link's words, pressing a link, or clicking anywhere else
+still starts nothing. The plus still has no move to keep: its turn into a minus is a transition
+tied to its answer opening, not an animation.
+
+Built on branch `anim-narrow-all-2026-11-12`, on top of the narrowing branch, whose player and
+trigger discipline it keeps; the narrowing branch itself is superseded by this one. Untouched,
+as before: the homepage hero's drift, float and hand wave (owner, 20 Oct 2026), the SPILL logo's
+moves, and the animations that mark something appearing or changing. The arrows and the close,
+sliders and pencil pops are no longer a judgement call awaiting a veto: under the corrected
+rule every kind with a move keeps it, and theirs are moves like any other.
+
+## 23 November 2026 · Program pages: real workshop photos, a coming-soon line, and a requesting switch per program (Owner)
+
+> "see if we can use actual workshop photos from navigating housing — it is okay if they are already being used on the site."
+> "More Workshops Coming Soon!" — in place of "Nothing is scheduled yet.", with an option to request the workshop.
+> "I also want a setting to be able to toggle all of this requesting — if requesting is off, all of the forms should be disabled and the page hidden; the requesting should be program specific as well."
+
+- The Navigating Housing hero shows photos of Navigating Housing workshops themselves
+  (`m-housing-audience`, `m-workshop-housing-team-standing`, `m-housing-handouts`). The once-only
+  photo rule is relaxed for this page, by the words above.
+- A program page with nothing scheduled shows its "more coming soon" line and, where the program
+  has one, a link to ask for it, above the standing email-list line: workshops "More Workshops
+  Coming Soon!", peer groups "More Groups Coming Soon!", craft nights "More Craft Nights Coming
+  Soon!", dogs on call "More Visits Coming Soon!" (the parallel lines are the build's adaptation
+  of the owner's line, flagged in the handoff). A program with something scheduled shows its
+  schedule as before.
+- Requesting is switchable per program on the staff page (Programs view; the switch takes
+  `site.publish`, the scope that retires a page). Off hides the program's pages the way a retired
+  page is hidden — not reachable, out of the menu and the search index — and takes the program's
+  choices off the shared request forms, so an answer naming one is refused; a form address naming
+  the program (`?topic=…`) answers as its hidden page does. On is the default and today's
+  behaviour. `src/shared/programs.mjs` names the programs; `program_state` (migration 012) holds
+  the switches.
+
+## 28 November 2026 · Migrations add only, and every switch is registered (Owner)
+
+**The ruling:** Nicholas adopted items 5 and 7 of the GitHub practices review
+(28 November 2026).
+
+**Migrations (item 5).**
+
+- A publish may only add database structure: new tables, new columns, new
+  indexes. It drops nothing and renames nothing.
+- A removal or a rename waits at least one release. First the code stops using
+  the old shape and that ships; a later publish removes the old shape. Every
+  publish can then be undone by redeploying the code before it, against the
+  schema it leaves behind.
+- A migration is never edited after it has applied anywhere.
+- Before a publish, every pending migration is rehearsed against a restored
+  copy of the production database (the newest backup set, restored the way the
+  monthly restore drill restores it) or against the seeded test database, and
+  the rehearsal is recorded with the publish.
+- The check gate scans every migration added since this ruling for the
+  dangerous operations (the strong_migrations list): dropping a table or a
+  column, renaming a table or a column, setting NOT NULL on an existing column,
+  creating or dropping an index without CONCURRENTLY, and filling a new column
+  with UPDATE in the same migration that adds it. A dangerous operation ships
+  only when the migration itself carries the waiver line
+  `-- migration-safety: waive <operation> - <reason>`, and the reason says the
+  wait-a-release rule was kept. Migrations that existed at this ruling are the
+  baseline and are not scanned; they are applied, and applied migrations are
+  never edited.
+
+**Switches (item 7).** Every switch that turns behaviour on or off is entered
+in docs/FEATURE-SWITCHES.md with an owner. A release switch (one that hides
+unfinished work) carries a removal date and is deleted by it; the standing ops
+and permissioning switches carry a review date six months out instead. The
+gate names any switch past its date. No flag service is bought; switches ride
+the settings patterns the site already has. Checks report; they never block (owner ruling, 28 November 2026, 23:50): every check this item adds names what it finds in its output and the run continues — no finding in either check stops a landing or a publish.

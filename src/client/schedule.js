@@ -40,7 +40,7 @@ function markEvent(ev, now) {
   ev.classList.toggle("is-happening", happening);
   if (happening && !ev.querySelector(".ongoing-tag")) {
     const target = ev.querySelector(".feature-actions") || ev.querySelector(".evcard-row") || ev.querySelector(".ev-sign") || ev.querySelector(".ev-time");
-    target?.append(Object.assign(document.createElement("span"), { className: "ongoing-tag", textContent: t("schedule.happening") }));
+    target?.append(document.createTextNode(" "), Object.assign(document.createElement("span"), { className: "ongoing-tag", textContent: t("schedule.happening") }));
   }
 }
 
@@ -57,7 +57,34 @@ function mark() {
     const block = day.querySelector(".dateblock, .evcard-date");
     const tag = day.querySelector(".today-tag");
     if (tag && !isToday) tag.remove();
-    if (!tag && isToday && block) block.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
+    if (!tag && isToday && block) block.append(document.createTextNode(" "), Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") }));
+  }
+  // The week-of-groups day cards carry the same marks in bigger type: today named on its card,
+  // and the soonest day after today named next up. The marks follow the real date, so a card is
+  // never labelled today on a day it does not run.
+  const cards = [...document.querySelectorAll(".cards--days .card[data-date]")];
+  if (cards.length) {
+    const nextDate = cards.map((c) => c.dataset.date).sort().find((d) => d > today);
+    for (const card of cards) {
+      const isToday = card.dataset.date === today, isNext = !isToday && card.dataset.date === nextDate;
+      card.classList.toggle("is-today", isToday);
+      card.classList.toggle("is-next", isNext);
+      const slot = card.querySelector(".day-tags");
+      if (!slot) continue;
+      const want = isToday ? ["today-tag", "schedule.today"] : isNext ? ["next-tag", "schedule.nextUp"] : null;
+      let tag = slot.querySelector(".today-tag, .next-tag");
+      if (tag && (!want || !tag.classList.contains(want[0]))) { tag.remove(); tag = null; }
+      if (!tag && want) slot.append(Object.assign(document.createElement("span"), { className: want[0], textContent: t(want[1]) }));
+    }
+  }
+  // The next-group card says today too, when its session runs today.
+  for (const visit of document.querySelectorAll(".visit-event[data-date]")) {
+    const slot = visit.querySelector(".visit-tags");
+    if (!slot) continue;
+    const isToday = visit.dataset.date === today;
+    let tag = slot.querySelector(".today-tag");
+    if (tag && !isToday) { tag.remove(); if (slot.previousElementSibling?.classList.contains("visit-sep")) slot.previousElementSibling.remove(); }
+    if (!tag && isToday) { slot.before(Object.assign(document.createElement("span"), { className: "sr-only visit-sep", textContent: ", " })); slot.append(Object.assign(document.createElement("span"), { className: "today-tag", textContent: t("schedule.today") })); }
   }
 }
 

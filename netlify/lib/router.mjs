@@ -8,7 +8,8 @@
  *             button (a save publishes them), site.edit or
  *             site.publish for Refresh now, site.publish to download the edits file. Pages (structure.mjs): site.edit
  *             to add or copy a draft page, preview, and change a page's title, search description or a draft's
- *             address; site.publish to put a page on, retire a live page, move a live page, change the menu,
+ *             address; site.publish to put a page on, retire a live page, move a live page, switch a
+ *             program's requesting on or off (which hides or restores that program's pages), change the menu,
  *             change the site's name, search description and accessibility email, change a room's words and
  *             step photos, and bring back an earlier version. Which roles hold which is a super admin's setting in Connect
  *             (Website Forms), not this site's.
@@ -24,25 +25,35 @@ import { recordMood, moodCounts } from "./mood.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
-import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath } from "./staff.mjs";
+import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { formsFor, latestAnswers } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
-import { forgetSharedEverywhere, teamPhotoResponse } from "./live-content.mjs";
+import { listNotes, saveNote, removeNote, clearNotes } from "./notes.mjs";
+import { forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse } from "./live-content.mjs";
 import { eventSections, calendarFile, forgetEventsEverywhere } from "./live-events.mjs";
+import { campusEventsNow } from "./campus-events.mjs";
+import { resourcesDataNow } from "./resources-data.mjs";
+import { refreshSearchIndex } from "./search-index.mjs";
+import { geocodeAddress } from "./transit.mjs";
+import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
-import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList } from "./structure.mjs";
+import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
-import { SECTION_ACTIONS, laySettings } from "../../src/shared/structure.mjs";
+import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
 import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
 import { html } from "../../src/render/html.mjs";
-import { readRaw, allQuestions, QUESTION_TYPES, hiringContext } from "../../src/shared/forms.mjs";
+import { readRaw, allQuestions, QUESTION_TYPES } from "../../src/shared/forms.mjs";
+import { hiringContext } from "../../src/shared/identifiers.mjs";
+import { staffClientFile } from "./staff-client.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
 import { composeSite } from "../../src/render/site.mjs";
-import { saveFormSettings, COPY_FIELDS } from "./form-settings.mjs";
+import { saveFormSettings, COPY_FIELDS, SWITCH_FIELDS } from "./form-settings.mjs";
+import { programsForStaff, setProgramState } from "./programs.mjs";
+import { programByKey } from "../../src/shared/programs.mjs";
 import { saveFormSetup } from "./form-setup.mjs";
 
 export const TIERS = new Set(["public", "director"]);
@@ -149,7 +160,7 @@ async function formSubmit(req, [key], context) {
     if (e.code !== "rate.limited" || asJson) throw e;
     const f = await currentForm(key);
     if (!f) throw new HttpError(404, "form.unknown");
-    const reply = await formReply(429, f.def, (ctx) => renderForm(f.def, { t: ctx.t, ctx, values: readRaw(f.def, body), notice: { title: ctx.t("form.errors.title"), text: ctx.t("form.status.rateLimited") }, idemKey: body.get("_key") || "", submissionContext: hiringContext(key, body) }));
+    const reply = await formReply(429, f.def, (ctx) => renderForm(f.def, { t: ctx.t, ctx, values: readRaw(f.def, body), notice: { title: ctx.t("form.errors.title"), text: ctx.t("form.status.rateLimited") }, idemKey: body.get("_key") || "", nonce: body.get("_nonce") || "", submissionContext: hiringContext(key, body) }));
     for (const [k, v] of Object.entries(e.headers || {})) reply.headers.set(k, v);
     return reply;
   }
@@ -160,6 +171,7 @@ async function formSubmit(req, [key], context) {
     t: ctx.t, ctx, values: r.raw, errors: r.errors, submissionContext: r.context,
     notice: changed ? { title: ctx.t("form.updated.title"), text: ctx.t("form.updated.body"), kept: r.gone, keptText: ctx.t("form.updated.gone") } : null,
     idemKey: typeof body.get === "function" ? body.get("_key") || "" : body._key || "",
+    nonce: typeof body.get === "function" ? body.get("_nonce") || "" : body._nonce || "",
   });
   if (asJson) {
     if (r.ok) return json(200, { ok: true, ref: r.ref });
@@ -195,8 +207,15 @@ async function signinQuotesRoute() {
   return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store" });
 }
 
+/* The check-in's set as published now: the build's, with a publisher's saved feelings laid over
+   them (settingsNow reads the published revision's structure), so a tap answers with the same
+   feelings the home page showed. */
+async function moodCfg() {
+  return layMood(serverContent().mood, await settingsNow());
+}
+
 async function moodRead() {
-  return json(200, { ok: true, ...(await moodCounts(chicagoDate())) });
+  return json(200, { ok: true, ...(await moodCounts(chicagoDate(), await moodCfg())) });
 }
 
 async function moodTap(req, _m, context) {
@@ -204,7 +223,7 @@ async function moodTap(req, _m, context) {
   const body = await readBody(req);
   await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
   const id = typeof body.get === "function" ? body.get("mood") : body.mood;
-  const r = await recordMood(String(id || ""));
+  const r = await recordMood(String(id || ""), new Date(), await moodCfg());
   if (asJson) return json(200, r);
   return page(200, { id: "pg-mood", path: "/", titleKey: "mood.pageTitle" }, (ctx) => html`<section class="mood mood--page band" aria-labelledby="mood-h"><div class="wrap">
   <h1 id="mood-h">${ctx.t("mood.pageTitle")}</h1>
@@ -250,12 +269,28 @@ async function staffMe(req, _m, _c, who) {
   const canEdit = can(who, "site.edit");
   const canPublish = can(who, "site.publish");
   return json(200, {
-    ok: true, name: who.name, canEdit, canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
+    ok: true, name: who.name, canEdit, canPublish, canPrograms: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
+    /* A publisher whose authentication is older than the step-up allows (staff.mjs, H-P1): the
+       staff page says so by the publish actions, as it does for readAgain, rather than letting
+       the first publish fail. */
+    publishAgain: canPublish && (who.authAge ?? 0) > PUBLISH_FRESH_MINUTES,
     connectUrl: connectConfig()?.url || null,
     waiting: canEdit || canPublish ? await waitingCount() : 0,
     ...(canEdit || canPublish ? await publishedNow() : {}),
     text: clientTable(serverContent().text, ["edit.js"]),
+    /* The console's words ride this answer, not the page (source-exposure audit, F-1): the shell
+       lays them into the page's words island before it loads the console (staff-signin.js). */
+    staffText: clientTable(serverContent().text, ["staff.js"]),
   });
+}
+
+/* The console's own code, served only behind this tier (source-exposure audit, F-1): the build
+   holds these modules back from the published site (ops/build.mjs), and a browser with no staff
+   session is refused by the tier before this runs. Never cached: a session's copy is its own. */
+async function staffClient(_req, [name]) {
+  const code = staffClientFile(`${name}.js`);
+  if (code == null) throw new HttpError(404, "not.found");
+  return new Response(code, { status: 200, headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 
 /* Opening the staff page only reads. A new submission wakes delivery, and Try again sends the
@@ -303,12 +338,43 @@ async function formSwitch(req, [key], _c, who) {
   return json(200, { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) });
 }
 
+/* The programs and their requesting switches, for the staff page's Programs view. Reading the
+   list takes a staff session; switching takes site.publish, the scope that retires a page, since
+   switching a program off hides its pages. */
+async function staffPrograms(req, _m, _c, who) {
+  return json(200, { ok: true, canSwitch: can(who, "site.publish"), programs: await programsForStaff() });
+}
+
+/* On or Off on the staff page: the switch row programs.mjs reads at every draw, so a program's
+   pages hide or come back with no deploy. Turning requesting off needs the program's key sent
+   back as `confirm`, the staff page's second yes, as opening a form does. The site's pages are
+   then cleared from the CDN; if that fails the switch still holds, the server goes by it at
+   once, and the reply says the pages may lag (up to 30 minutes). */
+async function programSwitch(req, [key], _c, who) {
+  need(who, "site.publish");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  const state = body.state;
+  if (state !== "on" && state !== "off") throw new HttpError(400, "switch.state");
+  const program = programByKey(key);
+  if (!program) throw new HttpError(404, "program.unknown");
+  if (state === "off" && body.confirm !== key) throw new HttpError(409, "switch.confirm");
+  await setProgramState(key, state, who.sub);
+  let purgeError = null;
+  try {
+    const forms = [...new Set(program.formOptions.map((fo) => fo.form))];
+    const tags = ["page", ...(await Promise.all(forms.map((f) => formTags(f)))).flat()];
+    await purgeTags([...new Set(tags)]);
+  } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
+  return json(200, { ok: true, canSwitch: true, programs: await programsForStaff(), ...(purgeError ? { purgeError } : {}) });
+}
+
 async function formSettings(req, [key], _c, who) {
   const f = await currentForm(key);
   if (!f) throw new HttpError(404, "form.unknown");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
-  const datesChanged = ["opensAt", "closesAt", "deadline"].some(k => body[k] !== f.settings[k]);
+  const datesChanged = SWITCH_FIELDS.some(k => body[k] !== f.settings[k]);
   const wordsChanged = COPY_FIELDS.some(k => body[k] !== f.settings[k]);
   if (datesChanged) need(who, `forms.switch:${key}`);
   if (wordsChanged) need(who, "site.edit");
@@ -326,7 +392,7 @@ async function formSetup(req, [key], _c, who) {
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   if (!body?.settings) throw new HttpError(400, "settings.shape");
   if (body.state !== "keep" && (body.formVersion !== f.def.version || body.expectedState !== f.manualState)) throw new HttpError(409, "settings.conflict");
-  const datesChanged = ["opensAt", "closesAt", "deadline"].some(k => body.settings[k] !== f.settings[k]);
+  const datesChanged = SWITCH_FIELDS.some(k => body.settings[k] !== f.settings[k]);
   const wordsChanged = COPY_FIELDS.some(k => body.settings[k] !== f.settings[k]);
   if (datesChanged || body.state !== "keep") need(who, `forms.switch:${key}`);
   if (wordsChanged) need(who, "site.edit");
@@ -370,6 +436,7 @@ async function editSave(req, _m, context, who) {
   if (r.changed) {
     try {
       published = await publishRevision(who);
+      await refreshSearchIndex();
       await clearTags(context, tagsFor(body.target)).catch((e) => console.error("purge:", e.code || e.message));
     } catch (e) {
       publishError = e.code || "publish.unavailable";
@@ -382,7 +449,8 @@ async function editSave(req, _m, context, who) {
 /* Refresh now: the pages and the event feeds drawn again from now, for someone who may edit or publish
    words, checked here. JSON from this site only (a form elsewhere cannot send JSON without asking first),
    six an hour per person and one a minute for the whole site. It writes the revision again if the last
-   write failed, makes every running copy forget the Connect list it holds, and clears the `page` and `events` tags.
+   write failed, makes every running copy forget the Connect list it holds, rebuilds the search index and clears its tag,
+   and clears the `page` and `events` tags.
    A visitor has no way to ask for this: no query string, header or cookie on a public address does it. */
 export const REFRESH_PER_PERSON = 6;
 export const REFRESH_SITE_SECONDS = 60;
@@ -393,7 +461,7 @@ async function refreshRoute(req, _m, context, who) {
   await rateLimit(`refresh:${who.sub}`, REFRESH_PER_PERSON, 3600);
   await rateLimit("refresh:site", 1, REFRESH_SITE_SECONDS);
   let publishError = null, purgeError = null;
-  try { await publishRevision(who); } catch (e) { publishError = e.code || "publish.unavailable"; }
+  try { await publishRevision(who); await refreshSearchIndex(); } catch (e) { publishError = e.code || "publish.unavailable"; }
   // The note lives in the revision's store: when that store is down, publishError says so; a failure here alone is logged.
   await forgetSharedEverywhere().catch((e) => console.error("public content: refresh note unavailable", e.code || "error"));
   await forgetEventsEverywhere().catch((e) => console.error("events: the refresh note could not be written:", e.message));
@@ -409,6 +477,7 @@ async function publishAll(who, context) {
   let published = null, publishError = null;
   try {
     published = await publishRevision(who);
+    await refreshSearchIndex();
     await clearTags(context, ["page", "events"]).catch((e) => console.error("purge:", e.code || e.message));
   } catch (e) {
     publishError = e.code || "publish.unavailable";
@@ -422,7 +491,7 @@ async function pagesRoute(req, _m, _c, who) {
   return json(200, { ok: true, ...(await pagesList()) });
 }
 
-export const PAGE_ACTIONS = new Set(["add", "copy", "details", "publish", "retire", "putBack", "menu", "settings", "room", ...SECTION_ACTIONS]);
+export const PAGE_ACTIONS = new Set(["add", "copy", "details", "publish", "retire", "putBack", "menu", "settings", "room", "event", ...SECTION_ACTIONS]);
 
 /* One change to the pages, the menu or the site's settings. JSON from this site only; `expected` is the version the
    tab started from. Every change publishes and clears every page and feed (publishAll): the menu, the titles and the
@@ -432,11 +501,21 @@ async function pagesChangeRoute(req, _m, context, who) {
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   if (!PAGE_ACTIONS.has(body.action)) throw new HttpError(400, "pages.action");
+  /* A change the structure itself calls publish-level (structure.mjs scopeFor) passes the
+     publish gate first (staff.mjs publishCheck): Connect's word now, and a recent
+     authentication. Word-level changes do not. */
+  if (scopeFor(body, (await structureNow()).doc) === "site.publish") who = await publishCheck(req, who);
   const r = await changeStructure(who, body, (scope) => need(who, scope));
-  return json(200, { ok: true, version: r.version, ...(r.page ? { page: r.page } : {}), ...(r.section ? { section: r.section } : {}), ...(await publishAll(who, context)) });
+  return json(200, { ok: true, version: r.version, ...(r.page ? { page: r.page } : {}), ...(r.section ? { section: r.section } : {}), ...(r.event ? { event: r.event } : {}), ...(await publishAll(who, context)) });
 }
 
 /* Every room's words and step photos, for the Rooms part: a publisher's, as changing them is. */
+/* Every Hub event as drawn now, for the Hub Events part: a publisher's, as changing them is. */
+async function eventsRoute(req, _m, _c, who) {
+  need(who, "site.publish");
+  return json(200, { ok: true, ...(await eventsList()) });
+}
+
 async function roomsRoute(req, _m, _c, who) {
   need(who, "site.publish");
   return json(200, { ok: true, ...(await roomsList()) });
@@ -469,6 +548,7 @@ async function versionsRoute(req, _m, _c, who) {
    was read. */
 async function restoreRoute(req, [n], context, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const revision = await readRevision(n);
@@ -477,12 +557,44 @@ async function restoreRoute(req, [n], context, who) {
   return json(200, { ok: true, ...r, ...(await publishAll(who, context)) });
 }
 
+/* Notes mode (lib/notes.mjs): the notes editors pin to pages, behind the same scope as the edit
+   button itself. A note is read and written only by someone who may edit; nothing here is served
+   to a visitor, and no note is part of a page, an edit or a publish. */
+async function notesListRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  return json(200, { ok: true, ...(await listNotes()) });
+}
+
+async function notesSaveRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await saveNote(who, body)) });
+}
+
+async function notesRemoveRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await removeNote(who, body)) });
+}
+
+async function notesClearRoute(req, _m, _c, who) {
+  need(who, "site.edit");
+  const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  return json(200, { ok: true, ...(await clearNotes(who, body)) });
+}
+
 /* ?download=1 is the file a publish lays over the site: saved as content/edits.json. Changing words
    and handing them to a publish are separate permissions, so this needs site.publish. */
 async function editsFileRoute(req, _m, _c, who) {
   need(who, "site.publish");
   const file = await editsFile();
   if (new URL(req.url).searchParams.get("download") !== "1") return json(200, { ok: true, ...file, waiting: await waitingCount() });
+  /* The download is the publish-level act: the file is what a publish is made from, so it
+     passes the publish gate (staff.mjs publishCheck). Reading the waiting count above does not. */
+  await publishCheck(req, who);
   return new Response(`${JSON.stringify(file, null, 2)}\n`, { status: 200, headers: {
     "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
     "content-disposition": 'attachment; filename="edits.json"',
@@ -517,14 +629,62 @@ async function eventCalendar(req, [eventId]) {
   return new Response(r.text, { status: 200, headers: { "content-type": "text/calendar; charset=utf-8", "x-content-type-options": "nosniff", ...(r.stale ? STALE_CACHE : LIVE_CACHE) } });
 }
 
+
+async function campusEventsRoute(req) {
+  noQuery(req);
+  const r = await campusEventsNow();
+  return json(200, { ok: true, today: r.today, updated: r.updated, stale: r.stale, events: r.events, interests: r.interests, report: r.report || null }, { ...(r.stale ? STALE_CACHE : LIVE_CACHE), "netlify-cache-tag": "campus-events" });
+}
+
+/* The Resources page's whole list as it stands now (resources-data.mjs; workflow audit PF-4):
+   the same held-back data the build writes beside the page, drawn at request time from the
+   current catalogue, so the full list and the page's first screen cannot disagree. The
+   client's fallback is the build's file, as before. */
+async function resourcesDataRoute() {
+  const r = await resourcesDataNow();
+  if (!r) return json(404, { ok: false, error: "not.found" });
+  return json(200, r, { ...LIVE_CACHE, "netlify-cache-tag": "resources-data" });
+}
+
+
+async function geocodeRoute(req, _m, context) {
+  /* Per-connection, like every other public route (workflow audit PF-7): the Census geocoder
+     behind this is a shared public service, and an unthrottled door let one connection spend it
+     — and this site's function budget — without limit. Thirty an hour fits an address lookup. */
+  await rateLimit(`geocode:${connectionHash(req, context)}`, 30, 3600);
+  const q = new URL(req.url).searchParams.get("q") || "";
+  const results = await geocodeAddress(q);
+  return json(200, { ok: true, results }, { "cache-control": "no-store" });
+}
+
+/* The bus page's live answers: the static timetable merged with Metro's
+ * GTFS-RT feeds inside transit-live.mjs, which holds the one shared read of
+ * each feed. no-store on purpose — times are only useful current, and the
+ * sharing already happened in the function. */
+async function transitDeparturesRoute(req) {
+  const r = await transitDepartures(new URL(req.url).searchParams);
+  return json(200, r, { "cache-control": "no-store" });
+}
+
+async function transitVehiclesRoute(req) {
+  const r = await transitVehicles(new URL(req.url).searchParams);
+  return json(200, r, { "cache-control": "no-store" });
+}
+
 export const ROUTES = [
   ...["GET", "HEAD"].map(method => ({ name: "teamPhoto", method, pattern: /^\/api\/team-photo\/([A-Za-z0-9_-]{1,100})$/, tier: "public", run: (req, [id]) => teamPhotoResponse(req, id) })),
+  { name: "teamPhotoRefresh", method: "POST", pattern: /^\/api\/team-photo-refresh$/, tier: "public", run: (req) => teamPhotoRefreshResponse(req) },
   { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async () => json(200, { ok: true }) },
   { name: "formState", method: "GET", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/state$/, tier: "public", run: formState },
   { name: "formSubmit", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/submit$/, tier: "public", run: formSubmit },
   { name: "formFile", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/files$/, tier: "public", run: formFile },
   { name: "eventsPage", method: "GET", pattern: /^\/api\/events\/(pg-[a-z0-9-]{2,80})$/, tier: "public", run: eventsPage },
   { name: "eventCalendar", method: "GET", pattern: /^\/api\/calendar\/([A-Za-z0-9_-]{1,120})\.ics$/, tier: "public", run: eventCalendar },
+  { name: "campusEvents", method: "GET", pattern: /^\/api\/campus-events$/, tier: "public", run: campusEventsRoute },
+  { name: "resourcesData", method: "GET", pattern: /^\/api\/resources$/, tier: "public", run: resourcesDataRoute },
+  { name: "geocode", method: "GET", pattern: /^\/api\/geocode$/, tier: "public", run: geocodeRoute },
+  { name: "transitDepartures", method: "GET", pattern: /^\/api\/transit\/departures$/, tier: "public", run: transitDeparturesRoute },
+  { name: "transitVehicles", method: "GET", pattern: /^\/api\/transit\/vehicles$/, tier: "public", run: transitVehiclesRoute },
   { name: "moodRead", method: "GET", pattern: /^\/api\/mood$/, tier: "public", run: moodRead },
   { name: "moodTap", method: "POST", pattern: /^\/api\/mood$/, tier: "public", run: moodTap },
   { name: "authStart", method: "GET", pattern: /^\/api\/auth\/start$/, tier: "public", run: authStart },
@@ -533,22 +693,30 @@ export const ROUTES = [
   { name: "authStatus", method: "GET", pattern: /^\/api\/auth\/status$/, tier: "public", run: authStatus },
   { name: "signinQuotes", method: "GET", pattern: /^\/api\/signin-quotes$/, tier: "public", run: signinQuotesRoute },
   { name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },
+  { name: "staffClient", method: "GET", pattern: /^\/api\/staff\/client\/([a-z-]+)\.js$/, tier: "director", run: staffClient },
   { name: "staffForms", method: "GET", pattern: /^\/api\/staff\/forms$/, tier: "director", run: staffForms },
   { name: "staffSubmissions", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/submissions$/, tier: "director", run: staffSubmissions },
   { name: "formSwitch", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/switch$/, tier: "director", run: formSwitch },
   { name: "formSetup", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/setup$/, tier: "director", run: formSetup },
   { name: "formSettings", method: "POST", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/settings$/, tier: "director", run: formSettings },
+  { name: "staffPrograms", method: "GET", pattern: /^\/api\/staff\/programs$/, tier: "director", run: staffPrograms },
+  { name: "programSwitch", method: "POST", pattern: /^\/api\/staff\/programs\/([a-z0-9-]{2,40})\/switch$/, tier: "director", run: programSwitch },
   { name: "staffRetry", method: "POST", pattern: /^\/api\/staff\/outbox\/retry$/, tier: "director", run: staffRetry },
   { name: "editSource", method: "GET", pattern: /^\/api\/staff\/edit\/source$/, tier: "director", run: editSourceRoute },
   { name: "editHistory", method: "GET", pattern: /^\/api\/staff\/edit\/history$/, tier: "director", run: editHistoryRoute },
   { name: "editSave", method: "POST", pattern: /^\/api\/staff\/edit\/save$/, tier: "director", run: editSave },
   { name: "editsFile", method: "GET", pattern: /^\/api\/staff\/edits$/, tier: "director", run: editsFileRoute },
+  { name: "notesList", method: "GET", pattern: /^\/api\/staff\/notes$/, tier: "director", run: notesListRoute },
+  { name: "notesSave", method: "POST", pattern: /^\/api\/staff\/notes\/save$/, tier: "director", run: notesSaveRoute },
+  { name: "notesRemove", method: "POST", pattern: /^\/api\/staff\/notes\/remove$/, tier: "director", run: notesRemoveRoute },
+  { name: "notesClear", method: "POST", pattern: /^\/api\/staff\/notes\/clear$/, tier: "director", run: notesClearRoute },
   { name: "refresh", method: "POST", pattern: /^\/api\/staff\/refresh$/, tier: "director", run: refreshRoute },
   { name: "pages", method: "GET", pattern: /^\/api\/staff\/pages$/, tier: "director", run: pagesRoute },
   { name: "pagesChange", method: "POST", pattern: /^\/api\/staff\/pages$/, tier: "director", run: pagesChangeRoute },
   { name: "preview", method: "GET", pattern: /^\/api\/staff\/preview\/(pg-[a-z0-9-]{1,60})$/, tier: "director", run: previewRoute },
   { name: "sections", method: "GET", pattern: /^\/api\/staff\/sections\/(pg-[a-z0-9-]{1,60})$/, tier: "director", run: sectionsRoute },
   { name: "rooms", method: "GET", pattern: /^\/api\/staff\/rooms$/, tier: "director", run: roomsRoute },
+  { name: "staffEvents", method: "GET", pattern: /^\/api\/staff\/events$/, tier: "director", run: eventsRoute },
   { name: "versions", method: "GET", pattern: /^\/api\/staff\/versions$/, tier: "director", run: versionsRoute },
   { name: "restore", method: "POST", pattern: /^\/api\/staff\/versions\/([1-9][0-9]{0,8})\/restore$/, tier: "director", run: restoreRoute },
   { name: "staffAny", method: "*", pattern: /^\/api\/staff(\/.*)?$/, tier: "director", run: async () => { throw new HttpError(404, "not.found"); } },

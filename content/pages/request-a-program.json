@@ -8,13 +8,14 @@
   "blocks": [
     {
       "id": "b-rp-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Request a Program",
       "lead": "Free for any UW–Madison student or student group.",
       "photos": [
-        "m-workshop-herald-team",
+        "m-workshop-directors-session",
         "m-peer-circle",
-        "m-workshop-room"
+        "m-workshop-housing-hall"
       ],
       "body": [
         "Bring a workshop, a peer support group or a volunteer training to your organization, class, residence hall or team. Choose a program, tell us about your group, and we will follow up to plan it."
@@ -59,7 +60,8 @@
             "href": "#b-rp-workshops",
             "icon": "down"
           },
-          "program": "workshops"
+          "program": "workshops",
+          "photo": "m-workshop-selfcare-panel"
         },
         {
           "id": "groups",
@@ -74,7 +76,8 @@
             "href": "#b-rp-groups",
             "icon": "down"
           },
-          "program": "peer"
+          "program": "peer",
+          "photo": "m-peer-group-talking"
         },
         {
           "id": "training",
@@ -88,7 +91,8 @@
             "label": "About Training",
             "href": "#b-rp-training",
             "icon": "down"
-          }
+          },
+          "photo": "m-training-volunteers"
         },
         {
           "id": "housing",
@@ -103,9 +107,11 @@
             "href": "#b-rp-housing",
             "icon": "down"
           },
-          "program": "workshops"
+          "program": "workshops",
+          "photo": "m-workshop-housing-podium"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-rp-workshops",
@@ -113,7 +119,6 @@
       "variant": "topics",
       "program": "workshops",
       "title": "Wellness Workshops",
-      "lead": "Sessions are fully tailored to the requesting audience.",
       "body": [
         "Interactive, customized educational sessions on:"
       ],
@@ -145,7 +150,8 @@
           "label": "Learn More on Our Workshops Page",
           "href": "/join/request-a-workshop/"
         }
-      ]
+      ],
+      "boxed": true
     },
     {
       "id": "b-rp-groups",
@@ -164,8 +170,11 @@
       ],
       "photos": [
         "m-program-paintings",
-        "m-peer-talk"
-      ]
+        "m-peer-hub-chat"
+      ],
+      "icon": "chat",
+      "program": "peer",
+      "boxed": true
     },
     {
       "id": "b-rp-training",
@@ -185,8 +194,10 @@
       ],
       "photos": [
         "m-program-audience",
-        "m-involved-volunteers"
-      ]
+        "m-workshop-training-room"
+      ],
+      "icon": "badge",
+      "boxed": true
     },
     {
       "id": "b-rp-housing",
@@ -207,18 +218,21 @@
       ],
       "photos": [
         "m-workshop-panel",
-        "m-workshop-housing-team"
-      ]
+        "m-workshop-housing-questions"
+      ],
+      "icon": "house",
+      "program": "workshops",
+      "boxed": true
     },
     {
       "id": "b-rp-spill",
       "type": "spill",
       "title": "Badger SPILL",
       "body": [
-        "Badger SPILL is written peer support from Badger Supports. Write what’s on your mind, whenever it’s on your mind, and a trained UW–Madison Student Supporter writes back. It’s confidential.",
-        "Badger SPILL does not provide crisis support. If you or a friend are in a crisis, please call 911 or the UHS 24/7 Mental Health Crisis Line: 608-265-5600, option 9.",
-        "For written peer support, go directly to Badger SPILL. You do not need to request a program for a group."
+        "Badger SPILL offers confidential, written peer support. Share what’s on your mind anytime, and a trained UW–Madison Student Supporter will respond."
       ],
+      "noteLabel": "Crisis help",
+      "note": "Badger SPILL is not a crisis service. For immediate help, call 911 or the UHS 24/7 Mental Health Crisis Line at 608-265-5600, option 9.",
       "primary": {
         "label": "Write Your SPILL",
         "href": "https://badgerspill.org/#spill-form"

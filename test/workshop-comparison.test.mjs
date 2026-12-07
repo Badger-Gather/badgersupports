@@ -21,6 +21,7 @@ test('Each existing workshop detail previews a specific activity without collect
   const activity=p.blocks.find(b=>b.id===`b-btw-${short}-activity`), closing=p.blocks.at(-1);
   assert.ok(activity,`${file} needs its specific activity`);assert.equal(activity.type,'expect');assert.ok(activity.disclosure);assert.match(activity.preview.join(' '),meaning);
   assert.equal(closing.whole,true);assert.equal(closing.photos.length,1);assert.equal(closing.primary.href,'/forms/workshop-request/?topic='+topic);
+  const top=p.blocks[0].links.find(l=>l.label==='Request a Workshop');assert.equal(top.href,'/forms/workshop-request/?topic='+topic,'the top Request a Workshop link goes straight to the preselected form, not back to the list');
   assert.ok(p.blocks.find(b=>b.id===`b-btw-${short}-quote`).body.length>2,'keep the original creator quotation');
   const out=markup(p);assert.match(out,new RegExp(`<details class="expect-preview" id="b-btw-${short}-activity-preview"><summary>`));
   assert.doesNotMatch(out,/<form|<input|<textarea|\bonclick=|<[^>]+\shidden(?:\s|=|>)/);
@@ -33,28 +34,28 @@ test('Each existing workshop detail previews a specific activity without collect
 
 test('Workshop comparison has equal native topic jumps and preserves original targets and people photos',()=>{
  const p=catalogue();assert.deepEqual(blockProblems(p),[]);const h=p.blocks[0],hrefs=h.links?.map(l=>l.href)||[];
- assert.deepEqual(hrefs,Object.keys(TOPICS).map(id=>'#'+id));
+ assert.deepEqual(hrefs,[...Object.keys(TOPICS),'b-rw-training'].map(id=>'#'+id));
+ assert.equal(h.links.at(-1).label,'Volunteer Training');
  assert.equal(h.primary.href,'/forms/workshop-request/');
  const targets=new Set([...pageStrings(p),...pageValues(p)].map(r=>r.target));
  for(const path of ['b-rw-head/title','b-rw-head/lead','b-rw-head/primary/href','b-rw-networks/body/0','b-rw-networks/items/0/text','b-rw-selfcare/body/0','b-rw-advocacy/items/0/text','b-rw-housing/items/0/text','b-rw-training/links/0/href','b-rw-faq/items/0/a/0','b-rw-access/body/0'])assert.ok(targets.has('page:'+p.id+':'+path),path);
- const photos={'b-rw-head':['m-workshop-herald-team','m-workshop-room','m-workshop-housing-team'],'b-rw-networks':['m-workshop-herald-room','m-workshop-supplies'],'b-rw-selfcare':['m-workshop-mindfulness'],'b-rw-advocacy':['m-peer-talk'],'b-rw-housing':['m-workshop-housing','m-workshop-panel']};
+ const photos={'b-rw-head':['m-workshop-training-tables','m-workshop-room','m-workshop-housing-panel-wide'],'b-rw-networks':['m-workshop-herald-table','m-workshop-supplies'],'b-rw-selfcare':['m-workshop-housing-classroom'],'b-rw-advocacy':['m-oh-group-posters'],'b-rw-housing':['m-workshop-housing-panel-screen','m-workshop-housing-panel-close']};
  for(const[id,want]of Object.entries(photos))assert.deepEqual(p.blocks.find(b=>b.id===id).photos,want);
  const out=markup(p);for(const href of hrefs)assert.ok(out.includes(`id="${href.slice(1)}"`),href);
  assert.doesNotMatch(out,/<form|<input|<textarea|Requests must be submitted 5 days|respond within|capacity of/);
 });
 
-test('Workshop activity previews use native disclosures with distinct editable audience and sample content',()=>{
+test('Workshop catalogue sections carry no activity previews, while the disclosure renderer still works when a block supplies one',()=>{
  const p=catalogue();
- const samples={'b-rw-networks':/emotional, academic, practical, and professional/,'b-rw-selfcare':/bingo/,'b-rw-advocacy':/written agendas/,'b-rw-housing':/floor plan/};
  for(const id of Object.keys(TOPICS)){
-  const b=p.blocks.find(b=>b.id===id);assert.ok(b.audience);assert.ok(b.disclosure);assert.equal(b.preview.length,2);
+  const b=p.blocks.find(b=>b.id===id);assert.ok(b.audience);assert.equal(b.disclosure,undefined);assert.equal(b.preview,undefined);
   const out=String(renderBlock(b,ctx()));
-  assert.match(out,new RegExp(`<details class="expect-preview" id="${id}-preview"><summary>`));
-  assert.ok(out.includes(b.disclosure));assert.ok(out.includes(b.audience));assert.match(out,samples[id]);
-  assert.doesNotMatch(out,/<input|<textarea|<form|\bonclick=|<[^>]+\shidden(?:\s|=|>)/);
+  assert.doesNotMatch(out,/<details|expect-preview/);
+  assert.ok(out.includes(b.audience));
+  assert.doesNotMatch(out,/<input|<textarea|<form|\bonclick=/);
  }
  const b=p.blocks.find(b=>b.id==='b-rw-networks');
- const out=String(renderBlock({...b,anchor:'example-custom',preview:'One sample paragraph.'},ctx()));
+ const out=String(renderBlock({...b,anchor:'example-custom',disclosure:'Example activity',preview:'One sample paragraph.'},ctx()));
  assert.match(out,/id="example-custom-preview"/);assert.match(out,/<p>One sample paragraph\.<\/p>/);
  const plain=String(renderBlock({...b,preview:undefined},ctx()));assert.doesNotMatch(plain,/<details/);
 });
@@ -86,7 +87,7 @@ test('Workshop native closure, trusted Google fallback and manually closed reque
 
 test('Workshop old and new saved word paths render independently without changing selected topic actions',()=>{
  const p=catalogue(),target=path=>'page:'+p.id+':b-rw-networks/'+path;
- const edits={[target('body/0')]:'Saved original overview.',[target('audience')]:'Saved audience guidance.',[target('disclosure')]:'Saved activity heading.',[target('preview/0')]:'Saved activity sample.'};
+ const edits={[target('body/0')]:'Saved original overview.',[target('audience')]:'Saved audience guidance.',[target('items/0/text')]:'Saved first point.',[target('links/0/label')]:'Saved first link.'};
  const rows=new Set(pageStrings(p).map(r=>r.target));for(const key of Object.keys(edits))assert.ok(rows.has(key),key);
  const before=p.blocks.find(b=>b.id==='b-rw-networks').links.map(l=>l.href);
  const result=applyEdits(edits,{pages:[p],site:{},text:{}});assert.equal(result.problems.length,0);
@@ -96,14 +97,14 @@ test('Workshop old and new saved word paths render independently without changin
 
 test('Workshop comparison and disclosure fragments protect linked sections and copied sections get unique IDs',()=>{
  const p=catalogue(),site=read('content/site.json');
- for(const fragment of ['b-rw-networks','b-rw-networks-preview']){
+ for(const fragment of ['b-rw-networks']){
   const context={pages:[p],site,authored:new Set([p.id]),links:[{from:{page:p.id,block:'b-rw-head'},href:'#'+fragment}]};
   assert.throws(()=>applyChange(emptyStructure(),{action:'sectionRetire',page:p.id,section:'b-rw-networks'},context),e=>e.code==='section.linked',fragment);
  }
  const context={pages:[p],site,authored:new Set([p.id]),links:[]};
  const result=applyChange(emptyStructure(),{action:'sectionCopy',page:p.id,section:'b-rw-networks'},context);
  const copy=result.doc.pages[p.id].sections.made[result.section],out=String(renderBlock(copy,ctx()));
- assert.match(out,new RegExp(`id="${copy.id}-preview"`));assert.doesNotMatch(out,/id="b-rw-networks-preview"/);
+ assert.doesNotMatch(out,/-preview"/);assert.doesNotMatch(out,/id="b-rw-networks-preview"/);
  assert.ok(out.includes('/forms/workshop-request/?topic=support_network'));
 });
 

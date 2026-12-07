@@ -744,6 +744,8 @@ the platform offers it and nothing here uses it; **unknown** = needs the Netlify
 | Search and filtering | used: the resources page filters in the browser; the search page searches the pages in the browser (item 39, slice 39-A) | `src/client/resources.js`, `src/client/search.js` | none |
 | Static search over the pages | built (item 39, slice 39-A, approved by the owner 11 Nov 2026): an index of the public pages and their words, written at build time to `search-index.json`, matched in the visitor's browser; noindex pages (staff, the 404) stay out | `ops/build.mjs` (`searchIndex`), `src/render/blocks/sitesearch.mjs` | none beyond bandwidth |
 | Events and calendar files | used: from Connect at build, refreshed between publishes | `ops/connect-feed.mjs`, `netlify/lib/live-events.mjs` | functions, CDN-held |
+| Campus events feeds (item 41) | built (approved 11 Nov 2026): UW–Madison Events and the Wisconsin Union's full feed read at build and again between publishes by `GET /api/campus-events`; a failed read keeps the last good list; Badger Supports programs join from Connect's list. Owning role: Programs directorate checks the explorer monthly; the interest mapping is `content/explore/interests.json` | `ops/campus-feed.mjs`, `netlify/lib/campus-events.mjs`, `docs/research/EXPLORE-FEEDS-VERIFICATION-2026-11-11.md` | functions, CDN-held; the feeds are free |
+| Bus route topology (item 45) | built (approved 11 Nov 2026): Madison Metro GTFS reduced to route→stop topology at `content/transit/topology.json`; classification runs in `POST /api/bus-routes`; addresses are placed by `GET /api/geocode` through OpenStreetMap Nominatim and never kept. Owning role: Programs directorate reruns `node ops/transit-build.mjs` each Metro schedule period — the topology file names the feed's end date, and past it the data is stale | `ops/transit.mjs`, `ops/transit-build.mjs`, `netlify/lib/transit.mjs`, `docs/research/EXPLORE-TRANSIT-VERIFICATION-2026-11-11.md` | functions per comparison; the data is free under Metro's licence |
 | Waitlists, sign-ups | Connect's, not this site's | `DECISIONS.md`, one owner per fact | — |
 | Staff self-service | used: sign-in through Connect, the staff page, the editor | `netlify/lib/staff.mjs`, `edits.mjs` | database while staff use it |
 | Forms | used: the custom intake, authoritative | `netlify/lib/intake.mjs` | database wake per form page and send |
@@ -873,6 +875,48 @@ personal fallback are different states. Effective remote behavior is not establi
 
 **Submission ownership.** This site owns its submission rows, and hands Connect a copy through the outbox.
 Connect's copy is what the team works from. Nothing here copies Connect's roster (`../../MASTER-PROMPT.md` §5).
+
+## Explore Campus tools (items 40–45; runbook for 42, 43, 44)
+
+Three of the Explore Campus tools read data this site does not own, and each has one owner
+of its content and one refresh path. Nothing in this section is live until the redesign and
+Explore branches merge and Nicholas publishes; the Explore hub at `/explore/` belongs to
+item 40, and the tools below link to it.
+
+**Resource cards and their source (item 42, EXPLORE-C).** A record in the resource library
+may carry a `source` object: `{ kind: "kb" | "badger-supports", publisher, url, status,
+reviewedAt (YYYY-MM-DD), reviewedBy (role, never a name) }`. The renderer
+(`src/render/blocks/resources.mjs`, `resourceVisible`) draws a card only when the record
+carries no source at all — today's editorially held records — or its source is approved;
+an outside record awaiting review never reaches the page, and the announced count is the
+shown count. A sourced card links to the official page and ends with its source line:
+publisher and last-reviewed date. The field contract for Connect's side (EXPLORE-X) is in
+the Exchange note `PUBLIC-EXPLORE-RESOURCE-SOURCE-2026-11-11.md`; Connect owns approval,
+this site only renders the outcome.
+
+**Academic Support Navigator (item 44, EXPLORE-G).** The question tree is content
+(`content/pages/explore-academic-support.json`, the `navigator` block's `navsteps` field),
+drawn by `src/render/blocks/navigator.mjs`. The build refuses a tree that does not join up
+(every step reachable from the first, every step able to reach an answer, exactly one way
+onward per answer) or an answer naming a resource the library does not hold and show.
+Student staff own the tree: changing a question or an answer is a content edit, and the
+gate re-checks it. The library holds no general academic-advising record today; the tree
+sends a student only to services the library holds, and its first screen says the tool is
+not academic advising.
+
+**Discover Classes by Interest (item 43, EXPLORE-F).** Offerings come from UW Course
+Search, the university's official listings; the evidence and the terms finding are in
+`docs/research/COURSE-SEARCH-API-2026-11-11.md`. Refresh is a run, not an edit: from the
+site folder, `node ops/courses.mjs` re-reads the current, upcoming and most recent served
+terms, keeps the courses the interest mapping (`content/courses.json`) claims that had
+published sections, and rewrites `content/fixtures/courses.json`. Any failure stops the
+run and leaves the last good data file untouched; a successful run is committed with the
+site like any other content change. Whoever runs it owns the refresh cadence (once a term
+is enough; the data changes when terms are published). The interest mapping is content
+owned by student staff and names its sources in the research note. The data file first
+shipped flagged as a verification sample; the owner accepted the API note on 11 Nov 2026
+and on 12 Nov 2026 ruled that Registrar permission need not be sought, so the pull writes
+the file without the flag and the tool is live.
 
 ## Photos at build time
 

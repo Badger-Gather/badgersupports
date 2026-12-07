@@ -81,7 +81,7 @@ first. The switch changes one record.
    Netlify's matcher does, so the answer no longer depends on whether Netlify applies `_redirects` before the page
    function (still not documented). Tests: `test/published.test.mjs`.
 5. **The privacy policy** describes Google Sites, Analytics and Forms. A draft of what the site does now is
-   `docs/PRIVACY-POLICY-DRAFT-2026-10-30.md` (queue item 4); after the owner's and a legal review it replaces
+   `docs/archive/PRIVACY-POLICY-DRAFT-2026-10-30.md` (queue item 4); after the owner's and a legal review it replaces
    `content/pages/privacy-policy.json`.
 6. **Publish** the commit the switch will serve, with `../PUBLISH-WEBSITE-2026-10-23.command` (setup folder, parts 2 and 3).
    `2bab970`, with the item 3a fix, was published 30 Oct (deploy `6ae54b99`); publish again if the site changes first.
@@ -94,6 +94,15 @@ and Connect's connections signed in. It also waits for Connect's team export (`e
 team page has its people when www moves; a member's old address (`/about/our-team/<group>/<name>`) goes to the team page. Two things change for visitors
 and are the owner's to accept: Google Analytics stops counting www, because this site loads no tag (`ANALYTICS.md`);
 and links shared on social media show no picture.
+
+### While the site is held at public.badgersupports.org (added 12 November 2026)
+
+The site is served at `public.badgersupports.org` while the switch waits, by the owner's decision. Step 2 above
+was written for the switch, but its rule applies to every address the site is served at: that address's callback
+must be in Connect's `PUBLIC_SSO_CLIENTS`, or Staff (Director) sign-in stops at Connect with "That sign-in link is
+not complete." On 12 November 2026 `https://public.badgersupports.org/api/auth/callback` was missing from that
+setting and Director sign-in was broken; adding it is the whole fix. Both sides were building and checking the
+link correctly — nothing in either codebase was wrong.
 
 ## The switch
 

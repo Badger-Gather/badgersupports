@@ -13,10 +13,13 @@ import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { fileRecords, claimFiles } from "./files.mjs";
 import { definitionFor } from "./deliver.mjs";
-import { definitionProblems, readRaw, validateAnswers, canonicalJSON, allQuestions, answerWords, KEY_RE, OTHER, withResources, hiringContext, AGREE_VALUE_RE } from "../../src/shared/forms.mjs";
+import { definitionProblems, readRaw, validateAnswers, canonicalJSON, allQuestions, answerWords, KEY_RE, OTHER, withResources } from "../../src/shared/forms.mjs";
+import { hiringContext, AGREE_VALUE_RE } from "../../src/shared/identifiers.mjs";
 import { sharedNow } from "./live-content.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
 import { readFormSettings, effectiveForm } from "./form-settings.mjs";
+import { programsOff } from "./programs.mjs";
+import { withoutProgramOptions } from "../../src/shared/programs.mjs";
 import { wordedForm } from "./form-wording.mjs";
 import { legalNow } from "./legal.mjs";
 
@@ -75,7 +78,10 @@ function agreementsOf(def, answers) {
     if (q.type !== "agree" || !Object.hasOwn(answers, q.id)) continue;
     const m = AGREE_VALUE_RE.exec(answers[q.id]);
     delete answers[q.id];
-    if (!m) continue;
+    /* A value present but not in the agreement's shape: the shipped rules no longer test the
+       shape (the format is internal, identifiers.mjs), so it is answered here with the same
+       word the browser's own check used before the split. */
+    if (!m) { errors[q.id] = "confirm-needed"; continue; }
     if (!q.current || Number(m[1]) !== q.current.version || m[2] !== q.current.sha256) errors[q.id] = "agreement-out-of-date";
     else agreements.push({ doc: q.doc, version: q.current.version, sha256: q.current.sha256 });
   }
@@ -146,7 +152,12 @@ async function leftBehind(def, versionSeen, input) {
 export async function submit(key, input, { now = new Date() } = {}) {
   const form = await currentForm(key, { now });
   if (!form) throw new HttpError(404, "form.unknown");
-  const { def } = form;
+  /* A program whose requesting is switched off has no choice on the form (programs.mjs), so an
+     answer naming one is refused by the form's own checks, as an answer naming a choice the form
+     does not offer is. The saved definition itself is untouched. */
+  let off = new Set();
+  try { off = await programsOff(); } catch { /* every program counts as on */ }
+  const def = withoutProgramOptions(form.def, off);
   const raw = readRaw(def, input);
   const context = hiringContext(key, input);
   if (form.state !== "open") return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
@@ -162,11 +173,16 @@ export async function submit(key, input, { now = new Date() } = {}) {
   if (!check.ok) return { ok: false, error: "answers.invalid", errors: check.errors, version: def.version, versionSeen, def, raw, context, gone: await leftBehind(def, versionSeen, input) };
 
   // The browser sends one key per filled-in form. Without JavaScript there is none, so the key
-  // is the answers themselves for the day: pressing Send twice, or reloading the reply, is one
-  // submission either way.
+  // is derived: the answers themselves, the form's render nonce, and the day. The nonce is the
+  // mark the server minted when it drew the form (render/form.mjs), so pressing Send twice on
+  // one drawing, or reloading the reply, is one submission — while two people's identical
+  // answers on separately drawn forms are two submissions (workflow audit PF-8: the derived key
+  // used to be the answers alone, so identical answers from different people on the same day
+  // collapsed into one). A drawing from before the nonce existed carries none, and derives as
+  // it always did.
   let idem = String(field(input, "_key") || "").trim();
   const contextKey = Object.keys(context).length ? `|${canonicalJSON(context)}` : "";
-  if (!IDEM_RE.test(idem)) idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${chicagoDate(now)}`).slice(0, 40)}`;
+  if (!IDEM_RE.test(idem)) idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${String(field(input, "_nonce") || "")}|${chicagoDate(now)}`).slice(0, 40)}`;
 
   const out = await tx(async (t) => {
     const existing = await t.one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);
@@ -199,6 +215,10 @@ export async function submit(key, input, { now = new Date() } = {}) {
     // A receipt only where the form's workflow has it switched on ("proposed" is not on), and
     // even then it waits for a person: the sender address is not verified (docs/COMMUNICATIONS.md).
     if (!def.anonymous && def.workflow?.receipt === "on" && check.answers.email) await outbox("mail.receipt", "held", "sender-unverified");
+    // A notice to the owning team, where its workflow has it on (Programs asked for one per
+    // workshop request, 11 Nov 2026): held the same way, and addressed by Connect, which holds
+    // the team's address — this site never names one (docs/COMMUNICATIONS.md).
+    if (def.workflow?.notify === "on") await outbox("mail.notify", "held", "sender-unverified");
     return { ok: true, ref: row.ref, def, duplicate: false };
   });
   // Read after the transaction ends: on one connection (PGlite) a read beside it waits for it.

@@ -14,18 +14,10 @@ export const FORM_SCHEMA = "bss.form/1";
 export const KEY_RE = /^[a-z][a-z0-9-]{1,39}$/;
 export const ID_RE = /^[a-z][a-z0-9_]{0,39}$/;
 export const OTHER = "__other";
-export const HIRING_CYCLE_ID_RE = /^hc-[0-9a-f]{12}$/;
-
-/* Cycle context is filing metadata, never an answer or permission. Explicit invalid context
-   remains present but empty so the receiver cannot silently file it by another intake period. */
-export function hiringContext(key, input) {
-  if (key !== "recommendation-letter") return {};
-  const multi = typeof input?.getAll === "function";
-  if (!(multi ? input.has("_cycle") : Object.hasOwn(input || {}, "_cycle"))) return {};
-  const values = multi ? input.getAll("_cycle") : Array.isArray(input._cycle) ? input._cycle : [input._cycle];
-  const value = values.length === 1 && typeof values[0] === "string" ? values[0] : "";
-  return { hiringCycleId: HIRING_CYCLE_ID_RE.test(value) ? value : "" };
-}
+/* The shapes of the identifiers a form value can carry — a hiring cycle's id, an agreement's
+   version-and-hash value — are internal, and live in identifiers.mjs, which the build never
+   ships (source-exposure audit, F-2). Nothing here tests a value against either shape: the
+   browser carries them as opaque strings, and the server checks them where it files. */
 
 export const QUESTION_TYPES = {
   short:      { input: "text",           max: 200 },
@@ -57,7 +49,6 @@ export const QUESTION_TYPES = {
   agree:      { input: "checkbox" },
 };
 export const LEGAL_DOC_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
-export const AGREE_VALUE_RE = /^([1-9][0-9]{0,8}):([0-9a-f]{64})$/;
 
 /* What Connect keeps as a suggestion's resource id (its suggestionFields()), so no id Connect
    exports is refused here and none it would cut short is sent. */
@@ -119,6 +110,7 @@ export function definitionProblems(def) {
   if (!["open", "closed"].includes(def.state)) add("state-unknown", "state");
   if (def.state === "closed" && !String(def.closedMessage || "").trim()) add("closed-message-missing", "closedMessage");
   if (proseProblem(def.intro)) add("prose-shape", "intro");
+  if (proseProblem(def.after)) add("prose-shape", "after");
   if (!Array.isArray(def.sections)) { add("sections-missing", "sections"); return problems; }
 
   const seenSections = new Set();
@@ -284,6 +276,23 @@ export function visibility(def, answers) {
   return { sections, questions };
 }
 
+/* A long form is walked a section at a time (src/client/form.js): enough sections to be worth
+   dividing, and enough questions that one scroll is a burden. A short form stays on one page.
+   Sections with no questions still count: they are steps of words (an introduction, an agreement). */
+export function steppedForm(def) {
+  const sections = def.sections || [];
+  const questions = sections.reduce((n, s) => n + (s.questions || []).length, 0);
+  return sections.length >= 2 && questions >= 10;
+}
+
+/* The applications keep a draft of their text answers on the visitor's own device
+   (src/client/form.js): they are the longest forms on the site and are most often filled in
+   more than one sitting. Named here so the render and the browser agree on which forms they
+   are. A draft never holds a file or a confirmation — form.js keeps those out. */
+export function draftForm(def) {
+  return def.key === "staff-application" || def.key === "volunteer-application";
+}
+
 /* ------------------------------------------------------------------ reading raw input */
 
 /* Turns what arrived — URLSearchParams-like pairs from a no-JS POST, or a JSON object from the
@@ -428,7 +437,10 @@ function typeProblem(q, v) {
     case "confirm":
       return v === "yes" ? null : "confirm-needed";
     case "agree":
-      return AGREE_VALUE_RE.test(v) ? null : "confirm-needed";
+      /* Presence only, in these shipped rules: the value's exact shape is an internal format
+         (identifiers.mjs), and the server checks the value itself against the document's
+         current version and hash before anything is filed (netlify/lib/intake.mjs). */
+      return v ? null : "confirm-needed";
     case "links":
       if (v.length > (q.maxLinks || t.maxItems)) return "links-too-many";
       if (v.some((s) => s.length > LINK_MAX)) return "link-too-long";
@@ -581,16 +593,20 @@ function walkProse(prefix, holder, key, visit) {
   const v = holder[key];
   if (typeof v === "string") return visit(`${prefix}.0`, v, (w) => { holder[key] = w; });
   if (!Array.isArray(v)) return;
-  v.forEach((p, i) => {
-    const at = `${prefix}.${i}`;
-    if (typeof p === "string") return visit(at, p, (w) => { v[i] = w; });
-    if (!p || typeof p !== "object") return;
-    if (typeof p.heading === "string") visit(`${at}.heading`, p.heading, (w) => { p.heading = w; });
-    if (Array.isArray(p.list)) p.list.forEach((x, j) => typeof x === "string" && visit(`${at}.item.${j}`, x, (w) => { p.list[j] = w; }));
-    if (Array.isArray(p.links)) p.links.forEach((l, j) => l && typeof l.label === "string" && visit(`${at}.link.${j}`, l.label, (w) => { l.label = w; }));
-    if (typeof p.more === "string") visit(`${at}.more`, p.more, (w) => { p.more = w; });
-    if (Array.isArray(p.body)) p.body.forEach((x, j) => typeof x === "string" && visit(`${at}.body.${j}`, x, (w) => { p.body[j] = w; }));
-  });
+  v.forEach((p, i) => prosePart(`${prefix}.${i}`, p, (w) => { v[i] = w; }, visit));
+}
+
+/* One part of a prose list, and the parts nested inside it: a { more, body } part holds a whole
+   prose list of its own (the renderer draws it with the same prose()), so its headings, list
+   items and link labels are slots too, nested under .body.<j> as the scheme above names them. */
+function prosePart(at, p, set, visit) {
+  if (typeof p === "string") return visit(at, p, set);
+  if (!p || typeof p !== "object") return;
+  if (typeof p.heading === "string") visit(`${at}.heading`, p.heading, (w) => { p.heading = w; });
+  if (Array.isArray(p.list)) p.list.forEach((x, j) => typeof x === "string" && visit(`${at}.item.${j}`, x, (w) => { p.list[j] = w; }));
+  if (Array.isArray(p.links)) p.links.forEach((l, j) => l && typeof l.label === "string" && visit(`${at}.link.${j}`, l.label, (w) => { l.label = w; }));
+  if (typeof p.more === "string") visit(`${at}.more`, p.more, (w) => { p.more = w; });
+  if (Array.isArray(p.body)) p.body.forEach((x, j) => prosePart(`${at}.body.${j}`, x, (w) => { p.body[j] = w; }, visit));
 }
 export function walkWording(def, visit) {
   const one = (slot, holder, key) => typeof holder?.[key] === "string" && visit(slot, holder[key], (w) => { holder[key] = w; });

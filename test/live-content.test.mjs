@@ -6,10 +6,12 @@ import { build, ROOT } from '../ops/build.mjs';
 import { mapTeam, readFeedRules } from '../ops/connect-feed.mjs';
 import { teamProblems } from '../src/render/team.mjs';
 import { useContent } from '../netlify/lib/content.mjs';
-import { useConnect } from '../netlify/lib/connect.mjs';
-import { useStore, memoryStore } from '../netlify/lib/published.mjs';
+import { useConnect, hmacB64u, signatureBase } from '../netlify/lib/connect.mjs';
+import { useStore, memoryStore, usePurger } from '../netlify/lib/published.mjs';
+import { usePhotoStore, memoryPhotoStore, PHOTO_CACHE_FRESH_MS } from '../netlify/lib/team-photo-cache.mjs';
 import { handlePage, useDist } from '../netlify/lib/pages.mjs';
-import { sharedNow, forgetShared, forgetSharedEverywhere, teamPhotoResponse, SHARED_FRESH_MS, WALL_FALLBACK_MS } from '../netlify/lib/live-content.mjs';
+import { sharedNow, forgetShared, forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse, SHARED_FRESH_MS, WALL_FALLBACK_MS, RESOURCES_FALLBACK_MS } from '../netlify/lib/live-content.mjs';
+import { WALL_DEFAULT_NOTES } from '../ops/wall-defaults.mjs';
 import { publicUpload } from '../netlify/lib/live-team.mjs';
 
 const OUT = path.join(ROOT, 'local/test-build-shared');
@@ -45,7 +47,7 @@ test.before(async () => {
 test.beforeEach(() => {
   realNow = Date.now; clock = realNow(); Date.now = () => clock; resetReply(); writes = [];
   const store = memoryStore();
-  useContent(SERVER); useDist(OUT); useStore({ ...store, set: async (key, value) => { writes.push({ key, value: structuredClone(value) }); await store.set(key, value); } }); useConnect(cfg); forgetShared();
+  useContent(SERVER); useDist(OUT); useStore({ ...store, set: async (key, value) => { writes.push({ key, value: structuredClone(value) }); await store.set(key, value); } }); useConnect(cfg); usePhotoStore(memoryPhotoStore()); usePurger(async () => {}); forgetShared();
 });
 test.afterEach(() => { Date.now = realNow; useConnect(null); forgetShared(); });
 const get = p => handlePage(new Request('https://site.test' + p), { today: '2026-11-03' });
@@ -89,7 +91,7 @@ test('resources and Wall notes retain bounded last-good reads but team eligibili
   offline = true; clock += SHARED_FRESH_MS + 1; forgetShared();
   const old = await quietly(() => sharedNow(SERVER.render));
   assert.equal(old.team.unavailable, true); assert.equal(old.team.value.people.length, 0);
-  assert.equal(old.resources.value.resources.length, baseResources.resources.length); assert.equal(old.wall.value.notes.length, 1);
+  assert.equal(old.resources.value.resources.length, baseResources.resources.length); assert.equal(old.wall.value.notes.length, 7, "the one approved note as settled, with the six defaults filling behind it");
   clock += WALL_FALLBACK_MS + 1; forgetShared();
   const expired = await quietly(() => sharedNow(SERVER.render)); assert.equal(expired.wall.unavailable, true); assert.equal(expired.wall.value.notes.length, 0); assert.ok(expired.resources.value.resources.length);
 });
@@ -108,15 +110,55 @@ test('Refresh Now reaches another warm catalogue reader without weakening fresh 
   assert.ok((await other.sharedNow(SERVER.render)).resources.value.resources.length);
   await forgetSharedEverywhere(); const after = await other.sharedNow(SERVER.render); assert.equal(after.resources.value.resources.length, 0);
 });
-test('photo proxy preserves version syntax and current producer eligibility without exporting the team per image', async () => {
+/* A refresh call signed the way Connect signs, with this rig's clock (Date.now is mocked). */
+const signedRefresh = (body, { keyId = cfg.keyId, secret = cfg.secret, ts = String(Math.floor(clock / 1000)), nonce = 'r'.repeat(24) } = {}) => {
+  const raw = JSON.stringify(body);
+  const sig = hmacB64u(secret, signatureBase(ts, nonce, 'POST', '/api/team-photo-refresh', raw));
+  return new Request('https://site.test/api/team-photo-refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'x-public-key-id': keyId, 'x-public-timestamp': ts, 'x-public-nonce': nonce, 'x-public-signature': sig }, body: raw });
+};
+test('photo proxy preserves version syntax and serves the copy it keeps, without exporting the team per image', async () => {
   const url = `https://site.test/api/team-photo/${ID}?v=${VERSION}`, before = calls.length;
   let res = await teamPhotoResponse(new Request(url), ID); assert.equal(res.status, 200); assert.deepEqual(Buffer.from(await res.arrayBuffer()), PNG);
   assert.equal(calls.length, before + 1); const sent = calls.at(-1); assert.equal(sent.method, 'GET'); assert.equal(sent.redirect, 'manual');
   assert.equal(new URL(sent.url).searchParams.get('v'), VERSION); assert.ok(!Object.keys(sent.headers).some(k => /cookie|x-public/i.test(k)));
-  photoBytes = Buffer.concat([PNG, Buffer.from([1])]);
-  res = await teamPhotoResponse(new Request(url), ID); assert.deepEqual(Buffer.from(await res.arrayBuffer()), photoBytes, 'producer returns its current eligible upload, not semantic old-hash rejection');
   const head = await teamPhotoResponse(new Request(url, { method: 'HEAD' }), ID); assert.equal(head.status, 200); assert.equal((await head.arrayBuffer()).byteLength, 0);
-  reply.publicTeam.people = []; res = await teamPhotoResponse(new Request(url), ID); assert.equal(res.status, 404); assert.equal(res.headers.get('netlify-cdn-cache-control'), 'no-store');
+  /* The validated copy is kept on this site: asking again does not ask Connect, even when the
+     producer's bytes have changed — a change arrives under a new version, or through the
+     refresh door below. */
+  photoBytes = Buffer.concat([PNG, Buffer.from([1])]);
+  const keptCalls = calls.length;
+  res = await teamPhotoResponse(new Request(url), ID); assert.deepEqual(Buffer.from(await res.arrayBuffer()), PNG, 'the kept copy is served, not a fresh read');
+  assert.equal(calls.length, keptCalls, 'a kept copy is answered without asking Connect');
+  /* The refresh door refuses anything not signed as Connect signs: a wrong key, a wrong secret,
+     and a stale timestamp all get the one refusal, and none of them reads a photo. */
+  for (const bad of [signedRefresh({ id: ID, v: VERSION }, { keyId: 'another-key' }), signedRefresh({ id: ID, v: VERSION }, { secret: 'y'.repeat(40) }), signedRefresh({ id: ID, v: VERSION }, { ts: String(Math.floor(clock / 1000) - 3600) })]) {
+    const refused = await teamPhotoRefreshResponse(bad); assert.equal(refused.status, 403); assert.deepEqual(await refused.json(), { ok: false, error: 'refresh.refused' });
+  }
+  assert.equal(calls.length, keptCalls, 'a refused refresh reads nothing');
+  /* Signed, the refresh replaces the kept copy with the producer's current bytes at once. */
+  const refreshed = await teamPhotoRefreshResponse(signedRefresh({ id: ID, v: VERSION }));
+  assert.equal(refreshed.status, 200); assert.deepEqual(await refreshed.json(), { ok: true });
+  res = await teamPhotoResponse(new Request(url), ID); assert.deepEqual(Buffer.from(await res.arrayBuffer()), photoBytes, 'the refreshed copy is served');
+  /* When the profile is gone, a refresh drops the copy and the address answers 404. */
+  reply.publicTeam.people = [];
+  const dropped = await teamPhotoRefreshResponse(signedRefresh({ id: ID, v: VERSION }));
+  assert.equal(dropped.status, 200);
+  res = await teamPhotoResponse(new Request(url), ID); assert.equal(res.status, 404); assert.equal(res.headers.get('netlify-cdn-cache-control'), 'no-store');
+  /* And a kept copy whose freshness window has passed is read again before it is served: the
+     removal takes effect without any refresh at all. */
+  reply.publicTeam.people = [structuredClone(PERSON)];
+  res = await teamPhotoResponse(new Request(url), ID); assert.equal(res.status, 200);
+  reply.publicTeam.people = []; clock += PHOTO_CACHE_FRESH_MS + 1;
+  res = await teamPhotoResponse(new Request(url), ID); assert.equal(res.status, 404, 'past its window, a kept copy is re-read and a removal answers 404');
+});
+test('a sized photo request stays bounded and falls back to the original bytes when no resized copy can be had', async () => {
+  const plain = await teamPhotoResponse(new Request(`https://site.test/api/team-photo/${ID}?v=${VERSION}`), ID);
+  assert.equal(plain.headers.get('netlify-vary'), 'query=v|w');
+  const res = await teamPhotoResponse(new Request(`https://site.test/api/team-photo/${ID}?v=${VERSION}&w=512`, { headers: { accept: 'image/avif,image/webp,image/*' } }), ID);
+  assert.equal(res.status, 200);
+  /* This rig has no image CDN to resize with, so the original bytes are served under the original tag. */
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), Buffer.from(await plain.arrayBuffer()));
+  assert.equal(res.headers.get('etag'), plain.headers.get('etag'));
 });
 test('non-string identities are isolated before rendering or generating paths', () => {
   for (const value of [123, true, {}, []]) for (const field of ['id', 'slug']) {
@@ -154,10 +196,75 @@ test('the frozen fictional producer fixture renders incomplete profiles and vers
   assert.ok(list.includes(`/api/team-photo/${p.id}?v=${version}`));
   const res = await teamPhotoResponse(new Request(`https://site.test/api/team-photo/${p.id}?v=${version}`), p.id); assert.equal(res.status, 200);
 });
+test('an empty approved Wall list settles to the approved defaults at runtime', async () => {
+  reply.publicWallNotes.notes = [];
+  const shared = await sharedNow(SERVER.render);
+  assert.equal(shared.wall.stale, false); assert.equal(shared.wall.unavailable, false);
+  assert.deepEqual(shared.wall.value.notes, [...WALL_DEFAULT_NOTES]); assert.equal(shared.wall.value.source, 'defaults');
+  assert.ok(JSON.stringify(writes).includes('You belong here'), 'the settled defaults are what the last-good store keeps');
+  const home = await (await get('/')).text();
+  assert.match(home, /You belong here/); assert.equal((home.match(/<li class="note">/g) || []).length, WALL_DEFAULT_NOTES.length);
+});
+test('a short approved Wall list stands first, with the defaults filling the places left', async () => {
+  reply.publicWallNotes.notes = [{ id: 'w9', text: 'One real approved note.' }];
+  const shared = await sharedNow(SERVER.render);
+  assert.deepEqual(shared.wall.value.notes, ['One real approved note.', ...WALL_DEFAULT_NOTES]); assert.equal(shared.wall.value.source, 'connect');
+  const home = await (await get('/')).text();
+  assert.match(home, /One real approved note\./); assert.match(home, /You belong here/);
+});
+test('a failed Wall read falls back to the settled defaults, then still expires', async () => {
+  reply.publicWallNotes.notes = [];
+  await sharedNow(SERVER.render);
+  offline = true; clock += SHARED_FRESH_MS + 1; forgetShared();
+  const old = await quietly(() => sharedNow(SERVER.render));
+  assert.equal(old.wall.stale, true); assert.equal(old.wall.unavailable, false);
+  assert.deepEqual(old.wall.value.notes, [...WALL_DEFAULT_NOTES]);
+  clock += WALL_FALLBACK_MS + 1; forgetShared();
+  const expired = await quietly(() => sharedNow(SERVER.render));
+  assert.equal(expired.wall.unavailable, true); assert.deepEqual(expired.wall.value.notes, []);
+});
+test('a failed Wall read with no stored record serves the defaults from the built snapshot floor', async () => {
+  offline = true;
+  const snap = { ...SERVER.render, data: { ...SERVER.render.data, wallNotes: [] } };
+  const shared = await quietly(() => sharedNow(snap));
+  assert.equal(shared.wall.stale, true); assert.equal(shared.wall.unavailable, false);
+  assert.deepEqual(shared.wall.value.notes, [...WALL_DEFAULT_NOTES]);
+});
 test('untrusted or repeated photo parameters and mismatched profile photos cannot reach a fetch', async () => {
   const before = calls.length;
-  for (const suffix of ['?v=invalid', '?v=' + VERSION + '&url=https://example.org', '?v=' + VERSION + '&v=' + VERSION, '?url=https://example.org']) assert.equal((await teamPhotoResponse(new Request(`https://site.test/api/team-photo/${ID}${suffix}`), ID)).status, 400);
+  for (const suffix of ['?v=invalid', '?v=' + VERSION + '&url=https://example.org', '?v=' + VERSION + '&v=' + VERSION, '?url=https://example.org', '?v=' + VERSION + '&w=999', '?v=' + VERSION + '&w=512&w=256', '?w=512&w=512']) assert.equal((await teamPhotoResponse(new Request(`https://site.test/api/team-photo/${ID}${suffix}`), ID)).status, 400);
   assert.equal(calls.length, before);
   reply.publicTeam.people = [{ ...PERSON, photo: { url: PHOTO.replace(ID, 'p' + '2'.repeat(24)) } }];
   const page = await (await get('/about/our-team/')).text(); assert.doesNotMatch(page, /api\/team-photo/);
+});
+
+test('the resources fallback ends after days, not minutes (PF-11): past it the catalogue reports unavailable', async () => {
+  await sharedNow(SERVER.render);
+  offline = true; clock += SHARED_FRESH_MS + 1; forgetShared();
+  const held = await quietly(() => sharedNow(SERVER.render));
+  assert.equal(held.resources.value.resources.length, baseResources.resources.length, 'inside its days, the last good list still stands');
+  assert.equal(held.resources.unavailable, false);
+  clock += RESOURCES_FALLBACK_MS; forgetShared();
+  const gone = await quietly(() => sharedNow(SERVER.render));
+  assert.equal(gone.resources.unavailable, true, 'past three days of outage the catalogue no longer presents itself as current');
+  assert.equal(gone.resources.value.resources.length, 0);
+  assert.equal(gone.resources.stale, true);
+});
+
+test('the whole resources list is answered from the catalogue as it stands, not the build\u2019s file (PF-4)', async () => {
+  const { handle } = await import('../netlify/lib/router.mjs');
+  const api = () => handle(new Request('https://site.test/api/resources', { headers: { accept: 'application/json' } }), { ip: '198.51.100.20' });
+  const first = await (await api()).json();
+  assert.equal(first.schema, 'bss.resources-data/1');
+  assert.ok(first.cards.some((c) => c.includes('988 Suicide')), 'the first answer carries the catalogue the build used');
+  reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: 'A Later Approved Resource' }];
+  clock += SHARED_FRESH_MS + 1; forgetShared();
+  const second = await (await api()).json();
+  assert.ok(second.cards.some((c) => c.includes('A Later Approved Resource')), 'after Connect\u2019s catalogue changes, the full list follows it between publishes');
+  assert.ok(!second.cards.some((c) => c.includes(baseResources.resources[1].name)), 'and the build\u2019s longer list no longer stands in for it');
+  const filed = JSON.parse(fs.readFileSync(path.join(OUT, 'resources/resources-data.json'), 'utf8'));
+  assert.ok(!filed.cards.some((c) => c.includes('A Later Approved Resource')), 'the build\u2019s file is unchanged: it is the fallback, not the source');
+  const page = await (await get('/resources/')).text();
+  assert.match(page, /data-res-src="\/api\/resources"/, 'the page names the API as the list\u2019s first source');
+  assert.match(page, /data-res-file="\/resources\/resources-data.json"/, 'and the build\u2019s file as its fallback');
 });

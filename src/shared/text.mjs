@@ -30,22 +30,20 @@ export function textProblems(registry, edits = {}) {
     if (!e) { problems.push(`${key}: not a text key`); continue; }
     if (typeof value !== "string") { problems.push(`${key}: an edit must be text`); continue; }
     if (!e.optional && !value.trim()) problems.push(`${key}: required text cannot be published empty`);
-    if (!e.optional) for (const v of placeholders(e.text)) if (!value.includes(`{{${v}}}`)) problems.push(`${key}: must keep {{${v}}}`);
-    for (const v of placeholders(value)) if (!placeholders(e.text).includes(v)) problems.push(`${key}: {{${v}}} is not something this text can show`);
   }
   return problems;
 }
 
 /* The words in force: each default, replaced by its edit where the edit is acceptable. An edit
-   that would blank required text or drop a placeholder is ignored here as well as refused at
-   publish, so a page never shows an empty button whatever the store holds. */
+   that would blank required text is ignored here as well as refused at publish, so a page never
+   shows an empty button whatever the store holds. Placeholders are the editor's choice (ruling,
+   28 November 2026): an edit may drop one, or name one the default does not, and the words are
+   used as written — fill() leaves a placeholder with no value standing as written. */
 export function resolveText(registry, edits = {}) {
   const table = {};
   for (const [key, e] of Object.entries(registry.text)) {
     const v = edits[key];
-    const ok = typeof v === "string"
-      && (e.optional || (v.trim() && placeholders(e.text).every((p) => v.includes(`{{${p}}}`))))
-      && placeholders(v).every((p) => placeholders(e.text).includes(p));
+    const ok = typeof v === "string" && (e.optional || !!v.trim());
     table[key] = ok ? v : e.text;
   }
   return table;
@@ -68,16 +66,22 @@ export const fill = (s, vars = {}) => String(s).replace(/\{\{(\w+)\}\}/g, (m, v)
    JSON island; ops/editable.mjs checks every t("…") in src/client/ is listed here. A key ending
    in ".*" takes every key under it. */
 export const CLIENT_TEXT = {
-  "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.title", "form.done.ref", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left"],
-  "mood.js": ["mood.error", "mood.count.one", "mood.count.other"],
+  "form.js": ["form.errors.one", "form.errors.many", "form.closedNow.title", "form.closedNow.body", "form.updated.title", "form.updated.body", "form.updated.ahead", "form.sending", "form.status.*", "form.done.title", "form.done.ref", "form.draft.*", "form.error.*", "form.upload.*", "form.preview.sent", "form.preview.file", "form.left", "form.step.of", "form.review.yes", "form.review.blank", "form.review.change", "form.review.changeFor"],
+  "mood.js": ["mood.error", "mood.sending", "mood.count.one", "mood.count.other"],
   "strip.js": ["strip.count"],
-  "schedule.js": ["schedule.today", "schedule.happening"],
-  "hero.js": ["hero.pause", "hero.play"],
+  "carousel.js": ["carousel.count"],
+  "schedule.js": ["schedule.today", "schedule.happening", "schedule.nextUp"],
+  "hero.js": ["hero.pause", "hero.play", "hero.youFace", "hero.youWord"],
+  "staff-signin.js": ["staff.checking", "staff.tryAgain", "staff.ended", "staff.notConfigured", "staff.loadError"],
   "staff.js": ["staff.*"],
   "form-setup.js": ["staff.*"],
   "edit.js": ["edit.*"],
-  "resources.js": ["resources.count.*", "resources.chip.remove"],
+  "resources.js": ["resources.count.*", "resources.chip.remove", "resources.loading", "resources.failed"],
+  "courses.js": ["classes.count.*", "classes.loading", "classes.failed"],
   "search.js": ["search.loading", "search.failed", "search.count.*"],
+  "campus-events.js": ["explore.events.*", "schedule.today", "date.dow.*"],
+  "bus-routes.js": ["explore.bus.*"],
+  "email.js": ["email.*"],
 };
 
 export function clientTable(table, modules) {

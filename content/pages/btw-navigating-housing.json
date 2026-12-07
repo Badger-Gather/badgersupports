@@ -8,10 +8,10 @@
   "blocks": [
     {
       "id": "b-btw-nh-head",
+      "frame": "panel",
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Navigating Housing",
-      "lead": "A roadmap toward confidence, clarity, and leases that do exactly what you expect.",
       "body": [
         "Navigating Housing was developed in partnership with the 2025 to 2026 Badger Supports Programs Team."
       ],
@@ -22,17 +22,19 @@
         },
         {
           "label": "Request a Workshop",
-          "href": "/join/request-a-workshop/",
+          "href": "/forms/workshop-request/?topic=housing",
           "icon": "back"
         }
       ],
       "photos": [
+        "m-workshop-housing-team",
         "m-workshop-housing",
-        "m-workshop-housing-team"
+        "m-btw-housing-slide"
       ]
     },
     {
       "id": "b-btw-nh-quote",
+      "frame": "quiet",
       "type": "text",
       "title": "Behind the Workshop",
       "body": [
@@ -45,6 +47,7 @@
     },
     {
       "id": "b-btw-nh-activity",
+      "frame": "panel",
       "type": "expect",
       "title": "Read the Floor Plan",
       "disclosure": "Explore the Floor-Plan Activity",
@@ -54,7 +57,42 @@
       ]
     },
     {
+      "id": "b-btw-nh-bus",
+      "frame": "dotted",
+      "type": "text",
+      "title": "Can you get to campus from there?",
+      "body": [
+        "A home is also a commute. The Bus Route Explorer compares the housing addresses you are considering against the campus buildings you pick, from Madison Metro's route data: a direct bus, one transfer, or no suitable connection, with walking distances only. Your addresses are looked up to place them and are not kept."
+      ],
+      "links": [
+        {
+          "label": "Bus Routes from Home",
+          "href": "/explore/bus-routes/"
+        }
+      ]
+    },
+    {
+      "id": "b-btw-nh-explore",
+      "frame": "quiet",
+      "type": "text",
+      "title": "Explore Campus",
+      "body": [
+        "Explore Campus gathers this bus tool with a campus events explorer in one place."
+      ],
+      "links": [
+        {
+          "label": "Bus Routes from Home",
+          "href": "/explore/bus-routes/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
+        }
+      ]
+    },
+    {
       "id": "b-btw-nh-slide",
+      "frame": "block",
       "type": "cta",
       "title": "Can You Spot the Bedroom Window?",
       "body": "The creator’s favorite slide is titled “Can you spot the bedroom window.” The floor plan featured is from their sophomore year room in an LZ Management property. Studying a floor plan matters because it helps renters understand how a space actually functions. A layout can reveal things that photos and staged tours do not capture, such as natural light, airflow, closet access, shared walls, and the practicality of moving furniture. Floor plans also help students identify red flags like interior bedrooms, unclear fire exits, oddly placed utilities, or misleading room dimensions. Reviewing the layout early supports better decision making, clearer expectations, and fewer surprises after signing the lease.",

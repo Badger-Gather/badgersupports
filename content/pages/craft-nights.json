@@ -9,15 +9,16 @@
   "blocks": [
     {
       "id": "b-cn-hero",
+      "frame": "block",
       "type": "eventhero",
       "title": "Craft Nights",
       "lead": "Take a break, meet fellow Badgers and make something together.",
       "source": "events",
       "program": "craft",
       "photos": [
-        "m-craft-table",
-        "m-people-nostalgic",
-        "m-people-planter-solo"
+        "m-craft-pots-room",
+        "m-craft-painted-pumpkin",
+        "m-craft-bead-crafts"
       ],
       "links": [
         {
@@ -39,6 +40,7 @@
     },
     {
       "id": "b-cn-expect",
+      "frame": "panel",
       "type": "expect",
       "title": "What to Expect",
       "body": [
@@ -63,8 +65,8 @@
         }
       ],
       "photos": [
-        "m-craft-friends",
-        "m-craft-pair"
+        "m-craft-planting-station",
+        "m-craft-succulent-table"
       ],
       "links": [
         {
@@ -91,6 +93,7 @@
     },
     {
       "id": "b-cn-recent",
+      "frame": "quiet",
       "type": "events",
       "title": "Recent Craft Nights",
       "source": "events",
@@ -102,9 +105,9 @@
       "id": "b-cn-past-work",
       "type": "cards",
       "variant": "whole",
+      "craftGallery": true,
       "anchor": "b-cn-past-work",
       "title": "Made at Past Craft Nights",
-      "lead": "Students and their creations from past Craft Nights.",
       "items": [
         {
           "id": "craft-nostalgic",
@@ -112,18 +115,46 @@
           "lines": [
             "September 2026"
           ],
-          "photo": "m-people-nostalgic"
+          "photo": "m-craft-nostalgic"
         },
         {
           "id": "craft-planter",
           "title": "Paint a Planter",
           "text": "A student with their painted planter.",
           "photo": "m-people-planter-solo"
+        },
+        {
+          "id": "craft-pumpkin",
+          "title": "Pumpkin Painting",
+          "lines": [
+            "October 2026"
+          ],
+          "text": "A student with their painted pumpkin.",
+          "photo": "m-people-pumpkin-painting"
+        },
+        {
+          "id": "craft-bracelets",
+          "title": "Bracelet Making",
+          "text": "Bowls of beads set out for bracelet making.",
+          "photo": "m-craft-bracelets"
+        },
+        {
+          "id": "craft-bedazzle",
+          "title": "Bedazzled Crafts",
+          "text": "Two students at the craft table, beads and rhinestones out.",
+          "photo": "m-craft-pair"
+        },
+        {
+          "id": "craft-garden-wall",
+          "title": "Garden Wall",
+          "text": "A flower garden drawn by students on the wall at the Hub.",
+          "photo": "m-openhouse-garden-wall"
         }
       ]
     },
     {
       "id": "b-cn-cta",
+      "frame": "block",
       "type": "cta",
       "title": "Have a Craft Night Suggestion?",
       "primary": {
@@ -134,18 +165,18 @@
       "links": [
         {
           "label": "Join Our Email List",
-          "href": "/join/email-list/",
+          "href": "/join/email-list/#b-form-email-list",
           "icon": "mail"
         }
       ],
       "photos": [
-        "m-craft-stickers"
-      ],
-      "body": "Share an idea for a future Craft Night with our student team."
+        "m-people-bedazzle-table"
+      ]
     },
     {
       "id": "b-cn-access",
       "type": "text",
+      "boxed": true,
       "body": [
         "Please email accessibility@badgersupports.org with an accommodation request or an access question."
       ],

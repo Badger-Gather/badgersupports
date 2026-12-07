@@ -8,17 +8,18 @@
   "blocks": [
     {
       "id": "b-rw-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Request a Workshop",
-      "lead": "Badger Supports workshops help groups build connection and individuals gain practical tools for everyday challenges. Led by trained student Peer Facilitators, each session includes interactive activities and open discussion. If your group has specific goals or needs, please share them when requesting—we’re happy to adjust the content or format.",
+      "lead": "Badger Supports provides free workshops on mental health, conflict resolution, allyship, and other topics.",
       "primary": {
         "label": "Request a Workshop",
         "href": "/forms/workshop-request/"
       },
       "photos": [
-        "m-workshop-herald-team",
+        "m-workshop-training-tables",
         "m-workshop-room",
-        "m-workshop-housing-team"
+        "m-workshop-housing-panel-wide"
       ],
       "links": [
         {
@@ -36,6 +37,10 @@
         {
           "label": "Housing",
           "href": "#b-rw-housing"
+        },
+        {
+          "label": "Volunteer Training",
+          "href": "#b-rw-training"
         }
       ]
     },
@@ -71,15 +76,13 @@
         }
       ],
       "photos": [
-        "m-workshop-herald-room",
+        "m-workshop-herald-table",
         "m-workshop-supplies"
       ],
       "audience": "Choose this if your group wants to strengthen how members ask for and offer support.",
-      "disclosure": "Preview the Support Map",
-      "preview": [
-        "Map the people and places you turn to for emotional, academic, practical, and professional support.",
-        "Choose one area of support and consider where your network could grow."
-      ]
+      "icon": "chat",
+      "program": "workshops",
+      "boxed": true
     },
     {
       "id": "b-rw-selfcare",
@@ -114,14 +117,12 @@
         }
       ],
       "photos": [
-        "m-workshop-mindfulness"
+        "m-workshop-housing-classroom"
       ],
       "audience": "Choose this if your group wants practical ways to manage stress, build healthy habits, and respect boundaries.",
-      "disclosure": "Preview Self-Care Bingo",
-      "preview": [
-        "Make a self-care bingo card with activities that fit your schedule and energy.",
-        "Examples include taking a walk, calling a friend, or making time to journal."
-      ]
+      "icon": "star",
+      "program": "workshops",
+      "boxed": true
     },
     {
       "id": "b-rw-advocacy",
@@ -145,7 +146,7 @@
         }
       ],
       "photos": [
-        "m-peer-talk"
+        "m-oh-group-posters"
       ],
       "links": [
         {
@@ -154,11 +155,9 @@
         }
       ],
       "audience": "Choose this if your group wants to practice setting boundaries and asking for what members need.",
-      "disclosure": "Preview a Conversation",
-      "preview": [
-        "Devon finds fast-moving team meetings difficult to follow and asks for written agendas and key takeaways.",
-        "Compare ways to ask for what you need clearly and respectfully."
-      ]
+      "icon": "bulb",
+      "program": "workshops",
+      "boxed": true
     },
     {
       "id": "b-rw-housing",
@@ -194,15 +193,13 @@
         }
       ],
       "photos": [
-        "m-workshop-housing",
-        "m-workshop-panel"
+        "m-workshop-housing-panel-screen",
+        "m-workshop-housing-panel-close"
       ],
       "audience": "Choose this if your group is exploring housing options, roommate needs, and shared decisions.",
-      "disclosure": "Preview Housing Questions",
-      "preview": [
-        "Look at a floor plan and consider how the space would work for you, including windows, storage, and moving furniture.",
-        "What would you ask a landlord or property manager before deciding?"
-      ]
+      "icon": "house",
+      "program": "workshops",
+      "boxed": true
     },
     {
       "id": "b-rw-training",
@@ -221,11 +218,15 @@
       ],
       "photos": [
         "m-workshop-w-signs",
-        "m-workshop-listening"
-      ]
+        "m-workshop-training-panel"
+      ],
+      "icon": "badge",
+      "program": "workshops",
+      "boxed": true
     },
     {
       "id": "b-rw-faq",
+      "frame": "quiet",
       "type": "questions",
       "title": "Workshop FAQs",
       "items": [
@@ -265,6 +266,7 @@
     },
     {
       "id": "b-rw-feedback",
+      "frame": "block",
       "type": "cta",
       "title": "Testimonials & Feedback",
       "body": "Badger Supports is always looking to grow and improve. If you have feedback, suggestions, or a story to share, we’d love to hear from you. Please take a moment to fill out our feedback form.",
@@ -283,6 +285,7 @@
     {
       "id": "b-rw-access",
       "type": "text",
+      "boxed": true,
       "title": "Accommodation Requests",
       "body": [
         "Badger Supports values inclusion and access for all participants and is pleased to provide reasonable accommodations for any Badger Supports workshop. Please contact accessibility@badgersupports.org to make a reasonable accommodation request."

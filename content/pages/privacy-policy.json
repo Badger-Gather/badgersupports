@@ -8,9 +8,15 @@
   "blocks": [
     {
       "id": "b-pp-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "Privacy Policy",
-      "lead": "Effective date / last updated: July 18, 2026",
+      "lead": "Effective date / last updated: July 18, 2026"
+    },
+    {
+      "id": "b-pp-intro",
+      "frame": "quiet",
+      "type": "text",
       "body": [
         "Thank you for visiting badgersupports.org. Badger Supports (“we,” “us,” or “our”) is a registered student organization (RSO) at the University of Wisconsin–Madison. We are committed to protecting your privacy and, for that reason, have adopted this Privacy Policy to explain our data collection, use, and disclosure practices for badgersupports.org and the programs, events, and services we operate (collectively, the “Services”).",
         "As used in this Privacy Policy, “Personal Information” means information that can identify, or reasonably be linked to, an individual — for example, your name, email address, or the contents of a form you submit. “Non-Personal Information” means information that does not, on its own, identify an individual, such as aggregated usage statistics."
@@ -18,11 +24,13 @@
     },
     {
       "id": "b-pp-legal",
+      "frame": "quiet",
       "type": "legal",
       "doc": "privacy-policy"
     },
     {
       "id": "b-pp-consent",
+      "frame": "quiet",
       "type": "text",
       "title": "1. Consent",
       "body": [
@@ -31,6 +39,7 @@
     },
     {
       "id": "b-pp-collection",
+      "frame": "quiet",
       "type": "text",
       "title": "2. Collection of Your Personal Information",
       "body": [
@@ -43,6 +52,7 @@
     },
     {
       "id": "b-pp-automated",
+      "frame": "quiet",
       "type": "text",
       "title": "3. Information We Collect by Automated Means",
       "body": [
@@ -67,6 +77,7 @@
     },
     {
       "id": "b-pp-use",
+      "frame": "quiet",
       "type": "text",
       "title": "4. How We Use Your Information",
       "body": [
@@ -82,6 +93,7 @@
     },
     {
       "id": "b-pp-disclosure",
+      "frame": "quiet",
       "type": "text",
       "title": "5. Disclosure of Your Information",
       "body": [
@@ -103,6 +115,7 @@
     },
     {
       "id": "b-pp-confidentiality",
+      "frame": "quiet",
       "type": "text",
       "title": "6. Confidentiality and Peer Support",
       "body": [
@@ -111,6 +124,7 @@
     },
     {
       "id": "b-pp-cookies",
+      "frame": "quiet",
       "type": "text",
       "title": "7. Cookies; Your Tracking Choices",
       "body": [
@@ -129,6 +143,7 @@
     },
     {
       "id": "b-pp-choices",
+      "frame": "quiet",
       "type": "text",
       "title": "8. Your Choices; Access, Correction, and Deletion",
       "body": [
@@ -144,6 +159,7 @@
     },
     {
       "id": "b-pp-states",
+      "frame": "quiet",
       "type": "text",
       "title": "9. Residents of Certain States",
       "body": [
@@ -152,6 +168,7 @@
     },
     {
       "id": "b-pp-children",
+      "frame": "quiet",
       "type": "text",
       "title": "10. Children’s Privacy",
       "body": [
@@ -160,6 +177,7 @@
     },
     {
       "id": "b-pp-security",
+      "frame": "quiet",
       "type": "text",
       "title": "11. Information Security",
       "body": [
@@ -168,6 +186,7 @@
     },
     {
       "id": "b-pp-third-party",
+      "frame": "quiet",
       "type": "text",
       "title": "12. Third-Party Websites",
       "body": [
@@ -176,6 +195,7 @@
     },
     {
       "id": "b-pp-us-processing",
+      "frame": "quiet",
       "type": "text",
       "title": "13. United States Processing",
       "body": [
@@ -184,6 +204,7 @@
     },
     {
       "id": "b-pp-changes",
+      "frame": "quiet",
       "type": "text",
       "title": "14. Changes to This Privacy Policy",
       "body": [
@@ -192,6 +213,7 @@
     },
     {
       "id": "b-pp-contact",
+      "frame": "quiet",
       "type": "text",
       "title": "15. Questions and Contacting Us",
       "body": [
@@ -204,6 +226,16 @@
           "href": "mailto:hello@badgersupports.org",
           "icon": "mail"
         }
+      ]
+    },
+    {
+      "id": "b-pp-safety-exit",
+      "frame": "quiet",
+      "type": "text",
+      "title": "Leaving This Site Quickly",
+      "body": [
+        "Every page of this site carries a Safety Exit button in the header. Pressing it — or pressing the Escape key three times in quick succession — opens Google in a new tab straight away, and replaces this page in your browser's Back history with Google in this tab too, so the Back button does not bring this page back.",
+        "The button cannot erase your browser history, and no website can. If you need to leave as little trace as possible, view this site in a private or incognito window, and clear your browser history afterwards if it is safe for you to do so."
       ]
     }
   ]

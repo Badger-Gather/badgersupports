@@ -8,6 +8,7 @@
   "blocks": [
     {
       "id": "b-team-head",
+      "frame": "panel",
       "type": "pagehead",
       "title": "We are Badger Supports!",
       "primary": {
@@ -22,13 +23,14 @@
         }
       ],
       "photos": [
-        "m-team-openhouse",
+        "m-team-openhouse-students",
         "m-people-welcome",
         "m-workshop-herald-team"
       ]
     },
     {
       "id": "b-team",
+      "frame": "quiet",
       "type": "team",
       "title": "Our Team",
       "source": "team",
@@ -52,19 +54,8 @@
       ]
     },
     {
-      "id": "b-team-cta",
-      "type": "cta",
-      "title": "Interested in Badger Supports Leadership?",
-      "primary": {
-        "label": "Get Involved",
-        "href": "/join/get-involved/"
-      },
-      "photos": [
-        "m-workshop-housing-team"
-      ]
-    },
-    {
       "id": "b-team-advisors",
+      "frame": "quiet",
       "type": "team",
       "anchor": "b-team-advisors",
       "title": "Advisors & Campus Partners",
@@ -75,6 +66,19 @@
         }
       ],
       "card": "title"
+    },
+    {
+      "id": "b-team-cta",
+      "frame": "block",
+      "type": "cta",
+      "title": "Interested in Badger Supports Leadership?",
+      "primary": {
+        "label": "Get Involved",
+        "href": "/join/get-involved/"
+      },
+      "photos": [
+        "m-workshop-housing-group"
+      ]
     }
   ]
 }

@@ -49,16 +49,29 @@ test("the timetable shows the week from the build date, with today marked", () =
 
 test("the mood check-in is excluded from analytics and works without JavaScript", () => {
   const html = read("index.html");
-  assert.match(html, /<section class="mood"[^>]*data-analytics="off"/);
+  assert.match(html, /<section class="mood[ "][^>]*data-analytics="off"/);
   assert.match(html, /<form method="post" action="\/api\/mood"/);
+});
+
+test("the mood check-in shows each feeling's emoji over its word, and names its colour", () => {
+  const html = read("index.html");
+  assert.match(html, /<button type="submit" name="mood" value="burnt_out" class="mood-btn mood-burnt_out" data-color="#a40000" aria-pressed="false"><span class="e" aria-hidden="true">😓<\/span><span class="mood-label">Burnt out<\/span><\/button>/);
+  assert.equal([...html.matchAll(/class="mood-btn /g)].length, 5, "the build's five feelings");
+  assert.doesNotMatch(html, /class="mood-btn[^>]*\sstyle=/, "no inline style on a feeling: the client lays its colour on");
 });
 
 test("an open application carries no Closed tag on the home page (its state comes from the same switch the API reads)", () => {
   assert.doesNotMatch(read("index.html"), /Applications Closed/);
 });
 
-test("sample Wall notes say they are samples", () => {
-  assert.match(read("index.html"), /Sample notes written for this prototype/);
+test("the Wall shows the notes from its sheet, and none are labelled samples", () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /Sample notes/, "the sample label went with the prototype's sample notes");
+  const wall = JSON.parse(fs.readFileSync(path.join(ROOT, "content/fixtures/wall-notes.json"), "utf8"));
+  assert.equal(wall.fixture, false, "the notes are a pull from the sheet (ops/wall-notes.mjs), not samples typed for review");
+  const island = html.match(/<script type="application\/json" id="b-home-wall-notes">([\s\S]*?)<\/script>/);
+  assert.ok(island, "the wall carries the full list behind its Show other notes button");
+  assert.deepEqual(JSON.parse(island[1]), wall.notes, "every note the sheet shows is on the page, wording unchanged");
 });
 
 test("links to pages not built yet go to the live site, never to a dead local path", () => {
@@ -80,6 +93,7 @@ test("old addresses move only once their page exists", () => {
   assert.match(file, /^\/home {2}\/ {2}301$/m);
   assert.match(file, /^\/initiatives\/ribbons-%E0%B1%A8%E0%A7%8E {2}\/initiatives\/ribbons\/ {2}301$/m, "a renamed live page moves to its plain address");
   assert.match(file, /^\/resources\/health {2}\/resources\/\?topic=health {2}301$/m, "an old resource page opens its topic");
+  assert.match(file, /^\/classes {2}\/explore\/classes\/ {2}301$/m, "the short classes address moves to the classes page under Explore");
   const routes = [{ live: "/resources/health", path: "/resources/", disposition: "replace" }];
   const before = redirectsFile(routes, [], new Set());
   assert.equal(before.text.trim(), "");
@@ -120,7 +134,15 @@ test("delivered files: no notes and no maps, only what is on the list; a planted
   const js = fs.readdirSync(path.join(OUT, "assets/js"))[0];
   const forms = fs.readFileSync(path.join(OUT, "assets/js", js, "forms.mjs"), "utf8");
   assert.match(forms, /export /, "a module keeps its exports");
-  assert.match(fs.readFileSync(path.join(OUT, "assets/js", js, "staff.js"), "utf8"), /from"\.\/text\.js"|from "\.\/text\.js"/, "and its relative imports");
+  assert.ok(!/hc-\[0-9a-f\]|\(\[0-9a-f\]\{64\}\)/.test(forms), "the shipped form rules carry neither internal identifier format (F-2)");
+  assert.ok(fs.existsSync(path.join(OUT, "assets/js", js, "staff-signin.js")), "the staff page ships its sign-in shell");
+  for (const gated of ["staff.js", "form-setup.js", "edit.js"]) assert.ok(!fs.existsSync(path.join(OUT, "assets/js", js, gated)), `${gated} is not published (F-1)`);
+  assert.match(fs.readFileSync(path.join(OUT, "_server", "staff-client", "staff.js"), "utf8"), /from"\.\/text\.js"|from "\.\/text\.js"/, "the held-back console keeps its relative imports");
+  const staffPage = read(path.join("staff", "index.html"));
+  const island = JSON.parse(staffPage.match(/<script type="application\/json" id="bss-text">(.+?)<\/script>/s)[1]);
+  const SHELL_WORDS = new Set(["staff.checking", "staff.tryAgain", "staff.ended", "staff.notConfigured", "staff.loadError"]);
+  assert.ok(Object.keys(island).some((k) => SHELL_WORDS.has(k)), "the staff page carries the shell's words");
+  assert.deepEqual(Object.keys(island).filter((k) => k.startsWith("staff.") && !SHELL_WORDS.has(k)), [], "and none of the console's (F-1)");
   assert.ok(!fs.readFileSync(path.join(ROOT, "src/shared/forms.mjs"), "utf8").startsWith(forms.slice(0, 40)), "(the source still has its notes)");
 
   const seed = async (name, plant) => {

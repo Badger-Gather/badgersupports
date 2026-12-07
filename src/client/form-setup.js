@@ -5,21 +5,20 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children.filter(x => x !== null && x !== false && x !== undefined));
   return node;
 };
-const fields = ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt"];
+const fields = ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt", "googleFormUrl"];
 const dates = new Set(["opensAt", "deadline", "closesAt"]);
 const labelKey = (key, form) => key === "deadline" && form.key === "staff-application" ? "priority" : key === "title" ? "titleLabel" : key;
 
 /* The draft lives only in this component. Back preserves it; Cancel writes nothing. */
-export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose, initialKey = "" }) {
+export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, onClose, initialKey = "" }) {
   const allowed = forms.filter(f => f.settings && (f.canEdit || f.canSwitch));
   const box = el("div", { className: "staff-setup", tabIndex: -1 }); box.dataset.formSetup = "";
   const title = el("h3", { id: "form-setup-title", tabIndex: -1, textContent: t("staff.setup.title") });
   box.setAttribute("aria-labelledby", title.id);
-  const progress = el("progress", { max: 4, value: 1 }); progress.setAttribute("aria-label", t("staff.setup.progress"));
   const stepLine = el("p", { className: "staff-setup-step" }); stepLine.setAttribute("aria-live", "polite");
   const content = el("div"), error = el("p", { role: "alert", hidden: true }), actions = el("div", { className: "staff-actions" });
-  box.append(title, stepLine, progress, content, error, actions);
-  let index = 0, chosen = initialKey, form = null, draft = null, availability = "keep", pending = false;
+  box.append(title, stepLine, content, error, actions);
+  let index = 0, chosen = initialKey, form = null, draft = null, availability = "keep", pending = false, step0Returning = false;
   let controls = {}, baseline = {}, touched = new Set(), conflict = false;
   const choose = key => {
     if (form?.key === key) return;
@@ -38,11 +37,11 @@ export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose
   };
   const button = (key, run, quiet = false) => {
     const b = el("button", { type: "button", className: quiet ? "btn btn--quiet" : "btn", textContent: t(key), disabled: pending });
-    b.addEventListener("click", () => { if (!pending) run(); }); return b;
+    b.addEventListener("click", () => { if (!pending) run(b); }); return b;
   };
   const addField = key => {
-    const date = dates.has(key), input = el(date || key === "title" ? "input" : "textarea", {
-      ...(date ? { type: "datetime-local" } : key === "title" ? { type: "text", maxLength: 200, required: true } : { rows: 4, maxLength: 8000, required: key === "closedMessage" }),
+    const date = dates.has(key), input = el(date || key === "title" || key === "googleFormUrl" ? "input" : "textarea", {
+      ...(date ? { type: "datetime-local" } : key === "title" ? { type: "text", maxLength: 200, required: true } : key === "googleFormUrl" ? { type: "text", maxLength: 2000 } : { rows: 4, maxLength: 8000, required: key === "closedMessage" }),
       value: (date ? draft[key] : draft[key] ?? form.defaults[key]) || "",
       id: `setup-${form.key}-${key}`,
     });
@@ -54,13 +53,15 @@ export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose
   const desiredValue = key => (dates.has(key) ? draft[key] : draft[key] ?? form.defaults[key]) || "";
   function render(focus = true) {
     controls = {}; error.hidden = true; error.textContent = ""; conflict = false;
-    title.textContent = t("staff.setup.title"); progress.hidden = index === 4; progress.value = Math.min(index + 1, 4);
+    title.textContent = t("staff.setup.title");
     stepLine.textContent = index === 4 ? t("staff.setup.complete") : t("staff.setup.step", { n: index + 1, total: 4, step: t(`staff.setup.step${index}`) });
     content.replaceChildren(); actions.replaceChildren();
     if (index === 0) {
       content.append(el("p", { textContent: t("staff.setup.intro") }));
       const select = el("select", { id: "setup-form" }, el("option", { value: "", textContent: t("staff.setup.choose") }), ...allowed.map(f => el("option", { value: f.key, textContent: f.title })));
       select.value = chosen; controls.choose = select;
+      step0Returning = !!chosen;
+      select.addEventListener("change", () => { if (select.value) next(); });
       content.append(el("div", { className: "field" }, el("label", { htmlFor: select.id, textContent: t("staff.setup.form") }), select));
     } else if (index === 1) {
       content.append(el("h4", { textContent: form.title }));
@@ -71,7 +72,7 @@ export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose
       if (form.canSwitch) {
         const select = el("select", { id: "setup-state" }, ...["keep", "open", "closed"].map(value => el("option", { value, textContent: t(`staff.setup.state.${value}`) })));
         select.value = availability; controls.state = select;
-        content.append(el("div", { className: "field" }, el("label", { htmlFor: select.id, textContent: t("staff.setup.availability") }), select), ...["opensAt", "deadline", "closesAt"].map(addField));
+        content.append(el("div", { className: "field" }, el("label", { htmlFor: select.id, textContent: t("staff.setup.availability") }), select), ...["opensAt", "deadline", "closesAt"].map(addField), addField("googleFormUrl"));
       } else content.append(el("p", { textContent: t("staff.setup.datesReadOnly") }));
       const warning = form.key === "email-list" ? "membership" : ["staff-application", "volunteer-application", "recommendation-letter"].includes(form.key) ? "recruitment" : form.key === "resource-request" ? "materials" : "delivery";
       content.append(el("p", { className: "staff-note", textContent: t(`staff.setup.warning.${warning}`) }));
@@ -89,14 +90,14 @@ export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose
       content.append(el("p", { className: "staff-note", textContent: t("staff.setup.deliveryNote") }));
       if (connectUrl) content.append(el("p", {}, el("a", { href: `${connectUrl}/`, target: "_blank", rel: "noopener", textContent: t("staff.answers.openConnect") })));
     } else {
-      content.append(el("p", { textContent: t("staff.setup.saved", { title: form.title }) }), el("p", { textContent: t(form.stateReason === "scheduled" ? "staff.formSettings.enabledLater" : form.stateReason === "ended" ? "staff.formSettings.ended" : form.state === "open" ? "staff.switch.opened" : "staff.switch.closed", { title: form.title }) }),
+      content.append(el("p", { textContent: t("staff.setup.saved", { title: form.title }) }), el("p", { textContent: t(form.settings?.googleFormUrl ? "staff.setup.googleSaved" : form.stateReason === "scheduled" ? "staff.formSettings.enabledLater" : form.stateReason === "ended" ? "staff.formSettings.ended" : form.state === "open" ? "staff.switch.opened" : "staff.switch.closed", { title: form.title }) }),
         el("p", {}, el("a", { href: `/forms/${encodeURIComponent(form.key)}/`, target: "_blank", rel: "noopener", textContent: t("staff.setup.viewForm") })));
       actions.append(button("staff.setup.another", () => { index = 0; chosen = ""; form = null; draft = null; render(); }), button("staff.setup.done", () => onClose(form.key), true));
       if (focus) title.focus(); return;
     }
     actions.append(button("staff.setup.cancel", () => onClose(), true));
     if (index > 0) actions.append(button("staff.setup.back", () => { capture(); index--; render(); }, true));
-    actions.append(button(index === 3 ? availability === "open" ? "staff.setup.applyOpen" : availability === "closed" ? "staff.setup.applyClose" : "staff.setup.apply" : "staff.setup.next", () => index === 3 ? save() : next()));
+    if (index !== 0 || step0Returning) actions.append(button(index === 3 ? availability === "open" ? "staff.setup.applyOpen" : availability === "closed" ? "staff.setup.applyClose" : "staff.setup.apply" : "staff.setup.next", (btn) => index === 3 ? save(btn) : next()));
     if (focus) title.focus();
   }
   function next() {
@@ -110,7 +111,7 @@ export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose
     const response = await call("/api/staff/forms").catch(() => ({ status: 0, body: {} })); pending = false;
     const latest = response.body.forms?.find(f => f.key === form.key);
     if (response.status !== 200 || !latest?.settings || (!latest.canEdit && !latest.canSwitch)) { showError(response); return; }
-    if ([...touched].some(key => dates.has(key) ? !latest.canSwitch : !latest.canEdit) || (availability !== "keep" && !latest.canSwitch)) { showError({ status: 403, body: {} }); return; }
+    if ([...touched].some(key => dates.has(key) || key === "googleFormUrl" ? !latest.canSwitch : !latest.canEdit) || (availability !== "keep" && !latest.canSwitch)) { showError({ status: 403, body: {} }); return; }
     const edits = Object.fromEntries([...touched].map(key => [key, draft[key]]));
     form = latest; baseline = { ...latest.settings }; draft = { ...latest.settings, ...edits };
     index = 3; render(); error.hidden = false; error.textContent = t("staff.setup.reloaded"); say(error.textContent);
@@ -122,12 +123,13 @@ export function formSetupWizard({ forms, connectUrl, call, say, onSaved, onClose
     if (conflict) actions.append(button("staff.setup.reload", reload, true));
     say(error.textContent); error.tabIndex = -1; error.focus();
   }
-  async function save() {
+  async function save(applyBtn) {
     if (pending) return; pending = true; actions.querySelectorAll("button").forEach(b => { b.disabled = true; }); box.setAttribute("aria-busy", "true");
+    const done = busy(applyBtn, t("staff.setup.saving"));
     const response = await call(`/api/staff/forms/${encodeURIComponent(form.key)}/setup`, { method: "POST", body: { settings: draft, state: availability, expectedState: form.manualState || form.state, formVersion: form.definitionVersion, ...(availability === "open" ? { confirm: form.key } : {}) } }).catch(() => ({ status: 0, body: {} }));
-    pending = false; box.removeAttribute("aria-busy");
+    done(); pending = false; box.removeAttribute("aria-busy");
     if (!box.isConnected) return;
-    if (response.status !== 200) { if (["settings.date", "settings.order"].includes(response.body.error)) index = 2; else if (response.body.error === "settings.words") index = 1; render(false); showError(response); return; }
+    if (response.status !== 200) { if (["settings.date", "settings.order", "settings.url"].includes(response.body.error)) index = 2; else if (response.body.error === "settings.words") index = 1; render(false); showError(response); return; }
     form = response.body.forms.find(f => f.key === form.key); allowed[allowed.findIndex(f => f.key === form.key)] = form; onSaved(form); index = 4; render();
     if (response.body.purgeError) content.append(el("p", { textContent: t("staff.switch.slow") }));
     say(t("staff.setup.saved", { title: form.title }));

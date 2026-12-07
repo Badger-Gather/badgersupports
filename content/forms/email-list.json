@@ -8,10 +8,9 @@
   "state": "open",
   "closedMessage": "Email-list requests are closed. For help joining or leaving, email hello@badgersupports.org.",
   "intro": [
-    "At Badger Supports, we create peer to peer spaces to talk about mental health, connect with others, and feel less alone. Whether you're in a group, workshop, or craft night, you're part of a community that gets it.",
     "Join our email list to stay up-to-date on our latest updates, events, and more!"
   ],
-  "review": "Built closed (decision 3.1), from Google's public view of 23 Oct 2026; the Email List page still links the Google Form. Words are Google's, with these changes. Google's form is one page. 'Your Email' is our section title; 'Add Yourself (Optional)' is Google's 'Add Yourself (OPTIONAL)' in the page's Title Case. Google's four numbered steps stay numbered; its first, 'CLICK HERE to send an email to …', reads as the Email List page's does ('Send an email to …'), with the address as a link below the steps, and Google's bold and asterisks on 'Do not use the option…' are dropped. 'All set! Click submit!' is dropped: the button says Send. The confirmation is ours. It says the request is received and the person is not on the list yet, because the site knows only that: whether they are invited, pending or subscribed is known to the Google Group, and to Connect once someone records it (WORK.md item 12). How a request reaches the group today is the owner's step 7. No receipt: the site never emails an address no one has confirmed. Current local refinement: the manual membership workflow is established by the owner response in PUBLIC-EMAIL-LIST-STATES. No cadence/delivery-time guarantee or membership-status inference; existing source instructions retained where useful. The source remains closed and its existing Google fallback is explicit.",
+  "review": "Built closed (decision 3.1), from Google's public view of 23 Oct 2026; the Email List page still links the Google Form. Words are Google's, with these changes. Google's form is one page. 'Your Email' is our section title; 'Add Yourself (Optional)' is Google's 'Add Yourself (OPTIONAL)' in the page's Title Case. Google's four numbered steps stay numbered; its first, 'CLICK HERE to send an email to …', reads as the Email List page's does ('Send an email to …'), with the address as a link below the steps, and Google's bold and asterisks on 'Do not use the option…' are dropped. 'All set! Click submit!' is dropped: the button says Send. The confirmation is ours. It says the request is received and the person is not on the list yet, because the site knows only that: whether they are invited, pending or subscribed is known to the Google Group, and to Connect once someone records it (WORK.md item 12). How a request reaches the group today is the owner's step 7. No receipt: the site never emails an address no one has confirmed. Current local refinement: the manual membership workflow is established by the owner response in PUBLIC-EMAIL-LIST-STATES. No cadence/delivery-time guarantee or membership-status inference; existing source instructions retained where useful. The source remains closed and its existing Google fallback is explicit. 16 Nov 2026 (UX placement audit, finding 4): the subscribe link moved from this section's intro to the form's after words, so it stands below the Send button instead of between the email field and it; its words are unchanged.",
   "sections": [
     {
       "id": "email",
@@ -40,17 +39,19 @@
             "For help joining or leaving the list, email hello@badgersupports.org."
           ],
           "ordered": true
-        },
-        {
-          "links": [
-            {
-              "href": "mailto:badgersupports+subscribe@g-groups.wisc.edu",
-              "label": "Email badgersupports+subscribe@g-groups.wisc.edu"
-            }
-          ]
         }
       ],
       "questions": []
+    }
+  ],
+  "after": [
+    {
+      "links": [
+        {
+          "href": "mailto:badgersupports+subscribe@g-groups.wisc.edu",
+          "label": "Email badgersupports+subscribe@g-groups.wisc.edu"
+        }
+      ]
     }
   ],
   "confirmation": {
