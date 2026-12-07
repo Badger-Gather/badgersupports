@@ -1,0 +1,153 @@
+/* Icon insets, the Resources opening cards and the Ribbons panel (owner, 7 Dec 2026).
+   Three faults arrived in one morning: the Resources opening cards fanned over each
+   other and the section below; the Ribbons decoration layer sat wider than its panel,
+   so ribbons floated on the page background; and the round badge in the site's pills
+   sat 4px — sometimes 0px — from the pill's edge, which read as crowding wherever the
+   pill stood (the Directions pill in Ribbons; an envelope pill ending "…lability").
+   The standard is the site's own: the Find Us pill fix of 23 Nov 2026 gives its badge
+   .5rem (var(--s1), 8px) of air on every side. These tests build the site, measure the
+   shipped pages in a browser, and hold every badge pattern to that 8px, the Resources
+   cards to an upright grid inside their band, and the ribbons to their panel. */
+
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { chromium } from "playwright";
+import { build, ROOT } from "../ops/build.mjs";
+
+const OUT = path.join(ROOT, "local/test-build-icon-insets");
+const MIN = 7.5; /* the standard is 8px (var(--s1)); half a pixel of rounding is allowed */
+
+await build({ production: false, out: OUT, media: true, log: () => {} });
+
+const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2", ".avif": "image/avif" };
+const srv = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p.endsWith("/")) p += "index.html";
+  const f = path.join(OUT, p);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("nf"); }
+  res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => srv.listen(0, r));
+const BASE = `http://127.0.0.1:${srv.address().port}`;
+
+const pages = [];
+const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.name === "index.html") pages.push("/" + path.relative(OUT, f).replace(/index\.html$/, "").replaceAll(path.sep, "/")); } };
+walk(OUT);
+
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser.close(); srv.close(); });
+
+/* Measure with animations off: an entrance move mid-flight is not the resting inset.
+   A badge's size comes from its computed layout size, not its bounding rect, so a
+   badge whose icon rotates when its panel opens (the expect list's plus, whose
+   bounding box grows by root two) measures true; an icon whose size cannot be
+   measured counts as a failure, never as a pass. */
+async function measure(page, selector, iconSelector, sides) {
+  return page.evaluate(([sel, isel, sd]) => {
+    const out = [];
+    for (const cont of document.querySelectorAll(sel)) {
+      const icon = cont.querySelector(isel);
+      if (!icon) continue;
+      if (cont.getBoundingClientRect().width === 0) continue; /* a copy the page keeps hidden is not rendered at all */
+      const cr = cont.getBoundingClientRect(), ir = icon.getBoundingClientRect(), cs = getComputedStyle(cont);
+      const is = getComputedStyle(icon);
+      const cx = ir.left + ir.width / 2, cy = ir.top + ir.height / 2, w = parseFloat(is.width), h = parseFloat(is.height);
+      if (!w || !h) { out.push({ text: cont.textContent.trim().replace(/\s+/g, " ").slice(0, 40), bad: ["icon size unmeasurable"] }); continue; }
+      const ins = {
+        left: (cx - w / 2) - (cr.left + parseFloat(cs.borderLeftWidth)),
+        right: (cr.right - parseFloat(cs.borderRightWidth)) - (cx + w / 2),
+        top: (cy - h / 2) - (cr.top + parseFloat(cs.borderTopWidth)),
+        bottom: (cr.bottom - parseFloat(cs.borderBottomWidth)) - (cy + h / 2),
+      };
+      out.push({ text: cont.textContent.trim().replace(/\s+/g, " ").slice(0, 40), bad: sd.filter((s) => ins[s] < 7.5).map((s) => `${s}=${ins[s].toFixed(1)}`) });
+    }
+    return out;
+  }, [selector, iconSelector, sides]);
+}
+
+async function crawl(selector, iconSelector, sides) {
+  const failures = [];
+  let seen = 0;
+  for (const p of pages) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(BASE + p, { waitUntil: "load" });
+    await page.addStyleTag({ content: "* { animation: none !important; transition: none !important; }" });
+    await page.waitForTimeout(120);
+    const rows = await measure(page, selector, iconSelector, sides);
+    seen += rows.length;
+    for (const r of rows) if (r.bad.length) failures.push(`${p} "${r.text}": ${r.bad.join(", ")}`);
+    await page.close();
+  }
+  return { seen, failures };
+}
+
+test("go and door pills keep 8px of air around their badge on every side", async () => {
+  const { seen, failures } = await crawl(".go, .door-go", ".go-ic", ["left", "right", "top", "bottom"]);
+  assert.ok(seen > 100, `expected the site's go pills, saw ${seen}`);
+  assert.deepEqual(failures, []);
+});
+
+test("hub tags and the Drop In pill keep 8px of air around their badge", async () => {
+  const hub = await crawl(".hub-tag", ".go-ic", ["right", "top", "bottom"]);
+  assert.ok(hub.seen >= 3, `expected the hub tags, saw ${hub.seen}`);
+  assert.deepEqual(hub.failures, []);
+  const drop = await crawl(".drop", ".go-ic", ["left", "top", "bottom"]);
+  assert.ok(drop.seen >= 1, `expected the Drop In pill, saw ${drop.seen}`);
+  assert.deepEqual(drop.failures, []);
+});
+
+test("a details row's round icon keeps 8px from the row's right edge", async () => {
+  const { seen, failures } = await crawl("details:has(> summary)", "summary svg", ["right"]);
+  assert.ok(seen > 10, `expected the site's details rows, saw ${seen}`);
+  assert.deepEqual(failures, []);
+});
+
+test("the Resources opening cards stand upright in a grid inside their band", async () => {
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 1000 } });
+    await page.goto(BASE + "/resources/", { waitUntil: "load" });
+    await page.addStyleTag({ content: "* { animation: none !important; transition: none !important; }" });
+    await page.waitForTimeout(200);
+    const d = await page.evaluate(() => {
+      const band = document.querySelector(".res-float").closest(".pagehead").getBoundingClientRect();
+      const cards = [...document.querySelectorAll(".res-float .res-card")].map((c) => {
+        const r = c.getBoundingClientRect();
+        return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, transform: getComputedStyle(c).transform };
+      });
+      const overlap = [];
+      for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++)
+        if (cards[i].x < cards[j].right && cards[j].x < cards[i].right && cards[i].y < cards[j].bottom && cards[j].y < cards[i].bottom) overlap.push(`${i}/${j}`);
+      return { bandBottom: band.bottom, cards, overlap };
+    });
+    assert.ok(d.cards.length >= 3, `expected the resource cards at ${width}px, saw ${d.cards.length}`);
+    for (const c of d.cards) {
+      assert.equal(c.transform, "none", `a card is tilted at ${width}px`);
+      assert.ok(c.bottom <= d.bandBottom + 1, `a card spills below its band at ${width}px`);
+    }
+    assert.deepEqual(d.overlap, [], `cards overlap at ${width}px`);
+    await page.close();
+  }
+});
+
+test("the Ribbons decoration stays inside its panel and the page does not scroll sideways", async () => {
+  for (const width of [1568, 1440, 1280, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 1000 } });
+    await page.goto(BASE + "/initiatives/ribbons/", { waitUntil: "load" });
+    await page.addStyleTag({ content: "* { animation: none !important; transition: none !important; }" });
+    await page.waitForTimeout(200);
+    const d = await page.evaluate(() => {
+      const panel = document.querySelector(".pagehead-ribbons").closest(".pagehead").querySelector(".wrap").getBoundingClientRect();
+      const ribbons = [...document.querySelectorAll(".pagehead-ribbons .ribbon-art")].map((r) => { const b = r.getBoundingClientRect(); return { left: b.left, right: b.right }; });
+      return { panel: { left: panel.left, right: panel.right }, ribbons, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth };
+    });
+    assert.ok(d.ribbons.length >= 3, `expected the ribbons at ${width}px`);
+    for (const r of d.ribbons) assert.ok(r.left >= d.panel.left - 1 && r.right <= d.panel.right + 1, `a ribbon sits outside the panel at ${width}px: ${JSON.stringify(r)} vs panel ${JSON.stringify(d.panel)}`);
+    assert.equal(d.scrollW, d.innerW, `the page scrolls sideways at ${width}px`);
+    await page.close();
+  }
+});
