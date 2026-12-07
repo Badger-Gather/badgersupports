@@ -302,8 +302,11 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-bottom .staff-in:hover .staff-circle { background: var(--cream); color: var(--red); }
 /* The legal group's links run in a wrapping row under their heading, not a stack: the
    GOV.UK footer's meta pattern, where legal links sit as one row of links (height fix,
-   29 Nov 2026). The group stays whole — heading and links are never separated. */
-.footer-bottom .legal-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
+   29 Nov 2026). The group stays whole — heading and links are never separated. Its
+   rows stand tight (owner, 7 Dec 2026): no gap between them, so their 44px targets
+   stand directly on each other — a 44px row pitch, the closest the band's 44px
+   target floor allows to the 40px pitch the top band's columns take. */
+.footer-bottom .legal-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
 /* The strip is three headed groups side by side (owner's pick, 28 Nov 2026, footer Option 1):
    Contact over the feedback line, Badger Supports Elsewhere over the social icons, Legal and
    Staff over the legal links and the sign-in. It supersedes the centred stack picked on
@@ -328,8 +331,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    ops/build-info.mjs) shows under it. Build data, not wording. The copyright line
    closes the block, in Badger Gather's name (owner, 4 Dec 2026). The two stand on
    one line, side by side — the version first, the copyright beside it, centred on
-   each other — not stacked (owner, 7 Dec 2026). */
-.footer-bottom .footer-close { display: flex; flex-direction: row; align-items: center; gap: var(--s3); margin-top: var(--s3); }
+   each other — not stacked (owner, 7 Dec 2026). Its set-off from the list is --s2,
+   the band's own step: the Contact group's chip stands off from its line by the
+   same (tightened from --s3, owner, 7 Dec 2026). */
+.footer-bottom .footer-close { display: flex; flex-direction: row; align-items: center; gap: var(--s3); margin-top: var(--s2); }
 .footer-version summary { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; cursor: pointer; list-style: none; }
 .footer-version summary::-webkit-details-marker { display: none; }
 .footer-version .footer-version-ic { width: 1rem; height: 1rem; flex: none; }

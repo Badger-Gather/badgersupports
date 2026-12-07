@@ -8,6 +8,9 @@
    it in the same block — in the Legal and Staff group, under its list, not in a row of
    its own under the groups (the relocation, owner, 7 Dec 2026). The version and
    the copyright stand on one line, side by side, the version first (the one-line
+   follow-on, owner, 7 Dec 2026). The legal group's rows stand tight — no gap
+   between them, their 44px targets directly on each other — and the closing
+   block's set-off from the list is the band's --s2 step (the legal-spacing
    follow-on, owner, 7 Dec 2026). */
 
 import test from "node:test";
@@ -77,4 +80,12 @@ test("the link columns take a 32px target; the band's shared list rule keeps 44p
   const sheet = css();
   assert.match(sheet, /\.site-footer ul a\{[^}]*min-height:44px/, "the shared footer list rule keeps the 44px target");
   assert.match(sheet, /\.footer-top ul a\{[^}]*min-height:32px/, "the top band's columns take the tighter target");
+});
+
+test("the legal group's rows stand tight and the closing block's set-off is the band's --s2 step", () => {
+  const sheet = css();
+  assert.match(sheet, /\.legal-list\{[^}]*gap:0 var\(--s4\)/, "the legal rows stand directly on each other, the column gap kept");
+  assert.ok(!/\.legal-list\{[^}]*gap:var\(--s1\)/.test(sheet), "no --s1 row gap stands in the legal list");
+  assert.match(sheet, /\.footer-close\{[^}]*margin-top:var\(--s2\)/, "the closing block's set-off is --s2");
+  assert.ok(!/\.footer-close\{[^}]*margin-top:var\(--s3\)/.test(sheet), "the closing block's set-off is no longer --s3");
 });
