@@ -1,9 +1,0 @@
-
-/* ===== PREVIEW option 1: grouped columns (footer strip only; markup gains .fb-group wrappers + h2 headings) ===== */
-.footer-bottom { display: grid; grid-template-columns: 1.5fr .9fr 1.1fr; gap: var(--s4) var(--s5); align-items: start; justify-content: stretch; }
-.footer-bottom .fb-group h2 { margin-top: 0; }
-.footer-bottom .fb-group ul:not(.social) { display: grid; gap: .1rem; justify-content: start; }
-.footer-bottom .fb-group .social { justify-content: flex-start; }
-@media (max-width: 700px) {
-  .footer-bottom { grid-template-columns: 1fr; gap: var(--s4); }
-}
