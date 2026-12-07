@@ -381,7 +381,7 @@ Reads: nothing but its own fields · analytics: `none` · photos load lazy · br
 
 ### Badger SPILL — `spill`
 
-Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser module `spill-logo.js`
+Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser modules `spill-logo.js`, `spill-note.js`
 
 | Field | Type | |
 |---|---|---|
