@@ -6,7 +6,9 @@
    stands as a <details> disclosure in the site's native pattern, the commit it was built
    from folded under it until the version is opened, and the copyright line stands with
    it in the same block — in the Legal and Staff group, under its list, not in a row of
-   its own under the groups (the relocation, owner, 7 Dec 2026). */
+   its own under the groups (the relocation, owner, 7 Dec 2026). The version and
+   the copyright stand on one line, side by side, the version first (the one-line
+   follow-on, owner, 7 Dec 2026). */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -60,6 +62,15 @@ test("the closing block stands in the legal group under its list, not in a row o
   assert.ok(footer.indexOf("footer-copy") > close, "the copyright stands in the closing block");
   const sheet = css();
   assert.ok(!/\.footer-close\{[^}]*grid-column/.test(sheet), "the closing block spans no grid row of its own");
+});
+
+test("the closing block stands on one line: the version and the copyright side by side", () => {
+  const sheet = css();
+  assert.match(sheet, /\.footer-close\{[^}]*flex-direction:row/, "the closing block is a row, not a stack");
+  assert.match(sheet, /\.footer-close\{[^}]*align-items:center/, "the version and the copyright centre on each other");
+  assert.ok(!/\.footer-close\{[^}]*flex-direction:column/.test(sheet), "the closing block does not stack its two lines");
+  const footer = footerOf(read("index.html"));
+  assert.ok(footer.indexOf("footer-version") < footer.indexOf("footer-copy"), "the version stands first, the copyright beside it");
 });
 
 test("the link columns take a 32px target; the band's shared list rule keeps 44px", () => {
