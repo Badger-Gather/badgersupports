@@ -1,0 +1,18 @@
+import { chromium } from "playwright";
+const BASE = "http://127.0.0.1:8951";
+const OUT = "/tmp/rh-out";
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await ctx.newPage();
+await page.goto(BASE + "/initiatives/ribbons/", { waitUntil: "networkidle" });
+await page.waitForTimeout(1200);
+await page.locator('[data-block="b-rb-head"]').screenshot({ path: `${OUT}/before-desktop.png` });
+await ctx.close();
+const pctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const ppage = await pctx.newPage();
+await ppage.goto(BASE + "/initiatives/ribbons/", { waitUntil: "networkidle" });
+await ppage.waitForTimeout(1000);
+await ppage.locator('[data-block="b-rb-head"]').screenshot({ path: `${OUT}/before-phone.png` });
+await pctx.close();
+await browser.close();
+console.log("before captured");

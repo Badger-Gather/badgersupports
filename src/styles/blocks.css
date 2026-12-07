@@ -1527,6 +1527,110 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-actions { grid-area: actions; align-self: start; }
   [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-photos { grid-area: photos; }
 }
+/* the ribbons opening's buttons keep their own row under both columns — its three ways on
+   need the band's whole width — but the row's distance from the poster was charged twice:
+   the wrap's row gap and the row's own margin stacked to 5rem of empty band, and the big
+   button stood 60px tall beside two 44px pills. Here the row follows at its own margin
+   alone, and the pills stand at the big button's height, so the three read as one row; on a
+   phone the stacked pills take the big button's full width and height too (owner, 23 Nov 2026). */
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions .go { min-height: 60px; }
+@media (min-width: 861px) {
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .wrap { row-gap: 0; }
+}
+@media (max-width: 860px) {
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions { margin-top: 0; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions .go { width: 100%; }
+}
+
+/* PREVIEW (throwaway, 23 Nov 2026): the redrawn ribbons floating in the ribbons opening.
+   One layer, two arrangements named by the page's own content: is-scatter — a composed
+   drift of ribbons in the band's open corners and around the poster; is-frame — ribbons
+   gathered along the band's top and sides, the middle left open. Positions are per ribbon
+   in the order the content names them; the words, the poster and the buttons keep their
+   stacking places, and a ribbon marked front sits over the poster's edge only. */
+[data-page="pg-ribbons"] [data-block="b-rb-head"].has-hero-ribbons { position: relative; overflow: clip; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-words,
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions { position: relative; z-index: 2; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-photos { position: relative; z-index: 1; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-ribbons { position: absolute; inset: 0; pointer-events: none; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon { position: absolute; display: block; z-index: 0; transform: rotate(var(--r, 0deg)); animation: ph-rise .7s cubic-bezier(.22, .7, .3, 1) calc(var(--i) * 70ms) both; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon .ribbon-art { display: block; width: 100%; height: auto; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-ribbons.is-scatter .ph-ribbon { animation: ph-rise .7s cubic-bezier(.22, .7, .3, 1) calc(var(--i) * 70ms) both, ph-drift 8s ease-in-out 2.8s infinite alternate; }
+@keyframes ph-rise { from { opacity: 0; transform: rotate(var(--r, 0deg)) translateY(18px) scale(.92); } to { opacity: 1; transform: rotate(var(--r, 0deg)) translateY(0) scale(1); } }
+@keyframes ph-drift { from { transform: rotate(var(--r, 0deg)) translateY(-4px); } to { transform: rotate(var(--r, 0deg)) translateY(5px); } }
+/* scatter: the sky above the heading, the poster's edges, the pocket under the words */
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(1) { left: 5.5%; top: 2.5%; width: 76px; --r: -10deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(2) { left: 16.5%; top: .8%; width: 58px; --r: 7deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(3) { left: 26.5%; top: 3%; width: 80px; --r: -4deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(4) { left: 37.5%; top: 5.5%; width: 60px; --r: 11deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(5) { left: 57.5%; top: .5%; width: 62px; --r: -8deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(6) { left: 47.3%; top: 33%; width: 74px; --r: 13deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(7) { left: 45.8%; top: 67.5%; width: 88px; --r: -12deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(8) { left: 7.5%; top: 70%; width: 64px; --r: 6deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(9) { left: 21.5%; top: 73.5%; width: 52px; --r: -7deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(10) { left: 33.5%; top: 68.5%; width: 72px; --r: 9deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(11) { left: 89.5%; top: 1%; width: 52px; --r: -13deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(12) { left: 87.8%; top: 69.5%; width: 70px; --r: 8deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(13) { left: .7%; top: 39%; width: 46px; --r: -6deg; }
+/* frame: a row hanging from the top, a sparse column down each side, two at the foot of the words */
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(1) { left: 2.5%; top: -3%; width: 72px; --r: -5deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(2) { left: 14.5%; top: -5.5%; width: 88px; --r: 3deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(3) { left: 27.5%; top: -2%; width: 64px; --r: -8deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(4) { left: 39%; top: -6%; width: 92px; --r: 5deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(5) { left: 53%; top: -3.5%; width: 70px; --r: -4deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(6) { left: 66%; top: -5%; width: 84px; --r: 7deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(7) { left: 80.5%; top: -2.5%; width: 66px; --r: -6deg; z-index: 3; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(8) { left: .6%; top: 29%; width: 56px; --r: 8deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(9) { left: 1.2%; top: 50%; width: 48px; --r: -9deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(10) { left: .4%; top: 69%; width: 60px; --r: 6deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(11) { left: 95.3%; top: 16%; width: 52px; --r: -7deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(12) { left: 95.8%; top: 40%; width: 46px; --r: 9deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(13) { left: 95.2%; top: 63%; width: 54px; --r: -5deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(14) { left: 10%; top: 70.5%; width: 68px; --r: -11deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(15) { left: 24%; top: 72.5%; width: 56px; --r: 10deg; }
+@media (max-width: 860px) {
+  /* on a phone the column is full: the ribbons gather on the poster itself, like pins on its board */
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon { display: none; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(1) { display: block; left: 44%; top: 62.8%; width: 44px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(5) { display: block; left: 6%; top: 63.5%; width: 54px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(6) { display: block; left: 1.5%; top: 76%; width: 46px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(7) { display: block; left: 80%; top: 88%; width: 60px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(11) { display: block; left: 82%; top: 63%; width: 48px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(12) { display: block; left: 4%; top: 89.5%; width: 52px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon { display: none; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(1) { display: block; left: 6%; top: 62.5%; width: 50px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(2) { display: block; left: 24%; top: 62.2%; width: 54px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(3) { display: block; left: 43%; top: 62.6%; width: 46px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(4) { display: block; left: 62%; top: 62.3%; width: 52px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(5) { display: block; left: 80%; top: 62.5%; width: 48px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(8) { display: block; left: 1%; top: 76%; width: 44px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(9) { display: block; left: 1.5%; top: 87%; width: 40px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(11) { display: block; left: 86.5%; top: 75%; width: 44px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(12) { display: block; left: 87.5%; top: 86.5%; width: 40px; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(14) { display: block; left: 8%; top: 91%; width: 48px; z-index: 3; }
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(15) { display: block; left: 76%; top: 91.5%; width: 48px; z-index: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon { animation: none; }
+}
+
+/* CLEAN REVISION (throwaway, 23 Nov 2026): Nicholas called the scatter and the frame
+   "too messy". One arrangement only: a single even row of five ribbons standing in the
+   empty space under the words, above the button row — same size, same baseline, even
+   gaps, spectrum order, near-upright. Nothing anywhere else in the band: not the sky,
+   not the poster, not the margins. Entrance is the shared rise-in only; at rest the
+   row stands still (no drift). On a phone there is no open pocket (the column runs
+   words, buttons, poster, all tight), so the row steps aside entirely. */
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(1) { left: 5.4%; top: 68.5%; width: 54px; --r: -3deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(2) { left: 12.6%; top: 68.5%; width: 54px; --r: 2deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(3) { left: 19.8%; top: 68.5%; width: 54px; --r: 0deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(4) { left: 27%; top: 68.5%; width: 54px; --r: -2deg; }
+[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(5) { left: 34.2%; top: 68.5%; width: 54px; --r: 3deg; }
+@media (max-width: 860px) {
+  /* on a phone the column runs words, buttons, poster with no open pocket anywhere:
+     the row steps aside entirely and the poster carries the ribbons, as today */
+  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon { display: none; }
+}
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
 @supports (grid-template-rows: subgrid) {
@@ -1869,31 +1973,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .res-more-row { display: flex; justify-content: center; margin-top: var(--s5); }
 .res-more-row[hidden] { display: none; }
 .res-count:focus { outline: none; }
-/* Topic colours (preview, 23 Nov 2026; colouring revised the same day): a card, the dialog
-   it opens, and its topic button name the same primary category, and the colour is carried
-   the same way in all three places — a dot in the topic's deep shade beside the topic's
-   name, the topic pill filled with the topic's tint, and a soft wash of the tint behind the
-   dialog's title. No stripe stands on top of anything. The shades are the --topic-* tokens;
-   a card with no category keeps the red it has always had. */
-.res-card[data-cat="mental_emotional_health"], .res-dialog[data-cat="mental_emotional_health"], .res-topic-btn[data-category="mental_emotional_health"] { --topic: var(--topic-mental_emotional_health); --topic-tint: var(--topic-mental_emotional_health-tint); }
-.res-card[data-cat="food_essential_needs"], .res-dialog[data-cat="food_essential_needs"], .res-topic-btn[data-category="food_essential_needs"] { --topic: var(--topic-food_essential_needs); --topic-tint: var(--topic-food_essential_needs-tint); }
-.res-card[data-cat="housing"], .res-dialog[data-cat="housing"], .res-topic-btn[data-category="housing"] { --topic: var(--topic-housing); --topic-tint: var(--topic-housing-tint); }
-.res-card[data-cat="safety_survivor_support"], .res-dialog[data-cat="safety_survivor_support"], .res-topic-btn[data-category="safety_survivor_support"] { --topic: var(--topic-safety_survivor_support); --topic-tint: var(--topic-safety_survivor_support-tint); }
-.res-card[data-cat="financial_support"], .res-dialog[data-cat="financial_support"], .res-topic-btn[data-category="financial_support"] { --topic: var(--topic-financial_support); --topic-tint: var(--topic-financial_support-tint); }
-.res-card[data-cat="physical_health"], .res-dialog[data-cat="physical_health"], .res-topic-btn[data-category="physical_health"] { --topic: var(--topic-physical_health); --topic-tint: var(--topic-physical_health-tint); }
-.res-card[data-cat="academic_learning"], .res-dialog[data-cat="academic_learning"], .res-topic-btn[data-category="academic_learning"] { --topic: var(--topic-academic_learning); --topic-tint: var(--topic-academic_learning-tint); }
-.res-card[data-cat="identity_belonging"], .res-dialog[data-cat="identity_belonging"], .res-topic-btn[data-category="identity_belonging"] { --topic: var(--topic-identity_belonging); --topic-tint: var(--topic-identity_belonging-tint); }
-.res-card[data-cat="navigation_general"], .res-dialog[data-cat="navigation_general"], .res-topic-btn[data-category="navigation_general"] { --topic: var(--topic-navigation_general); --topic-tint: var(--topic-navigation_general-tint); }
-.res-card[data-cat="career_employment"], .res-dialog[data-cat="career_employment"], .res-topic-btn[data-category="career_employment"] { --topic: var(--topic-career_employment); --topic-tint: var(--topic-career_employment-tint); }
-.res-card[data-cat="parenting_child_care"], .res-dialog[data-cat="parenting_child_care"], .res-topic-btn[data-category="parenting_child_care"] { --topic: var(--topic-parenting_child_care); --topic-tint: var(--topic-parenting_child_care-tint); }
-.res-card[data-cat="legal_rights"], .res-dialog[data-cat="legal_rights"], .res-topic-btn[data-category="legal_rights"] { --topic: var(--topic-legal_rights); --topic-tint: var(--topic-legal_rights-tint); }
-.res-card[data-cat="disability_access"], .res-dialog[data-cat="disability_access"], .res-topic-btn[data-category="disability_access"] { --topic: var(--topic-disability_access); --topic-tint: var(--topic-disability_access-tint); }
-.res-card[data-cat="technology_access"], .res-dialog[data-cat="technology_access"], .res-topic-btn[data-category="technology_access"] { --topic: var(--topic-technology_access); --topic-tint: var(--topic-technology_access-tint); }
-.res-card[data-cat="transportation"], .res-dialog[data-cat="transportation"], .res-topic-btn[data-category="transportation"] { --topic: var(--topic-transportation); --topic-tint: var(--topic-transportation-tint); }
-.res-card[data-cat="research_creation"], .res-dialog[data-cat="research_creation"], .res-topic-btn[data-category="research_creation"] { --topic: var(--topic-research_creation); --topic-tint: var(--topic-research_creation-tint); }
-.res-topic-btn[data-category] { display: inline-flex; align-items: center; gap: .5rem; }
-.res-topic-btn[data-category]::before { content: ""; flex: none; width: .65rem; height: .65rem; border-radius: 50%; background: var(--topic, var(--line)); }
-.res-topic-btn[data-category][aria-pressed="true"] { background: var(--topic-tint, var(--accent)); border-color: var(--topic, var(--accent)); color: var(--ink); }
 .res-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .res-card h3 { font-size: var(--fs-h3); line-height: 1.2; color: var(--accent); margin: 0; }
 .res-what, .res-fit { margin: 0; }
@@ -1902,30 +1981,22 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .res-lead { font-weight: 700; color: var(--ink); }
 .res-tags { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; }
 .res-tag { display: inline-flex; align-items: center; padding: .1rem .6rem; border-radius: var(--r-chip); background: var(--paper-deep); color: var(--muted); font-size: var(--fs-small); font-weight: 700; line-height: 1.6; }
-.res-tag.res-topic { gap: .45rem; background: var(--topic-tint, var(--accent-tint)); color: var(--topic, var(--accent-deep)); }
-.res-tag.res-topic::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--topic, var(--accent-deep)); }
-.res-tag--quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-weight: 600; }
+.res-tag.res-topic { background: var(--accent-tint); color: var(--accent-deep); }
 .res-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: auto; padding-top: var(--s2); }
 .res-go { white-space: nowrap; }
 .res-tel { margin: 0; font-weight: 700; }
-/* The details share their line with the report icons: the element grows along the line,
-   so the pair stands at its end on the same line, and an in-place opening (no JavaScript)
-   keeps the card's measure. */
-.res-more { flex: 1 1 12rem; }
+.res-more { flex-basis: 100%; }
 .res-more > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; cursor: pointer; }
 .res-more > summary:hover { color: var(--accent-deep); }
 .res-more-body { display: grid; gap: var(--s1); padding-top: var(--s2); font-size: var(--fs-small); }
 .res-more-body p, .res-dialog-body p { margin: 0; overflow-wrap: anywhere; }
-.res-report { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; }
-/* The report pair stands in the card's foot, on the Additional Details line and outside the
-   collapsed details it used to hide in — reporting a wrong fact on a card takes no opening
-   first. Each link is an icon button in the chips' own dress (a flag for a problem, a pencil
-   for an update): the icon alone shows, and the words ride as the link's label and tooltip,
-   so the pair reads as two quiet actions beside the details, not as two more lines of the
-   card's text (preview, 23 Nov 2026; icons only, the same day). */
-.res-report a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: .3rem; border: 2px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--accent); text-decoration: none; }
-.res-report a:hover { border-color: var(--accent); color: var(--accent-deep); }
-.res-report-ic { flex: none; width: 1.25rem; height: 1.25rem; }
+.res-report { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
+/* The report row stands at the foot of the card, below the details and under a rule, outside
+   the collapsed Additional Details it used to hide in — reporting a wrong fact on a card
+   takes no opening first. */
+.res-card > .res-report { margin: 0; padding-top: var(--s2); border-top: var(--hairline); }
+.res-report a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; }
+.res-report a:hover { color: var(--accent-deep); }
 .res-none { padding: var(--s4); background: var(--accent-tint); border-radius: var(--r-card); max-width: var(--measure); }
 .res-none h3 { font-size: var(--fs-h3); margin: 0 0 var(--s1); }
 .res-none p { margin: 0 0 var(--s2); }
@@ -1937,39 +2008,19 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .res-closing p { margin: 0; }
 .res-closing .btn { white-space: normal; overflow-wrap: anywhere; }
 .res-suggest { margin: 0; }
-.res-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); max-height: min(44rem, calc(100dvh - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
+.res-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); max-height: min(40rem, calc(100dvh - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
 .res-dialog::backdrop { background: var(--scrim); }
-.res-dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4) var(--s2) var(--s5); background: var(--paper); }
+.res-dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s4) var(--s4) var(--s2) var(--s5); background: var(--paper); }
 .res-dialog-head h2 { margin: 0; padding-top: var(--s1); font-size: var(--fs-h3); line-height: 1.2; }
 .res-close { flex: none; }
-.res-dialog-body { display: grid; gap: var(--s2); padding: 0 var(--s5) var(--s4); }
+.res-dialog-body { display: grid; gap: var(--s2); padding: 0 var(--s5) var(--s5); }
 .res-dialog-body .res-more-body { padding-top: 0; font-size: var(--fs-body); }
 .res-dialog-foot { margin: var(--s2) 0 0; }
-/* The dialog in its topic's colour, and its foot in one row (preview, 23 Nov 2026; revised
-   the same day): a soft wash of the topic's tint stands behind the title — no edge on top
-   and the title keeps its ink — the topic line below carries the same filled pill and dot
-   as the card, and the button stands at the left of the foot with the two report icons
-   beside it on the same row, under one rule. The spacing is tight enough, and the height
-   cap high enough, that a full pop-up stands whole without scrolling. */
-.res-dialog[data-cat] .res-dialog-head { background: var(--topic-tint); }
-.res-dialog-body { gap: var(--s1); }
-.res-dialog-body .res-tel { margin: 0; }
-.res-dialog-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-top: var(--s2); border-top: var(--hairline); }
-.res-dialog-report { margin: 0; }
-/* Room at the top (v4, 23 Nov 2026): the head stands a step taller — one step more above
-   the title, one step more below it — and the body opens a step lower, so the topic line
-   with its dot is not crowded against the head; the tag row also gains a step beneath it,
-   parting it from the summary. The title area now reads as a settled header instead of a
-   squished band. Nothing below the tag row moves, and the added height comes out of the
-   cap's headroom — a full pop-up still stands whole without scrolling. */
-.res-dialog-head { padding-top: var(--s4); padding-bottom: var(--s3); }
-.res-dialog-body { padding-top: var(--s2); }
-.res-dialog-body .res-tags { margin-bottom: var(--s1); }
 .res-pinned { overflow: hidden; }
 @media (max-width: 560px) {
   .res-dialog { width: 100%; max-width: 100%; max-height: 85dvh; margin: auto 0 0; border-radius: var(--r-card) var(--r-card) 0 0; }
   .res-dialog-head { padding-left: var(--s4); }
-  .res-dialog-body { padding: var(--s2) var(--s4) var(--s4); }
+  .res-dialog-body { padding: 0 var(--s4) var(--s5); }
 }
 
 /* Each day can contain groups in different rooms; their time and route stay together. */

@@ -11,11 +11,12 @@
 import { html } from "../html.mjs";
 import { link } from "../context.mjs";
 import { picture } from "../media.mjs";
+import { ribbonArt } from "./ribbons.mjs";
 
 export default {
   type: "pagehead",
   label: "Page opening",
-  fields: { title: "text!", label: "text", lead: "text", body: "paragraphs", primary: "link", links: "link[]", photos: "media[]", firstLinkPrimary: "boolean", whole: "boolean" },
+  fields: { title: "text!", label: "text", lead: "text", body: "paragraphs", primary: "link", links: "link[]", photos: "media[]", firstLinkPrimary: "boolean", whole: "boolean", heroRibbons: "words", heroRibbonsStyle: "text" },
   data: [],
   analytics: "page",
   loading: "eager",
@@ -23,10 +24,11 @@ export default {
     const photos = (b.photos || []).slice(0, 3);
     const body = Array.isArray(b.body) ? b.body : b.body ? [b.body] : [];
     const sizes = b.whole ? Array(3).fill("(max-width: 860px) calc(100vw - 2rem), 46vw") : ["(max-width: 860px) 58vw, 26rem", "(max-width: 860px) 38vw, 15rem", "(max-width: 860px) 38vw, 15rem"];
+    const heroTones = Array.isArray(b.heroRibbons) ? b.heroRibbons.filter((t) => typeof t === "string" && t) : [];
     const primary = b.primary || (b.firstLinkPrimary ? b.links?.[0] : null);
     const links = b.firstLinkPrimary && !b.primary ? b.links?.slice(1) : b.links;
     const actions = primary || links?.length;
-    return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
+    return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null, heroTones.length ? "has-hero-ribbons" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="pagehead-words">
     <h1 id="${b.id}-h">${b.title}</h1>
     ${b.label ? html`<p class="pagehead-label">${b.label}</p>` : ""}
@@ -38,6 +40,6 @@ export default {
       ${(links || []).map((l) => link(ctx, l.href, l.label, { class: "go", icon: l.icon || "arrow" }))}
     </div>` : ""}
   ${photos.length ? html`<div class="pagehead-photos">${photos.map((m, i) => html`<div class="photo">${picture(ctx, m, { sizes: sizes[i], eager: true, priority: i === 0 ? "high" : null })}</div>`)}</div>` : ""}
-</div></section>`;
+</div>${heroTones.length ? html`<div class="pagehead-ribbons is-${b.heroRibbonsStyle || "scatter"}" aria-hidden="true">${heroTones.map((t, i) => html`<span class="ph-ribbon" style="--i:${i}">${ribbonArt(t, `${b.id}-hero-${i}`)}</span>`)}</div>` : ""}</section>`;
   },
 };
