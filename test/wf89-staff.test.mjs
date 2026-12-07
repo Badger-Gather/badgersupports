@@ -10,7 +10,7 @@ import { freshServer } from "./helpers.mjs";
 import { q, one } from "../netlify/lib/db.mjs";
 import { deliveryCounts } from "../netlify/lib/deliver.mjs";
 import { formsFor } from "../netlify/lib/answers.mjs";
-import { recordMood } from "../netlify/lib/mood.mjs";
+import { recordMood, afterParts } from "../netlify/lib/mood.mjs";
 import { returnPath } from "../netlify/lib/staff.mjs";
 import { publishRevision, listRevisions } from "../netlify/lib/published.mjs";
 import { loadContent } from "../ops/build.mjs";
@@ -68,6 +68,15 @@ test("WF89-54: a mood tap answers with the after line's link; the build's set ca
   const r = await recordMood(cfg.moods[0].id, new Date(), cfg);
   assert.equal(r.after, cfg.after);
   assert.equal(r.afterHref, "/join/peer-support-groups/");
+  assert.deepEqual(r.afterParts, { before: "", link: "Peer support groups", rest: " are entirely drop-in. No sign-up, no commitment, come alone or bring a friend!" });
+  assert.equal(r.afterParts.before + r.afterParts.link + r.afterParts.rest, cfg.after, "the split keeps the line's words exactly");
+});
+
+test("WF89-54: a set whose named link words are not in its line answers with the plain line and no link", () => {
+  const cfg = JSON.parse(read("content/widgets/mood.json"));
+  assert.deepEqual(afterParts({ ...cfg, afterLink: "Words the line does not hold" }), { before: cfg.after, link: null, rest: "" });
+  assert.deepEqual(afterParts({ ...cfg, afterLink: undefined }), { before: cfg.after, link: null, rest: "" });
+  assert.deepEqual(afterParts({ ...cfg, afterHref: null }), { before: cfg.after, link: null, rest: "" });
 });
 
 test("WF89-18: the mood client keeps one count per visit in session state", () => {

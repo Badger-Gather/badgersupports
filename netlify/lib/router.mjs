@@ -231,7 +231,7 @@ async function moodTap(req, _m, context) {
   <p class="msg">${r.message}</p>
   <p>${ctx.t(r.total === 1 ? "mood.count.one" : "mood.count.other", { n: r.total })}</p>
   <ul class="mood-counts">${r.counts.map((c) => html`<li class="mood-${c.id}"><span>${c.label}</span> <span class="n">${c.n}</span></li>`)}</ul>
-  <p>${r.afterHref ? html`<a href="${r.afterHref}">${r.after}</a>` : r.after}</p>
+  <p>${r.afterParts?.link ? html`${r.afterParts.before}<a href="${r.afterHref}">${r.afterParts.link}</a>${r.afterParts.rest}` : r.after}</p>
   <p><a href="/">${ctx.t("mood.back")}</a></p>
 </div></section>`);
 }

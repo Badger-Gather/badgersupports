@@ -414,11 +414,14 @@ if (form && out) {
       li.append(label, bar, n);
       ul.append(li);
     }
-    /* The line after a tap names the peer support groups; when the check-in's set carries
-       their address, the line is the link (WF89-54), in the same words. */
+    /* The line after a tap names the peer support groups. The line is a statement, so it
+       stands as plain words; the words the set names as its link are the link to the
+       groups' page (WF89-54), in the line's own words — the whole line is never the link. */
     const after = document.createElement("p");
-    if (body.afterHref) { const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.after }); after.append(a); }
-    else after.textContent = body.after;
+    if (body.afterParts?.link && body.afterHref) {
+      const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.afterParts.link });
+      after.append(body.afterParts.before, a, body.afterParts.rest);
+    } else after.textContent = body.after;
     out.replaceChildren(msg, head, ul, after);
     out.hidden = false;
     out.focus();

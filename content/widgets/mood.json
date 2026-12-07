@@ -60,5 +60,6 @@
     }
   ],
   "after": "Peer support groups are entirely drop-in. No sign-up, no commitment, come alone or bring a friend!",
-  "afterHref": "/join/peer-support-groups/"
+  "afterHref": "/join/peer-support-groups/",
+  "afterLink": "Peer support groups"
 }

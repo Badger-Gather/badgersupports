@@ -2068,4 +2068,4 @@ the site adds the markup.
   addresses and the language stay a change in the file.
 - **Media library** (`media/manifest.json`): each photo's description (alt text), focal point and provenance. Any slot
   may instead hold a pasted link (see Photos), so a photo can be swapped without adding it to the library.
-- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages.
+- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages, and the line after a tap — its words, the address its link carries, and the words of it that form the link.
