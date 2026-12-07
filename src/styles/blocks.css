@@ -435,6 +435,21 @@
 .visit-event .visit-label { font-weight: 700; color: var(--accent); }
 .visit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
 .visit-event.is-past .visit-action { display: none; }
+/* The peer card filled (owner, 7 Dec 2026: "call this out more — a different background,
+   not cream or white"): the next group stands on its program's deep green, the fill the
+   family's filled chips and buttons already wear. The words stand in cream (5.28:1 on the
+   green), and the pieces on it take the site's on-the-colour dress — the hero's button
+   and the light go pill: cream grounds with deep words (7.09:1), white when pointed at.
+   The Today tag inverts the same way, and the words on the cream pieces take the fill's
+   deep shade, which never flips, so the card reads the same in dark mode (DM-08's own
+   fix). Only the peer card fills; the other programs' next cards keep the paper card. */
+[data-program="peer"] .visit-event.ev { background: var(--accent-fill); color: var(--cream); }
+[data-program="peer"] .visit-event .visit-label { color: var(--cream); }
+[data-program="peer"] .visit-event .today-tag { background: var(--cream); color: var(--accent-fill-deep); }
+[data-program="peer"] .visit-event .btn { background: var(--cream); border-color: var(--cream); color: var(--accent-fill-deep); }
+[data-program="peer"] .visit-event .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-fill-deep); }
+[data-program="peer"] .visit-event .go { background: var(--cream); border-color: var(--cream); color: var(--accent-fill-deep); }
+[data-program="peer"] .visit-event .go:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-fill-deep); }
 .visit-notice { margin-top: var(--s3); font-weight: 600; }
 .not-therapy { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); color: var(--muted); font-size: var(--fs-small); }
 
