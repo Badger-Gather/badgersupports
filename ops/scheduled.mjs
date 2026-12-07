@@ -24,6 +24,12 @@
  * with the reason, in its own line, never as a pass: until a run records it passing, this
  * stage is UNVERIFIED, and the summary below says so every time.
  *
+ * Stage 3 is the second-engine accessibility cross-check (pa11y / HTML_CodeSniffer,
+ * ops/a11y-crosscheck.mjs): the same built pages the gate judged, read by a different
+ * engine. It is report-only by design — its findings are printed into this run's log
+ * and its report file for triage, and its stage fails only when the cross-check itself
+ * could not run. axe stays the gate; the cross-check's job is the differences.
+ *
  * A stage's failure stops nothing. Every stage's full output goes to one log in
  * local/scheduled-runs/ (local/ is this machine's scratch, gitignored); the console
  * carries one line per stage and the closing summary. Nothing here deploys or pushes. */
@@ -43,6 +49,7 @@ const FEED_ENV = ["CONNECT_URL", "PUBLIC_SITE_SERVICE_KEY_ID", "PUBLIC_SITE_SERV
 const STAGES = [
   "the full gate — node ops/check.mjs --browser",
   "production-data accessibility — a build fed by Connect's live public lists, served locally, judged by ops/a11y.mjs (UNVERIFIED until a run records it passing)",
+  "the accessibility cross-check — ops/a11y-crosscheck.mjs (pa11y, report-only), served locally from the run's build",
 ];
 
 if (process.argv.includes("--list")) {
@@ -138,6 +145,20 @@ if (process.argv.includes("--list")) {
       } finally {
         server.close();
       }
+    }
+  }
+
+  /* Stage 3. The cross-check reads the build the earlier stages left (the gate's own
+     build, or the production-data build where stage 2 ran), served the same way. */
+  {
+    const port = await freePort();
+    process.env.LOCAL_DB = "pglite";
+    const { startServer } = await import("./dev-server.mjs");
+    const server = await startServer({ port, media: true });
+    try {
+      results.push(await runStage(STAGES[2], [path.join(HERE, "a11y-crosscheck.mjs")], { BASE: `http://127.0.0.1:${port}` }));
+    } finally {
+      server.close();
     }
   }
 
