@@ -151,7 +151,7 @@
     },
     "footer.copyright": {
       "group": "page",
-      "text": "\u00a9 Badger Gather",
+      "text": "© Badger Gather",
       "where": "The closing line of every page's footer, under the version line: the name the site's copyright stands in."
     },
     "footer.asmTitle": {
@@ -3521,6 +3521,116 @@
       "group": "staff",
       "text": "Choose a picture from the list, or No Picture.",
       "where": "Under an open event when a highlight point's picture is refused."
+    },
+    "staff.ribbons.title": {
+      "group": "staff",
+      "text": "Ribbons",
+      "where": "Heading of the Ribbons part of the staff page, for someone who may publish: the ribbon gallery's whole set."
+    },
+    "staff.ribbons.how": {
+      "group": "staff",
+      "text": "Every ribbon in the Explore Ribbon Meanings gallery, in the order the cards are drawn. A ribbon's artwork is drawn from its colour, so the colour is the choice; there is no picture to pick. Saving the set publishes it, as saving an event does.",
+      "where": "On the staff page's Ribbons part: what the set is, and what saving it does."
+    },
+    "staff.ribbons.save": {
+      "group": "staff",
+      "text": "Save Ribbons",
+      "where": "On the staff page's Ribbons part: button that saves the whole set."
+    },
+    "staff.ribbons.done": {
+      "group": "staff",
+      "text": "The ribbons are saved.",
+      "where": "On the staff page's Ribbons part: what is said when the set is saved."
+    },
+    "staff.ribbons.add": {
+      "group": "staff",
+      "text": "Add a Ribbon",
+      "where": "On the staff page's Ribbons part: button that adds a ribbon to the set."
+    },
+    "staff.ribbons.remove": {
+      "group": "staff",
+      "text": "Take Away",
+      "where": "On the staff page's Ribbons part: button on a ribbon that takes it out of the set."
+    },
+    "staff.ribbons.up": {
+      "group": "staff",
+      "text": "Move up",
+      "where": "On the staff page's Ribbons part: button on a ribbon that draws it before the one above it."
+    },
+    "staff.ribbons.down": {
+      "group": "staff",
+      "text": "Move down",
+      "where": "On the staff page's Ribbons part: button on a ribbon that draws it after the one below it."
+    },
+    "staff.ribbons.conflict": {
+      "group": "staff",
+      "text": "The ribbons were saved somewhere else since this page was opened. The set as it stands now is filled in below; look it over, then save again to replace it.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused because the set changed elsewhere."
+    },
+    "staff.ribbons.field.name": {
+      "group": "staff",
+      "text": "Name",
+      "where": "On the staff page's Ribbons part: the ribbon's name, as its card shows it."
+    },
+    "staff.ribbons.field.tone": {
+      "group": "staff",
+      "text": "Artwork Colour",
+      "where": "On the staff page's Ribbons part: the colour the ribbon's artwork is drawn in."
+    },
+    "staff.ribbons.field.local": {
+      "group": "staff",
+      "text": "Colors of Support Meaning",
+      "where": "On the staff page's Ribbons part: what the ribbon means in Colors of Support, on its line on the page."
+    },
+    "staff.ribbons.field.causes": {
+      "group": "staff",
+      "text": "Causes",
+      "where": "On the staff page's Ribbons part: the causes the ribbon's card lists."
+    },
+    "staff.ribbons.help.causes": {
+      "group": "staff",
+      "text": "One cause per line.",
+      "where": "On the staff page's Ribbons part: help under the causes box: how the lines are read."
+    },
+    "staff.ribbons.field.note": {
+      "group": "staff",
+      "text": "Note (if any)",
+      "where": "On the staff page's Ribbons part: a note the ribbon's card shows under its causes."
+    },
+    "staff.ribbons.tone.plain": {
+      "group": "staff",
+      "text": "No ribbon — a plain line of text",
+      "where": "On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone."
+    },
+    "staff.ribbons.error.title": {
+      "group": "staff",
+      "text": "Every ribbon needs a name, of at most 60 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name."
+    },
+    "staff.ribbons.error.local": {
+      "group": "staff",
+      "text": "A Colors of Support meaning may be at most 300 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long."
+    },
+    "staff.ribbons.error.causes": {
+      "group": "staff",
+      "text": "Every ribbon with artwork needs at least one cause, each of at most 500 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's causes."
+    },
+    "staff.ribbons.error.note": {
+      "group": "staff",
+      "text": "A note may be at most 600 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a note that is too long."
+    },
+    "staff.ribbons.error.tone": {
+      "group": "staff",
+      "text": "Each colour may appear only once, and must be a colour the artwork can be drawn in.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's colour."
+    },
+    "staff.ribbons.error.field": {
+      "group": "staff",
+      "text": "The set could not be saved as it stands. Check each ribbon's words and try again.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a reason with no plainer words."
     },
     "staff.sections.open": {
       "group": "staff",

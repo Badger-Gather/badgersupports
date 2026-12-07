@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1311 keys. Keys are permanent. Required text cannot be published empty; a
+1333 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (57)
@@ -1081,7 +1081,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (714)
+### Staff page and edit button (736)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1491,6 +1491,28 @@ the site adds the markup.
 | `staff.events.error.place` | Choose a room from the list, or No Directions Section. | Under an open event when its room is refused. |  |
 | `staff.events.error.people` | Each person featured needs a name. | Under an open event when a person is refused. |  |
 | `staff.events.error.icon` | Choose a picture from the list, or No Picture. | Under an open event when a highlight point's picture is refused. |  |
+| `staff.ribbons.title` | Ribbons | Heading of the Ribbons part of the staff page, for someone who may publish: the ribbon gallery's whole set. |  |
+| `staff.ribbons.how` | Every ribbon in the Explore Ribbon Meanings gallery, in the order the cards are drawn. A ribbon's artwork is drawn from its colour, so the colour is the choice; there is no picture to pick. Saving the set publishes it, as saving an event does. | On the staff page's Ribbons part: what the set is, and what saving it does. |  |
+| `staff.ribbons.save` | Save Ribbons | On the staff page's Ribbons part: button that saves the whole set. |  |
+| `staff.ribbons.done` | The ribbons are saved. | On the staff page's Ribbons part: what is said when the set is saved. |  |
+| `staff.ribbons.add` | Add a Ribbon | On the staff page's Ribbons part: button that adds a ribbon to the set. |  |
+| `staff.ribbons.remove` | Take Away | On the staff page's Ribbons part: button on a ribbon that takes it out of the set. |  |
+| `staff.ribbons.up` | Move up | On the staff page's Ribbons part: button on a ribbon that draws it before the one above it. |  |
+| `staff.ribbons.down` | Move down | On the staff page's Ribbons part: button on a ribbon that draws it after the one below it. |  |
+| `staff.ribbons.conflict` | The ribbons were saved somewhere else since this page was opened. The set as it stands now is filled in below; look it over, then save again to replace it. | On the staff page's Ribbons part: what is shown when a save is refused because the set changed elsewhere. |  |
+| `staff.ribbons.field.name` | Name | On the staff page's Ribbons part: the ribbon's name, as its card shows it. |  |
+| `staff.ribbons.field.tone` | Artwork Colour | On the staff page's Ribbons part: the colour the ribbon's artwork is drawn in. |  |
+| `staff.ribbons.field.local` | Colors of Support Meaning | On the staff page's Ribbons part: what the ribbon means in Colors of Support, on its line on the page. |  |
+| `staff.ribbons.field.causes` | Causes | On the staff page's Ribbons part: the causes the ribbon's card lists. |  |
+| `staff.ribbons.help.causes` | One cause per line. | On the staff page's Ribbons part: help under the causes box: how the lines are read. |  |
+| `staff.ribbons.field.note` | Note (if any) | On the staff page's Ribbons part: a note the ribbon's card shows under its causes. |  |
+| `staff.ribbons.tone.plain` | No ribbon — a plain line of text | On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone. |  |
+| `staff.ribbons.error.title` | Every ribbon needs a name, of at most 60 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name. |  |
+| `staff.ribbons.error.local` | A Colors of Support meaning may be at most 300 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long. |  |
+| `staff.ribbons.error.causes` | Every ribbon with artwork needs at least one cause, each of at most 500 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's causes. |  |
+| `staff.ribbons.error.note` | A note may be at most 600 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a note that is too long. |  |
+| `staff.ribbons.error.tone` | Each colour may appear only once, and must be a colour the artwork can be drawn in. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's colour. |  |
+| `staff.ribbons.error.field` | The set could not be saved as it stands. Check each ribbon's words and try again. | On the staff page's Ribbons part: what is shown when a save is refused for a reason with no plainer words. |  |
 | `staff.sections.open` | Sections | Staff page, button that opens a page's sections. |  |
 | `staff.sections.title` | Sections of {{title}} | Staff page, heading of one page's sections. | `{{title}}` |
 | `staff.sections.up` | Move {{name}} up | Staff page, button name for screen readers. | `{{name}}` |

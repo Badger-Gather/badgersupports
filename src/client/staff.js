@@ -1904,6 +1904,132 @@ function eventsSection() {
   return section;
 }
 
+
+/* ---------- ribbons ---------- */
+
+/* A refused ribbon save, said in the set's own words: the code the server sent, and the words
+   for it. */
+const RIBBON_ERROR_WORDS = { "ribbon.title": "staff.ribbons.error.title", "ribbon.local": "staff.ribbons.error.local",
+  "ribbon.causes": "staff.ribbons.error.causes", "ribbon.note": "staff.ribbons.error.note",
+  "ribbon.tone": "staff.ribbons.error.tone", "ribbon.references": "staff.ribbons.error.field",
+  "ribbon.field": "staff.ribbons.error.field" };
+
+/* The Ribbons part: the ribbon gallery's whole set — each ribbon's name, its artwork's colour,
+   the Colors of Support meaning its line carries, and the causes its card lists — in the order
+   the cards are drawn. The set is saved whole, as one change that publishes, the way the
+   Feeling Check-In's set is saved. A ribbon's artwork is drawn, not a photo: its colour is the
+   choice, and the sources kept with the meanings travel through a save unseen. */
+function ribbonsSection() {
+  const body = el("div", {}, el("p", { textContent: t("staff.pages.loading") }));
+  const section = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-ribbons-h", textContent: t("staff.ribbons.title") }), el("p", { textContent: t("staff.ribbons.how") }), body);
+  section.setAttribute("aria-labelledby", "staff-ribbons-h");
+  let list = null;
+
+  const rowsBox = el("div", {});
+  const problem = el("div", { hidden: true });
+  const addBtn = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.add") });
+  const saveBtn = el("button", { type: "submit", className: "btn", textContent: t("staff.ribbons.save") });
+  const form = el("form", { className: "staff-form", noValidate: true }, problem, rowsBox,
+    el("div", { className: "staff-actions" }, addBtn, saveBtn));
+  const lines = (ta) => ta.value.split("\n").map((x) => x.trim()).filter(Boolean);
+  const toneName = (tone) => tone.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+
+  function row(r = {}) {
+    const title = textInput(r.title || "");
+    const tone = el("select", {}, el("option", { value: "", textContent: t("staff.ribbons.tone.plain") }),
+      ...(list?.tones || []).map((n) => el("option", { value: n, textContent: toneName(n) })));
+    tone.value = r.tone || "";
+    const local = textInput(r.local || "");
+    const causes = el("textarea", { rows: 4 });
+    causes.value = (r.causes || []).join("\n");
+    const note = textInput(r.note || "");
+    const localF = field(t("staff.ribbons.field.local"), local);
+    const causesF = field(t("staff.ribbons.field.causes"), causes, t("staff.ribbons.help.causes"));
+    const noteF = field(t("staff.ribbons.field.note"), note);
+    const up = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.up") });
+    const down = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.down") });
+    const away = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.remove") });
+    const box = el("div", { className: "staff-form" },
+      field(t("staff.ribbons.field.name"), title), field(t("staff.ribbons.field.tone"), tone),
+      localF, causesF, noteF,
+      el("div", { className: "staff-actions" }, up, down, away));
+    box.ribbon = { title, tone, local, causes, note, references: r.references || [] };
+    const sync = () => {
+      const plain = !tone.value;
+      localF.hidden = causesF.hidden = noteF.hidden = plain;
+      const rows = [...rowsBox.children];
+      up.disabled = rows.indexOf(box) <= 0;
+      down.disabled = rows.indexOf(box) === rows.length - 1;
+      away.disabled = rows.length <= 1;
+    };
+    box.ribbon.sync = sync;
+    tone.addEventListener("change", sync);
+    up.addEventListener("click", () => { box.previousElementSibling?.before(box); syncAll(); });
+    down.addEventListener("click", () => { box.nextElementSibling?.after(box); syncAll(); });
+    away.addEventListener("click", () => { box.remove(); syncAll(); });
+    return box;
+  }
+  const syncAll = () => { for (const b of rowsBox.children) b.ribbon.sync(); addBtn.disabled = rowsBox.children.length >= (list?.limits?.count || 60); };
+  const collect = () => [...rowsBox.children].map((b) => {
+    const f = b.ribbon;
+    const out = { tone: f.tone.value || null, title: f.title.value.trim(), local: f.local.value.trim(),
+      causes: lines(f.causes), references: f.references };
+    const note = f.note.value.trim();
+    if (note) out.note = note;
+    return out;
+  });
+  const fill = (ribbons) => { rowsBox.replaceChildren(...ribbons.map(row)); syncAll(); };
+  addBtn.addEventListener("click", () => {
+    const used = new Set(collect().map((r) => r.tone));
+    const free = (list?.tones || []).find((n) => !used.has(n));
+    const box = row(free ? { tone: free, title: toneName(free) } : {});
+    rowsBox.append(box);
+    syncAll();
+    box.ribbon.title.focus();
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (isBusy(saveBtn)) return;
+    const undo = busy(saveBtn, t("staff.pages.saving"));
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "ribbons", ribbons: collect(), expected: list.version } }).catch(offline);
+    undo();
+    if (!section.isConnected) return;
+    if (r.status === 409 && r.body.current) {
+      list = { ...list, version: r.body.current, ribbons: Array.isArray(r.body.ribbons) ? r.body.ribbons : list.ribbons };
+      fill(list.ribbons);
+      problem.replaceChildren(noteBox(t("staff.ribbons.conflict")));
+      problem.hidden = false;
+      say(t("staff.ribbons.conflict"));
+      return;
+    }
+    if (r.status === 422 || r.status === 400) {
+      const key = RIBBON_ERROR_WORDS[r.body.error || ""] || "staff.pages.error.failed";
+      problem.replaceChildren(noteBox(t(key)));
+      problem.hidden = false;
+      say(t(key));
+      return;
+    }
+    if (r.status !== 200) { const [box, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r); problem.replaceChildren(box); problem.hidden = false; say(words); return; }
+    problem.hidden = true;
+    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.ribbons.done"));
+    published();
+    pagesChanged();
+    await load();
+    if (form.isConnected && (!document.activeElement || document.activeElement === document.body)) saveBtn.focus();
+  });
+  async function load() {
+    const r = await call("/api/staff/ribbons").catch(offline);
+    if (!section.isConnected) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    list = r.body;
+    body.replaceChildren(form);
+    fill(list.ribbons);
+  }
+  load();
+  return section;
+}
+
 /* ---------- earlier versions ---------- */
 
 function versionsSection(me) {
@@ -2124,6 +2250,7 @@ function showTools(me) {
   add("pages", pages && pagesSection(me, (d) => overview?.notePages(d)), "staff.pages.title");
   add("rooms", me.canPublish && roomsSection(), "staff.rooms.title");
   add("events", me.canPublish && eventsSection(), "staff.events.title");
+  add("ribbons", me.canPublish && ribbonsSection(), "staff.ribbons.title");
   add("versions", pages && versionsSection(me), "staff.versions.title");
   add("settings", me.canPublish && settingsSection(me), "staff.settings.title");
   add("rights", me.canPublish && rightsSection(me), "staff.rights.title");

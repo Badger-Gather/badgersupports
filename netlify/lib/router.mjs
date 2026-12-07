@@ -39,7 +39,7 @@ import { geocodeAddress } from "./transit.mjs";
 import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
-import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
+import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, ribbonsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
@@ -606,7 +606,7 @@ async function pagesRoute(req, _m, _c, who) {
   return json(200, { ok: true, ...(await pagesList()) });
 }
 
-export const PAGE_ACTIONS = new Set(["add", "copy", "details", "publish", "retire", "putBack", "menu", "settings", "room", "event", ...SECTION_ACTIONS]);
+export const PAGE_ACTIONS = new Set(["add", "copy", "details", "publish", "retire", "putBack", "menu", "settings", "room", "event", "ribbons", ...SECTION_ACTIONS]);
 
 /* One change to the pages, the menu or the site's settings. JSON from this site only; `expected` is the version the
    tab started from. Every change publishes and clears every page and feed (publishAll): the menu, the titles and the
@@ -629,6 +629,12 @@ async function pagesChangeRoute(req, _m, context, who) {
 async function eventsRoute(req, _m, _c, who) {
   need(who, "site.publish");
   return json(200, { ok: true, ...(await eventsList()) });
+}
+
+/* Every ribbon as drawn now, for the Ribbons part: a publisher's, as changing them is. */
+async function ribbonsRoute(req, _m, _c, who) {
+  need(who, "site.publish");
+  return json(200, { ok: true, ...(await ribbonsList()) });
 }
 
 async function roomsRoute(req, _m, _c, who) {
@@ -867,6 +873,7 @@ export const ROUTES = [
   { name: "sections", method: "GET", pattern: /^\/api\/staff\/sections\/(pg-[a-z0-9-]{1,60})$/, tier: "director", run: sectionsRoute },
   { name: "rooms", method: "GET", pattern: /^\/api\/staff\/rooms$/, tier: "director", run: roomsRoute },
   { name: "staffEvents", method: "GET", pattern: /^\/api\/staff\/events$/, tier: "director", run: eventsRoute },
+  { name: "staffRibbons", method: "GET", pattern: /^\/api\/staff\/ribbons$/, tier: "director", run: ribbonsRoute },
   { name: "versions", method: "GET", pattern: /^\/api\/staff\/versions$/, tier: "director", run: versionsRoute },
   { name: "restore", method: "POST", pattern: /^\/api\/staff\/versions\/([1-9][0-9]{0,8})\/restore$/, tier: "director", run: restoreRoute },
   { name: "staffAny", method: "*", pattern: /^\/api\/staff(\/.*)?$/, tier: "director", run: async () => { throw new HttpError(404, "not.found"); } },

@@ -4,7 +4,16 @@ import { html, raw } from "../html.mjs";
 import { icon } from "../icons.mjs";
 import { linkProblem } from "../../shared/links.mjs";
 
-const ORDER = ["red","maroon","orange","gold","yellow","bright-green","lime","green","jade","teal","teal-purple","turquoise","light-blue","blue","dark-blue","two-tone-blue","denim","periwinkle","lavender","purple","pink","pink-blue","silver","gray","white","black","parkinsons"];
+export const RIBBON_ORDER = ["red","maroon","orange","gold","yellow","bright-green","lime","green","jade","teal","teal-purple","turquoise","light-blue","blue","dark-blue","two-tone-blue","denim","periwinkle","lavender","purple","pink","pink-blue","silver","gray","white","black","parkinsons"];
+const ORDER = RIBBON_ORDER;
+/* The colour words an item's text opens with for each tone: the words a person would ask
+   for, which are also how the item's colour is read back (ALIASES below). They belong to the
+   tone, never to the group's title, so a group may be renamed without moving its ribbon. */
+export const RIBBON_ITEM_LABELS = { lime: "Lime Green", green: "Dark Green", "teal-purple": "Teal & Purple",
+  black: "Black / Gray", "pink-blue": "Pink & Blue", "two-tone-blue": "Two-Tone Blue", denim: "Blue Denim",
+  parkinsons: "Parkinson\u2019s UK" };
+/* A tone's colour words: its own label above, or its name in words. */
+export const ribbonItemLabel = (tone) => RIBBON_ITEM_LABELS[tone] || tone.replaceAll("-", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const ALIASES = new Map(ORDER.map(t => [t.replaceAll("-", " "), t]));
 
 for (const [name,tone] of [["lime green","lime"],["dark green","green"],["teal & purple","teal-purple"],["black / gray","black"],["pink & blue","pink-blue"],["two-tone blue","two-tone-blue"],["blue denim","denim"],["parkinson’s uk","parkinsons"],["parkinson's uk","parkinsons"]]) ALIASES.set(name,tone);
@@ -62,7 +71,8 @@ export default {
   type:"ribbons", label:"Ribbon cards", fields:{title:"text!",items:"words!",meanings:"ribbonmeanings!",note:"text",openLabel:"text!",closeLabel:"text!",dialogLabel:"text!",localLabel:"text!",otherLabel:"text!"},
   data:[], styles:"ribbons.css", client:"ribbons.js", analytics:"none", loading:"lazy",
   render(b,ctx) {
-    const items=b.items.map((w,i)=>({...ribbonItem(w,b.meanings),id:`${b.id}-r${i}`})).sort((a,z)=>(a.entry?ORDER.indexOf(a.tone):999)-(z.entry?ORDER.indexOf(z.tone):999));
+    const drawn=b.items.map((w,i)=>({...ribbonItem(w,b.meanings),id:`${b.id}-r${i}`}));
+    const items=b.ordered?drawn:drawn.sort((a,z)=>(a.entry?ORDER.indexOf(a.tone):999)-(z.entry?ORDER.indexOf(z.tone):999));
     return html`<section id="${b.anchor||b.id}" class="ribbon-gallery band" aria-labelledby="${b.id}-h" data-block="${b.id}" data-ribbon-gallery><div class="wrap">
       <header class="ribbon-gallery-head"><h2 id="${b.id}-h">${b.title}</h2>${b.note?html`<p>${b.note}</p>`:""}</header>
       <ul class="ribbon-grid">${items.map(item=>item.entry?html`<li><details class="ribbon-card"><summary><span class="ribbon-card-art">${ribbonArt(item.tone,item.id)}</span><span class="ribbon-caption"><span class="ribbon-name">${item.entry.title}</span><span class="ribbon-open"><span class="sr-only">${b.openLabel}</span>${icon("plus")}</span></span></summary>${details(item,b)}</details></li>`:html`<li class="ribbon-card ribbon-plain"><p>${item.text}</p></li>`)}</ul>

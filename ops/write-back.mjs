@@ -24,7 +24,7 @@ import { isDirect } from "./direct.mjs";
  */
 
 import { applyRecords, writeBackProblems, staleRecords, sameJson } from "../src/shared/records.mjs";
-import { SETTING_CHECKS, cleanHubEvent } from "../src/shared/structure.mjs";
+import { SETTING_CHECKS, cleanHubEvent, cleanRibbons } from "../src/shared/structure.mjs";
 import { placeProblems } from "../src/render/places.mjs";
 import { hubEventProblems } from "../src/render/hubevents.mjs";
 import { finish } from "./finish.mjs";
@@ -47,7 +47,8 @@ export function readTree(root = ROOT) {
   return {
     site: readJson(root, "content/site.json"), mood: readJson(root, "content/widgets/mood.json"),
     hub: readJson(root, "content/hub-events.json"), places, placeFiles,
-    raws: { site: readRaw(root, "content/site.json"), mood: readRaw(root, "content/widgets/mood.json"), hub: readRaw(root, "content/hub-events.json"), places: placeRaws },
+    ribbonPage: fs.existsSync(path.join(root, "content/pages/ribbons.json")) ? readJson(root, "content/pages/ribbons.json") : null,
+    raws: { site: readRaw(root, "content/site.json"), mood: readRaw(root, "content/widgets/mood.json"), hub: readRaw(root, "content/hub-events.json"), places: placeRaws, ribbonPage: fs.existsSync(path.join(root, "content/pages/ribbons.json")) ? readRaw(root, "content/pages/ribbons.json") : "" },
   };
 }
 
@@ -103,6 +104,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   if (bundle.settings) { const s = {}; for (const k of Object.keys(bundle.settings)) s[k] = SETTING_CHECKS[k](bundle.settings[k]); checked.settings = s; }
   if (bundle.mood) checked.mood = SETTING_CHECKS.moodCheckin(bundle.mood);
   if (bundle.events) { const ev = {}; for (const [id, rec] of Object.entries(bundle.events)) ev[id] = cleanHubEvent(rec, { media, places: before.places }); checked.events = ev; }
+  if (bundle.ribbons) checked.ribbons = cleanRibbons(bundle.ribbons);
   bundle = checked;
 
   const merged = applyRecords(before, bundle);
@@ -122,6 +124,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   if (bundle.settings) put("content/site.json", merged.site, before.raws.site);
   if (bundle.mood) put("content/widgets/mood.json", merged.mood, before.raws.mood);
   if (bundle.events) put("content/hub-events.json", merged.hub, before.raws.hub);
+  if (bundle.ribbons) put("content/pages/ribbons.json", merged.ribbonPage, before.raws.ribbonPage);
   if (bundle.rooms) for (const id of Object.keys(bundle.rooms)) put(`content/places/${before.placeFiles[id]}`, merged.places[id], before.raws.places[id]);
 
   /* Read back and prove it: every record now stands in its file as the bundle holds it, and
@@ -141,6 +144,10 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     const kept = (hub) => (hub.events || []).filter((e) => !(e.id in bundle.events));
     if (after.hub.about !== before.hub.about || after.hub.schema !== before.hub.schema || !sameJson(kept(after.hub), kept(before.hub))) verify.push("content/hub-events.json: something outside the saved events changed while writing");
   }
+  if (bundle.ribbons) {
+    const strip = (page) => { const c = structuredClone(page); c.blocks = (c.blocks || []).filter((b) => b.type !== "ribbons"); return c; };
+    if (!sameJson(strip(after.ribbonPage), strip(before.ribbonPage))) verify.push("content/pages/ribbons.json: something outside the ribbons block changed while writing");
+  }
   if (verify.length) throw stop([...verify.map((p) => `written, but not proved: ${p}`), `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`]);
 
   fs.rmSync(bundlePath);
@@ -149,6 +156,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     ...(bundle.mood ? ["the feeling check-in's set"] : []),
     ...Object.keys(bundle.rooms || {}).map((id) => `room "${id}"`),
     ...Object.keys(bundle.events || {}).map((id) => `event "${id}"`),
+    ...(bundle.ribbons ? ["the ribbons"] : []),
   ];
   for (const rel of written) log(`wrote ${rel}`);
   log(`Write-back done: ${records.length ? records.join(", ") : "no records"} now stand in the files, and ${shown} was removed.`);

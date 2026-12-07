@@ -59,6 +59,7 @@ import { BLOCKS } from "../render/registry.mjs";
 import { editProblem, valueProblem } from "./edits.mjs";
 import { ICONS } from "../render/icons.mjs";
 import { EVENT_LIMITS, EVENT_PROGRAMS, HUB_EVENT_SCHEMA, sortHubEvents } from "../render/hubevents.mjs";
+import { ribbonItem, isRibbonTone, RIBBON_ORDER, ribbonItemLabel } from "../render/blocks/ribbons.mjs";
 
 export const STRUCTURE_SCHEMA = "bss.structure/1";
 export const emptyStructure = () => ({ schema: STRUCTURE_SCHEMA, pages: {}, menu: null, removed: [], entries: {} });
@@ -535,6 +536,97 @@ export function layHubEvents(seed, saved, { media = null, places = null } = {}) 
 /* What the staff page shows of an event: the record itself, as the Hub Events part edits it whole. */
 export const hubEventFields = (ev) => structuredClone(ev);
 
+
+/* ---------- ribbons: the whole set, made and kept here ---------- */
+
+/* The Ribbons part of the staff page saves the ribbon gallery's whole set at once, the way the
+   Feeling Check-In part saves its set: an ordered list of records, one per ribbon. A record is
+   { tone, title, local, causes, note?, references }: the tone is the artwork the master ribbon
+   is recoloured to (src/render/blocks/ribbons.mjs draws the artwork; there is no image file to
+   choose), the title is the name on the card, `local` is the Colors of Support meaning the
+   ribbon's line carries on this site, causes are the meanings the card lists, and references
+   are the sources kept as the meanings' metadata, carried through a save unseen. A record with
+   no tone is a plain line of text, drawn as it is written. The set replaces the build's whole
+   set: its order is the order the cards are drawn in. */
+export const RIBBON_LIMITS = { count: 60, title: 60, local: 300, causes: 40, cause: 500, note: 600, references: 4, referenceLabel: 120 };
+const RIBBON_FIELDS = new Set(["tone", "title", "local", "causes", "note", "references"]);
+
+export function cleanRibbon(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("ribbon.field");
+  if (Object.keys(raw).some((k) => !RIBBON_FIELDS.has(k))) fail("ribbon.field");
+  const tone = raw.tone === undefined || raw.tone === null || raw.tone === "" ? null : raw.tone;
+  if (tone !== null && (typeof tone !== "string" || !isRibbonTone(tone))) fail("ribbon.tone");
+  const title = eventWord(raw.title, "ribbon.title", RIBBON_LIMITS.title);
+  if (tone === null) return { tone: null, title, local: "", causes: [], references: [] };
+  const local = eventWord(raw.local, "ribbon.local", RIBBON_LIMITS.local, { optional: true });
+  if (!Array.isArray(raw.causes) || !raw.causes.length || raw.causes.length > RIBBON_LIMITS.causes) fail("ribbon.causes");
+  const causes = raw.causes.map((c) => eventWord(c, "ribbon.causes", RIBBON_LIMITS.cause));
+  const refs = raw.references === undefined || raw.references === null ? [] : raw.references;
+  if (!Array.isArray(refs) || !refs.length || refs.length > RIBBON_LIMITS.references) fail("ribbon.references");
+  const references = refs.map((r) => {
+    if (!r || typeof r !== "object" || Array.isArray(r) || Object.keys(r).some((k) => !["label", "href"].includes(k))) fail("ribbon.references");
+    const label = eventWord(r.label, "ribbon.references", RIBBON_LIMITS.referenceLabel);
+    if (typeof r.href !== "string" || valueProblem("link", r.href)) fail("ribbon.references");
+    return { label, href: r.href.trim() };
+  });
+  const out = { tone, title, local, causes, references };
+  const note = eventWord(raw.note, "ribbon.note", RIBBON_LIMITS.note, { optional: true });
+  if (note) out.note = note;
+  return out;
+}
+
+/* The whole set, checked: at least one ribbon, no tone twice (one card per colour), every
+   record passing its own check. */
+export function cleanRibbons(list) {
+  if (!Array.isArray(list) || !list.length || list.length > RIBBON_LIMITS.count) fail("ribbon.field");
+  const out = list.map((r) => cleanRibbon(r));
+  const tones = out.filter((r) => r.tone).map((r) => r.tone);
+  if (new Set(tones).size !== tones.length) fail("ribbon.tone");
+  return out;
+}
+
+/* Save the whole ribbon set (the Ribbons part sends it as one change). */
+function ribbonsChange(doc, change) {
+  doc.ribbons = cleanRibbons(change.ribbons);
+  return { doc };
+}
+
+/* The ribbon set as the build's files hold it, in the order the cards are drawn: what the
+   Ribbons part of the staff page opens with, and what a saved set is laid over. */
+export function ribbonFields(block) {
+  if (!block) return [];
+  const drawn = (block.items || []).map((w) => ribbonItem(w, block.meanings));
+  if (!block.ordered) drawn.sort((a, z) => (a.entry ? RIBBON_ORDER.indexOf(a.tone) : 999) - (z.entry ? RIBBON_ORDER.indexOf(z.tone) : 999));
+  return drawn.map((d) => (d.entry
+    ? { tone: d.tone, title: d.entry.title, local: d.local, causes: [...(d.entry.causes || [])],
+        ...(d.entry.note ? { note: d.entry.note } : {}), references: structuredClone(d.entry.references || []) }
+    : { tone: null, title: d.text, local: "", causes: [], references: [] }));
+}
+
+/* A ribbons block with a saved set laid over it: the items and meanings rebuilt from the set,
+   in the set's order (the block is marked ordered, so the drawing keeps that order rather than
+   the colour order), each item keeping the size the build's item of its colour had. A set that
+   no longer passes its check leaves the build's block standing. With nothing saved, the
+   build's block as it is. */
+export function layRibbons(block, saved) {
+  if (!block || !saved) return block;
+  let list;
+  try { list = cleanRibbons(saved); } catch { return block; }
+  const sizes = new Map();
+  for (const w of block.items || []) {
+    const d = ribbonItem(w, block.meanings);
+    if (d.tone && !sizes.has(d.tone)) sizes.set(d.tone, typeof w === "object" && Number.isFinite(w.size) ? w.size : 2);
+  }
+  const meanings = {}, items = [];
+  for (const r of list) {
+    if (!r.tone) { items.push({ text: r.title, size: 2 }); continue; }
+    meanings[r.tone.replaceAll("-", "_")] = { title: r.title, causes: r.causes, ...(r.note ? { note: r.note } : {}), references: r.references };
+    const label = ribbonItemLabel(r.tone);
+    items.push({ text: r.local ? `${label} \u2014 ${r.local}` : label, size: sizes.get(r.tone) ?? 2 });
+  }
+  return { ...block, items, meanings, ordered: true };
+}
+
 /* A title without the site's name: one trailing " — <name>" taken off, or, on the home page (`first`), one leading
    "<name> — ", for each name in `names` (the build's and the current one). A title stored before titles were kept
    without the name draws it once. */
@@ -835,6 +927,7 @@ export function applyChange(current, change, ctx) {
   if (change.action === "settings") return settingsChange(doc, change);
   if (change.action === "room") return roomChange(doc, change, ctx);
   if (change.action === "event") return eventChange(doc, change, ctx);
+  if (change.action === "ribbons") return ribbonsChange(doc, change);
 
   switch (change.action) {
     case "add":

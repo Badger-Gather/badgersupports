@@ -15,7 +15,7 @@ import { personPages } from "./team.mjs";
 import { formPreviewPages } from "./blocks/form.mjs";
 import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
-import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, trimSlash } from "../shared/structure.mjs";
+import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, layRibbons, trimSlash } from "../shared/structure.mjs";
 import { programForPage } from "../shared/programs.mjs";
 
 /* The colour each page wears, so a link to it (a circle in the hero, a door) can wear it too ... */
@@ -62,6 +62,9 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
   const authored = [...structuredClone(snap.floor.pages), ...made];
   if (structure) addMadeSections(structure, authored);
   const overlay = applyEdits(edits, { site, pages: authored, text: snap.floor.text }, { media: new Set((snap.media?.items || []).map((m) => m.id)) });
+  /* A saved ribbon set stands over the ribbons page's gallery block, as a saved event stands
+     over the build's record: the set replaces the block's items and meanings whole. */
+  if (structure?.ribbons) for (const p of authored) for (const b of p.blocks || []) if (b.type === "ribbons") Object.assign(b, layRibbons(b, structure.ribbons));
   const text = resolveText(snap.textRegistry, { ...snap.textEdits, ...overlay.textEdits });
   const t = makeT(text);
   const roomIds = Object.keys(structure?.rooms || {});
