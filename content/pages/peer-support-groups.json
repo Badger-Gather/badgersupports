@@ -30,6 +30,10 @@
           "icon": "mail"
         }
       ],
+      "embed": {
+        "title": "Badger Supports on Instagram: peer support groups",
+        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
+      },
       "upcoming": {
         "source": "events",
         "program": "peer"
@@ -38,10 +42,6 @@
         "label": "Find a Group This Week",
         "href": "#b-pg-days",
         "icon": "calendar"
-      },
-      "embed": {
-        "title": "Badger Supports on Instagram: peer support groups",
-        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
       }
     },
     {
@@ -84,7 +84,7 @@
         },
         {
           "term": "Walk In",
-          "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like. Running a little late? That’s okay — just come in."
+          "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like."
         }
       ]
     },
@@ -94,6 +94,7 @@
       "variant": "topics",
       "program": "peer",
       "title": "What a Group Is Like",
+      "lead": "Free, student-led peer support for enrolled UW–Madison students.",
       "topics": [
         {
           "term": "Why",
@@ -101,7 +102,7 @@
         },
         {
           "term": "What",
-          "text": "Groups include a short check-in and an activity, with room for conversation."
+          "text": "Groups include a short check-in and an activity, with room for conversation. You choose what to share."
         },
         {
           "term": "How",
@@ -180,7 +181,7 @@
             "Contribute to our campus-wide awareness ribbon campaign!"
           ],
           "icon": "ribbon",
-          "photo": "m-peer-tabling-table",
+          "photo": "m-peer-ribbon",
           "link": {
             "label": "Learn More",
             "href": "/initiatives/ribbons/"
@@ -219,12 +220,13 @@
       "id": "b-pg-request",
       "type": "cta",
       "title": "Request a Peer Support Group",
+      "body": "For your student organization, campus unit, or yourself!",
       "primary": {
         "label": "Request a Peer Support Group",
         "href": "/request-a-program/"
       },
       "photos": [
-        "m-peer-facilitator-panel"
+        "m-people-welcome"
       ]
     },
     {

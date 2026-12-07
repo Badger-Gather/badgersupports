@@ -111,7 +111,7 @@
           "id": "option_3",
           "type": "datetime",
           "label": "Third choice",
-          "required": false
+          "required": true
         },
         {
           "id": "location",
@@ -152,7 +152,7 @@
           "id": "group_notes",
           "type": "long",
           "label": "Anything we should know about your group?",
-          "required": false,
+          "required": true,
           "maxLength": 4000,
           "rows": 4,
           "review": "Required in the Google Form."
@@ -161,7 +161,7 @@
           "id": "access_needs",
           "type": "long",
           "label": "Access needs or accommodations for your group",
-          "required": false,
+          "required": true,
           "maxLength": 2000,
           "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
@@ -181,7 +181,6 @@
     "connectQueue": "programs.workshop-requests",
     "owner": "Programs",
     "receipt": "proposed",
-    "notify": "on",
     "backup": "proposed"
   },
   "source": {

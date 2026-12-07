@@ -11,13 +11,14 @@
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Building Support Networks",
+      "lead": "Creating a foundation for personal growth, resilience, and long-term success.",
       "body": [
         "Building Support Networks was created in collaboration with the 2025-2026 Badger Supports Programs Team."
       ],
       "links": [
         {
           "label": "Request a Workshop",
-          "href": "/forms/workshop-request/?topic=support_network",
+          "href": "/join/request-a-workshop/",
           "icon": "back"
         }
       ],
@@ -44,24 +45,6 @@
       "preview": [
         "The Circle of Support places you at the center, surrounded by emotional, academic, practical, and professional support. Support can come from people, communities, and resources.",
         "Think of one connection in each category. Which connection could you strengthen, and where could you turn when you need a different kind of support?"
-      ]
-    },
-    {
-      "id": "b-btw-sn-explore",
-      "type": "text",
-      "title": "More places to find your people",
-      "body": [
-        "The Campus Events Explorer gathers clubs, communities and social gatherings from UW-Madison Events and the Wisconsin Union, alongside Badger Supports programs."
-      ],
-      "links": [
-        {
-          "label": "Campus Events Explorer",
-          "href": "/explore/events/"
-        },
-        {
-          "label": "Explore Campus",
-          "href": "/explore/"
-        }
       ]
     },
     {

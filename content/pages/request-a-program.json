@@ -12,9 +12,9 @@
       "title": "Request a Program",
       "lead": "Free for any UW–Madison student or student group.",
       "photos": [
-        "m-workshop-directors-session",
+        "m-workshop-herald-team",
         "m-peer-circle",
-        "m-workshop-housing-hall"
+        "m-workshop-room"
       ],
       "body": [
         "Bring a workshop, a peer support group or a volunteer training to your organization, class, residence hall or team. Choose a program, tell us about your group, and we will follow up to plan it."
@@ -113,6 +113,7 @@
       "variant": "topics",
       "program": "workshops",
       "title": "Wellness Workshops",
+      "lead": "Sessions are fully tailored to the requesting audience.",
       "body": [
         "Interactive, customized educational sessions on:"
       ],
@@ -144,8 +145,7 @@
           "label": "Learn More on Our Workshops Page",
           "href": "/join/request-a-workshop/"
         }
-      ],
-      "boxed": true
+      ]
     },
     {
       "id": "b-rp-groups",
@@ -164,11 +164,8 @@
       ],
       "photos": [
         "m-program-paintings",
-        "m-peer-hub-chat"
-      ],
-      "icon": "chat",
-      "program": "peer",
-      "boxed": true
+        "m-peer-talk"
+      ]
     },
     {
       "id": "b-rp-training",
@@ -188,10 +185,8 @@
       ],
       "photos": [
         "m-program-audience",
-        "m-workshop-training-room"
-      ],
-      "icon": "badge",
-      "boxed": true
+        "m-involved-volunteers"
+      ]
     },
     {
       "id": "b-rp-housing",
@@ -212,11 +207,8 @@
       ],
       "photos": [
         "m-workshop-panel",
-        "m-workshop-housing-questions"
-      ],
-      "icon": "house",
-      "program": "workshops",
-      "boxed": true
+        "m-workshop-housing-team"
+      ]
     },
     {
       "id": "b-rp-spill",

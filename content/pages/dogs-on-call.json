@@ -15,9 +15,9 @@
       "program": "other",
       "series": "dogs-on-call",
       "photos": [
-        "m-dogs-lab-hero",
-        "m-dogs-two",
-        "m-dogs-session-wide"
+        "m-dogs-corgi",
+        "m-dogs-black-dog",
+        "m-openhouse-golden-retriever"
       ],
       "links": [
         {
@@ -40,32 +40,18 @@
     },
     {
       "id": "b-dc-about",
-      "type": "statement",
-      "program": "other",
-      "text": "Every session is free and drop-in. All are welcome!",
-      "points": [
-        {
-          "icon": "paw",
-          "text": "Free"
-        },
-        {
-          "icon": "paw",
-          "text": "Drop-In"
-        },
-        {
-          "icon": "hand",
-          "text": "All Are Welcome"
-        }
-      ],
+      "type": "text",
       "body": [
-        "Dogs on Call is brought to the Student Mental Health Hub in collaboration with Badger Supports and UHS-Prevention. Find other campus visits on the Dogs on Call Calendar."
+        "Every session is FREE & drop-in. All are welcome!",
+        "Dogs on Call is brought to the Student Mental Health Hub in collaboration with Badger Supports and UHS-Prevention.",
+        "Find other campus visits on the Dogs on Call Calendar."
       ],
-      "primary": {
-        "label": "Dogs on Call Calendar",
-        "href": "https://dogsoncall.org/calendar-of-events/",
-        "icon": "calendar"
-      },
       "links": [
+        {
+          "label": "Dogs on Call Calendar",
+          "href": "https://dogsoncall.org/calendar-of-events/",
+          "icon": "out"
+        },
         {
           "label": "UHS-Prevention",
           "href": "https://www.uhs.wisc.edu/prevention/",

@@ -13,31 +13,22 @@ const read = (p) => fs.readFileSync(path.join(OUT, p), "utf8");
 const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "fixtures", "resources.json"), "utf8"));
 const pageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "pages", "resources.json"), "utf8"));
 let page;
-/* First use (C-23): the page carries the reveal's first set of cards; the whole list rides in
-   the data file beside the page. Card assertions read the file's cards — the same strings the
-   page used to carry, drawn by the same hand. */
-let cards;
 const card = (id) => {
-  const a = cards.indexOf(`data-res="${id}"`);
-  assert.ok(a >= 0, `card ${id}`);
-  return cards.slice(a, cards.indexOf("</li>", a));
+  const a = page.indexOf(`data-res="${id}"`);
+  assert.ok(a > 0, `card ${id}`);
+  return page.slice(a, page.indexOf("</li>", a));
 };
 const button = (id) => card(id).match(/<a [^>]*class="btn res-go"[^>]*>(?:<span class="go-label">)?([^<]*)/)?.[1];
 
 test.before(async () => {
   await build({ out: OUT, serverDir: path.join(OUT, "_server"), media: false, today: "2026-10-20" });
   page = read("resources/index.html");
-  cards = JSON.parse(read("resources/resources-data.json")).cards.join("");
 });
 
 test("every record in the source is a card, on campus first, and the list works without a script", () => {
-  const ids = [...cards.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
+  const ids = [...page.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, fixture.resources.length);
   assert.deepEqual([...ids].sort(), fixture.resources.map((r) => r.id).sort());
-  const onPage = [...page.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(onPage.length < ids.length, "the page itself carries a first set, not the whole list");
-  assert.deepEqual(onPage, ids.filter((id) => onPage.includes(id)), "the page's cards are the file's first set, in the list's order");
-  assert.match(page, /data-res-src="\/resources\/resources-data\.json"/, "the page names the data file beside it");
   const campus = ids.map((id) => fixture.resources.find((r) => r.id === id).location.campus);
   assert.ok(campus.lastIndexOf("on_campus") < campus.indexOf("madison_community"), "on campus before Madison");
   assert.ok(campus.lastIndexOf("madison_community") < campus.indexOf("national"), "Madison before national");
@@ -45,14 +36,6 @@ test("every record in the source is a card, on campus first, and the list works 
   assert.match(page, /<details class="res-more"><summary>Additional Details<\/summary>/, "details open in place");
   assert.ok(page.includes(fixture.label), "a sample list says it is a sample");
   assert.match(page, /Last Updated [A-Z][a-z]+ \d{1,2}, \d{4}/);
-});
-
-test("the search and topics stick under the site header while the list scrolls", () => {
-  const css = fs.readFileSync(path.join(ROOT, "src", "styles", "blocks.css"), "utf8");
-  assert.match(css, /\.resources \.res-tools \{ position: sticky; top: calc\(var\(--header-h\) \+ 2px\);/, "the tools stick directly under the header");
-  assert.match(css, /\.res-tools\.is-stuck \.res-topics \{ flex-wrap: nowrap;/, "stuck, the topics ride in one row so the bar stays small");
-  const client = fs.readFileSync(path.join(ROOT, "src", "client", "resources.js"), "utf8");
-  assert.match(client, /classList\.toggle\("is-stuck"/, "the script marks the tools stuck");
 });
 
 test("only topics a resource carries are offered, and the old resource pages open theirs", () => {
@@ -70,8 +53,8 @@ test("only topics a resource carries are offered, and the old resource pages ope
 });
 
 test("no button calls, texts or emails: those say View Details, and the number stays on the card", () => {
-  assert.doesNotMatch(cards, /<a [^>]*class="btn res-go"[^>]*href="(tel|sms|mailto):/);
-  assert.doesNotMatch(cards, /<a [^>]*href="(tel|sms|mailto):[^"]*"[^>]*class="btn res-go"/);
+  assert.doesNotMatch(page, /<a [^>]*class="btn res-go"[^>]*href="(tel|sms|mailto):/);
+  assert.doesNotMatch(page, /<a [^>]*href="(tel|sms|mailto):[^"]*"[^>]*class="btn res-go"/);
   assert.equal(button("foodshare"), "View FoodShare", "a short label of the record's own is kept");
   assert.equal(button("access-community-health-centers"), "View Details", "a label that says Call");
   assert.equal(button("slow-food-uw"), "View Details", "Email Slow Food UW opens a web page");
@@ -82,44 +65,17 @@ test("no button calls, texts or emails: those say View Details, and the number s
   assert.match(card("space-to-heal"), /<p class="res-tel"><a href="tel:4149394673">414-939-HOPE<\/a><\/p>/, "letters dial as their keys");
 });
 
-test("a phone line's number stands on its card's face as a tap-to-call link, and no card invents one (QOL 2026-11-16, item 4)", () => {
-  /* Ruled by Nicholas 16 Nov 2026: a resource reached by phone shows its number on the
-     card's face as a tel: link, so nobody opens Additional Details to find the number to
-     call. The number is the record's own: a phone-reached record whose data carries no
-     number shows none, and no card gains a number its record does not carry. */
-  const KEYPAD = { A: 2, B: 2, C: 2, D: 3, E: 3, F: 3, G: 4, H: 4, I: 4, J: 5, K: 5, L: 5, M: 6, N: 6, O: 6, P: 7, Q: 7, R: 7, S: 7, T: 8, U: 8, V: 8, W: 9, X: 9, Y: 9, Z: 9 };
-  const dial = (phone) => "tel:" + String(phone).toUpperCase().replace(/[A-Z]/g, (c) => KEYPAD[c]).replace(/[^0-9+]/g, "");
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+test("each resource's Additional Details reports a problem with it or suggests an update, and the list asks for new resources", () => {
   for (const r of fixture.resources) {
-    const c = card(r.id);
-    const phone = r.contact?.phone;
-    if ((r.modality || []).includes("phone") && phone) {
-      assert.match(c, new RegExp(`<p class="res-tel"><a href="${esc(dial(phone))}">${esc(phone)}</a></p>`), `${r.id}: its number on the face`);
-      assert.ok(c.indexOf("res-tel") < c.indexOf("<details"), `${r.id}: the number stands on the face, before the details`);
-    }
-    if (!phone) assert.doesNotMatch(c, /res-tel/, `${r.id}: no number in its data, none on its card`);
-  }
-});
-
-test("each resource's card foot reports a problem with it or suggests an update, outside its Additional Details, and the list asks for new resources", () => {
-  for (const r of fixture.resources) {
-    const c = card(r.id);
-    const links = [...c.matchAll(/<p class="res-report">([\s\S]*?)<\/p>/g)];
+    const more = card(r.id).match(/<div class="res-more-body">([\s\S]*)<\/div><\/details>/)?.[1] || "";
+    const links = [...more.matchAll(/<p class="res-report">([\s\S]*?)<\/p>/g)];
     assert.equal(links.length, 1, `${r.id}: one row of reports`);
-    const more = c.match(/<div class="res-more-body">([\s\S]*)<\/div><\/details>/)?.[1] || "";
-    assert.ok(!more.includes("res-report"), `${r.id}: the report row is not inside Additional Details`);
-    /* The card's controls stand in the order they are seen — the button, then Additional
-       Details, then the report row at the foot — so DOM order is the visual order and
-       keyboard focus walks them the same way (UX placement audit Finding 2). */
-    const at = (s) => c.indexOf(s);
-    if (c.includes("res-go")) assert.ok(at("res-go") < at('<p class="res-report">'), `${r.id}: the button before the report row`);
-    if (c.includes("res-more")) assert.ok(at("res-go") < at("res-more") && at("res-more") < at('<p class="res-report">'), `${r.id}: button, details, report row, in that order`);
     const q = encodeURIComponent(r.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const name = r.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(links[0][1], new RegExp(`^<a href="/forms/resource-problem/\\?resource=${q}">Report a Problem<span class="sr-only">: ${name}</span></a><a href="/forms/resource-update/\\?resource=${q}">Suggest an Update<span class="sr-only">: ${name}</span></a>$`), r.id);
   }
   assert.equal([...page.matchAll(/href="\/forms\/resource-suggestion\/"/g)].length, 1, "one Suggest a Resource, under the list");
-  assert.match(page, /<p class="res-suggest"><a href="\/forms\/resource-suggestion\/" class="btn">Suggest a Resource<\/a>/);
+  assert.match(page, /<p class="res-suggest"><a href="\/forms\/resource-suggestion\/" class="go"><span class="go-label">Suggest a Resource<\/span>/);
   for (const key of ["resource-problem", "resource-update", "resource-suggestion"]) {
     const form = read(`forms/${key}/index.html`);
     assert.match(form, /<meta name="robots" content="noindex">/, key);
@@ -149,7 +105,7 @@ test("a resource list with a topic it cannot draw fails the build", () => {
 });
 
 test("the list offers Cost, Location and Access filters for what its cards carry, behind a Filters button, and a clear-all", () => {
-  assert.doesNotMatch(cards, /Cost Not Specified/i, "a card with no known cost carries no cost tag");
+  assert.doesNotMatch(page, /Cost Not Specified/i, "a card with no known cost carries no cost tag");
   for (const g of ["cost", "where", "how"]) assert.match(page, new RegExp(`data-fgroup="${g}"`), g);
   assert.match(page, /<button type="button" class="res-filter-toggle" aria-expanded="false" aria-controls="[^"]+-filters" data-res-ftoggle><svg[^>]*data-i="sliders"[\s\S]*?<span>Filters<\/span>/);
   assert.match(page, /data-res-clearall>Clear All</);

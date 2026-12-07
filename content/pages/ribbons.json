@@ -2,14 +2,14 @@
   "schema": "bss.page/1",
   "id": "pg-ribbons",
   "path": "/initiatives/ribbons/",
-  "title": "Ribbons",
+  "title": "Colors of Support Solidarity Ribbons",
   "description": "Colors of Support is a campus-wide ribbon initiative by Badger Supports that brings visibility, connection, and care to UW–Madison.",
   "analytics": "public",
   "blocks": [
     {
       "id": "b-rb-head",
       "type": "pagehead",
-      "title": "Ribbons",
+      "title": "Colors of Support Solidarity Ribbons",
       "lead": "Explore the colors and causes behind solidarity ribbons. Choose a ribbon below to learn about its meanings, including how we use it in Colors of Support.",
       "body": [
         "Choose a cause you want to support and wear a ribbon on your backpack or jacket. A ribbon can show solidarity without sharing a personal story.",
@@ -35,15 +35,7 @@
         "href": "mailto:hello@badgersupports.org",
         "icon": "mail"
       },
-      "whole": true,
-      "heroRibbons": [
-        "red",
-        "gold",
-        "lime",
-        "blue",
-        "purple"
-      ],
-      "heroRibbonsStyle": "clean"
+      "whole": true
     },
     {
       "id": "b-rb-causes",

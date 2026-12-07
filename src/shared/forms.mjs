@@ -119,7 +119,6 @@ export function definitionProblems(def) {
   if (!["open", "closed"].includes(def.state)) add("state-unknown", "state");
   if (def.state === "closed" && !String(def.closedMessage || "").trim()) add("closed-message-missing", "closedMessage");
   if (proseProblem(def.intro)) add("prose-shape", "intro");
-  if (proseProblem(def.after)) add("prose-shape", "after");
   if (!Array.isArray(def.sections)) { add("sections-missing", "sections"); return problems; }
 
   const seenSections = new Set();
@@ -283,23 +282,6 @@ export function visibility(def, answers) {
     }
   }
   return { sections, questions };
-}
-
-/* A long form is walked a section at a time (src/client/form.js): enough sections to be worth
-   dividing, and enough questions that one scroll is a burden. A short form stays on one page.
-   Sections with no questions still count: they are steps of words (an introduction, an agreement). */
-export function steppedForm(def) {
-  const sections = def.sections || [];
-  const questions = sections.reduce((n, s) => n + (s.questions || []).length, 0);
-  return sections.length >= 2 && questions >= 10;
-}
-
-/* The applications keep a draft of their text answers on the visitor's own device
-   (src/client/form.js): they are the longest forms on the site and are most often filled in
-   more than one sitting. Named here so the render and the browser agree on which forms they
-   are. A draft never holds a file or a confirmation — form.js keeps those out. */
-export function draftForm(def) {
-  return def.key === "staff-application" || def.key === "volunteer-application";
 }
 
 /* ------------------------------------------------------------------ reading raw input */
@@ -599,20 +581,16 @@ function walkProse(prefix, holder, key, visit) {
   const v = holder[key];
   if (typeof v === "string") return visit(`${prefix}.0`, v, (w) => { holder[key] = w; });
   if (!Array.isArray(v)) return;
-  v.forEach((p, i) => prosePart(`${prefix}.${i}`, p, (w) => { v[i] = w; }, visit));
-}
-
-/* One part of a prose list, and the parts nested inside it: a { more, body } part holds a whole
-   prose list of its own (the renderer draws it with the same prose()), so its headings, list
-   items and link labels are slots too, nested under .body.<j> as the scheme above names them. */
-function prosePart(at, p, set, visit) {
-  if (typeof p === "string") return visit(at, p, set);
-  if (!p || typeof p !== "object") return;
-  if (typeof p.heading === "string") visit(`${at}.heading`, p.heading, (w) => { p.heading = w; });
-  if (Array.isArray(p.list)) p.list.forEach((x, j) => typeof x === "string" && visit(`${at}.item.${j}`, x, (w) => { p.list[j] = w; }));
-  if (Array.isArray(p.links)) p.links.forEach((l, j) => l && typeof l.label === "string" && visit(`${at}.link.${j}`, l.label, (w) => { l.label = w; }));
-  if (typeof p.more === "string") visit(`${at}.more`, p.more, (w) => { p.more = w; });
-  if (Array.isArray(p.body)) p.body.forEach((x, j) => prosePart(`${at}.body.${j}`, x, (w) => { p.body[j] = w; }, visit));
+  v.forEach((p, i) => {
+    const at = `${prefix}.${i}`;
+    if (typeof p === "string") return visit(at, p, (w) => { v[i] = w; });
+    if (!p || typeof p !== "object") return;
+    if (typeof p.heading === "string") visit(`${at}.heading`, p.heading, (w) => { p.heading = w; });
+    if (Array.isArray(p.list)) p.list.forEach((x, j) => typeof x === "string" && visit(`${at}.item.${j}`, x, (w) => { p.list[j] = w; }));
+    if (Array.isArray(p.links)) p.links.forEach((l, j) => l && typeof l.label === "string" && visit(`${at}.link.${j}`, l.label, (w) => { l.label = w; }));
+    if (typeof p.more === "string") visit(`${at}.more`, p.more, (w) => { p.more = w; });
+    if (Array.isArray(p.body)) p.body.forEach((x, j) => typeof x === "string" && visit(`${at}.body.${j}`, x, (w) => { p.body[j] = w; }));
+  });
 }
 export function walkWording(def, visit) {
   const one = (slot, holder, key) => typeof holder?.[key] === "string" && visit(slot, holder[key], (w) => { holder[key] = w; });

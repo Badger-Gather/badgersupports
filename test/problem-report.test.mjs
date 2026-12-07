@@ -27,5 +27,5 @@ test("the report goes to directors@ with a fixed subject and nothing taken from 
   assert.deepEqual(mail.map((l) => l.href), ["mailto:directors@badgersupports.org?subject=Website%20problem"]);
   assert.match(block.body.join(" "), /student directors review website reports/i, "names who triages");
   assert.match(block.body.join(" "), /does not submit a report/i, "says what happens next");
-  assert.ok(!block.links.some((l) => l.href === "/resources/"), "the Find the Resource to Correct option is removed (redesign brief, 11 Nov 2026); resource corrections stay with each resource's own Report a Problem on the Resources page");
+  assert.ok(block.links.some((l) => l.href === "/resources/"), "resource corrections stay with their own Report a Problem");
 });

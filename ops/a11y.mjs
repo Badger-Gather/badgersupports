@@ -112,9 +112,9 @@ for (const p of withEvents) {
 /* An ended row's "Ended": on a desktop it sits after a dot in the row's sign-up cell; on a phone, where the row is one
    column and the cell wraps, it starts its own line with no dot. Each page with events is held a minute after its own
    last one, so every listed row is ended and every one is measured. An ended row hides its Drop in, so the pages' cells
-   hold "Ended" alone; the first row of each page is measured again with its sign-up words ("Sign-Up Needed") put back. */
+   hold "Ended" alone; the first row of each page is measured again with its sign-up words ("No Sign-Up") put back. */
 {
-  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "content/text.json"), "utf8")).text["schedule.signup.link"].text;
+  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "content/text.json"), "utf8")).text["schedule.signup.none"].text;
   const seen = { rows: 0, worded: 0, wrong: [], unmeasured: [] };
   const counts = {};
   for (const p of withEvents) {
@@ -169,27 +169,6 @@ for (const p of withEvents) {
   await ctx.close();
 }
 
-/* A long form is walked a section at a time with JavaScript on: bring a question's step up
-   before filling it. A no-op when the question is already on screen, as on a short form. */
-const show = async (page, selector) => {
-  await page.evaluate((sel) => {
-    const el = document.querySelector(sel);
-    const sec = el?.closest("[data-section]");
-    if (!sec || sec.getClientRects().length) return;
-    document.querySelector(`[data-step-link="${sec.dataset.section}"]`)?.click();
-  }, selector).catch(() => {});
-};
-
-/* Send stands only on the Check your answers step (UX placement audit, finding 4,
-   16 Nov 2026): bring that step up, then press Send. */
-const pressSend = async (page) => {
-  await page.evaluate(() => {
-    const submit = document.querySelector("[data-submit]");
-    if (submit && submit.hidden) document.querySelector('[data-step-link="__review"]')?.click();
-  });
-  await page.click("[data-submit]");
-};
-
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
@@ -198,23 +177,20 @@ const pressSend = async (page) => {
   await page.goto(BASE + "/forms/workshop-request/", { waitUntil: "networkidle" });
   await page.fill("#f-name", "Avery Example");
   await page.fill("#f-email", "avery@example");
-  await pressSend(page);
+  await page.click("[data-submit]");
   const summaryFocused = await page.evaluate(() => document.activeElement?.matches("[data-error-summary]"));
   const emailError = await page.textContent("#e-email").catch(() => null);
   (summaryFocused && emailError ? pass : fail)(`a mistake is listed, focused and named beside its field ("${emailError}")`);
   await page.fill("#f-email", "avery@example.org");
   await page.fill("#f-affiliation", "Example Hall Council");
   await page.fill("#f-attendees", "25");
-  await show(page, "#f-topics");
   await page.check("#f-topics");
-  await show(page, "#f-option_1");
   for (const [i, d] of [[1, "2026-11-02T18:00"], [2, "2026-11-03T18:00"], [3, "2026-11-04T18:00"]]) await page.fill(`#f-option_${i}`, d);
   await page.fill("#f-location", "Example Hall lounge");
   await page.check("#f-projection");
-  await show(page, "#f-group_notes");
   await page.fill("#f-group_notes", "First workshop for the group.");
   await page.fill("#f-access_needs", "None known.");
-  await pressSend(page);
+  await page.click("[data-submit]");
   await page.waitForSelector("[data-form-done]", { timeout: 5000 }).catch(() => {});
   const ref = await page.textContent("[data-form-done] .ref").catch(() => null);
   const focused = await page.evaluate(() => document.activeElement?.tagName);

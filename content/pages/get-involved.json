@@ -12,9 +12,9 @@
       "heading": "h1",
       "title": "Get Involved",
       "photos": [
-        "m-tabling-library",
-        "m-tabling-conversation",
-        "m-involved-tabling-signup"
+        "m-team-openhouse",
+        "m-people-welcome",
+        "m-people-planter-solo"
       ],
       "items": [
         {
@@ -29,7 +29,7 @@
           "icon": "hand",
           "more": {
             "anchor": "volunteering",
-            "photo": "m-involved-tabling-team",
+            "photo": "m-involved-volunteers",
             "title": "Volunteers",
             "lead": "Volunteers at Badger Supports are a new program offered starting 2026–2027, and they are trained to participate in all areas of our Directorates.",
             "lists": [
@@ -92,6 +92,7 @@
         {
           "id": "inv-list",
           "title": "Email List",
+          "text": "Stay up-to-date on our latest updates, events, and more.",
           "link": {
             "label": "Join Our Email List",
             "href": "/join/email-list"
@@ -105,12 +106,12 @@
       "type": "text",
       "title": "Questions About Volunteering",
       "body": [
-        "For questions about volunteer opportunities, training or the application, email hiring@badgersupports.org."
+        "For questions about volunteer opportunities, training or the application, email directors@badgersupports.org."
       ],
       "links": [
         {
           "label": "Email About Volunteering",
-          "href": "mailto:hiring@badgersupports.org",
+          "href": "mailto:directors@badgersupports.org",
           "icon": "mail"
         }
       ]
@@ -175,28 +176,10 @@
         }
       ],
       "ask": {
-        "label": "Email Us at hiring@badgersupports.org",
-        "href": "mailto:hiring@badgersupports.org"
+        "label": "Email Us at hello@badgersupports.org",
+        "href": "mailto:hello@badgersupports.org"
       },
       "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org."
-    },
-    {
-      "id": "b-gi-explore",
-      "type": "text",
-      "title": "Find your people",
-      "body": [
-        "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
-      ],
-      "links": [
-        {
-          "label": "Campus Events Explorer",
-          "href": "/explore/events/"
-        },
-        {
-          "label": "Explore Campus",
-          "href": "/explore/"
-        }
-      ]
     }
   ]
 }

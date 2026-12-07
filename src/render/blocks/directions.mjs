@@ -6,18 +6,11 @@ import { timeNotice, unavailableEvents } from "../event-status.mjs";
    record (content/places/) and the text registry hold every word; the build makes this page for every published room (src/render/places.mjs). Another page
    can carry the same directions as a section (heading h2, with its own title): the peer support
    groups page does, for the Hub. The next events sit in their own part (data-live), which schedule.js
-   swaps alone when Connect's list changes between publishes.
-   On a room's own page the route's title is not a heading: the route column stands level with
-   the sidebar card, so its title is the first words a visitor meets, ahead of the page's h1 in
-   visual order, and the page's headings must begin with that h1 (UX placement audit, 16 Nov
-   2026, finding 8). It keeps the dir-title styling and its anchor id, so the sidebar's jump
-   link and the scroll margin work as before. As a section of another page it stays a heading
-   (h3) under that section's own heading, where it follows it in every order. */
+   swaps alone when Connect's list changes between publishes. */
 
 import { html } from "../html.mjs";
 import { link, go } from "../context.mjs";
 import { icon } from "../icons.mjs";
-import { sectionNav } from "../secnav.mjs";
 import { picture } from "../media.mjs";
 import { rowsBetween, dateParts, timeRange } from "../events.mjs";
 import { eventState } from "../../shared/event-state.mjs";
@@ -45,6 +38,7 @@ export default {
     const cls = ["directions band", page ? "" : "is-section", body ? "" : "is-short"].filter(Boolean).join(" ");
     return html`<section class="${cls}" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="${p.photo ? "dir-side has-photo" : "dir-side"}">
+    ${page ? html`<p class="crumb"><a class="go go--back" href="${ctx.link("/directions/").href}">${icon("back", "go-ic")}<span class="go-label">${ctx.t("directions.all")}</span></a></p>` : ""}
     <header class="dir-head">
       ${page ? html`<p class="dir-kind">${p.kind === "hub" ? ctx.t("directions.hub") : ctx.t("directions.eventRoom")}</p>` : ""}
       ${page ? html`<h1 id="${b.id}-h">${p.name}</h1>` : html`<h2 id="${b.id}-h">${b.title || p.name}</h2>${b.title ? html`<p class="dir-name">${p.name}</p>` : ""}`}
@@ -53,14 +47,14 @@ export default {
       <div class="dir-actions">${link(ctx, mapHref(p.address), ctx.t("directions.map"), { class: "btn", icon: "pin" })}${(p.links || []).map((l) => go(ctx, l.href, l.label, /^https?:/.test(l.href) ? "out" : "arrow", "go--light"))}</div>
     </header>
     ${p.photo ? html`<div class="dir-photo photo">${picture(ctx, p.photo, { sizes: "(max-width: 860px) calc(100vw - 2rem), 23rem", eager: page })}</div>` : ""}
-    ${page ? sectionNav(ctx, ctx.t("directions.onPage"), [
-      steps.length ? { href: `#${b.id}-route`, label: ctx.t("directions.stepsTitle"), icon: "pin" } : null,
-      { href: `#${b.id}-next`, label: ctx.t("directions.nextHere"), icon: "calendar" },
-      { href: `#${b.id}-access`, label: ctx.t("directions.accessTitle"), icon: "question" },
-    ], "stack") : ""}
+    ${page ? html`<nav class="dir-jumps" aria-label="${ctx.t("directions.onPage")}">
+      ${steps.length ? html`<a href="#${b.id}-route">${ctx.t("directions.stepsTitle")}</a>` : ""}
+      <a href="#${b.id}-next">${ctx.t("directions.nextHere")}</a>
+      <a href="#${b.id}-access">${ctx.t("directions.accessTitle")}</a>
+    </nav>` : ""}
   </div>
   ${body ? html`<div class="dir-body">
-    ${steps.length ? html`${page ? html`<p class="dir-title" id="${b.id}-route">${ctx.t("directions.stepsTitle")}</p>` : html`<h3 class="dir-title">${ctx.t("directions.stepsTitle")}</h3>`}
+    ${steps.length ? html`${page ? html`<h2 class="dir-title" id="${b.id}-route">${ctx.t("directions.stepsTitle")}</h2>` : html`<h3 class="dir-title">${ctx.t("directions.stepsTitle")}</h3>`}
     <ol class="dir-steps">${steps.map((s) => html`<li><p>${s.text}</p>${s.photo ? html`<div class="photo">${picture(ctx, s.photo, { sizes: "(max-width: 860px) calc(100vw - 5rem), 26rem" })}</div>` : ""}</li>`)}</ol>
     <p class="dir-arrive">${icon("pin")}<span>${ctx.t("directions.arrive", { place: p.name })}</span></p>
     ${p.arrivePhoto ? html`<div class="dir-arrive-photo photo">${picture(ctx, p.arrivePhoto, { sizes: "(max-width: 860px) calc(100vw - 5rem), 26rem" })}</div>` : ""}` : ""}

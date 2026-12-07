@@ -1,21 +1,17 @@
 /* A row of photo cards, each its own small poster: a photo of people, a title in the display face,
    one or two lines in bold (a time, a slogan) and one quieter line, then at most one link. Three
    variants, so a page that uses two does not show the same row twice:
-     days        — one row a day: its photo and name first, then its sessions in aligned
-                   columns of time, place and the way there (the peer support groups' week)
+     days        — portrait photos, four a row: one card a day, its times in bold (the peer support
+                   groups' week, as the live page lays it out)
      activities  — square photos, three a row: what happens in a group
      whole       — each picture at its own shape, never cropped, two a row: a printed card or a slide
                    whose words must stay whole
    A card without a photo shows its icon, when it names one, large on the red tint; no other photo
-   stands in for a missing one.
-   One "whole" row is the Craft Nights gallery (craftGallery): it answers to Site Settings — how many
-   of its photos show, and whether they stand in one row of smaller pictures or in the grid. */
+   stands in for a missing one. */
 
 import { html, attrs } from "../html.mjs";
 import { go } from "../context.mjs";
 import { icon } from "../icons.mjs";
-import { resourceVisible } from "./resources.mjs";
-import { craftGallery } from "../../shared/structure.mjs";
 import { rowsBetween, groupByDate, dateParts, timeRange, weekday } from "../events.mjs";
 import { picture } from "../media.mjs";
 import { eventClass, eventTags } from "../event-status.mjs";
@@ -23,66 +19,47 @@ import { eventClass, eventTags } from "../event-status.mjs";
 /* How to take part, in order, above the cards: a numbered strip, each step a short title and a line. */
 const steps = (b) => (b.steps?.length ? html`<ol class="card-steps">${b.steps.map((st) => html`<li><strong>${st.term}</strong>${st.text ? html`<span>${st.text}</span>` : ""}</li>`)}</ol>` : "");
 
-/* A card line may carry {resources}: the count of the resource library the finder shows,
- * counted the finder's own way (Explore hub, redesign 15 Nov 2026). A line without the
- * token passes through untouched; a count that cannot be had leaves the line without it. */
-const fillCounts = (line, ctx) => {
-  if (!line.includes("{resources}")) return line;
-  const n = (ctx.data.resources || []).filter((r) => r && r.id && r.name && resourceVisible(r)).length;
-  return line.replace("{resources}", n ? String(n) : "").replace(/\s{2,}/g, " ").trim();
-};
-
 export default {
   type: "cards",
   label: "Photo cards",
-  fields: { variant: "choice:days|activities|whole!", title: "text!", lead: "text", steps: "termlist", items: "cards!", links: "link[]", source: "source", program: "choice:peer|craft|workshops|other", craftGallery: "boolean" },
-  data: ["events", "resources"],
+  fields: { variant: "choice:days|activities|whole!", title: "text!", lead: "text", steps: "termlist", items: "cards!", links: "link[]", source: "source", program: "choice:peer|craft|workshops|other" },
+  data: ["events"],
   refresh: b => b.variant === "days" && b.source === "events",
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
     if (b.variant === "days" && b.source === "events") {
       const groups = groupByDate(rowsBetween(ctx.data.events, ctx.today, 7).filter(r => r.program === (b.program || "peer")));
-      // Today is named on its own card, and the soonest day after today is named next up, so the
-      // week reads at a glance. schedule.js keeps both marks on the visitor's real date.
-      const nextDate = groups.map((g) => g.date).find((d) => d > ctx.today);
-      return html`<section class="cards cards--days band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program || "peer"}"><div class="wrap"><div class="days-panel">
+      return html`<section class="cards cards--days band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
         <h2 id="${b.id}-h">${b.title}</h2>${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
         ${steps(b)}
         ${groups.length ? html`<ul class="card-list">${groups.map(({ date, items }) => {
           const day = dateParts(date, ctx.t);
           const template = (b.items || []).find(it => it.id === ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][weekday(date)]);
           const photo = template?.photo;
-          return html`<li class="${[photo ? "card has-photo" : "card", "day-card", date === ctx.today ? "is-today" : date === nextDate ? "is-next" : ""].filter(Boolean).join(" ")}" id="day-${date}" data-date="${date}">
-            ${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 860px) 7rem, 9rem" })}</div>` : html`<div class="card-mark">${icon("calendar")}</div>`}
-            <div class="day-head"><h3>${template?.title || day.dowLong}</h3><p class="card-text">${day.monLong} ${day.dom}</p><p class="day-tags">${date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : date === nextDate ? html`<span class="next-tag">${ctx.t("schedule.nextUp")}</span>` : ""}</p></div>
-            <div class="day-sessions">
+          return html`<li class="${photo ? "card has-photo" : "card"}" id="day-${date}">
+            ${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 560px) calc(100vw - 2rem), (max-width: 960px) calc(50vw - 2rem), 17rem" })}</div>` : html`<div class="card-mark">${icon("calendar")}</div>`}
+            <div class="card-words"><h3>${template?.title || day.dowLong}</h3><p class="card-text">${day.monLong} ${day.dom}</p>
               ${items.map(r => html`<div class="${eventClass("ev", r, ctx.now)}" data-starts="${r.startsAt}" data-ends="${r.endsAt}" data-date="${r.date}">
                 <p class="card-line ev-time">${timeRange(r.start, r.end, ctx.t)}${eventTags(ctx, r)}</p>
-                ${r.place ? html`<p class="card-text ev-place">${r.place.name}${r.place.detail ? html`<span class="where-detail">${r.place.detail}</span>` : ""}</p>` : ""}
+                ${r.place ? html`<p class="card-text">${r.place.name}${r.place.detail ? html`<span class="where-detail">${r.place.detail}</span>` : ""}</p>` : ""}
                 ${r.place?.href ? go(ctx, r.place.href, ctx.t("schedule.directions"), "pin") : ""}
               </div>`)}
             </div></li>`;
         })}</ul>` : html`<p class="evlist-none">${ctx.t("schedule.weekEmpty")}</p><p>${go(ctx, "/join/email-list/", ctx.t("schedule.updates"))}</p>`}
         ${b.links?.length ? html`<ul class="more-links">${b.links.map(l => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}
-      </div></div></section>`;
+      </div></section>`;
     }
-    /* The Craft Nights gallery (craftGallery) answers to Site Settings: how many of its photos show
-       (craftPhotoCount) and whether they stand in one row of smaller pictures or in the grid the
-       "whole" variant otherwise draws (craftLayout). Grid is exactly the ordinary drawing below;
-       row adds its classes and takes the first `count` cards. */
-    const craft = b.craftGallery ? craftGallery(ctx.site) : null;
-    const items = craft ? b.items.slice(0, craft.count) : b.items;
-    const sizes = craft?.layout === "row" ? `(max-width: 560px) 62vw, 13rem` : `(max-width: 560px) calc(100vw - 2rem), (max-width: 960px) calc(50vw - 2rem), ${{ days: "17rem", whole: "36rem" }[b.variant] || "23rem"}`;
-    return html`<section id="${b.anchor || b.id}" class="${["cards", `cards--${b.variant}`, "band", craft ? "cards--craft" : "", craft ? `cards--craft-${craft.layout}` : ""].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
+    const sizes = `(max-width: 560px) calc(100vw - 2rem), (max-width: 960px) calc(50vw - 2rem), ${{ days: "17rem", whole: "36rem" }[b.variant] || "23rem"}`;
+    return html`<section id="${b.anchor || b.id}" class="cards cards--${b.variant} band" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <h2 id="${b.id}-h">${b.title}</h2>
   ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
   ${steps(b)}
-  <ul class="card-list"${craft?.layout === "row" ? html` tabindex="0"` : ""}>${items.map((it) => html`<li${attrs({ class: it.photo ? "card has-photo" : "card", id: it.id, "data-program": it.program || null, "data-brand": /^https:\/\/(?:www\.)?badgerspill\.org(?:\/|$)/.test(it.link?.href || "") ? "spill" : null })}>
+  <ul class="card-list">${b.items.map((it) => html`<li${attrs({ class: it.photo ? "card has-photo" : "card", id: it.id, "data-program": it.program || null, "data-brand": /^https:\/\/(?:www\.)?badgerspill\.org(?:\/|$)/.test(it.link?.href || "") ? "spill" : null })}>
     ${it.photo ? html`<div class="photo">${picture(ctx, it.photo, { sizes })}</div>` : it.icon ? html`<div class="card-mark">${icon(it.icon)}</div>` : ""}
     <div class="card-words">
       <h3>${it.title}</h3>
-      ${(it.lines || []).map((l) => html`<p class="card-line">${fillCounts(l, ctx)}</p>`)}
+      ${(it.lines || []).map((l) => html`<p class="card-line">${l}</p>`)}
       ${it.text ? html`<p class="card-text">${it.text}</p>` : ""}
       ${it.link ? go(ctx, it.link.href, it.link.label, it.link.icon || (ctx.link(it.link.href).external ? "out" : "arrow")) : ""}
     </div>

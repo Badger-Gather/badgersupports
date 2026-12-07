@@ -8,7 +8,7 @@
  *           Corners round (~20pt), soft, never sharp. Backgrounds are never a flat fill: a paper
  *           texture in the topic colour. Contrast at least 4.5:1, tap targets 44px.
  *   system  the brand design system (Admin/Design/Badger Supports design system, src/tokens/tokens.css
- *           and its components): the radius scale (sm 8, md 12 the default for cards and
+ *           and its components): the radius scale (sm 8, md 20 the default, lg 32 for cards and
  *           panels, pill for buttons); the poster headline is Montserrat at its heaviest, uppercase and
  *           tight; a button is a flat pill with no shadow; the two CC0 paper textures in
  *           /assets/brand/ (TEXTURES-LICENCE.txt).
@@ -34,7 +34,6 @@
   --red: #B60000;
   --cream: #F2EBE1;
   --ink: #393737;
-  --ink-deep: #242222;         /* the ink darkened: the edit button's hover, Connect's deeper charcoal */
   --khaki: #A99A6F;            /* decoration only: as text it fails 4.5 on the cream */
   --blue: #0479A8;             /* links on white; on the textured cream it measures 3.69, so --link */
 
@@ -142,9 +141,6 @@
   --danger-tint: #FBEDE6;
   --ok: var(--peer);
   --ok-tint: var(--peer-tint);
-  /* a paused or closed state wears the same dark orange, always beside its word, never colour alone */
-  --paused: var(--danger);
-  --paused-tint: var(--danger-tint);
   --focus-ring: #304674;
   --focus-on-red: #F2EBE1;
   --scrim: #39373799;          /* behind the edit dialog: ink at sixty per cent */
@@ -180,12 +176,11 @@
   --measure: 62ch;
   --header-h: 4.5rem;
 
-  /* shape, the scale as the owner tightened it (12 Nov 2026: one smaller standard for boxes,
-     less rounding the better): --r-card is the brand default (12), --r-panel matches it (12)
-     for info panels and photo cards, --r-input the small mark (8). Pills and circles keep
-     their shape (--r-chip, 50%). Bands, header and footer stay square: they run edge to edge. */
-  --r-card: 12px;
-  --r-panel: 12px;
+  /* shape, the design system's scale: --r-card is the brand default (20), --r-panel is for cards,
+     info panels and photo cards (32), --r-input the small mark (8). Bands, header and footer stay
+     square: they run edge to edge. */
+  --r-card: 20px;
+  --r-panel: 32px;
   --r-input: 8px;
   --r-chip: 999px;
   /* the height of SPILL's double wave (src/render/wave.mjs), not drawn on this site since 23 Oct 2026 */

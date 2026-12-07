@@ -10,6 +10,7 @@
       "id": "b-el-head",
       "type": "pagehead",
       "title": "Join Our Email List",
+      "lead": "Join our email list to stay up-to-date on our latest updates, events, and more!",
       "body": [
         "Students, community members and former Badger Supports, Badger Support Network and SPILL supporters, staff, volunteers and leaders are welcome to request updates.",
         "Use an email address you plan to keep. A person who manages the Google Group handles membership; sending a request does not confirm that you are subscribed."
@@ -21,23 +22,46 @@
       },
       "photos": [
         "m-people-visionboards",
-        "m-people-visionboards-duo",
+        "m-peer-day-tue",
         "m-craft-stickers"
       ]
     },
     {
       "id": "b-el-add",
       "type": "expect",
-      "title": "Join or Leave in Google Groups",
-      "disclosure": "Help Joining or Leaving",
-      "preview": [
-        "Send an email to badgersupports+subscribe@g-groups.wisc.edu.",
-        "Look for a confirmation email from Google Groups.",
-        "To complete your subscription to the email list, reply to the email you received and send a blank email. Do not use the option of clicking the ‘Join This Group’ button.",
-        "For help joining or leaving the list, email hello@badgersupports.org."
+      "title": "Add Yourself (Optional)",
+      "items": [
+        {
+          "icon": "mail",
+          "text": "Send an email to badgersupports+subscribe@g-groups.wisc.edu."
+        },
+        {
+          "icon": "calendar",
+          "text": "Look for a confirmation email from Google Groups."
+        },
+        {
+          "icon": "pencil",
+          "text": "To complete your subscription to the email list, reply to the email you received and send a blank email. Do not use the option of clicking the ‘Join This Group’ button."
+        },
+        {
+          "icon": "check",
+          "text": "For help joining or leaving the list, email hello@badgersupports.org."
+        }
+      ],
+      "links": [
+        {
+          "label": "Email badgersupports+subscribe@g-groups.wisc.edu",
+          "href": "mailto:badgersupports+subscribe@g-groups.wisc.edu",
+          "icon": "mail"
+        },
+        {
+          "label": "Help Joining or Leaving",
+          "href": "mailto:hello@badgersupports.org",
+          "icon": "mail"
+        }
       ],
       "photos": [
-        "m-people-visionboards-room"
+        "m-craft-friends"
       ]
     }
   ]

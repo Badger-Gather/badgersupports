@@ -1,6 +1,5 @@
 /* Site search (src/render/blocks/sitesearch.mjs): one search card, then the matching pages as
-   cards, rendered only once the visitor types a query. Before the script runs the card is
-   hidden and no results stand on the page. */
+   cards. Before the script runs the card is hidden and every page is a plain list of links. */
 .sitesearch h2 { color: var(--accent); margin-bottom: var(--s3); }
 .sitesearch .lead { margin: 0 0 var(--s4); font-size: var(--fs-lead); max-width: var(--measure); }
 .srch-tools { display: grid; gap: var(--s2); margin-bottom: var(--s4); padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
@@ -26,18 +25,12 @@
 .srch-none { padding: var(--s4); background: var(--accent-tint); border-radius: var(--r-card); max-width: var(--measure); }
 .srch-none h3 { font-size: var(--fs-h3); margin: 0 0 var(--s1); }
 .srch-none p { margin: 0 0 var(--s2); }
-.srch-crisis { margin-bottom: var(--s3); padding: var(--s4); background: var(--ink); color: var(--cream); border-radius: var(--r-card); max-width: var(--measure); }
-.srch-crisis h3 { font-size: var(--fs-h3); margin: 0 0 var(--s2); }
-.srch-crisis ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
-.srch-crisis p { margin: 0 0 var(--s1); }
-.srch-crisis-name { font-size: var(--fs-lead); }
-.srch-crisis a { color: var(--cream); font-weight: 700; }
-.srch-closest-label { font-weight: 700; }
-.srch-closest ul { list-style: none; margin: 0 0 var(--s2); padding: 0; }
-.srch-closest li { padding: var(--s1) 0; }
-.srch-closest a { font-weight: 600; }
-.srch-none-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.srch-all h3 { font-size: var(--fs-h3); margin: 0 0 var(--s2); }
+.srch-all ul { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: var(--s5); max-width: var(--measure); }
+.srch-all li { break-inside: avoid; padding: var(--s1) 0; }
+.srch-all a { font-weight: 600; }
 .srch-scope { margin: var(--s5) 0 0; max-width: var(--measure); color: var(--muted); font-size: var(--fs-small); }
 @media (max-width: 640px) {
   .srch-tools { padding: var(--s3); }
+  .srch-all ul { columns: 1; }
 }

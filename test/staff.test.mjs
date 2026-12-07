@@ -16,7 +16,7 @@ import { freshServer, workshopAnswers, post, ORIGIN } from "./helpers.mjs";
 import * as router from "../netlify/lib/router.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { useConnect, resetQuoteCache } from "../netlify/lib/connect.mjs";
-import { deliverDue, deliveriesSettled, MAX_ATTEMPTS } from "../netlify/lib/deliver.mjs";
+import { deliverDue, deliveriesSettled } from "../netlify/lib/deliver.mjs";
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { netlifyLocation } from "../ops/dev-server.mjs";
 import { many, one, q, migrate } from "../netlify/lib/db.mjs";
@@ -65,16 +65,10 @@ function fakeConnect({ scopes = ["forms.read:*", "site.edit", "site.publish"], n
     statusMethods: [],
     quotes: [],       // publicSigninQuotes: Connect's one shared list, [] when its Show switch is off
     quoteCalls: 0,
-    /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. The page is
-       served at this address with or without a query; what Connect takes direction from is the fragment.
-       The one query value it may be handed is a return path on the site that sent it (P-3: Public
-       settles the value itself rather than passing a visitor's through) — anything else fails here. */
+    /* Connect's sign-in page: the director signs in, and Connect hands back a one-time code. */
     approve(location) {
-      const u = new URL(location);
-      assert.equal(`${u.origin}${u.pathname}`, `${CONNECT}/public-sso.html`, `sign-in goes to Connect's page, not ${location}`);
-      for (const k of u.searchParams.keys()) assert.equal(k, "return", "nothing but a return path rides in the query");
-      if (u.searchParams.has("return")) assert.match(u.searchParams.get("return"), /^\/(?!\/)/, "and the return is a path on the site that sent it");
-      const f = new URLSearchParams(u.hash.slice(1));
+      assert.ok(location.startsWith(`${CONNECT}/public-sso.html#`), `sign-in goes to Connect's page, not ${location}`);
+      const f = new URLSearchParams(location.split("#")[1]);
       const code = b64u(crypto.randomBytes(24));
       codes.set(code, { client: f.get("client"), challenge: f.get("challenge"), redirect: f.get("redirect"), nonce: f.get("nonce"), used: false });
       return { code, state: f.get("state"), fragment: f };
@@ -197,8 +191,7 @@ test("a director signs in through Connect, and the staff page knows who they are
   assert.equal(f.get("client"), "badgersupports-public");
   assert.equal(f.get("redirect"), `${ORIGIN}/api/auth/callback`);
   assert.ok(f.get("challenge") && f.get("nonce"));
-  assert.ok(!/[?&](state|code|challenge|nonce)=/.test(loc.split("#")[0]), "no state, code or challenge is in the query string, where servers log it");
-  assert.equal(new URLSearchParams(loc.split("#")[0].split("?")[1] || "").get("return"), "/staff/", "the one query value is the return path, as returnPath() settled it");
+  assert.ok(!loc.split("#")[0].includes("?"), "nothing about the sign-in is in the query string, where servers log it");
   const authCookie = setCookies(start).find((c) => c.startsWith("bss_auth="));
   assert.match(authCookie, /HttpOnly/);
   assert.match(authCookie, /SameSite=Lax/);
@@ -305,39 +298,6 @@ test("a sign-in start works once, only in the browser that began it, and not for
   assert.equal((await one("SELECT return_to FROM auth_starts ORDER BY created_at DESC, return_to LIMIT 1")).return_to, "/staff/");
 });
 
-/* The address Connect receives is the function's Location as the platform delivers it: Netlify keeps
-   a request's query on a redirect whose address has none of its own (netlifyLocation, applied here as
-   the rig applies it). Before this fix the start's address had no query, so a visitor's ?return= rode
-   on to Connect exactly as sent; now the address carries the return as returnPath() settled it. */
-test("the address that reaches Connect carries the return as this site settled it, never as it was sent", async () => {
-  await freshServer();
-  const fake = fakeConnect();
-  useConnect(fake.cfg);
-  const delivered = (res, search) => netlifyLocation(search, res.status, res.headers.get("location"));
-  const hostile = [
-    "https://elsewhere.test/landing",
-    "//elsewhere.test/landing",
-    "/" + "x".repeat(400),
-    "/staff/\r\nLocation: https://elsewhere.test/",
-    "javascript:alert(1)",
-  ];
-  for (const value of hostile) {
-    const search = `?return=${encodeURIComponent(value)}`;
-    const start = await handle(get(`/api/auth/start${search}`, { json: false }), ip());
-    assert.equal(start.status, 302);
-    const onward = delivered(start, search);
-    assert.ok(!onward.includes("elsewhere.test"), `nothing of the sent value reaches Connect: ${JSON.stringify(value.slice(0, 40))}`);
-    assert.ok(!onward.includes(encodeURIComponent(value)), "and not its encoded form either");
-    const u = new URL(onward);
-    assert.deepEqual([...u.searchParams.keys()], ["return"], "the return is the only thing in the query");
-    assert.equal(u.searchParams.get("return"), "/staff/", "and it is the settled path on this site");
-  }
-  // A good return is carried as itself.
-  const search = `?return=${encodeURIComponent("/forms/workshop-request/")}`;
-  const start = await handle(get(`/api/auth/start${search}`, { json: false }), ip());
-  assert.equal(new URL(delivered(start, search)).searchParams.get("return"), "/forms/workshop-request/");
-});
-
 test("Connect saying no, a note that does not check out, or Connect not answering, signs nobody in", async () => {
   await freshServer();
   for (const [mode, status, words] of [["refuse", 403, /did not confirm/], ["badsig", 403, /did not confirm/], ["wrongnonce", 403, /did not confirm/], ["down", 502, /./]]) {
@@ -412,7 +372,7 @@ test("a director reads only the forms Connect lets them read, edits only with si
   useConnect(editor.cfg);
   const e = await signIn(editor);
   const list = await (await handle(get("/api/staff/forms", { cookie: e.cookie }), ip())).json();
-  assert.equal(list.forms.length, 14);
+  assert.equal(list.forms.length, 13);
   assert.ok(list.forms.every(f => f.canEdit && !f.canRead && !f.canSwitch && f.total === 0 && f.latest === null), "a wording editor gets form settings without answers or intake controls");
   assert.equal((await handle(staffPost("/api/staff/outbox/retry", {}, e.cookie), ip())).status, 403);
   const em = await (await handle(get("/api/staff/me", { cookie: e.cookie }), ip())).json();
@@ -469,7 +429,7 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   assert.deepEqual(await refusal(await answersFor(cookie)), [403, "auth.again"], "a direct request for answers is refused");
   assert.deepEqual(await refusal(await handle(staffPost("/api/staff/outbox/retry", {}, cookie), ip())), [403, "auth.again"]);
   const wordingOnly = (await (await handle(get("/api/staff/forms", { cookie }), ip())).json()).forms;
-  assert.ok(wordingOnly.length === 14 && wordingOnly.every(f => !f.canRead && f.canEdit && f.total === 0 && f.latest === null), "wording settings remain available without answer access");
+  assert.ok(wordingOnly.length === 13 && wordingOnly.every(f => !f.canRead && f.canEdit && f.total === 0 && f.latest === null), "wording settings remain available without answer access");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 200, "changing words still works");
   assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "and so does the publish file");
   assert.equal(fake.statusCalls, 0, "nothing asked Connect");
@@ -704,9 +664,7 @@ test("a delivery that fails waits longer each time, shows as failing, and Try ag
   r = await row();
   assert.equal(r.attempts, 2);
   assert.ok(r.wait > 220 && r.wait <= 240, `four minutes, not ${r.wait}s`);
-  // Near the ceiling: the next wait would be sixteen minutes with no cap on it. (What happens AT the
-  // ceiling — the row parks, and only a person's Try again claims it — is the outbox suite's own test.)
-  await q(`UPDATE outbox SET attempts = ${MAX_ATTEMPTS - 2} WHERE kind = 'connect.ingest'`);
+  await q("UPDATE outbox SET attempts = 12 WHERE kind = 'connect.ingest'");
   await deliverDue({ force: true });
   assert.ok((await row()).wait <= 6 * 3600, "never more than six hours");
 
@@ -1626,8 +1584,8 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   const publisher = await as(["site.edit", "site.publish"]);
   const P = "pg-about-what-we-do", URL_ = "/about/what-we-do/";
   const s = await sectionsOf(publisher, P);
-  assert.deepEqual(s.body.sections.map((x) => x.id), ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-workshops", "b-wwd-more", "b-wwd-uhs"]);
-  const first = await change(editor, { action: "sectionOrder", expected: s.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-more", "b-wwd-uhs"] });
+  assert.deepEqual(s.body.sections.map((x) => x.id), ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-craft", "b-wwd-workshops", "b-wwd-more", "b-wwd-uhs"]);
+  const first = await change(editor, { action: "sectionOrder", expected: s.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-more", "b-wwd-uhs"] });
   assert.equal(first.status, 200, JSON.stringify(first.body));
   const no = await change(editor, { action: "sectionRetire", expected: first.body.version, page: P, section: "b-wwd-craft" });
   assert.equal(no.status, 403, "retiring from a live page is a publisher's");
@@ -1642,12 +1600,12 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   assert.equal((await saveWord(editor, open.target, open.current, "Made-up Words Kept")).changed, true, "a save already open on its words is still taken");
   const listed = await sectionsOf(editor, P);
   assert.deepEqual(listed.body.retired.map((x) => x.id), ["b-wwd-craft"]);
-  const o = await change(editor, { action: "sectionOrder", expected: listed.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft-gallery", "b-wwd-uhs"] });
+  const o = await change(editor, { action: "sectionOrder", expected: listed.body.version, page: P, order: ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-uhs"] });
   assert.equal(o.status, 200, JSON.stringify(o.body));
   const back = await change(editor, { action: "sectionBack", expected: o.body.version, page: P, section: "b-wwd-craft" });
   assert.equal(back.status, 200, JSON.stringify(back.body));
   assert.deepEqual(blockOrder(await (await visit(URL_)).text()).filter((x) => x.startsWith("b-wwd-")),
-    ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-craft-gallery", "b-wwd-uhs"], "back after the section it followed when it went");
+    ["b-wwd-head", "b-wwd-glance", "b-wwd-more", "b-wwd-groups", "b-wwd-workshops", "b-wwd-craft", "b-wwd-uhs"], "back after the section it followed when it went");
   assert.equal(await craftWords(), offered, "Put Back returns its words to the edit list");
   assert.match(await (await visit(URL_)).text(), /Made-up Words Kept/, "the words saved while it was retired show when it is back");
   const twiceBack = await change(editor, { action: "sectionBack", expected: back.body.version, page: P, section: "b-wwd-craft" });
@@ -1929,11 +1887,6 @@ test("item 15, settings (e): a stale tab is refused 409; another field, a bad ad
     [{ accessibilityEmail: "one@@example.org" }, "settings.email"],
     [{ accessibilityEmail: `${"x".repeat(243)}@example.org` }, "settings.email"],
     [{ accessibilityEmail: "" }, "settings.email"],
-    [{ craftPhotoCount: 0 }, "settings.craftPhotoCount"],
-    [{ craftPhotoCount: 13 }, "settings.craftPhotoCount"],
-    [{ craftPhotoCount: "six" }, "settings.craftPhotoCount"],
-    [{ craftLayout: "rows" }, "settings.craftLayout"],
-    [{ craftLayout: "" }, "settings.craftLayout"],
   ];
   for (const [values, code] of refused) {
     const no = await saveSettings(publisher, values, now);
@@ -1959,8 +1912,7 @@ test("item 15, settings (f): one save sets all three, publishes them, and clears
   assert.deepEqual((await currentRevision()).structure.settings, all, "the published revision carries them");
   const list = await pagesNow(publisher);
   assert.deepEqual(list.settings, all);
-  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
-    "the three saved, and the Safety Exit destination and the Craft Nights gallery's two at the build's own values, unsaved");
+  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL });
 });
 
 test("item 15, settings (g): bringing back an earlier version brings back its settings, and one from before any brings back the build's", async (t) => {
@@ -2031,7 +1983,7 @@ test("item 15, settings (i): a stale tab's refusal carries the settings saved si
   const typed = { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL };
   const stale = await saveSettings(mine, typed, v.version);
   assert.deepEqual([stale.status, stale.body.error, stale.body.current], [409, "pages.conflict", other.body.version]);
-  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
+  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org" },
     "the refusal carries the settings as saved at the version it names");
   assert.equal(await homeTitle(), "Their Test Name — peer support at UW–Madison", "nothing of mine was saved");
   const page = await change(mine, { action: "add", expected: v.version, title: "Spring Retreat", path: "/programs/spring-retreat/" });

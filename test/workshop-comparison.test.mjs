@@ -21,7 +21,6 @@ test('Each existing workshop detail previews a specific activity without collect
   const activity=p.blocks.find(b=>b.id===`b-btw-${short}-activity`), closing=p.blocks.at(-1);
   assert.ok(activity,`${file} needs its specific activity`);assert.equal(activity.type,'expect');assert.ok(activity.disclosure);assert.match(activity.preview.join(' '),meaning);
   assert.equal(closing.whole,true);assert.equal(closing.photos.length,1);assert.equal(closing.primary.href,'/forms/workshop-request/?topic='+topic);
-  const top=p.blocks[0].links.find(l=>l.label==='Request a Workshop');assert.equal(top.href,'/forms/workshop-request/?topic='+topic,'the top Request a Workshop link goes straight to the preselected form, not back to the list');
   assert.ok(p.blocks.find(b=>b.id===`b-btw-${short}-quote`).body.length>2,'keep the original creator quotation');
   const out=markup(p);assert.match(out,new RegExp(`<details class="expect-preview" id="b-btw-${short}-activity-preview"><summary>`));
   assert.doesNotMatch(out,/<form|<input|<textarea|\bonclick=|<[^>]+\shidden(?:\s|=|>)/);
@@ -34,12 +33,11 @@ test('Each existing workshop detail previews a specific activity without collect
 
 test('Workshop comparison has equal native topic jumps and preserves original targets and people photos',()=>{
  const p=catalogue();assert.deepEqual(blockProblems(p),[]);const h=p.blocks[0],hrefs=h.links?.map(l=>l.href)||[];
- assert.deepEqual(hrefs,[...Object.keys(TOPICS),'b-rw-training'].map(id=>'#'+id));
- assert.equal(h.links.at(-1).label,'Volunteer Training');
+ assert.deepEqual(hrefs,Object.keys(TOPICS).map(id=>'#'+id));
  assert.equal(h.primary.href,'/forms/workshop-request/');
  const targets=new Set([...pageStrings(p),...pageValues(p)].map(r=>r.target));
  for(const path of ['b-rw-head/title','b-rw-head/lead','b-rw-head/primary/href','b-rw-networks/body/0','b-rw-networks/items/0/text','b-rw-selfcare/body/0','b-rw-advocacy/items/0/text','b-rw-housing/items/0/text','b-rw-training/links/0/href','b-rw-faq/items/0/a/0','b-rw-access/body/0'])assert.ok(targets.has('page:'+p.id+':'+path),path);
- const photos={'b-rw-head':['m-workshop-training-tables','m-workshop-room','m-workshop-housing-panel-wide'],'b-rw-networks':['m-workshop-herald-table','m-workshop-supplies'],'b-rw-selfcare':['m-workshop-housing-classroom'],'b-rw-advocacy':['m-oh-group-posters'],'b-rw-housing':['m-workshop-housing-panel-screen','m-workshop-housing-panel-close']};
+ const photos={'b-rw-head':['m-workshop-herald-team','m-workshop-room','m-workshop-housing-team'],'b-rw-networks':['m-workshop-herald-room','m-workshop-supplies'],'b-rw-selfcare':['m-workshop-mindfulness'],'b-rw-advocacy':['m-peer-talk'],'b-rw-housing':['m-workshop-housing','m-workshop-panel']};
  for(const[id,want]of Object.entries(photos))assert.deepEqual(p.blocks.find(b=>b.id===id).photos,want);
  const out=markup(p);for(const href of hrefs)assert.ok(out.includes(`id="${href.slice(1)}"`),href);
  assert.doesNotMatch(out,/<form|<input|<textarea|Requests must be submitted 5 days|respond within|capacity of/);
@@ -47,7 +45,7 @@ test('Workshop comparison has equal native topic jumps and preserves original ta
 
 test('Workshop activity previews use native disclosures with distinct editable audience and sample content',()=>{
  const p=catalogue();
- const samples={'b-rw-networks':/emotional, academic, practical, and professional/,'b-rw-selfcare':/bingo/,'b-rw-advocacy':/copying the diagrams/,'b-rw-housing':/floor plan/};
+ const samples={'b-rw-networks':/emotional, academic, practical, and professional/,'b-rw-selfcare':/bingo/,'b-rw-advocacy':/written agendas/,'b-rw-housing':/floor plan/};
  for(const id of Object.keys(TOPICS)){
   const b=p.blocks.find(b=>b.id===id);assert.ok(b.audience);assert.ok(b.disclosure);assert.equal(b.preview.length,2);
   const out=String(renderBlock(b,ctx()));

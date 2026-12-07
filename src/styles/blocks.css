@@ -65,32 +65,11 @@
 .hub-link:focus-visible .hub-photo { outline: 3px solid var(--focus-on-red); outline-offset: 9px; }
 .hub-you {
   position: absolute; left: 40.5%; top: 34.5%; width: 19%; aspect-ratio: 1; z-index: 6; margin: 0;
-  display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; border-radius: 50%;
   background: var(--cream); color: var(--accent); box-shadow: 0 0 0 7px var(--accent), 0 0 0 11px var(--cream);
-  font: 800 clamp(1.15rem, .8rem + 1.3vw, 1.9rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: -.01em;
-  perspective: 30rem;
+  font: 800 clamp(1.15rem, .8rem + 1.3vw, 1.9rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: -.01em; pointer-events: none;
   animation: you-in .9s ease .55s both;
-  transition: scale var(--t) var(--ease-out);
 }
-.hub-you:hover { scale: 1.035; }
-.hub-you:focus-visible { outline: 3px solid var(--focus-on-red); outline-offset: 4px; }
-/* The face is sized to the centre word it shares the circle with: "you" renders 2.266em wide, and
-   the drawing, stroke included, spans 14.6 of the 24 grid units, so its box is 3.725em and the
-   drawing lands at the word's width at any size. The translate lifts it one grid unit — the
-   features are drawn centred at y 13, not y 12 — so the face itself sits mid-circle. */
-.hub-you .you-face { width: 3.725em; height: 3.725em; translate: 0 -4.1667%; stroke-width: 2.1; }
-/* The circle turns over (owner, 12 Nov 2026): the word rests on the front and the face on the
-   back, and the whole inner card turns edge-on and back — at the halfway point it has no width,
-   so the swap itself is never seen. Six hundred milliseconds, ease-in-out: quickest exactly at
-   the edge-on moment, gentle setting off and settling in, one plain turn with no bounce or spin
-   (the round-4 smile research: restrained reads friendly). Both sides fill the same box, so
-   nothing changes size and the page never shifts. src/client/hero.js adds .is-face — once on its
-   own when the circle first comes into view, then on each press. For anyone who asks for less
-   motion, base.css switches transitions off, so a press swaps the sides at once. */
-.you-flip { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s ease-in-out; }
-.hub-you.is-face .you-flip { transform: rotateY(180deg); }
-.you-side { position: absolute; inset: 0; display: grid; place-items: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.you-side--face { transform: rotateY(180deg); }
 .bubble { position: absolute; aspect-ratio: 1; border-radius: 50%; animation: hub-in .6s cubic-bezier(.3, 1.45, .5, 1) .6s both, float-a 9s ease-in-out 1.2s infinite; animation-play-state: running, paused; }
 .network.is-moving .hub, .network.is-moving .bubble { animation-play-state: running; }
 .bubble-3 { animation-name: hub-in, float-b; animation-duration: .6s, 11s; animation-delay: .7s, 1.6s; }
@@ -167,14 +146,13 @@
 .logo-ripple { position: absolute; left: 79.28%; top: 86.43%; width: 22%; aspect-ratio: 4 / 1; border: 2px solid var(--spill-ripple); border-radius: 50%; pointer-events: none; }
 .logo-drop { position: absolute; top: 83%; width: 3.4%; aspect-ratio: 3 / 4; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--spill-drop); pointer-events: none; }
 
-/* SPILL's own way in, in its colours: a milk-blue pill with an ink edge, as on its site. The pill used
-   to sit on a 3px ink ledge that grew and shrank as it was pressed; the ledge went on 14 Nov 2026,
-   one of the curved-bar cases — the pill keeps SPILL's colours and its ink outline, and still lifts
-   when pointed at. (SPILL's own site keeps its ledge; the two doors differ by this much now.) */
-.hero-spill .go, .spill-band .go { background: var(--spill-panel); border-color: var(--spill-ink); color: var(--spill-ink); }
+/* SPILL's own way in, in its colours: a milk-blue pill with an ink edge and ledge, as on its site. The
+   ledge is SPILL's, a sub-brand's own mark, so it stays where SPILL is named and nowhere else. */
+.hero-spill .go, .spill-band .go { background: var(--spill-panel); border-color: var(--spill-ink); color: var(--spill-ink); box-shadow: 0 3px 0 var(--spill-ink); }
 .hero-spill .go .go-ic, .spill-band .go .go-ic { background: var(--spill-ink); color: var(--spill-panel); }
-.spill-band .go:hover { color: var(--spill-ink); background: var(--spill-panel); border-color: var(--spill-ink); }
+.spill-band .go:hover { color: var(--spill-ink); background: var(--spill-panel); border-color: var(--spill-ink); box-shadow: 0 5px 0 var(--spill-ink); }
 .spill-band .go:hover .go-ic, .hero-spill .go:hover .go-ic { background: var(--spill-ink); }
+.spill-band .go:active { box-shadow: 0 1px 0 var(--spill-ink); }
 
 /* In the hero: a card under the buttons, straight and flat on the red (the design system's Sticker).
    The whole card is one link to SPILL's writing page; pointing at it turns it SPILL's pale blue and the
@@ -192,7 +170,7 @@
 .hero-spill-title { font: 800 1.45rem/1 var(--font-display); text-transform: uppercase; padding-top: .2rem; }
 .hero-spill-text { font-weight: 600; line-height: 1.35; }
 .hero-spill .go { margin-top: var(--s1); }
-.hero-spill:hover .go, .hero-spill .go:hover { translate: 0 -2px; color: var(--spill-ink); background: var(--spill-panel); border-color: var(--spill-ink); }
+.hero-spill:hover .go, .hero-spill .go:hover { translate: 0 -2px; color: var(--spill-ink); background: var(--spill-panel); border-color: var(--spill-ink); box-shadow: 0 5px 0 var(--spill-ink); }
 
 /* A band of its own, on the page's ground: SPILL's panel with its logo, which plays a move each
    time it is pressed. */
@@ -231,9 +209,7 @@
 }
 
 /* ============ this week: a timetable, not a calendar widget ============ */
-/* The timetable sits in the style guide card of the house — white, a 2px line and the soft lift —
-   inside the wrap, so its edges line up with the sections above and below, not on the bare ground. */
-.week-card { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--s6); background: var(--paper); border: 2px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s5); }
+.week .wrap { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--s6); }
 .week-head { align-self: start; position: sticky; top: calc(var(--header-h) + var(--s4)); }
 .week-head h2 { color: var(--accent); margin-bottom: var(--s3); }
 .week-head p { font-size: var(--fs-lead); line-height: 1.5; }
@@ -246,30 +222,6 @@
 .place span { display: block; color: var(--muted); font-size: var(--fs-small); }
 .place a { font-weight: 700; font-size: var(--fs-small); }
 
-/* The Find Us pill breathes: the shared .go geometry leaves its 2rem badge 4px from the pill's
-   top, bottom and right edges, which reads cramped on the pale card. In this card the badge gets
-   .5rem of air on every side and a wider gap from the words; the pill grows a little taller and
-   wider to pay for it, and still sits well inside the column. The pill also sits a full step
-   below the address: with no margin its top edge touched the last line of the detail, so it
-   takes the --s3 the site's cards put between their words and a following button
-   (.card-words .go), which is also this card's own vertical padding step. */
-.place .go { padding: .5rem .5rem .5rem 1.05rem; gap: .75rem; margin-top: var(--s3); }
-
-/* With the week's photos under it, the Hub card and the carousel are one element:
-   one 2px line (the house card's edge) runs around the pair, rounded at the very
-   top and the very bottom only. At the seam both halves are square and neither
-   carries a border, so the pale card flows into the photo with no bump. The
-   controls stay below the frame, as they were. */
-.place:has(+ .week-photos) {
-  border: 2px solid var(--line); border-bottom: 0;
-  border-radius: var(--r-card) var(--r-card) 0 0;
-}
-.place:has(+ .week-photos) + .week-photos .carousel-track {
-  border: 2px solid var(--line); border-top: 0;
-  border-radius: 0 0 var(--r-card) var(--r-card);
-}
-.place:has(+ .week-photos) + .week-photos .carousel-slide .photo { border-radius: 0; }
-
 .days { list-style: none; border-top: var(--rule-line); }
 .day { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--s4); padding-block: var(--s3); border-bottom: var(--rule-line); }
 .dateblock { display: grid; justify-items: center; align-content: start; text-align: center; line-height: 1; padding-top: .2rem; }
@@ -278,16 +230,6 @@
 .dateblock .mon { font-size: var(--fs-small); font-weight: 600; color: var(--muted); }
 .day.is-today .dateblock .dow, .day.is-today .dateblock .dom { color: var(--accent); }
 .today-tag { margin-top: .4rem; font-size: .875rem; font-weight: 700; color: var(--cream); background: var(--accent); border-radius: var(--r-chip); padding: .05rem .55rem; }
-.next-tag { margin-top: .4rem; font-size: .875rem; font-weight: 700; color: var(--accent-deep); background: transparent; border: 2px solid var(--accent); border-radius: var(--r-chip); padding: 0 .55rem; }
-/* The day cards name today in a tag sized to read across a room, and tint today's card. */
-.day-tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; }
-.day-tags:empty { display: none; }
-.day-tags .today-tag, .day-tags .next-tag { margin-top: var(--s2); font-size: 1.0625rem; padding: .3rem .85rem; }
-.day-tags .today-tag { border: 2px solid var(--accent); }
-.cards--days .card.is-today { background: var(--accent-tint); }
-.visit-tags { display: inline-flex; margin-left: var(--s2); vertical-align: middle; }
-.visit-tags:empty { display: none; }
-.visit-tags .today-tag { margin-top: 0; font-size: 1rem; padding: .25rem .8rem; }
 .events { list-style: none; display: grid; gap: var(--s2); }
 .ev { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: baseline; padding: .55rem 0; }
 .ev + .ev { border-top: var(--hairline); }
@@ -297,7 +239,7 @@
 .ev-what a { color: inherit; }
 .ev-what a:hover { color: var(--accent-deep); }
 .ev-what span a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
-.ev-sign { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-small); font-weight: 600; color: var(--muted); white-space: nowrap; align-self: center; }
+.ev-sign { font-size: var(--fs-small); font-weight: 600; color: var(--muted); white-space: nowrap; align-self: center; }
 /* Drop in: a small button to the room (or the program's page) */
 .drop {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .25rem .95rem .25rem .25rem;
@@ -313,20 +255,9 @@
 .ev.is-past .drop { display: none; }
 .ev.is-past .ev-time, .ev.is-past .ev-what strong { color: var(--muted); font-weight: 400; }
 .ended-tag { display: none; }
-.ongoing-tag { display: none; font-weight: 700; color: var(--ok); }
+.ongoing-tag { display: none; font-weight: 700; color: var(--accent); }
 .is-happening .ongoing-tag { display: inline; }
-/* In a timetable row, Happening Now is a pill of the row's own colour — filled where Drop in
-   is outlined, the same height and shape — never loose words trailing the button. The two
-   pills stack in the sign-up cell, Happening Now on top of Drop in, one column stretched
-   to the wider pill's width, so the pair reads as a single unit. */
-.ev .ongoing-tag {
-  align-items: center; min-height: 44px; padding: .25rem .95rem;
-  border-radius: 1.4rem; background: var(--accent); color: var(--cream);
-  font-size: .975rem; line-height: 1.2; white-space: nowrap;
-}
-.ev.is-happening .ongoing-tag { display: inline-flex; }
-.ev.is-happening .ev-sign { flex-direction: column; align-items: stretch; }
-.ev.is-happening .ongoing-tag { order: -1; justify-content: center; text-align: center; }
+.ev.is-happening .ongoing-tag::before { content: "·"; margin-inline: .35em; }
 .evcard.is-feature.is-happening .feature-label { display: none; }
 .ev.is-past .ended-tag { display: inline; }
 .ev.is-past .ended-tag::before { content: "·"; margin-inline: .35em; }
@@ -341,56 +272,15 @@
 .week-empty span { display: block; color: var(--muted); }
 .week-foot { margin-top: var(--s4); font-weight: 700; }
 
-/* The week's photos: a carousel inside the timetable card, in the head column directly
-   below the Hub place card — its top touches that card's foot, no gap. It takes the
-   column's width (20rem on desktop, the full card width on a phone) and the 3:2 crop, so
-   the faces in each photo stay readable at that size. One photo at a time; the track
-   scrolls sideways by touch, and the controls (shown with the script) walk it a photo
-   at a time. */
-.week-photos { margin-top: 0; min-width: 0; }
-.carousel-track {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
-  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  list-style: none; scrollbar-width: none;
-}
-.carousel-track::-webkit-scrollbar { display: none; }
-.carousel-slide { scroll-snap-align: start; }
-.carousel-slide .photo { aspect-ratio: 3 / 2; border-radius: var(--r-card); }
-.carousel-controls { display: none; align-items: center; gap: var(--s2); margin-top: var(--s3); }
-.js .carousel-controls { display: flex; }
-.carousel-controls > button {
-  width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--accent); background: var(--paper); color: var(--accent);
-  cursor: pointer; display: grid; place-items: center; flex: none;
-}
-.carousel-controls > button svg { width: 16px; height: 16px; }
-.carousel-dots { display: flex; gap: var(--s1); margin-inline: auto; }
-.carousel-dots button {
-  width: 32px; height: 32px; border: 0; background: none; padding: 0;
-  cursor: pointer; display: grid; place-items: center;
-}
-.carousel-dots button span {
-  width: 9px; height: 9px; border-radius: 50%;
-  background: var(--accent); opacity: .35;
-}
-.carousel-dots button[aria-current="true"] span { opacity: 1; }
-/* A phone is too narrow for the arrows and five dots in one row: the dots take their own
-   centred line under the arrows instead of pushing the next button out of the card. */
-@media (max-width: 560px) {
-  .carousel-controls { flex-wrap: wrap; }
-  .carousel-controls > [data-carousel-next] { margin-left: auto; }
-  .carousel-dots { order: 3; flex-basis: 100%; justify-content: center; margin-top: var(--s1); }
-  .carousel-dots button { width: 40px; height: 40px; }
-}
-
 @media (max-width: 860px) {
-  .week-card { grid-template-columns: 1fr; gap: var(--s4); padding: var(--s4); }
+  .week .wrap { grid-template-columns: 1fr; gap: var(--s4); }
   .week-head { position: static; }
   .day { grid-template-columns: 3.75rem minmax(0, 1fr); gap: var(--s2); }
   .dateblock .dom { font-size: 2rem; }
   .ev { grid-template-columns: 1fr; gap: 0; padding-left: var(--s2); }
-  .ev-sign { white-space: normal; flex-wrap: wrap; }
+  .ev-sign { white-space: normal; }
   /* One column: "Ended" starts its own line, so it needs no dot to part it from the words before it. */
-  .ev.is-past .ended-tag { display: block; flex-basis: 100%; }
+  .ev.is-past .ended-tag { display: block; }
   .ev.is-happening .ongoing-tag { display: block; }
   .ev.is-happening .ongoing-tag::before { content: none; }
   .ev.is-past .ended-tag::before { content: none; }
@@ -406,9 +296,6 @@
 /* feature: big photo, the facts as a timetable */
 .program--feature .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--s6); align-items: center; }
 .program--feature .photo { aspect-ratio: 3 / 2; }
-/* A page's own lead feature starts its photo at the top, in the flow beside the heading:
-   centred against the taller words, it floated in a gap of empty tint. */
-.program--feature.is-page .wrap { align-items: start; }
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: var(--s4) 0 0; border-top: var(--rule-line); }
 .facts dt, .facts dd { margin: 0; padding: .6rem 0; border-bottom: var(--rule-line); }
 .facts dt { font-weight: 700; color: var(--accent); padding-right: var(--s4); }
@@ -504,8 +391,8 @@
 a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
 /* the words in one column whose action always sits on its foot, so a row of doors lines up */
 .door-body { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; align-self: stretch; }
-.door-ic { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--cream); color: var(--accent); }
-.door-ic .ic { width: 2.1rem; height: 2.1rem; }
+.door-ic { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--cream); color: var(--accent); }
+.door-ic .ic { width: 1.7rem; height: 1.7rem; }
 .door-ic .ic-hand { height: 2rem; }
 .door-title { font: 800 1.45rem/1.05 var(--font-display); text-transform: uppercase; padding-top: .35rem; }
 .door-text { line-height: 1.5; }
@@ -579,43 +466,22 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .cards .lead { margin: calc(-1 * var(--s2)) 0 var(--s4); font-size: var(--fs-lead); }
 /* How to take part, above the week: three numbered steps on one rule, each a bold title and a line. */
 .card-steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin: 0 0 var(--s5); padding: var(--s4) 0 0; border-top: var(--rule-line); }
-.card-steps li { counter-increment: step; position: relative; padding-left: calc(2.75rem + var(--s2)); }
-.card-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--accent); color: var(--cream); font: 800 1.15rem/1 var(--font-display); }
-.card-steps strong { display: block; font-size: var(--fs-lead); line-height: 1.25; color: var(--accent); }
-.card-steps span { display: block; margin-top: .2rem; line-height: 1.5; }
+.card-steps li { counter-increment: step; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: var(--s2); align-items: start; }
+.card-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--accent); color: var(--cream); font: 800 1.15rem/1 var(--font-display); }
+.card-steps strong { font-size: var(--fs-lead); line-height: 1.25; color: var(--accent); }
+.card-steps span { margin-top: .2rem; line-height: 1.5; }
 @media (max-width: 760px) { .card-steps { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } }
-/* The week sits in one panel on the band — the heading, the steps and every day inside a single
-   card, as the site's other grouped panels sit (owner, 12 Nov 2026: nothing floating on the
-   page background). The card edge and lift are the design system's own (--hairline edges a card;
-   --lift is a card's shadow; --r-panel is the panel radius). */
-.cards--days .days-panel { background: var(--paper); border: var(--hairline); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s5); }
-@media (max-width: 760px) { .cards--days .days-panel { padding: var(--s3); } }
 .card-list { list-style: none; display: grid; gap: var(--s5) var(--s4); padding: 0; }
-.cards--days .card-list { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.cards--days .card-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cards--activities .card-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* four cards make a square, not a row of three and one left over */
 @media (min-width: 961px) { .cards--activities .card-list:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cards--whole .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6) var(--s5); }
 .card { display: flex; flex-direction: column; gap: var(--s3); }
 .card .photo { border-radius: var(--r-card); }
-.cards--days .photo { aspect-ratio: 1 / 1; }
+.cards--days .photo { aspect-ratio: 4 / 5; }
 .cards--activities .photo { aspect-ratio: 1 / 1; }
 .cards--whole .photo img { height: auto; }
-/* The Craft Nights gallery as one row: a single line of smaller pictures, each card taking the same
-   share of the line however many the setting shows, every photo one even shape so the row reads as
-   a strip. The grid setting leaves the "whole" drawing above untouched. */
-.cards--craft-row .card-list { display: flex; gap: var(--s4); }
-.cards--craft-row .card { flex: 1 1 0; min-width: 0; }
-.cards--craft-row .photo { aspect-ratio: 4 / 3; }
-.cards--craft-row .photo img { width: 100%; height: 100%; object-fit: cover; }
-.cards--craft-row .card h3 { font-size: 1.25rem; }
-.cards--craft-row .card-line { font-size: var(--fs-body); }
-@media (max-width: 560px) {
-  /* A phone is too narrow for the whole row at reading size: the strip scrolls sideways instead,
-     each photo most of the screen wide and the next one peeking in — still one row, never a stack. */
-  .cards--craft-row .card-list { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s2); }
-  .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
-}
 .card-words { display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
 .card h3 { font: 700 clamp(1.6rem, 1.3rem + 1vw, 2.1rem)/1.1 var(--font-display); color: var(--accent); margin-bottom: var(--s1); }
 .card-line { margin: 0; font-weight: 700; font-size: var(--fs-lead); }
@@ -624,18 +490,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* A row of cards ends on one line of buttons, however many times a card lists. */
 .card.has-photo .card-text { margin-bottom: var(--s3); }
 .card.has-photo .card-words .go { margin-top: auto; }
-/* The week reads left to right: a day's photo and name, then its sessions in columns —
-   time, place and the way there — the same columns on every row, so the eye runs across
-   the week instead of down four uneven stacks. */
-.cards--days .card { display: grid; grid-template-columns: 8.5rem 12rem minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: start; padding: var(--s3); border-radius: var(--r-card); }
-.cards--days .card h3 { font-size: 1.7rem; }
-.cards--days .card .day-head .card-text { margin: 0; }
-.cards--days .day-sessions { min-width: 0; }
-.cards--days .card .ev { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s1) var(--s4); align-items: center; padding: var(--s2) 0; }
-.cards--days .card .ev:first-child { padding-top: 0; }
-.cards--days .card .ev + .ev { border-top: var(--hairline); }
-.cards--days .card .card-text.ev-place { margin: 0; font-size: var(--fs-body); color: var(--ink); }
-.cards--days .card .ev-place .where-detail { font-size: var(--fs-small); color: var(--muted); }
 /* No photo yet: the icon sits beside the words, on a rule, so three of them do not read as
    three identical boxes. */
 .card:not(.has-photo) { flex-direction: row; align-items: flex-start; gap: var(--s3); padding-top: var(--s4); border-top: var(--rule-line); }
@@ -644,38 +498,18 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 [data-brand="spill"] .card-mark { background: var(--spill); color: var(--spill-ink); }
 .card:not(.has-photo) h3 { font-size: var(--fs-h3); }
 .card:not(.has-photo) .card-line { font-size: var(--fs-body); font-weight: 600; }
-@media (max-width: 960px) {
-  .cards--activities .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cards--days .card { grid-template-columns: 7rem 10.5rem minmax(0, 1fr); }
-  .cards--days .card .ev { grid-template-columns: 9.5rem minmax(0, 1fr) auto; }
-}
-/* Narrower, a day keeps its photo and name on one line and its sessions underneath them:
-   each session's time and way there share a line, its place sits below both. */
-@media (max-width: 860px) {
-  .cards--days .card { grid-template-columns: 6.5rem minmax(0, 1fr); }
-  .cards--days .day-head, .cards--days .day-sessions { grid-column: 2; }
-  .cards--days .card .ev { grid-template-columns: minmax(0, 1fr) auto; }
-  .cards--days .card .ev-time { grid-column: 1; grid-row: 1; }
-  .cards--days .card .ev .go { grid-column: 2; grid-row: 1; }
-  .cards--days .card .ev-place { grid-column: 1 / -1; grid-row: 2; }
-}
+@media (max-width: 960px) { .cards--days .card-list, .cards--activities .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) {
-  .cards--activities .card-list, .cards--whole .card-list { grid-template-columns: minmax(0, 1fr); }
+  .cards--days .card-list, .cards--activities .card-list, .cards--whole .card-list { grid-template-columns: minmax(0, 1fr); }
+  /* On a phone a day is a row, its photo beside its times, so the week is one screen and not four. */
+  .cards--days .card.has-photo { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: start; }
   .cards--days .card h3 { font-size: var(--fs-h3); }
   .cards--days .card-line { font-size: var(--fs-body); }
-  /* The sessions take the card's whole width, under the photo as well as the name: in the
-     beside-the-photo column the way-there pill (today's a step larger) no longer fits on
-     one line. Every row shares the move, so the sessions' left edge is the card's own
-     content edge on every day, the same edge the photo sits on. */
-  .cards--days .day-sessions { grid-column: 1 / -1; }
-  /* A phone column is too narrow for the time beside the way there (the pill alone is
-     wider than the time's share): the session stacks, time, place and way there in order. */
-  .cards--days .card .ev { grid-template-columns: minmax(0, 1fr); justify-items: start; row-gap: var(--s1); }
-  .cards--days .card .ev-time, .cards--days .card .ev .go, .cards--days .card .ev-place { grid-column: 1; grid-row: auto; }
 }
-/* Too narrow for the full-size thumb: the day's photo shrinks and the row keeps its shape. */
+/* Too narrow for a photo beside a button: the photo goes back on top, wide and short. */
 @media (max-width: 380px) {
-  .cards--days .card { grid-template-columns: 5rem minmax(0, 1fr); gap: var(--s2) var(--s3); }
+  .cards--days .card.has-photo { display: flex; }
+  .cards--days .photo { aspect-ratio: 3 / 2; }
 }
 
 /* ============ a room: a red card for where, then the way in as a route ============ */
@@ -695,19 +529,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .directions h1, .directions h2:not(.dir-title) { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.375rem); color: var(--cream); margin-bottom: var(--s2); }
 .dir-name { font-weight: 700; font-size: 1.25rem; margin-bottom: .2rem; }
 .dir-kind { font-size: var(--fs-small); font-weight: 700; margin-bottom: var(--s3); }
-/* Section navigation (src/render/secnav.mjs): segmented, icon-led, one bar per page section set.
-   The bar sits on the section's tint; each segment is a 44px target. On a phone the bar scrolls
-   sideways instead of wrapping into a tower. */
-.secnav { margin-top: var(--s4); }
-.secnav ul { list-style: none; display: flex; gap: var(--s1); margin: 0; padding: var(--s1); background: var(--accent-tint); border-radius: var(--r-chip); overflow-x: auto; scrollbar-width: thin; }
-.secnav-item { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding-inline: var(--s3); border-radius: var(--r-chip); font-weight: 700; white-space: nowrap; color: var(--accent-deep); text-decoration: none; }
-.secnav-item:hover { background: var(--paper); }
-.secnav-ic { width: 1.25rem; height: 1.25rem; flex: none; }
-/* In a room's side column the bar stands upright (secnav.mjs, the "stack" variant): a list
-   beside the content it navigates, every segment whole, where the sideways bar would be
-   wider than the column and cut its own words off. */
-.secnav--stack ul { flex-direction: column; overflow-x: visible; }
-.secnav--stack .secnav-item { display: flex; width: 100%; }
+.dir-jumps { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: var(--s3); }
+.dir-jumps a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; font-weight: 700; }
 .places-jumps { margin-block: var(--s3) var(--s4); }
 .dir-access { margin-top: var(--s6); padding-top: var(--s4); border-top: var(--rule-line); }
 .dir-title[id], .dir-next[id], .hubcard h2[id], .hubcard h3[id], .places h2[id], .places h3[id] { scroll-margin-top: calc(var(--header-h) + var(--s4)); }
@@ -733,12 +556,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .dir-steps p { margin: 0; font-size: var(--fs-lead); line-height: 1.45; align-self: center; }
 /* a step's photo keeps its own shape, so a map is never cut at the edges; only a tall one is trimmed */
 .dir-steps .photo { grid-column: 2; max-width: 26rem; border-radius: var(--r-card); }
-/* On a wide screen a step's photo sits beside its words, so the route reads across and the
-   page stays compact; stacked again where the column is too narrow for both. */
-@media (min-width: 861px) {
-  .dir-steps li:has(.photo) { grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 21rem); }
-  .dir-steps li:has(.photo) .photo { grid-column: 3; grid-row: 1; align-self: start; max-width: none; }
-}
 .dir-steps .photo img, .dir-arrive-photo img { height: auto; max-height: 24rem; }
 .dir-arrive { display: flex; align-items: center; gap: var(--s3); margin: 0; font: 700 1.25rem/1.3 var(--font-body); color: var(--accent); }
 .dir-arrive .ic { width: 3.25rem; height: 3.25rem; padding: .7rem; border-radius: 50%; border: 3px solid var(--accent); background: var(--paper); stroke-width: 2.2; flex: none; }
@@ -783,7 +600,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .hubcard-photo { min-height: 18rem; }
 .hubcard-photo picture, .hubcard-photo img { width: 100%; height: 100%; }
 .hubcard-photo img { object-fit: cover; }
-.places > .wrap > h2, .places > .wrap > h3, .places-rooms > h2, .places-rooms > h3 { font-size: var(--fs-h3); font-family: var(--font-body); color: var(--ink); margin-bottom: var(--s3); }
+.places > .wrap > h2, .places > .wrap > h3 { font-size: var(--fs-h3); font-family: var(--font-body); color: var(--ink); margin-bottom: var(--s3); }
 @media (max-width: 860px) {
   .hubcard.has-photo { grid-template-columns: minmax(0, 1fr); }
   .hubcard-photo { min-height: 0; aspect-ratio: 3 / 2; order: -1; }
@@ -795,27 +612,21 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   color: var(--ink); text-decoration: none; border-radius: var(--r-card); box-shadow: var(--lift);
 }
 .ticket-link:hover { color: var(--ink); text-decoration: none; }
-/* The one column is capped at the text column's own width: a name whose longest word
-   is wider than the ticket wraps inside the column instead of widening it under the stub. */
-.ticket-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; align-content: start; padding: var(--s4); background: var(--field); border-radius: var(--r-card) 0 0 var(--r-card); }
+.ticket-main { display: grid; gap: .3rem; align-content: start; padding: var(--s4); background: var(--field); border-radius: var(--r-card) 0 0 var(--r-card); }
 .ticket-where { font-size: var(--fs-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .ticket-name { font: 800 1.6rem/1.05 var(--font-display); text-transform: uppercase; color: var(--accent); }
 .ticket-addr { color: var(--muted); }
 /* the perforation is punched in the colour behind the ticket (the page), so it reads as holes */
-/* The stub is the ticket's tinted end, not a saturated colour block: the accent's pale tint with the
-   pin and word in the deep shade, the treatment the Explore events date blocks use (14 Nov 2026 —
-   the full-colour stub was one of the curved-bar cases). The deep shade on the tint measures
-   6.9-9.5 to 1 (the header-buttons table). */
 .ticket-stub {
   position: relative; display: grid; place-items: center; align-content: center; gap: .4rem; padding: var(--s3) var(--s2);
-  background-color: var(--accent-tint); color: var(--accent-deep); font-weight: 700; text-align: center; border-radius: 0 var(--r-card) var(--r-card) 0;
+  background-color: var(--accent); color: var(--cream); font-weight: 700; text-align: center; border-radius: 0 var(--r-card) var(--r-card) 0;
 }
 .ticket-stub::before {
   content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 16px;
   background: radial-gradient(circle at 50% 9px, var(--ground) 5px, transparent 5.5px) 0 0 / 16px 18px repeat-y;
 }
 .ticket-stub .ic { width: 2.2rem; height: 2.2rem; }
-.ticket-link:hover .ticket-stub { background-color: color-mix(in srgb, var(--accent) 18%, var(--accent-tint)); }
+.ticket-link:hover .ticket-stub { background-color: var(--accent-deep); }
 /* on a phone the stub is as wide as its word, so "Directions" never runs past the card's edge */
 @media (max-width: 480px) { .ticket-link { grid-template-columns: minmax(0, 1fr) max-content; } .ticket-stub { padding-inline: var(--s2); } .ticket-name { font-size: 1.5rem; } }
 /* too narrow for a side stub beside a long room name: the stub tears off along the bottom instead */
@@ -828,26 +639,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
     background: radial-gradient(circle at 9px 50%, var(--ground) 5px, transparent 5.5px) 0 0 / 18px 16px repeat-x;
   }
   .ticket-stub .ic { width: 1.5rem; height: 1.5rem; }
-}
-
-/* The Hub and the event rooms side by side (places.mjs): the Hub card in one column, the
-   rooms in the other, so finding a room is a screen and not a scroll. The Hub's photo
-   leads its narrower card, and the rooms' names run a size smaller in their narrower
-   tickets, so a long name keeps inside its ticket. On a phone the two stack, Hub first. */
-.places-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s4) var(--s6); align-items: start; }
-.places-cols .hubcard { margin-bottom: 0; }
-.places-cols .hubcard.has-photo { grid-template-columns: minmax(0, 1fr); }
-.places-cols .hubcard-photo { order: -1; min-height: 0; aspect-ratio: 16 / 9; }
-.places-cols .tickets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* At 1.35rem the longest name's first word alone ("Multipurpose") was wider than
-   its ticket's text column and ran under the stub. The names run smaller here, and
-   the text column a step wider, so the longest name wraps at its space and keeps
-   inside its ticket, as this section's note above intends. */
-.places-cols .ticket-main { padding-inline: var(--s3); }
-.places-cols .ticket-name { font-size: 1.1rem; }
-@media (max-width: 860px) {
-  .places-cols { grid-template-columns: minmax(0, 1fr); }
-  .places-cols .tickets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
 }
 
 /* ============ questions: the heading beside them, folded answers filling the width ============ */
@@ -863,7 +654,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .involve.is-page + .questions { padding-top: var(--s3); }
 .qa-head .go { margin-top: var(--s1); }
 .qa-list { border-top: var(--rule-line); }
-.qa-group h3 { margin-block: var(--s3) var(--s1); font-size: var(--fs-h3); color: var(--accent-deep); }
+.qa-group h3 { margin-block: var(--s3) var(--s1); }
 .qa-group + .qa-group { margin-top: var(--s5); }
 .qa-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); padding-bottom: var(--s3); }
 .qa-list details { border-bottom: var(--rule-line); }
@@ -905,29 +696,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 @media (max-width: 860px) {
   .program--feature:has(.program-reel) .wrap { grid-template-columns: minmax(0, 1fr); }
   .reel { max-width: 19rem; }
-}
-
-/* Peer Support Groups on a phone (UX placement audit finding 6, 16 Nov 2026): the week's schedule
-   stands immediately after the hero's words, before the hero's reel. At this width the hero stacks —
-   its words, then its reel — and the stacked reel pushed the schedule heading some 1,800px down the
-   page; on a desktop the words and the reel stand side by side and the order is unchanged. The hero
-   section and its wrap give up their own boxes here so the schedule section can be ordered between
-   the words and the reel, and the words and the reel each take the hero's wash, width and padding
-   for themselves. The DOM is untouched, so at this width the reel is met in focus and reading order
-   where it stands in the page: after the hero's words, before the schedule it follows on screen. */
-@media (max-width: 860px) {
-  body[data-page="pg-peer-groups"] main { display: flex; flex-direction: column; }
-  body[data-page="pg-peer-groups"] #b-pg-intro, body[data-page="pg-peer-groups"] #b-pg-intro .wrap { display: contents; }
-  body[data-page="pg-peer-groups"] #b-pg-intro .wrap > div:not(.program-reel) {
-    order: -3; width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter);
-    padding-block: var(--s6); background: var(--tex-wash); background-blend-mode: normal, multiply;
-  }
-  body[data-page="pg-peer-groups"] #b-pg-days { order: -2; }
-  body[data-page="pg-peer-groups"] #b-pg-intro .program-reel {
-    order: -1; width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter);
-    padding-bottom: var(--s6); background: var(--tex-wash); background-blend-mode: normal, multiply;
-  }
-  body[data-page="pg-peer-groups"] #b-pg-intro .program-reel .reel { margin-inline: auto; }
 }
 
 /* ============ workshop previews: tabs, and a small activity from each workshop ============ */
@@ -1092,9 +860,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 }
 @media (max-width: 640px) {
   .ws-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* No bottom border on the phone cards (14 Nov 2026 — a curved-bar case): the selected tab's full
-     red fill and the unselected tabs' tint fill already carry the state. */
-  .ws-tab { border-radius: var(--r-card); gap: .4rem; padding-inline: .6rem; font-size: .9375rem; hyphens: none; }
+  .ws-tab { border-radius: var(--r-card); border-bottom: 3px solid var(--ws-tint); gap: .4rem; padding-inline: .6rem; font-size: .9375rem; hyphens: none; }
   .ws-num { font-size: 1.25rem; }
   .ws.is-tabbed .ws-tabs { margin-bottom: var(--s2); }
   .ws-panel { padding: var(--s4) var(--s3); border-radius: var(--r-card); }
@@ -1114,13 +880,10 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .legal-doc .text-body h2:first-child { margin-top: 0; }
 .legal-doc .legal-version { margin-top: var(--s5); }
 .text-block.has-side .wrap { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--s3) var(--s6); align-items: start; }
-.text-block.has-side .text-body { padding-top: var(--s3); border-top: var(--rule-line); }
+.text-block.has-side .text-body { padding-top: var(--s2); border-top: var(--rule-line); }
 /* the side column is 20rem at most: its heading is sized so the longest word fits whole */
 .text-block.has-side .wrap > h2 { font-size: min(var(--fs-h2), 1.875rem); }
-/* One rhythm inside the section (owner, 12 Nov 2026: the Information section's spacing was
-   awkward): the step under the rule is --s3, and the base paragraph margin (--s3) alone sets the
-   gap between paragraphs — paragraphs carry no padding of their own, so no two steps stack into
-   a third, uneven one. */
+.text-block.has-side .text-body p { padding-top: var(--s2); }
 @media (max-width: 860px) {
   .text-block.has-side .wrap { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1279,27 +1042,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .expect-photos .photo:only-child { grid-row: 1 / -1; }
 .expect h2 { font-size: var(--fs-h2); color: var(--accent); margin-bottom: var(--s3); }
 .expect-words > p { max-width: var(--measure); font-size: var(--fs-lead); }
-/* A section's own mark: the workshop or program icon in its colour, above the heading. */
-.expect-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0 0 var(--s3); border-radius: 50%; background: var(--accent-tint); color: var(--accent-deep); }
-.expect-mark .ic { width: 1.8rem; height: 1.8rem; }
-/* Statement banner (src/render/blocks/statement.mjs): one line, large and centred on the tint. */
-.statement { position: relative; overflow: hidden; background: var(--tex-wash); background-blend-mode: normal, multiply; }
-.statement .wrap { position: relative; text-align: center; }
-.statement-paws { position: absolute; inset: 0; pointer-events: none; }
-.statement-paws .ic { position: absolute; color: var(--accent); opacity: .09; }
-.statement-paws .ic:nth-child(1) { left: 4%; top: 10%; width: 3.4rem; height: 3.4rem; transform: rotate(-18deg); }
-.statement-paws .ic:nth-child(2) { left: 15%; bottom: 8%; width: 2.2rem; height: 2.2rem; transform: rotate(24deg); }
-.statement-paws .ic:nth-child(3) { right: 5%; top: 14%; width: 2.6rem; height: 2.6rem; transform: rotate(14deg) scaleX(-1); }
-.statement-paws .ic:nth-child(4) { right: 18%; bottom: 6%; width: 4rem; height: 4rem; transform: rotate(-8deg); }
-.statement-paws .ic:nth-child(5) { left: 38%; top: 3%; width: 1.8rem; height: 1.8rem; transform: rotate(30deg); }
-.statement-paws .ic:nth-child(6) { right: 36%; bottom: 3%; width: 2rem; height: 2rem; transform: rotate(-26deg) scaleX(-1); }
-.statement-line { margin: 0; font: 800 clamp(1.6rem, 1.2rem + 2vw, 2.6rem)/1.25 var(--font-display); color: var(--accent-deep); text-wrap: balance; }
-.statement-points { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin: var(--s5) 0 0; padding: 0; }
-.statement-points li { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: var(--r-chip); background: var(--accent); color: var(--cream); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-.statement-ic { width: 1.2rem; height: 1.2rem; }
-.statement .wrap > p { max-width: var(--measure); margin-inline: auto; }
-.statement .wrap > p:not(.statement-line) { margin-top: var(--s5); }
-.statement-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s3) var(--s4); margin-top: var(--s5); }
 .expect-points { list-style: none; margin-top: var(--s4); border-bottom: var(--rule-line); }
 .expect-points li { display: flex; gap: var(--s3); align-items: center; padding-block: var(--s3); border-top: var(--rule-line); font-weight: 600; }
 .expect-points li > span { min-width: 0; overflow-wrap: anywhere; }
@@ -1393,65 +1135,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .pagehead.has-1 .pagehead-photos { grid-template-columns: minmax(0, 1fr); grid-template-rows: 22rem; }
 .pagehead.has-2 .pagehead-photos .photo { grid-row: 1 / -1; }
 
-/* ============ header button rows: one loud button, the rest quiet (owner, 12 Nov 2026) ============
-   A page opening's row carries one full-strength button; every other way on in the same row is a
-   quieter pill drawn from that header's own colour, never grey and never the old white: on a
-   pagehead's pale band (and in the next-event card, which stands on white) the pill is the band's
-   own tint made solid, its words the deep shade, its badge a wash of the accent with no ring; on an
-   event hero's full colour the pill is a wash of cream over that colour, its words and badge cream.
-   Measured (flat, WCAG): the deep shade on each solid tint is 6.9-9.5 to 1; cream on each washed
-   colour 4.6-6.6 to 1 (table in PUBLIC-HEADER-BUTTONS-HANDOFF-2026-11-12). On a desktop the row
-   never wraps: the pills give up a little size, and a row still too wide for its column scrolls
-   sideways in its own strip instead of stacking; under 861px the row wraps again, as it always has.
-   Exception for the event hero's two rows, 13 Nov 2026: they wrap on a desktop too — see the
-   desktop block below. */
-.pagehead-actions .go, .feature-actions .go {
-  background: var(--accent-tint); border: 1.5px solid color-mix(in srgb, var(--accent) 38%, transparent);
-  color: var(--accent-deep); font-size: var(--fs-small);
-  padding: .2rem .2rem .2rem .85rem; gap: .45rem;
-}
-.pagehead-actions .go .go-ic, .feature-actions .go .go-ic {
-  width: 1.55rem; height: 1.55rem; padding: .34rem;
-  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-deep);
-}
-.pagehead-actions .go:hover, .feature-actions .go:hover {
-  background: color-mix(in srgb, var(--accent) 18%, var(--accent-tint)); border-color: var(--accent); color: var(--accent-deep);
-}
-.pagehead-actions .go:hover .go-ic, .feature-actions .go:hover .go-ic { background: var(--accent); color: var(--cream); }
-.eventhero .more-links .go {
-  background: color-mix(in srgb, var(--cream) 7%, transparent); border: 1.5px solid color-mix(in srgb, var(--cream) 42%, transparent);
-  color: var(--cream); font-size: var(--fs-small);
-  padding: .2rem .2rem .2rem .85rem; gap: .45rem;
-}
-.eventhero .more-links .go .go-ic {
-  width: 1.55rem; height: 1.55rem; padding: .34rem;
-  background: color-mix(in srgb, var(--cream) 20%, transparent); color: var(--cream);
-}
-.eventhero .more-links .go:hover {
-  background: color-mix(in srgb, var(--accent-deep) 30%, transparent); border-color: var(--cream); color: var(--cream);
-}
-.eventhero .more-links .go:hover .go-ic { background: var(--cream); color: var(--accent-deep); }
-@media (min-width: 861px) {
-  .pagehead-actions { flex-wrap: nowrap; gap: var(--s2) var(--s3); overflow-x: auto; scrollbar-width: none; padding-block: .3rem; }
-  .pagehead-actions::-webkit-scrollbar { display: none; }
-  .pagehead-actions > * { flex: none; }
-  /* the event hero's two rows wrap on a desktop too (owner, 13 Nov 2026): they sit in the hero's
-     main column beside the photos, and the next-event card's buttons and the three pills under it
-     together run wider than that column at every desktop width, so the strip left the last button
-     cut at the column's edge with no scrollbar to find it by — on Craft Nights, the
-     "Suggest a Craft Night" pill. Their base rules already wrap; nothing here overrides that.
-     The extra padding from the strip days stays, so the rows keep their breathing room. */
-  .feature-actions { padding-top: calc(var(--s3) + .3rem); padding-bottom: .3rem; }
-  .feature-actions > * { flex: none; }
-  .eventhero .more-links { gap: var(--s2); padding-block: .3rem; }
-  /* with photos beside the words, the row takes the band's whole width under both (pagehead.mjs
-     renders it as the wrap's own child), so a page that lists its parts — workshops above all —
-     fits them on the one row instead of scrolling */
-  .pagehead.has-photos .pagehead-photos { grid-column: 2; grid-row: 1; }
-  .pagehead.has-photos .pagehead-actions { grid-column: 1 / -1; grid-row: 2; }
-  .eventhero .more-links > li { flex: none; }
-}
-
 /* the team, laid out as the live page has it: each group under a big red heading in capitals, four
    square photos to a row, the role over the photo and the name under it in red; the advisors' card
    puts the name in red and the full title under it. No clipart beside the headings. */
@@ -1504,133 +1187,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 [data-page="pg-about-team"] [data-block="b-team-head"] h1 { font-size: clamp(2rem, 1.3rem + 2.1vw, 3rem); }
 [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-photos { grid-template-rows: repeat(2, 8rem); }
 [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-actions { margin-top: var(--s4); }
-/* the team opening's words and buttons are one short stack at the top of the left column: the
-   general pagehead puts its actions on a row of their own under both columns, which on this
-   page stretched the column to the photographs' height and pinned the buttons to the band's
-   foot. Here the buttons sit under the headline at the usual spacing and the empty room falls
-   below them; the photographs keep the band's height on the right. */
-@media (min-width: 861px) {
-  [data-page="pg-about-team"] [data-block="b-team-head"] .wrap { grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto 1fr; }
-  [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-words { grid-area: words; }
-  [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-actions { grid-area: actions; align-self: start; }
-  [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-photos { grid-area: photos; }
-}
-[data-page="pg-resources"] [data-block="b-res-head"] .pagehead-actions { margin-top: var(--s4); }
-/* the resources opening's words and its one button are one short stack at the top of the left
-   column, as the team opening's are: the general pagehead puts its actions on a row of their
-   own under both columns, which pinned the crisis line's button to the band's foot, far under
-   "You Are Not Alone." Here the button sits under the words at the usual spacing and the
-   photographs keep the band's height on the right (owner, 14 Nov 2026). */
-@media (min-width: 861px) {
-  [data-page="pg-resources"] [data-block="b-res-head"] .wrap { grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto 1fr; }
-  [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-words { grid-area: words; }
-  [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-actions { grid-area: actions; align-self: start; }
-  [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-photos { grid-area: photos; }
-}
-/* the ribbons opening's buttons keep their own row under both columns — its three ways on
-   need the band's whole width — but the row's distance from the poster was charged twice:
-   the wrap's row gap and the row's own margin stacked to 5rem of empty band, and the big
-   button stood 60px tall beside two 44px pills. Here the row follows at its own margin
-   alone, and the pills stand at the big button's height, so the three read as one row; on a
-   phone the stacked pills take the big button's full width and height too (owner, 23 Nov 2026). */
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions .go { min-height: 60px; }
-@media (min-width: 861px) {
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .wrap { row-gap: 0; }
-}
-@media (max-width: 860px) {
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions { margin-top: 0; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions .go { width: 100%; }
-}
-
-/* PREVIEW (throwaway, 23 Nov 2026): the redrawn ribbons floating in the ribbons opening.
-   One layer, two arrangements named by the page's own content: is-scatter — a composed
-   drift of ribbons in the band's open corners and around the poster; is-frame — ribbons
-   gathered along the band's top and sides, the middle left open. Positions are per ribbon
-   in the order the content names them; the words, the poster and the buttons keep their
-   stacking places, and a ribbon marked front sits over the poster's edge only. */
-[data-page="pg-ribbons"] [data-block="b-rb-head"].has-hero-ribbons { position: relative; overflow: clip; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-words,
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions { position: relative; z-index: 2; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-photos { position: relative; z-index: 1; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-ribbons { position: absolute; inset: 0; pointer-events: none; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon { position: absolute; display: block; z-index: 0; transform: rotate(var(--r, 0deg)); animation: ph-rise .7s cubic-bezier(.22, .7, .3, 1) calc(var(--i) * 70ms) both; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon .ribbon-art { display: block; width: 100%; height: auto; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-ribbons.is-scatter .ph-ribbon { animation: ph-rise .7s cubic-bezier(.22, .7, .3, 1) calc(var(--i) * 70ms) both, ph-drift 8s ease-in-out 2.8s infinite alternate; }
-@keyframes ph-rise { from { opacity: 0; transform: rotate(var(--r, 0deg)) translateY(18px) scale(.92); } to { opacity: 1; transform: rotate(var(--r, 0deg)) translateY(0) scale(1); } }
-@keyframes ph-drift { from { transform: rotate(var(--r, 0deg)) translateY(-4px); } to { transform: rotate(var(--r, 0deg)) translateY(5px); } }
-/* scatter: the sky above the heading, the poster's edges, the pocket under the words */
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(1) { left: 5.5%; top: 2.5%; width: 76px; --r: -10deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(2) { left: 16.5%; top: .8%; width: 58px; --r: 7deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(3) { left: 26.5%; top: 3%; width: 80px; --r: -4deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(4) { left: 37.5%; top: 5.5%; width: 60px; --r: 11deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(5) { left: 57.5%; top: .5%; width: 62px; --r: -8deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(6) { left: 47.3%; top: 33%; width: 74px; --r: 13deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(7) { left: 45.8%; top: 67.5%; width: 88px; --r: -12deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(8) { left: 7.5%; top: 70%; width: 64px; --r: 6deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(9) { left: 21.5%; top: 73.5%; width: 52px; --r: -7deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(10) { left: 33.5%; top: 68.5%; width: 72px; --r: 9deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(11) { left: 89.5%; top: 1%; width: 52px; --r: -13deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(12) { left: 87.8%; top: 69.5%; width: 70px; --r: 8deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(13) { left: .7%; top: 39%; width: 46px; --r: -6deg; }
-/* frame: a row hanging from the top, a sparse column down each side, two at the foot of the words */
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(1) { left: 2.5%; top: -3%; width: 72px; --r: -5deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(2) { left: 14.5%; top: -5.5%; width: 88px; --r: 3deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(3) { left: 27.5%; top: -2%; width: 64px; --r: -8deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(4) { left: 39%; top: -6%; width: 92px; --r: 5deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(5) { left: 53%; top: -3.5%; width: 70px; --r: -4deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(6) { left: 66%; top: -5%; width: 84px; --r: 7deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(7) { left: 80.5%; top: -2.5%; width: 66px; --r: -6deg; z-index: 3; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(8) { left: .6%; top: 29%; width: 56px; --r: 8deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(9) { left: 1.2%; top: 50%; width: 48px; --r: -9deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(10) { left: .4%; top: 69%; width: 60px; --r: 6deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(11) { left: 95.3%; top: 16%; width: 52px; --r: -7deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(12) { left: 95.8%; top: 40%; width: 46px; --r: 9deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(13) { left: 95.2%; top: 63%; width: 54px; --r: -5deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(14) { left: 10%; top: 70.5%; width: 68px; --r: -11deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(15) { left: 24%; top: 72.5%; width: 56px; --r: 10deg; }
-@media (max-width: 860px) {
-  /* on a phone the column is full: the ribbons gather on the poster itself, like pins on its board */
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon { display: none; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(1) { display: block; left: 44%; top: 62.8%; width: 44px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(5) { display: block; left: 6%; top: 63.5%; width: 54px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(6) { display: block; left: 1.5%; top: 76%; width: 46px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(7) { display: block; left: 80%; top: 88%; width: 60px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(11) { display: block; left: 82%; top: 63%; width: 48px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-scatter .ph-ribbon:nth-child(12) { display: block; left: 4%; top: 89.5%; width: 52px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon { display: none; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(1) { display: block; left: 6%; top: 62.5%; width: 50px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(2) { display: block; left: 24%; top: 62.2%; width: 54px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(3) { display: block; left: 43%; top: 62.6%; width: 46px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(4) { display: block; left: 62%; top: 62.3%; width: 52px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(5) { display: block; left: 80%; top: 62.5%; width: 48px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(8) { display: block; left: 1%; top: 76%; width: 44px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(9) { display: block; left: 1.5%; top: 87%; width: 40px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(11) { display: block; left: 86.5%; top: 75%; width: 44px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(12) { display: block; left: 87.5%; top: 86.5%; width: 40px; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(14) { display: block; left: 8%; top: 91%; width: 48px; z-index: 3; }
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-frame .ph-ribbon:nth-child(15) { display: block; left: 76%; top: 91.5%; width: 48px; z-index: 3; }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon { animation: none; }
-}
-
-/* CLEAN REVISION (throwaway, 23 Nov 2026): Nicholas called the scatter and the frame
-   "too messy". One arrangement only: a single even row of five ribbons standing in the
-   empty space under the words, above the button row — same size, same baseline, even
-   gaps, spectrum order, near-upright. Nothing anywhere else in the band: not the sky,
-   not the poster, not the margins. Entrance is the shared rise-in only; at rest the
-   row stands still (no drift). On a phone there is no open pocket (the column runs
-   words, buttons, poster, all tight), so the row steps aside entirely. */
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(1) { left: 5.4%; top: 68.5%; width: 54px; --r: -3deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(2) { left: 12.6%; top: 68.5%; width: 54px; --r: 2deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(3) { left: 19.8%; top: 68.5%; width: 54px; --r: 0deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(4) { left: 27%; top: 68.5%; width: 54px; --r: -2deg; }
-[data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon:nth-child(5) { left: 34.2%; top: 68.5%; width: 54px; --r: 3deg; }
-@media (max-width: 860px) {
-  /* on a phone the column runs words, buttons, poster with no open pocket anywhere:
-     the row steps aside entirely and the poster carries the ribbons, as today */
-  [data-page="pg-ribbons"] [data-block="b-rb-head"] .is-clean .ph-ribbon { display: none; }
-}
 /* cards in one row share their three lines, so a role that wraps to two lines (common two to a row
    on a phone) moves its neighbours' photos down with it instead of leaving them out of step */
 @supports (grid-template-rows: subgrid) {
@@ -1641,35 +1197,20 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .person.is-role .person-name { grid-row: 3; }
 }
 .person-title { font-size: var(--fs-small); font-weight: 600; line-height: 1.5; }
-/* The title is set in the deep shade, the eyebrow treatment used above headings across the site;
-   the pale stripe that used to sit behind its lower half went on 14 Nov 2026 (a curved-bar case). */
-.person-title > span { color: var(--accent-deep); }
+.person-title > span { padding-inline: .3em; background: linear-gradient(transparent 38%, var(--accent-tint) 38%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .sample-note { display: inline-block; margin-top: var(--s3); padding: var(--s1) var(--s3); border: var(--rule-line); border-radius: var(--r-card); font-size: var(--fs-small); color: var(--muted); }
 
-/* one person's page: a card that leads with the photo, the words beside it, the synced facts in
-   a band of their own, and the rest of the bio under its own heading; below the card, the ways in */
+/* one person's page */
 .profile { padding-block: var(--s5) var(--s7); }
 .crumb { margin-bottom: var(--s5); }
-.profile-card { background: var(--paper); border: var(--rule-line); border-radius: var(--r-card); padding: var(--s6); }
-.profile-main { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: var(--s6); align-items: start; }
-.profile-photo .monogram { font-size: 6.5rem; }
+.profile-main { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.profile-photo .monogram { font-size: 5.5rem; }
 .profile-words .person-title { font-size: var(--fs-body); margin-bottom: var(--s2); }
-.profile h1 { font-size: var(--fs-page); margin-bottom: var(--s3); }
+.profile h1 { font-size: var(--fs-page); margin-bottom: var(--s2); }
+.profile-meta { color: var(--muted); font-weight: 600; margin-bottom: var(--s4); }
 .profile-contact { margin-top: var(--s4); }
-.profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--s3) var(--s5); margin: var(--s6) 0 0; padding-top: var(--s5); border-top: var(--rule-line); }
-.profile-fact dt { font-size: var(--fs-small); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--s1); }
-.profile-fact dd { margin: 0; font-weight: 600; }
-.profile-about { margin-top: var(--s6); padding-top: var(--s5); border-top: var(--rule-line); }
-.profile-about h2 { color: var(--accent); font-size: 1.375rem; margin-bottom: var(--s3); }
-/* About words span the card, as the hero and the facts band do. The base rule caps every paragraph
-   at the reading measure (62ch); inside this wide card that left the right-hand side of the card
-   standing empty beside the About words, so in here the cap comes off. */
-.profile-about p { max-width: none; }
-.profile-next { margin-top: var(--s6); }
-.profile-next h2 { color: var(--accent); margin-bottom: var(--s4); }
-.profile-next-list { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin: 0; padding: 0; }
-.profile-next-list a { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; padding: var(--s4); border: var(--rule-line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); font-weight: 700; text-decoration: none; }
-.profile-next-list a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.profile-more { margin-top: var(--s7); padding-top: var(--s6); border-top: var(--rule-line); }
+.profile-more h2 { color: var(--accent); margin-bottom: var(--s4); }
 
 @media (max-width: 860px) {
   .expect.has-photos.is-flip .wrap { grid-template-columns: minmax(0, 1fr); }
@@ -1686,11 +1227,9 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .people { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s3); }
 }
 @media (max-width: 760px) {
-  .profile-card { padding: var(--s4); }
   .profile-main { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
-  .profile-photo { width: 100%; aspect-ratio: 4 / 3; }
-  .profile-photo .monogram { font-size: 4.5rem; }
-  .profile-next-list { grid-template-columns: minmax(0, 1fr); }
+  .profile-photo { width: 12rem; }
+  .profile-photo .monogram { font-size: 4rem; }
 }
 
 /* staff page (staff.js draws everything below the sign-in button) */
@@ -1723,7 +1262,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .staff-form > p { margin: 0 0 var(--s2); }
 .staff-chip { display: inline-block; padding: .15rem .65rem; border-radius: var(--r-chip); font: 600 var(--fs-small)/1.4 var(--font-body); }
 .staff-chip.is-open { background: var(--ok-tint); color: var(--ok); }
-.staff-chip.is-closed { background: var(--paused-tint); color: var(--paused); }
+.staff-chip.is-closed { background: var(--cream); color: var(--muted); }
 .staff-delivery { color: var(--ok); font-weight: 600; }
 .staff-delivery.is-failing { color: var(--danger); }
 .staff-answers { margin-top: var(--s3); }
@@ -1740,39 +1279,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .staff-form .field + .field { margin-top: var(--s3); }
 .staff-form-settings { margin-top: var(--s3); }
 .staff-form-settings form { display: grid; gap: var(--s3); margin-top: var(--s3); }
-.staff-form-dates { color: var(--muted); }
-/* Find a setting: the box above the tools, its results, and the ring it leaves on what it found. */
-.staff-find { margin-top: var(--s5); display: grid; gap: var(--s2); justify-items: start; }
-.staff-find input { width: min(24rem, 100%); }
-.staff-find-results { display: grid; gap: var(--s2); justify-items: start; }
-.staff-find-results p { margin: 0; }
-.staff-find-view { color: var(--muted); font-weight: 400; }
-.staff-found { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .staff-settings { margin-top: var(--s4); }
 /* A refused settings save says why above the fields it kept. */
 .staff-settings .staff-note { margin-bottom: var(--s4); }
 /* The value someone else saved since the page was opened, under the field that kept what was typed. */
 .staff-since { margin: 0; font-size: var(--fs-small); line-height: 1.5; font-weight: 700; color: var(--ink); }
-/* One setting, one row (owner, 12 Nov 2026): on the two settings forms — a form's settings and the
-   site's — the setting's name sits in a fixed column and its help, control and saved-since line sit
-   beside it, so the eye reads down the names and across to one control at a time, never across a
-   crowd of settings side by side. On a phone the name takes its own line again. */
-.staff-settings .field, .staff-form-settings .field { display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
-.staff-settings .field > label, .staff-form-settings .field > label { grid-column: 1; padding-top: .8rem; }
-.staff-settings .field > :not(label), .staff-form-settings .field > :not(label) { grid-column: 2; min-width: 0; }
-@media (max-width: 40rem) {
-  .staff-settings .field, .staff-form-settings .field { grid-template-columns: minmax(0, 1fr); }
-  .staff-settings .field > label, .staff-form-settings .field > label { padding-top: 0; }
-  .staff-settings .field > :not(label), .staff-form-settings .field > :not(label) { grid-column: 1; }
-}
-/* The feeling check-in's set: one group per feeling, as a room's steps are grouped — its emoji, word,
-   colour and reply lines, with its Remove at the foot. */
-.staff-mood { margin-top: var(--s4); }
-.staff-mood-rows { display: grid; gap: var(--s3); margin-top: var(--s3); }
-.staff-mood-row { padding: var(--s3) var(--s4) var(--s4); border: var(--hairline); border-radius: var(--r-card); display: grid; gap: var(--s3); min-width: 0; }
-.staff-mood-row .field { margin-bottom: 0; }
-.staff-mood-row .field + .field { margin-top: 0; }
-.staff-mood-remove { display: flex; justify-content: flex-end; }
 /* An open room: its words, then each step as a group (its words and its photo, the photo shown small and whole). */
 .staff-room { margin-top: var(--s4); display: grid; gap: var(--s3); }
 .staff-room .field, .staff-step .field { margin-bottom: 0; }
@@ -1805,41 +1316,10 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 }
 
 /* the edit button (edit.js): a bar in the corner, and the words under it outlined while it is on */
-.edit-ui { position: fixed; right: 1rem; bottom: 1rem; z-index: 40; display: grid; justify-items: end; gap: var(--s2); max-width: calc(100vw - 2 * var(--s4)); font-family: var(--font-body); }
-.edit-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: var(--s2); }
+.edit-ui { position: fixed; right: var(--s4); bottom: var(--s4); z-index: 40; display: grid; justify-items: end; gap: var(--s2); max-width: calc(100vw - 2 * var(--s4)); font-family: var(--font-body); }
+.edit-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
 .edit-bar .btn { box-shadow: var(--menu-shadow); }
-/* The edit button is a circle carrying the pencil alone, as Connect's is (owner, 13 Nov 2026):
-   36px across in the site's ink, the same #393737 as Connect's charcoal, darkening under a
-   pointer to Connect's #242222, its words kept as its label and tooltip. The whole circle is
-   the target, under the 44px ideal, the trade Connect's launcher makes too. It rests in the
-   Safety Exit's own corner (the pill's 1rem seat, which .edit-ui takes above), at its left. */
-.edit-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--cream); cursor: pointer; box-shadow: var(--menu-shadow); transition: background-color var(--t) var(--ease-out); }
-.edit-toggle:hover { background: var(--ink-deep); }
-.edit-toggle .ic { width: 18px; height: 18px; }
-.edit-toggle:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.edit-toggle[disabled] { opacity: .55; cursor: not-allowed; }
-/* The Safety Exit, taken into the bar by edit.js as its last seat: out of its fixed place and
-   into the row, so the corner reads edit button, then exit. On its own, for anyone who is not
-   editing, it keeps the fixed seat layout.css gives it. */
-.edit-bar .safety-exit { position: static; flex: none; }
 .edit-more-button { background: var(--paper); }
-/* Notes mode (edit.js): the pill pressed while the mode is on, and the pins — a numbered disc in
-   the site's red ringed in paper, so it reads on the red bands too, one on each note's words, in
-   a layer of the tool's own that takes no clicks but the pins'. The layer is placed over the
-   page's own box, so a pin's left and top are page coordinates its words were measured at;
-   edit.js places them again as the page moves. */
-.edit-notes-pill[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
-.note-pins { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
-.note-pin { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 28px; padding: 0; border: 2px solid var(--paper); border-radius: 50%; background: var(--red); color: var(--paper); font-family: var(--font-body); font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; pointer-events: auto; box-shadow: var(--menu-shadow); }
-.note-pin:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.edit-notes-list .btn { margin-right: var(--s2); }
-/* The list's heading and its Copy notes share one line (owner, 15 Nov 2026): the heading's
-   spacing moves to the row, and the copy button is the icon alone, sized to it. */
-.edit-notes-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
-.edit-notes-list .edit-notes-head h2 { margin-bottom: 0; }
-.edit-notes-list .edit-notes-head .btn { margin-top: 0; margin-right: 0; }
-.edit-copy-notes { padding: .55rem; }
-.edit-copy-notes .ic { width: 18px; height: 18px; }
 .edit-live { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-card); background: var(--ink); color: var(--cream); font-size: var(--fs-small); max-width: 26rem; }
 .edit-live:empty { display: none; }
 .edit-more { width: min(26rem, calc(100vw - 2 * var(--s4))); max-height: min(60vh, 32rem); overflow-y: auto; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--menu-shadow); }
@@ -1852,14 +1332,12 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .edit-pick:hover { border-color: var(--accent); }
 .edit-pick-where { display: block; color: var(--muted); font-size: var(--fs-small); }
 .edit-more .btn { margin-top: var(--s3); }
-/* The words being edited can be long: the box takes the page's width, less its gutters (owner, 12 Nov 2026). */
-.edit-dialog { width: min(64rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
+.edit-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
 .edit-dialog::backdrop { background: var(--scrim); }
 .edit-form { display: grid; gap: var(--s3); padding: var(--s5); }
 .edit-form h2 { font-size: var(--fs-h3); }
 .edit-where { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .edit-form label { font-weight: 600; }
-.edit-form select { width: 100%; min-height: 48px; padding: .65rem 2.75rem .65rem .8rem; border: 2px solid var(--field-border); border-radius: var(--r-input); background-color: var(--field); background-image: url("/assets/icons/chevron-down.svg"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem auto; color: var(--ink); font: inherit; appearance: none; -webkit-appearance: none; }
 .edit-form textarea { width: 100%; min-height: 8rem; padding: .6rem .75rem; border: 1px solid var(--field-border); border-radius: var(--r-input); background: var(--field); font: inherit; line-height: 1.5; resize: vertical; }
 .edit-original, .edit-by { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .edit-status { margin: 0; font-weight: 600; }
@@ -1879,8 +1357,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .is-editing img[data-edit-target]:focus-visible { outline-offset: -4px; }
 .edit-section ul { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
 @media (max-width: 560px) {
-  .edit-ui { right: 1rem; bottom: 1rem; left: var(--s2); max-width: none; }
-  .edit-bar { justify-content: flex-end; }
+  .edit-ui { right: var(--s2); bottom: var(--s2); left: var(--s2); max-width: none; }
+  .edit-bar { justify-content: stretch; }
   .edit-bar .btn { flex: 1 1 auto; }
 }
 
@@ -1890,20 +1368,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* One search card, as Connect's Find a Resource draws it: the search field and Filters on one row, the topics
    under them, the Cost, Location and Access options only once Filters is pressed, and what is in use as chips. */
 .res-tools { --res-pad: var(--s4); display: grid; gap: var(--s3); margin-bottom: var(--s4); padding: var(--res-pad); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
-/* The search, the Filters button and the topics travel with the list: the tools stick directly
-   under the site header (its height plus its 2px rule) for as long as the section's wrap runs,
-   which is the length of the list, so a visitor deep in the 321 cards can still re-filter or
-   search without scrolling back (UX placement audit Finding 2, 16 Nov 2026). The lift shadow
-   separates the stuck bar from the cards passing under it, as on the classes filter bar. */
-.resources .res-tools { position: sticky; top: calc(var(--header-h) + 2px); z-index: 15; box-shadow: var(--lift); }
-/* Stuck, the bar travels compact (resources.js adds .is-stuck when its sentinel passes):
-   the search label and hint stay in the tree for assistive tech but are not shown, and the
-   topics ride in one sliding row, as they already do on a phone, so the stuck bar stays
-   small. The Filters panel and the chips in use still open inside the bar when called for. */
-.res-tools.is-stuck { --res-pad: var(--s2); gap: var(--s2); }
-.res-tools.is-stuck .res-search label, .res-tools.is-stuck .res-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.res-tools.is-stuck .res-topics { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--res-pad)); padding: 4px var(--res-pad) var(--s2); scroll-padding-inline: var(--res-pad); scrollbar-width: thin; }
-.res-tools.is-stuck .res-topic-btn { flex: none; white-space: nowrap; }
 /* Reserve the controls' responsive space while their module loads; without JavaScript they stay hidden. */
 .js .res-tools[hidden] { display: grid !important; visibility: hidden; }
 .res-search label { display: block; font-weight: 700; }
@@ -1965,19 +1429,13 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .res-active { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label clear" "chips chips"; }
 }
 .res-status { margin-bottom: var(--s3); }
-.res-again { margin: 0 0 var(--s3); }
 .res-count { margin: 0; font-weight: 700; }
 .res-relaxed { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-small); }
 .res-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--s4); }
-.res-photo { border-radius: var(--r-input); overflow: hidden; }
-.res-more-row { display: flex; justify-content: center; margin-top: var(--s5); }
-.res-more-row[hidden] { display: none; }
-.res-count:focus { outline: none; }
 .res-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .res-card h3 { font-size: var(--fs-h3); line-height: 1.2; color: var(--accent); margin: 0; }
 .res-what, .res-fit { margin: 0; }
 .res-fit { color: var(--muted); font-size: var(--fs-small); }
-.res-source { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .res-lead { font-weight: 700; color: var(--ink); }
 .res-tags { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; }
 .res-tag { display: inline-flex; align-items: center; padding: .1rem .6rem; border-radius: var(--r-chip); background: var(--paper-deep); color: var(--muted); font-size: var(--fs-small); font-weight: 700; line-height: 1.6; }
@@ -1987,27 +1445,17 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .res-tel { margin: 0; font-weight: 700; }
 .res-more { flex-basis: 100%; }
 .res-more > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; cursor: pointer; }
-.res-more > summary:hover { color: var(--accent-deep); }
+.res-more > summary:hover { color: var(--accent-deep); text-decoration: underline; }
 .res-more-body { display: grid; gap: var(--s1); padding-top: var(--s2); font-size: var(--fs-small); }
 .res-more-body p, .res-dialog-body p { margin: 0; overflow-wrap: anywhere; }
 .res-report { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
-/* The report row stands at the foot of the card, below the details and under a rule, outside
-   the collapsed Additional Details it used to hide in — reporting a wrong fact on a card
-   takes no opening first. */
-.res-card > .res-report { margin: 0; padding-top: var(--s2); border-top: var(--hairline); }
 .res-report a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; }
 .res-report a:hover { color: var(--accent-deep); }
 .res-none { padding: var(--s4); background: var(--accent-tint); border-radius: var(--r-card); max-width: var(--measure); }
 .res-none h3 { font-size: var(--fs-h3); margin: 0 0 var(--s1); }
 .res-none p { margin: 0 0 var(--s2); }
-.res-none-topics-label { font-weight: 700; }
-.res-none-topics { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s3); }
-.res-none-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .res-scope { margin: var(--s5) 0 0; max-width: var(--measure); color: var(--muted); font-size: var(--fs-small); }
-.res-closing { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--lift); padding: var(--s5); margin-top: var(--s6); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); justify-items: start; }
-.res-closing p { margin: 0; }
-.res-closing .btn { white-space: normal; overflow-wrap: anywhere; }
-.res-suggest { margin: 0; }
+.res-suggest { margin: var(--s3) 0 0; }
 .res-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); max-height: min(40rem, calc(100dvh - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
 .res-dialog::backdrop { background: var(--scrim); }
 .res-dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s4) var(--s4) var(--s2) var(--s5); background: var(--paper); }
@@ -2024,12 +1472,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 }
 
 /* Each day can contain groups in different rooms; their time and route stay together. */
-.cards--days .ev .go { margin-top: 0; }
-/* The way-there pill on today's row stands a step larger than the other days' (owner,
-   12 Nov 2026): bigger type, more air around it, a larger badge; the tap height grows
-   past the 44px floor. */
-.cards--days .card.is-today .ev .go { font-size: 1.125rem; min-height: 3.25rem; padding: .45rem .45rem .45rem 1.25rem; }
-.cards--days .card.is-today .ev .go .go-ic { width: 2.5rem; height: 2.5rem; }
+.cards--days .ev { display: block; padding: var(--s2) 0; }
+.cards--days .ev .go { margin-top: var(--s1); }
 .cards--days .where-detail { display: block; }
 
 .time-unconfirmed { display: block; font-weight: 600; }
@@ -2073,6 +1517,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .staff-setup h3 { margin-bottom: var(--s2); }
 .staff-setup h3:focus { outline: none; }
 .staff-setup-step { font-weight: 600; }
+.staff-setup progress { display: block; width: 100%; height: 1rem; margin-block: var(--s3) var(--s4); accent-color: var(--accent); }
 .staff-setup .field { margin-block: var(--s4); }
 .staff-setup .field input, .staff-setup .field textarea, .staff-setup .field select { max-width: 100%; min-width: 0; }
 .staff-setup .staff-actions { margin-top: var(--s4); }
@@ -2082,40 +1527,3 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .staff-setup-before { margin-top: var(--s1); color: var(--muted); white-space: pre-wrap; }
 .staff-setup [role="alert"] { margin-top: var(--s3); }
 .staff-forms[hidden] { display: none; }
-/* The tools menu: the site's section menu (secnav, above) under the who bar, the view in use filled
-   in behind a plain outline, as the header marks the page in use. (The red bar the current pill used
-   to carry along its bottom inside edge went on 14 Nov 2026 — a curved coloured bar.) */
-.staff-nav { margin-top: var(--s5); display: flex; align-items: center; gap: var(--s1); }
-.staff-nav ul { flex: 1 1 auto; min-width: 0; }
-.staff-nav .secnav-item[aria-current="page"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
-/* The menu's scroll buttons (client/staff.js): the site's button made square, one at each end of
-   the bar, standing there only while the menu can scroll their way ([hidden] takes them out). */
-.staff-nav-scroll { flex: none; width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
-/* The overview's needs: one line each, the whole line the way into the view that deals with it. */
-.staff-needs { display: grid; gap: var(--s3); margin-top: var(--s4); }
-.staff-need { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); text-decoration: none; }
-.staff-need:hover { border-color: var(--accent); }
-.staff-need-go { font-weight: 700; color: var(--accent-deep); white-space: nowrap; }
-.staff-clear { display: grid; gap: var(--s2); }
-.staff-clear p { margin: 0; }
-/* The overview's links to what visitors cannot see (client/staff.js): under the tool cards,
-   in the needs rows' shape, each the whole way into the page it names. */
-.staff-hidden { margin-top: var(--s6); }
-.staff-hidden h3 { margin: 0 0 var(--s3); }
-
-/* The overview's tool cards: one per view, its name and what the job is. */
-.staff-tools { display: grid; gap: var(--s3); margin-top: var(--s5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-.staff-tool { display: grid; gap: var(--s1); align-content: start; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); text-decoration: none; }
-.staff-tool:hover { border-color: var(--accent); }
-.staff-tool-name { font-weight: 700; font-size: var(--fs-h3); line-height: 1.15; }
-
-/* Boxed sections (the owner's containers, 12 Nov 2026): a block marked boxed in its page's
-   content draws its wrap as the site's card — paper, a line, the card radius and the soft
-   lift — so a run of sections reads as one container each instead of one loose flow. */
-.expect.is-boxed .wrap, .program.is-boxed .wrap {
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card);
-  box-shadow: var(--lift); padding: var(--s5);
-}
-@media (max-width: 860px) {
-  .expect.is-boxed .wrap, .program.is-boxed .wrap { padding: var(--s4); }
-}

@@ -11,6 +11,7 @@
       "type": "pagehead",
       "label": "Behind the Workshop",
       "title": "Navigating Housing",
+      "lead": "A roadmap toward confidence, clarity, and leases that do exactly what you expect.",
       "body": [
         "Navigating Housing was developed in partnership with the 2025 to 2026 Badger Supports Programs Team."
       ],
@@ -21,7 +22,7 @@
         },
         {
           "label": "Request a Workshop",
-          "href": "/forms/workshop-request/?topic=housing",
+          "href": "/join/request-a-workshop/",
           "icon": "back"
         }
       ],
@@ -50,38 +51,6 @@
       "preview": [
         "The sample floor plan includes an interior bedroom without a window. The workshop uses this layout to discuss what a floor plan can tell you before you choose a home.",
         "Look at the whole floor plan below. What would you ask about the windows, room layout, and use of space before deciding whether it meets your needs?"
-      ]
-    },
-    {
-      "id": "b-btw-nh-bus",
-      "type": "text",
-      "title": "Can you get to campus from there?",
-      "body": [
-        "A home is also a commute. The Bus Route Explorer compares the housing addresses you are considering against the campus buildings you pick, from Madison Metro's route data: a direct bus, one transfer, or no suitable connection, with walking distances only. Your addresses are looked up to place them and are not kept."
-      ],
-      "links": [
-        {
-          "label": "Bus Routes from Home",
-          "href": "/explore/bus-routes/"
-        }
-      ]
-    },
-    {
-      "id": "b-btw-nh-explore",
-      "type": "text",
-      "title": "Explore Campus",
-      "body": [
-        "Explore Campus gathers this bus tool with a campus events explorer in one place."
-      ],
-      "links": [
-        {
-          "label": "Bus Routes from Home",
-          "href": "/explore/bus-routes/"
-        },
-        {
-          "label": "Explore Campus",
-          "href": "/explore/"
-        }
       ]
     },
     {

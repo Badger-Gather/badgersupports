@@ -42,7 +42,7 @@
           "program": "peer"
         },
         {
-          "media": "m-people-training-laptop",
+          "media": "m-workshop-herald-team",
           "label": "Workshops",
           "href": "#workshops",
           "icon": "bulb",
@@ -73,13 +73,6 @@
       "later": 3,
       "laterTitle": "Coming Up",
       "home": "sac-mhh",
-      "photos": [
-        "m-peer-group-couch",
-        "m-peer-group-table",
-        "m-oh-sea-talk",
-        "m-peer-group-room",
-        "m-hub-peer-poster"
-      ],
       "dropIn": [
         {
           "program": "peer",
@@ -109,7 +102,7 @@
         }
       ],
       "photos": [
-        "m-peer-group-session"
+        "m-peer-group-circle"
       ],
       "links": [
         {
@@ -157,7 +150,7 @@
         "label": "Next Craft Nights"
       },
       "photos": [
-        "m-people-visionboards-group",
+        "m-people-visionboards",
         "m-people-bedazzle",
         "m-people-perler",
         "m-people-planter",
@@ -178,8 +171,8 @@
       "title": "Wellness Workshops",
       "lead": "Interactive sessions led by trained peer facilitators, tailored to your group’s needs.",
       "photos": [
-        "m-workshop-housing-team-standing",
-        "m-workshop-housing-presenter"
+        "m-workshop-housing-team",
+        "m-workshop-herald-room"
       ],
       "primary": {
         "label": "Request a Workshop",
@@ -273,26 +266,27 @@
           ],
           "activity": {
             "kind": "choose",
-            "scenario": "Sam sits near the back of a 300-person lecture. The professor moves through the diagrams fast, and the slides don’t go up on Canvas until the end of the week. Sam copies what they can but keeps missing half of what’s on them. After class, they go up to the professor.",
-            "question": "What should Sam say?",
+            "scenario": "Devon has just started a summer internship. Team meetings move fast, and she follows best with written notes, so she keeps missing key details. She sets up a meeting with her supervisor.",
+            "question": "What should Devon say?",
             "options": [
               {
                 "id": "o-soft",
                 "tone": "soft",
-                "text": "“Sorry, this might be a dumb question, but could you possibly post the slides before class? No worries if that’s too much to ask.”",
-                "verdict": "They apologize for a reasonable request and minimize its importance before the professor can respond."
+                "text": "“I’m not sure if this is really important, but the meetings go kind of quickly for me. It’s probably me not keeping up, but is there anything I could do to follow along better? If not, that’s totally fine.”",
+                "verdict": "Too soft."
               },
               {
                 "id": "o-clear",
                 "tone": "clear",
-                "text": "“I have trouble copying the diagrams before the slides change. If they were posted before class, I could print them and take notes directly on them. Would that be possible?”",
-                "verdict": "They explain the challenge, identify a practical solution, and make a clear, respectful request."
+                "text": "“I want to make sure I’m doing my best work. Written agendas and key takeaways shared after meetings would help me stay on track with the team’s goals.”",
+                "verdict": "Clear and respectful.",
+                "why": "Use “I” statements. Be assertive."
               },
               {
                 "id": "o-harsh",
                 "tone": "harsh",
-                "text": "“A lot of us can’t keep up with the diagrams. You really need to post the slides earlier.”",
-                "verdict": "They assume others share their experience and make a demand rather than inviting a conversation."
+                "text": "“These meetings are impossible to follow, and I can’t do my job if no one slows down. You all need to start providing written notes or change how you run the meetings.”",
+                "verdict": "Too harsh."
               }
             ]
           },
@@ -487,25 +481,6 @@
       "id": "b-home-mood",
       "type": "mood",
       "title": "How are you feeling today?"
-    },
-    {
-      "id": "b-home-explore",
-      "type": "text",
-      "enabled": false,
-      "title": "Find your people",
-      "body": [
-        "Campus events from UW-Madison Events and the Wisconsin Union, gathered with Badger Supports programs in one explorer — including Find Your People, a collection of clubs, communities and social gatherings."
-      ],
-      "links": [
-        {
-          "label": "Campus Events Explorer",
-          "href": "/explore/events/"
-        },
-        {
-          "label": "Explore Campus",
-          "href": "/explore/"
-        }
-      ]
     }
   ]
 }

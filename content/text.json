@@ -47,20 +47,8 @@
       "label": "Site search"
     },
     {
-      "id": "explore",
-      "label": "Explore Campus"
-    },
-    {
       "id": "alumni",
       "label": "Alumni History"
-    },
-    {
-      "id": "classes",
-      "label": "Discover Classes by Interest"
-    },
-    {
-      "id": "navigator",
-      "label": "Academic Support Navigator"
     }
   ],
   "text": {
@@ -68,31 +56,6 @@
       "group": "page",
       "text": "Skip to Content",
       "where": "First link on every page, for keyboard users."
-    },
-    "email.copied": {
-      "group": "page",
-      "text": "Email address copied",
-      "where": "The note at the top of the small popup that opens when an email link is pressed, once the address has been copied."
-    },
-    "email.copyFailed": {
-      "group": "page",
-      "text": "Copy this email address",
-      "where": "The note at the top of the email link popup when the browser would not copy the address itself; the address under it can be copied by hand."
-    },
-    "email.copyAgain": {
-      "group": "page",
-      "text": "Copy again",
-      "where": "The button in the email link popup that copies the address once more."
-    },
-    "email.openMail": {
-      "group": "page",
-      "text": "Open in mail app",
-      "where": "The button in the email link popup that opens the visitor's mail program with the address filled in."
-    },
-    "email.close": {
-      "group": "page",
-      "text": "Close",
-      "where": "The name of the × button that closes the email link popup, read by screen readers."
     },
     "header.wordmark": {
       "group": "page",
@@ -113,11 +76,6 @@
       "group": "page",
       "text": "Main",
       "where": "The main menu's name, read by screen readers."
-    },
-    "header.safetyExit": {
-      "group": "page",
-      "text": "Safety Exit",
-      "where": "The pill at the right of the header, on every page: one press opens Google in a new tab and replaces this page in the Back history."
     },
     "link.toConnect": {
       "group": "page",
@@ -155,31 +113,6 @@
       "where": "Second sentence of the prototype strip.",
       "optional": true
     },
-    "devNotice.title": {
-      "group": "page",
-      "text": "This Site Is Still in Development",
-      "where": "The development pop-up, on every page of the new site but the staff page: its heading."
-    },
-    "devNotice.body": {
-      "group": "page",
-      "text": "This new Badger Supports site is still being built. For everything today, use the live site.",
-      "where": "The development pop-up: the sentence under its heading."
-    },
-    "devNotice.link": {
-      "group": "page",
-      "text": "Go to the Live Site",
-      "where": "The development pop-up: the button that opens badgersupports.org."
-    },
-    "devNotice.dismiss": {
-      "group": "page",
-      "text": "Got It",
-      "where": "The development pop-up: the button that closes it and stays on this site."
-    },
-    "devNotice.close": {
-      "group": "page",
-      "text": "Close",
-      "where": "The development pop-up: the button at its top right that closes it."
-    },
     "embed.play": {
       "group": "page",
       "text": "Play the Reel",
@@ -215,25 +148,10 @@
       "text": "Play the Moving Photos",
       "where": "The same round button once the circles are paused; it starts them drifting again. Screen readers read it; it is not shown as text."
     },
-    "hero.youFace": {
-      "group": "home",
-      "text": "Show the Smiley Face",
-      "where": "Name of the hero's middle circle while it shows its word; pressing it turns the circle over to a smiley face. Screen readers read it; it is not shown as text."
-    },
-    "hero.youWord": {
-      "group": "home",
-      "text": "Show the Word in the Middle",
-      "where": "The same middle circle while it shows the smiley face; pressing it turns the circle back to its word. Screen readers read it; it is not shown as text."
-    },
     "schedule.today": {
       "group": "home",
       "text": "Today",
       "where": "Tag on today's date in the timetable."
-    },
-    "schedule.nextUp": {
-      "group": "home",
-      "text": "Next Up",
-      "where": "Tag on the next peer support group day or visit that is not today, so a visitor can spot the soonest one."
     },
     "schedule.todayPrefix": {
       "group": "home",
@@ -249,6 +167,11 @@
       "group": "home",
       "text": "Coming Up",
       "where": "Heading over later events, when the timetable block gives none."
+    },
+    "schedule.signup.none": {
+      "group": "home",
+      "text": "No Sign-Up",
+      "where": "Beside an event anyone can walk into."
     },
     "schedule.dropIn": {
       "group": "home",
@@ -305,31 +228,6 @@
       "text": "{{n}} of {{total}}",
       "where": "Position in a photo strip."
     },
-    "carousel.prev": {
-      "group": "home",
-      "text": "Previous photo",
-      "where": "Button that moves the Drop In This Week photo carousel back."
-    },
-    "carousel.next": {
-      "group": "home",
-      "text": "Next photo",
-      "where": "Button that moves the Drop In This Week photo carousel on."
-    },
-    "carousel.dot": {
-      "group": "home",
-      "text": "Go to photo {{n}}",
-      "where": "Button that jumps to one photo in the Drop In This Week carousel. {{n}} is its position."
-    },
-    "carousel.count": {
-      "group": "home",
-      "text": "Photo {{n}} of {{total}}",
-      "where": "Position in the Drop In This Week photo carousel, read by screen readers."
-    },
-    "carousel.label": {
-      "group": "home",
-      "text": "{{title}}: photos",
-      "where": "The Drop In This Week photo carousel's name, read by screen readers. {{title}} is the section heading."
-    },
     "wall.more": {
       "group": "home",
       "text": "Show Other Notes",
@@ -369,11 +267,6 @@
       "group": "home",
       "text": "Unable to record that just now. Try again in a minute — nothing was saved.",
       "where": "When a mood tap could not be saved."
-    },
-    "mood.sending": {
-      "group": "home",
-      "text": "Sending…",
-      "where": "While a mood tap is being saved."
     },
     "mood.count.one": {
       "group": "home",
@@ -636,21 +529,6 @@
       "text": "Send",
       "where": "The button at the end of a form, unless the form names its own."
     },
-    "form.send.workshopRequest": {
-      "group": "forms",
-      "text": "Send workshop request",
-      "where": "The Send button on the workshop request form, on its Check your answers step."
-    },
-    "form.send.application": {
-      "group": "forms",
-      "text": "Send application",
-      "where": "The Send button on the volunteer application form, on its Check your answers step."
-    },
-    "form.send.emailList": {
-      "group": "forms",
-      "text": "Sign me up",
-      "where": "The Send button on the email updates form."
-    },
     "form.trap": {
       "group": "forms",
       "text": "Leave this empty",
@@ -747,21 +625,6 @@
       "group": "forms",
       "text": "Your reference is {{ref}}",
       "where": "After sending. {{ref}} is the submission's reference."
-    },
-    "form.draft.note": {
-      "group": "forms",
-      "text": "Answers are saved on this device as you type. Files are not saved — attach them again if you return.",
-      "where": "The applications, in the bar with Send, while a draft of the answers is held on the device."
-    },
-    "form.draft.clear": {
-      "group": "forms",
-      "text": "Clear saved answers",
-      "where": "The applications, the button beside the draft note: it removes the saved answers and empties the form."
-    },
-    "form.draft.cleared": {
-      "group": "forms",
-      "text": "Saved answers cleared.",
-      "where": "The applications, the form's status line after Clear saved answers is pressed."
     },
     "form.error.thisQuestion": {
       "group": "forms",
@@ -978,61 +841,6 @@
       "text": "{{form}}, shown for review while it is closed.",
       "where": "The summary of a closed form's preview page on the prototype site."
     },
-    "form.steps.label": {
-      "group": "forms",
-      "text": "Steps in this form",
-      "where": "The name of the list of steps across the top of a long form, read by screen readers."
-    },
-    "form.step.of": {
-      "group": "forms",
-      "text": "Step {{n}} of {{m}}",
-      "where": "Above the title of the step of a long form being read."
-    },
-    "form.step.back": {
-      "group": "forms",
-      "text": "Back",
-      "where": "The button under a long form that returns to the step before."
-    },
-    "form.step.continue": {
-      "group": "forms",
-      "text": "Continue",
-      "where": "The button under a long form that goes on to the next step."
-    },
-    "form.review.title": {
-      "group": "forms",
-      "text": "Check your answers",
-      "where": "The title of the last step of a long form, which lists every answer before it is sent."
-    },
-    "form.review.intro": {
-      "group": "forms",
-      "text": "Check your answers before you send the form. You can go back and change any answer.",
-      "where": "Under that title."
-    },
-    "form.review.change": {
-      "group": "forms",
-      "text": "Change",
-      "where": "The button beside an answer on that step, which returns to its question."
-    },
-    "form.review.changeFor": {
-      "group": "forms",
-      "text": "Change the answer to “{{label}}”",
-      "where": "That button's name, read by screen readers."
-    },
-    "form.review.blank": {
-      "group": "forms",
-      "text": "No answer given",
-      "where": "On that step, beside a question left empty."
-    },
-    "form.review.yes": {
-      "group": "forms",
-      "text": "Yes",
-      "where": "On that step, as the answer to a question answered by ticking a box to confirm or agree."
-    },
-    "team.aboutFirst": {
-      "group": "team",
-      "text": "About {{first}}",
-      "where": "Heading over the rest of a person's bio on their profile page, below the facts band, when Connect synced more than one paragraph."
-    },
     "team.all": {
       "group": "team",
       "text": "Our Team",
@@ -1048,45 +856,10 @@
       "text": "Connect with {{first}}",
       "where": "The email link on a profile page, shown only when the person chose to publish a contact."
     },
-    "team.factClass": {
-      "group": "team",
-      "text": "Class",
-      "where": "Label in the facts band on a profile page, over the class year from the person's Connect profile."
-    },
-    "team.factPronouns": {
-      "group": "team",
-      "text": "Pronouns",
-      "where": "Label in the facts band on a profile page, over the pronouns from the person's Connect profile."
-    },
-    "team.factTitle": {
-      "group": "team",
-      "text": "Title",
-      "where": "Label in the facts band on a profile page, over the title from the person's Connect profile."
-    },
     "team.more": {
       "group": "team",
       "text": "More of Our Team",
       "where": "Heading over the other people in the same group, at the foot of a profile page."
-    },
-    "team.nextGroups": {
-      "group": "team",
-      "text": "Come to a peer support group",
-      "where": "A way forward at the foot of a profile page, linking to the Peer Support Groups page."
-    },
-    "team.nextHeading": {
-      "group": "team",
-      "text": "Get Involved",
-      "where": "Heading over the ways forward at the foot of a profile page, below the person's card."
-    },
-    "team.nextJoin": {
-      "group": "team",
-      "text": "Join or volunteer",
-      "where": "A way forward at the foot of a profile page, linking to the Get Involved page."
-    },
-    "team.nextWorkshop": {
-      "group": "team",
-      "text": "Request a workshop",
-      "where": "A way forward at the foot of a profile page, linking to the Request a Workshop page."
     },
     "team.pageTitle": {
       "group": "team",
@@ -1226,27 +999,7 @@
     "staff.checking": {
       "group": "staff",
       "text": "Checking your sign-in…",
-      "where": "Staff page, in place of the Sign in button while the page checks whether this browser is still signed in. The Director Sign-In pop-up says the same while it moves the director to Connect."
-    },
-    "staff.popTitle": {
-      "group": "staff",
-      "text": "Staff Sign-In",
-      "where": "Director Sign-In pop-up, on every page: its heading. The staff page's own heading is the same words, held in that page's content."
-    },
-    "staff.popLine": {
-      "group": "staff",
-      "text": "For Badger Supports directors and admins, with your Badger Supports Connect account.",
-      "where": "Director Sign-In pop-up: the line under its heading. The staff page carries the same line in its own content."
-    },
-    "staff.popGo": {
-      "group": "staff",
-      "text": "Sign in with Connect",
-      "where": "Director Sign-In pop-up: the link pressed if the automatic move to Connect stalls. The staff page's button is the same words, held in that page's content."
-    },
-    "staff.popClose": {
-      "group": "staff",
-      "text": "Close",
-      "where": "Director Sign-In pop-up: the name of the × button in its band, read by screen readers."
+      "where": "Staff page, in place of the Sign in button while the page checks whether this browser is still signed in."
     },
     "staff.ended": {
       "group": "staff",
@@ -1293,16 +1046,6 @@
       "text": "Sign In Again",
       "where": "Staff page, button under the note that reading answers needs a fresh sign-in."
     },
-    "staff.find.label": {
-      "group": "staff",
-      "text": "Find a setting",
-      "where": "Staff page, the find box above the tools: jumps to the named setting or section."
-    },
-    "staff.find.none": {
-      "group": "staff",
-      "text": "No setting matches that.",
-      "where": "Staff page, under the find box when nothing matches."
-    },
     "staff.forms.title": {
       "group": "staff",
       "text": "Website Forms",
@@ -1337,11 +1080,6 @@
       "group": "staff",
       "text": "latest {{when}}",
       "where": "Staff page, after the count: when the newest answer came in."
-    },
-    "staff.forms.problemsOnly": {
-      "group": "staff",
-      "text": "Failed or stuck only",
-      "where": "Staff page, above the forms: a tick that shows only the forms with failed or stuck deliveries."
     },
     "staff.forms.state.open": {
       "group": "staff",
@@ -1423,11 +1161,6 @@
       "text": "{{n}} could not be sent",
       "where": "Staff page, how many answers failed to reach Connect."
     },
-    "staff.delivery.stuck": {
-      "group": "staff",
-      "text": "{{n}} needs a person",
-      "where": "Staff page, how many answers failed so often that sending them is now a person's to start again."
-    },
     "staff.delivery.off": {
       "group": "staff",
       "text": "Connect is not set up for this copy of the site, so answers are kept here and sent once it is.",
@@ -1498,11 +1231,6 @@
       "text": "Work Through Answers in Connect",
       "where": "Staff page, link under the forms."
     },
-    "staff.answers.inConnect": {
-      "group": "staff",
-      "text": "Work in Connect",
-      "where": "Staff page, on a form's card: opens that form's queue in Connect."
-    },
     "staff.row.sent": {
       "group": "staff",
       "text": "In Connect",
@@ -1527,11 +1255,6 @@
       "group": "staff",
       "text": "Not Sent",
       "where": "Staff page, answers table: will not be sent."
-    },
-    "staff.row.stuck": {
-      "group": "staff",
-      "text": "Needs a Person",
-      "where": "Staff page, answers table: sending failed for the last time; a person starts it again."
     },
     "staff.edit.title": {
       "group": "staff",
@@ -1988,11 +1711,6 @@
       "text": "That did not save. What you typed is still here; try again.",
       "where": "Staff page, a change that failed."
     },
-    "staff.pages.error.mood": {
-      "group": "staff",
-      "text": "Check the feelings: each one needs an emoji, a word, a colour and at least one reply line, and there can be no more than eight.",
-      "where": "Staff page, a refused Feeling Check-In save."
-    },
     "staff.pages.menu.title": {
       "group": "staff",
       "text": "The Menu",
@@ -2058,25 +1776,10 @@
       "text": "Use one email address, like name@example.org.",
       "where": "Under Site Settings on the staff page, when the accessibility email is not one address."
     },
-    "staff.pages.error.safetyExit": {
-      "group": "staff",
-      "text": "Use one web address starting with https://, like https://www.google.com/.",
-      "where": "Under Site Settings on the staff page, when the Safety Exit destination is not one https address."
-    },
-    "staff.pages.error.craftCount": {
-      "group": "staff",
-      "text": "Use a whole number of photos from 1 to 12.",
-      "where": "Under Site Settings on the staff page, when the Craft Nights photo count is not a whole number in range."
-    },
-    "staff.pages.error.craftLayout": {
-      "group": "staff",
-      "text": "Choose One Row or Grid.",
-      "where": "Under Site Settings on the staff page, when the Craft Nights gallery layout is not one of its two choices."
-    },
     "staff.settings.title": {
       "group": "staff",
       "text": "Site Settings",
-      "where": "Heading of the part of the staff page, for a publisher, that changes the site's name, search description, accessibility email and Safety Exit destination."
+      "where": "Heading of the part of the staff page, for a publisher, that changes the site's name, search description and accessibility email."
     },
     "staff.settings.field.name": {
       "group": "staff",
@@ -2108,50 +1811,10 @@
       "text": "Linked in the accessibility line at the foot of every page.",
       "where": "Under the Accessibility Email label: where the address shows."
     },
-    "staff.settings.field.safetyExit": {
-      "group": "staff",
-      "text": "Safety Exit destination",
-      "where": "Label of the Safety Exit destination field under Site Settings."
-    },
-    "staff.settings.help.safetyExit": {
-      "group": "staff",
-      "text": "Where the Safety Exit button at the bottom right of every page takes people. It must be one https address; if the saved value is ever empty or not a valid address, the button uses Google instead. A change takes effect on the next publish.",
-      "where": "Under the Safety Exit destination label: what the address changes, and the fallback."
-    },
-    "staff.settings.field.craftCount": {
-      "group": "staff",
-      "text": "Craft Nights Photos to Show",
-      "where": "Label of the Craft Nights photo count field under Site Settings."
-    },
-    "staff.settings.help.craftCount": {
-      "group": "staff",
-      "text": "How many photos the Made at Past Craft Nights gallery shows, from 1 to 12. It starts at six. A change takes effect on the next publish.",
-      "where": "Under the Craft Nights Photos to Show label: what the count changes, its range, and when it applies."
-    },
-    "staff.settings.field.craftLayout": {
-      "group": "staff",
-      "text": "Craft Nights Gallery Layout",
-      "where": "Label of the Craft Nights gallery layout field under Site Settings."
-    },
-    "staff.settings.help.craftLayout": {
-      "group": "staff",
-      "text": "One Row: the gallery's photos in a single row of smaller pictures; on a phone the row scrolls sideways. Grid: the photos in rows of two, each at its own shape. A change takes effect on the next publish.",
-      "where": "Under the Craft Nights Gallery Layout label: what each layout looks like, and when a change applies."
-    },
-    "staff.settings.layout.row": {
-      "group": "staff",
-      "text": "One Row",
-      "where": "The One Row choice in the Craft Nights Gallery Layout field under Site Settings."
-    },
-    "staff.settings.layout.grid": {
-      "group": "staff",
-      "text": "Grid",
-      "where": "The Grid choice in the Craft Nights Gallery Layout field under Site Settings."
-    },
     "staff.settings.save": {
       "group": "staff",
       "text": "Save Settings",
-      "where": "Button under Site Settings: saves the four settings as one change, which publishes."
+      "where": "Button under Site Settings: saves the three settings as one change, which publishes."
     },
     "staff.settings.done": {
       "group": "staff",
@@ -2172,56 +1835,6 @@
       "group": "staff",
       "text": "(none)",
       "where": "Shown as the value saved since when that value is empty (a search description left blank)."
-    },
-    "staff.mood.title": {
-      "group": "staff",
-      "text": "Feeling Check-In",
-      "where": "Heading of the part of the staff page, for a publisher, that changes the feelings on the home page check-in."
-    },
-    "staff.mood.help": {
-      "group": "staff",
-      "text": "The feelings on the home page check-in, in the order they show. A tap adds one to that feeling's count for the day and answers with one of its reply lines, picked at random. Saving publishes with the site; the day's counts belong to each feeling itself, so renaming a feeling keeps its counts.",
-      "where": "Under the Feeling Check-In heading: what the feelings do and what saving changes."
-    },
-    "staff.mood.field.emoji": {
-      "group": "staff",
-      "text": "Emoji",
-      "where": "Label of a feeling's emoji field under Feeling Check-In: the picture shown over the word."
-    },
-    "staff.mood.field.label": {
-      "group": "staff",
-      "text": "Feeling",
-      "where": "Label of a feeling's word field under Feeling Check-In: the word shown under its emoji, and the name its count is read out with."
-    },
-    "staff.mood.field.color": {
-      "group": "staff",
-      "text": "Colour",
-      "where": "Label of a feeling's colour field under Feeling Check-In: the colour of its button and its bar in the day's counts."
-    },
-    "staff.mood.field.messages": {
-      "group": "staff",
-      "text": "Reply lines (one per line)",
-      "where": "Label of a feeling's reply lines field under Feeling Check-In: a tap answers with one of them."
-    },
-    "staff.mood.remove": {
-      "group": "staff",
-      "text": "Remove",
-      "where": "Button on a feeling under Feeling Check-In: takes it off the list when the feelings are saved."
-    },
-    "staff.mood.add": {
-      "group": "staff",
-      "text": "Add a Feeling",
-      "where": "Button under Feeling Check-In: adds one more feeling to the list, up to eight."
-    },
-    "staff.mood.save": {
-      "group": "staff",
-      "text": "Save Feelings",
-      "where": "Button under Feeling Check-In: saves the feelings as one change, which publishes."
-    },
-    "staff.mood.done": {
-      "group": "staff",
-      "text": "Feelings saved.",
-      "where": "Read out once the Feeling Check-In feelings are saved and published."
     },
     "staff.rooms.title": {
       "group": "staff",
@@ -2783,26 +2396,6 @@
       "text": "Saved, but not on the site yet.",
       "where": "After saving, when the change waits for a publish."
     },
-    "edit.refresh": {
-      "group": "staff",
-      "text": "Refresh Now",
-      "where": "Edit bar, while saved changes wait: puts them on the site now instead of within 30 minutes."
-    },
-    "edit.refreshing": {
-      "group": "staff",
-      "text": "Refreshing…",
-      "where": "The Refresh Now button in the edit bar while it works."
-    },
-    "edit.refreshed": {
-      "group": "staff",
-      "text": "Refreshed. Every page shows the newest words.",
-      "where": "Read aloud after Refresh Now in the edit bar worked."
-    },
-    "edit.refreshSoon": {
-      "group": "staff",
-      "text": "The site was refreshed a moment ago. Try again in a minute.",
-      "where": "Read aloud when Refresh Now in the edit bar was pressed too often."
-    },
     "edit.waitingNote": {
       "group": "staff",
       "text": "Saved, but not on the site yet.",
@@ -2867,176 +2460,6 @@
       "group": "staff",
       "text": "A video is the address of an Instagram post or reel.",
       "where": "Edit box, when a video address cannot be saved as written."
-    },
-    "edit.notes": {
-      "group": "staff",
-      "text": "Notes ({{n}})",
-      "where": "Edit bar, the Notes mode button beside the pencil, shown while editing: the number is the site's open notes."
-    },
-    "edit.notes.list": {
-      "group": "staff",
-      "text": "Notes",
-      "where": "Edit bar, the button that opens the list of notes while Notes mode is on; also that list's heading."
-    },
-    "edit.notes.copy": {
-      "group": "staff",
-      "text": "Copy notes",
-      "where": "Edit bar and the notes list, while Notes mode is on: copies every open note on the site as one plain-text block."
-    },
-    "edit.notes.title": {
-      "group": "staff",
-      "text": "Note {{n}}",
-      "where": "Heading of the note box, and the name of a note's pin and of its line in the notes list."
-    },
-    "edit.notes.on": {
-      "group": "staff",
-      "text": "On:",
-      "where": "Note box, before the words the note is pinned to."
-    },
-    "edit.notes.done": {
-      "group": "staff",
-      "text": "Done",
-      "where": "Note box, the button that closes it; with nothing typed it keeps no note."
-    },
-    "edit.notes.remove": {
-      "group": "staff",
-      "text": "Remove",
-      "where": "Note box, the button that takes the note off the list."
-    },
-    "edit.notes.clearAll": {
-      "group": "staff",
-      "text": "Clear all",
-      "where": "Notes list, the button that takes every note off the list; it is pressed twice."
-    },
-    "edit.notes.clearAll.armed": {
-      "group": "staff",
-      "text": "Clear all?",
-      "where": "Notes list, the Clear all button once pressed, asking for the second press."
-    },
-    "edit.notes.cleared": {
-      "group": "staff",
-      "text": "{{n}} cleared",
-      "where": "Edit bar and the notes list: notes whose pinned words have changed, counted until the list is opened or the notes are copied."
-    },
-    "edit.notes.notOnPage": {
-      "group": "staff",
-      "text": "Not on this page",
-      "where": "Notes list, the group of notes whose pinned words are not on the page any more."
-    },
-    "edit.notes.notFound": {
-      "group": "staff",
-      "text": "Location: not found on the page any more",
-      "where": "The copied notes, under a note whose pinned words are not on its page any more."
-    },
-    "edit.notes.copyHead": {
-      "group": "staff",
-      "text": "NOTES — Badger Supports (public site) — {{n}} open notes",
-      "where": "First line of the copied notes."
-    },
-    "edit.notes.copiedBy": {
-      "group": "staff",
-      "text": "Copied {{when}} by {{name}}",
-      "where": "Second line of the copied notes."
-    },
-    "edit.notes.copyIntro": {
-      "group": "staff",
-      "text": "Fix each note at the location given, then the note clears itself.",
-      "where": "Third line of the copied notes."
-    },
-    "edit.notes.pageLine": {
-      "group": "staff",
-      "text": "{{n}}. Page: {{name}} — {{url}}",
-      "where": "The copied notes, the line that opens each note: its number, its page and that page's address."
-    },
-    "edit.notes.whereLine": {
-      "group": "staff",
-      "text": "Where: {{snippet}} [{{kind}}: {{id}}]",
-      "where": "The copied notes, under the page line: the pinned words and the edit target they belong to."
-    },
-    "edit.notes.whereSelector": {
-      "group": "staff",
-      "text": "Where: {{snippet}} [selector: {{selector}}]",
-      "where": "The copied notes, under the page line of a note pinned to words with no edit target: the pinned words and the way to find them."
-    },
-    "edit.notes.positionLine": {
-      "group": "staff",
-      "text": "Position: {{position}}",
-      "where": "The copied notes, under the Where line: where in the pinned words the note was made."
-    },
-    "edit.notes.noteLine": {
-      "group": "staff",
-      "text": "Note: {{text}}",
-      "where": "The copied notes, the note itself."
-    },
-    "edit.notes.position": {
-      "group": "staff",
-      "text": "On {{what}}, {{where}}",
-      "where": "The copied notes, the position sentence: what was pinned, and where in it the note was made."
-    },
-    "edit.notes.what.pageHeading": {
-      "group": "staff",
-      "text": "the page heading",
-      "where": "The copied notes, in the position sentence: the page's own heading was pinned."
-    },
-    "edit.notes.what.heading": {
-      "group": "staff",
-      "text": "the heading",
-      "where": "The copied notes, in the position sentence: a heading was pinned."
-    },
-    "edit.notes.what.link": {
-      "group": "staff",
-      "text": "the link",
-      "where": "The copied notes, in the position sentence: a link was pinned."
-    },
-    "edit.notes.what.button": {
-      "group": "staff",
-      "text": "the button",
-      "where": "The copied notes, in the position sentence: a button was pinned."
-    },
-    "edit.notes.what.photo": {
-      "group": "staff",
-      "text": "the photo",
-      "where": "The copied notes, in the position sentence: a photo was pinned."
-    },
-    "edit.notes.what.list": {
-      "group": "staff",
-      "text": "the list",
-      "where": "The copied notes, in the position sentence: a list was pinned."
-    },
-    "edit.notes.what.paragraph": {
-      "group": "staff",
-      "text": "the paragraph",
-      "where": "The copied notes, in the position sentence: a paragraph was pinned."
-    },
-    "edit.notes.what.text": {
-      "group": "staff",
-      "text": "the text",
-      "where": "The copied notes, in the position sentence: words that are none of the named kinds were pinned."
-    },
-    "edit.notes.pos.upper": {
-      "group": "staff",
-      "text": "upper",
-      "where": "The copied notes, in the position sentence: the note was made in the top third of what was pinned."
-    },
-    "edit.notes.pos.lower": {
-      "group": "staff",
-      "text": "lower",
-      "where": "The copied notes, in the position sentence: the note was made in the bottom third of what was pinned."
-    },
-    "edit.notes.pos.left": {
-      "group": "staff",
-      "text": "left",
-      "where": "The copied notes, in the position sentence: the note was made in the left third of what was pinned."
-    },
-    "edit.notes.pos.right": {
-      "group": "staff",
-      "text": "right",
-      "where": "The copied notes, in the position sentence: the note was made in the right third of what was pinned."
-    },
-    "edit.notes.pos.centre": {
-      "group": "staff",
-      "text": "centre",
-      "where": "The copied notes, in the position sentence: the note was made in the middle of what was pinned."
     },
     "edit.on": {
       "group": "staff",
@@ -3358,16 +2781,6 @@
       "text": "Start Over",
       "where": "On the resource list: the button that clears the search and the topic."
     },
-    "resources.none.topics": {
-      "group": "resources",
-      "text": "Browse by Topic:",
-      "where": "On the resource list: the line over the topic buttons in the no-matches block, which offer the list's topics as a next step."
-    },
-    "resources.none.sitesearch": {
-      "group": "resources",
-      "text": "Try Site Search",
-      "where": "On the resource list: the link in the no-matches block to the site search, carrying the words that were typed."
-    },
     "resources.cost.free": {
       "group": "resources",
       "text": "Free",
@@ -3533,180 +2946,20 @@
       "text": "Last Updated {{monLong}} {{dom}}, {{year}}",
       "where": "On the resource list: the date the list was last checked, after the note under the list."
     },
-    "resources.source": {
-      "group": "resources",
-      "text": "Source:",
-      "where": "On the resource list: the label before the source a card's record names, on a card whose record carries one."
-    },
-    "resources.source.kb": {
-      "group": "resources",
-      "text": "UW–Madison KnowledgeBase",
-      "where": "On the resource list: the source named on a card whose record comes from the UW–Madison KnowledgeBase."
-    },
-    "resources.source.badger": {
-      "group": "resources",
-      "text": "Badger Supports",
-      "where": "On the resource list: the source named on a card whose record is one of Badger Supports' own resources."
-    },
-    "resources.reviewed": {
-      "group": "resources",
-      "text": "Last Reviewed {{monLong}} {{dom}}, {{year}}",
-      "where": "On the resource list: the date a card's record was last reviewed, after its source."
-    },
     "resources.report.problem": {
       "group": "resources",
       "text": "Report a Problem",
-      "where": "On the resource list: at the foot of each resource's card, the link to report a problem with it."
+      "where": "On the resource list: in each resource's Additional Details, the link to report a problem with it."
     },
     "resources.report.update": {
       "group": "resources",
       "text": "Suggest an Update",
-      "where": "On the resource list: at the foot of each resource's card, the link to suggest a change to it."
+      "where": "On the resource list: in each resource's Additional Details, the link to suggest a change to it."
     },
     "resources.report.suggest": {
       "group": "resources",
       "text": "Suggest a Resource",
       "where": "On the resource list: the link under the list to suggest a resource it does not have."
-    },
-    "classes.open": {
-      "group": "classes",
-      "text": "Open for {{term}}",
-      "where": "On the classes page: the label on a course with published sections in a current or upcoming term; {{term}} is that term, such as Fall 2026."
-    },
-    "classes.offered": {
-      "group": "classes",
-      "text": "Offered {{term}}",
-      "where": "On the classes page: the label on a course last offered in a past term; {{term}} is the most recent verified term, such as Summer 2026."
-    },
-    "classes.group.available": {
-      "group": "classes",
-      "text": "Available",
-      "where": "On the classes page: the heading over the courses with published sections in a current or upcoming term."
-    },
-    "classes.group.recent": {
-      "group": "classes",
-      "text": "Recently Offered",
-      "where": "On the classes page: the heading over the courses whose most recent verified offering is in a past term."
-    },
-    "classes.count.all": {
-      "group": "classes",
-      "text": "{{n}} Courses",
-      "where": "On the classes page: how many courses there are, when no interest is chosen and nothing is searched."
-    },
-    "classes.count.one": {
-      "group": "classes",
-      "text": "1 Course",
-      "where": "On the classes page: the count when the list holds one course."
-    },
-    "classes.count.some": {
-      "group": "classes",
-      "text": "Showing {{shown}} of {{total}} Courses",
-      "where": "On the classes page: the count after an interest or a search narrows the list."
-    },
-    "classes.interests.all": {
-      "group": "classes",
-      "text": "All Interests",
-      "where": "On the classes page: the first interest button, which shows every course."
-    },
-    "classes.credit.one": {
-      "group": "classes",
-      "text": "1 Credit",
-      "where": "On the classes page: the credits on a course worth one credit."
-    },
-    "classes.credits": {
-      "group": "classes",
-      "text": "{{n}} Credits",
-      "where": "On the classes page: the credits on a course card; {{n}} is the credit value or range the course carries."
-    },
-    "classes.view": {
-      "group": "classes",
-      "text": "View in UW Course Search",
-      "where": "On the classes page: the link on a course card to the course in UW Course Search, the official listings."
-    },
-    "classes.source": {
-      "group": "classes",
-      "text": "Courses and terms are from UW Course Search, University of Wisconsin–Madison.",
-      "where": "On the classes page: the line under the list naming where the course data comes from."
-    },
-    "classes.updated": {
-      "group": "classes",
-      "text": "Last Updated {{monLong}} {{dom}}, {{year}}",
-      "where": "On the classes page: the date the course data was last refreshed, after the source line."
-    },
-    "classes.empty": {
-      "group": "classes",
-      "text": "No courses are listed right now. Please check UW Course Search for the current listings.",
-      "where": "On the classes page: shown when the course data holds no courses."
-    },
-    "classes.loading": {
-      "group": "classes",
-      "text": "Loading the courses…",
-      "where": "On the classes page: the count line while the full course list is on its way."
-    },
-    "classes.failed": {
-      "group": "classes",
-      "text": "The courses could not be loaded. The first courses are listed below.",
-      "where": "On the classes page: the count line when the full course list does not arrive."
-    },
-    "classes.retry": {
-      "group": "classes",
-      "text": "Try Again",
-      "where": "On the classes page: the button under the count line when the full course list does not arrive."
-    },
-    "classes.showMore": {
-      "group": "classes",
-      "text": "Show More",
-      "where": "On the classes page: the button under the list that reveals more of the courses that match the current interest, availability and search."
-    },
-    "classes.search.label": {
-      "group": "classes",
-      "text": "Course Search",
-      "where": "On the classes page: the label over the search box."
-    },
-    "classes.search.hint": {
-      "group": "classes",
-      "text": "Search by course name, subject or number, such as fungi, Botany, or 333.",
-      "where": "On the classes page: the line under the search label."
-    },
-    "classes.search.clear": {
-      "group": "classes",
-      "text": "Clear Search",
-      "where": "On the classes page: the button in the search box once something is typed."
-    },
-    "classes.none.title": {
-      "group": "classes",
-      "text": "No Courses Match Your Search.",
-      "where": "On the classes page: the heading when a search finds nothing."
-    },
-    "classes.none.body": {
-      "group": "classes",
-      "text": "Try another search term or browse by interest.",
-      "where": "On the classes page: the line under that heading."
-    },
-    "classes.none.reset": {
-      "group": "classes",
-      "text": "Start Over",
-      "where": "On the classes page: the button that clears the search and the interest."
-    },
-    "navigator.back": {
-      "group": "navigator",
-      "text": "Back",
-      "where": "On the Academic Support Navigator: the button that returns to the question before."
-    },
-    "navigator.startOver": {
-      "group": "navigator",
-      "text": "Start Over",
-      "where": "On the Academic Support Navigator: the button that returns to the first question."
-    },
-    "navigator.all": {
-      "group": "navigator",
-      "text": "See All Resources",
-      "where": "On the Academic Support Navigator: the link to the full Resource Finder, present at every step."
-    },
-    "navigator.results": {
-      "group": "navigator",
-      "text": "Resources That Fit",
-      "where": "On the Academic Support Navigator: the heading over the resources a finished path leads to."
     },
     "team.unnamed": {
       "group": "team",
@@ -3748,21 +3001,6 @@
       "text": "Email Us",
       "where": "Resource catalogue state or recovery action."
     },
-    "resources.loading": {
-      "group": "resources",
-      "text": "Loading the resources…",
-      "where": "On the resource list: the count line while the full resource list is on its way."
-    },
-    "resources.failed": {
-      "group": "resources",
-      "text": "The resources could not be loaded. The first resources are listed below.",
-      "where": "On the resource list: the count line when the full resource list does not arrive."
-    },
-    "resources.retry": {
-      "group": "resources",
-      "text": "Try Again",
-      "where": "On the resource list: the button under the count line when the full resource list does not arrive."
-    },
     "search.label": {
       "group": "search",
       "text": "Site Search",
@@ -3785,12 +3023,12 @@
     },
     "search.nojs": {
       "group": "search",
-      "text": "Search runs in your browser and needs JavaScript.",
+      "text": "Search runs in your browser and needs JavaScript. Every page is listed below.",
       "where": "On the search page: the count line before the script runs, and for a browser without JavaScript."
     },
     "search.failed": {
       "group": "search",
-      "text": "The list of pages could not be loaded.",
+      "text": "The list of pages could not be loaded. Every page is listed below.",
       "where": "On the search page: the count line when the list of pages does not arrive."
     },
     "search.retry": {
@@ -3801,7 +3039,7 @@
     "search.count.all": {
       "group": "search",
       "text": "{{n}} Pages",
-      "where": "On the search page: how many pages the search covers, shown when nothing is typed and no results stand on the page."
+      "where": "On the search page: how many pages the search covers, when nothing is typed."
     },
     "search.count.one": {
       "group": "search",
@@ -3825,7 +3063,7 @@
     },
     "search.none.body": {
       "group": "search",
-      "text": "Try another word, or start over.",
+      "text": "Try another word, or start over and browse the list.",
       "where": "On the search page: the line under the no-matches heading."
     },
     "search.none.reset": {
@@ -3833,255 +3071,15 @@
       "text": "Start Over",
       "where": "On the search page: the button when no page matches, which clears the search box."
     },
-    "search.none.closest": {
+    "search.browse": {
       "group": "search",
-      "text": "Closest Matches:",
-      "where": "On the search page: the line over the suggested pages in the no-matches block, the pages whose words begin the same way as the words typed."
-    },
-    "search.none.resources": {
-      "group": "search",
-      "text": "Try Resource Search",
-      "where": "On the search page: the link in the no-matches block to Resource Search on the Resources page, carrying the words that were typed."
+      "text": "Every Page",
+      "where": "On the search page: the heading over the list of every page, shown before the script runs and when the list of pages does not arrive."
     },
     "search.scope": {
       "group": "search",
       "text": "This searches the words on this website's pages. Resources have their own search, Resource Search, on the Resources page.",
       "where": "On the search page: the note under the results."
-    },
-    "explore.events.search": {
-      "group": "explore",
-      "text": "Search events",
-      "where": "On the Campus Events Explorer: the search box label."
-    },
-    "explore.events.interests": {
-      "group": "explore",
-      "text": "Interests",
-      "where": "On the Campus Events Explorer: the heading over the interest buttons."
-    },
-    "explore.events.loading": {
-      "group": "explore",
-      "text": "Loading the events…",
-      "where": "On the Campus Events Explorer: the count line while the full event list is on its way."
-    },
-    "explore.events.category": {
-      "group": "explore",
-      "text": "Category",
-      "where": "On the Campus Events Explorer: the category menu label."
-    },
-    "explore.events.categoryAll": {
-      "group": "explore",
-      "text": "All categories",
-      "where": "On the Campus Events Explorer: the category menu's first choice."
-    },
-    "explore.events.source": {
-      "group": "explore",
-      "text": "Source",
-      "where": "On the Campus Events Explorer: the source menu label."
-    },
-    "explore.events.sourceAll": {
-      "group": "explore",
-      "text": "All sources",
-      "where": "On the Campus Events Explorer: the source menu's first choice."
-    },
-    "explore.events.from": {
-      "group": "explore",
-      "text": "From",
-      "where": "On the Campus Events Explorer: the first date field's label."
-    },
-    "explore.events.to": {
-      "group": "explore",
-      "text": "To",
-      "where": "On the Campus Events Explorer: the second date field's label."
-    },
-    "explore.events.view": {
-      "group": "explore",
-      "text": "View",
-      "where": "On the Campus Events Explorer: the label for the List and Calendar buttons."
-    },
-    "explore.events.viewList": {
-      "group": "explore",
-      "text": "List",
-      "where": "On the Campus Events Explorer: the button that shows events as a list."
-    },
-    "explore.events.viewCalendar": {
-      "group": "explore",
-      "text": "Calendar",
-      "where": "On the Campus Events Explorer: the button that shows events on a calendar."
-    },
-    "explore.events.reset": {
-      "group": "explore",
-      "text": "Clear filters",
-      "where": "On the Campus Events Explorer: the button that clears every filter."
-    },
-    "explore.events.failed": {
-      "group": "explore",
-      "text": "Events could not be loaded just now.",
-      "where": "On the Campus Events Explorer: the count line when no list could be loaded."
-    },
-    "explore.events.retry": {
-      "group": "explore",
-      "text": "Try again",
-      "where": "On the Campus Events Explorer: the button that tries loading the events again."
-    },
-    "explore.events.updated": {
-      "group": "explore",
-      "text": "Last updated {{when}}",
-      "where": "On the Campus Events Explorer: when the listings were last read from their sources."
-    },
-    "explore.events.count.one": {
-      "group": "explore",
-      "text": "1 event",
-      "where": "On the Campus Events Explorer: the count when one event matches."
-    },
-    "explore.events.count.other": {
-      "group": "explore",
-      "text": "{{n}} events",
-      "where": "On the Campus Events Explorer: the count when more than one event matches."
-    },
-    "explore.events.count.none": {
-      "group": "explore",
-      "text": "No events",
-      "where": "On the Campus Events Explorer: the count when nothing matches."
-    },
-    "explore.events.none.title": {
-      "group": "explore",
-      "text": "No events match these filters",
-      "where": "On the Campus Events Explorer: the heading when nothing matches."
-    },
-    "explore.events.none.body": {
-      "group": "explore",
-      "text": "Clear a filter or widen the dates to see more.",
-      "where": "On the Campus Events Explorer: the line under the no-matches heading."
-    },
-    "explore.events.program": {
-      "group": "explore",
-      "text": "Badger Supports program",
-      "where": "On the Campus Events Explorer: the label on a Badger Supports event card, so it is distinct from an outside listing by words, not colour."
-    },
-    "explore.events.sourceLine": {
-      "group": "explore",
-      "text": "Source: {{name}}",
-      "where": "On the Campus Events Explorer: the line naming where a listing came from."
-    },
-    "explore.events.official": {
-      "group": "explore",
-      "text": "Official listing",
-      "where": "On the Campus Events Explorer: the link to the event on its own source's site."
-    },
-    "explore.events.soldOut": {
-      "group": "explore",
-      "text": "Sold out",
-      "where": "On the Campus Events Explorer: shown on a card only when the source itself says the event is sold out."
-    },
-    "explore.events.allDay": {
-      "group": "explore",
-      "text": "All day",
-      "where": "On the Campus Events Explorer: in place of a time, for an event the source lists as all day."
-    },
-    "explore.events.prevMonth": {
-      "group": "explore",
-      "text": "Previous month",
-      "where": "On the Campus Events Explorer's calendar: the button for the month before."
-    },
-    "explore.events.nextMonth": {
-      "group": "explore",
-      "text": "Next month",
-      "where": "On the Campus Events Explorer's calendar: the button for the month after."
-    },
-    "explore.events.name.uw": {
-      "group": "explore",
-      "text": "UW–Madison Events",
-      "where": "On the Campus Events Explorer: the source menu's name for the campus calendar, and the name on its cards."
-    },
-    "explore.events.name.union": {
-      "group": "explore",
-      "text": "Wisconsin Union",
-      "where": "On the Campus Events Explorer: the source menu's name for the Union calendar, and the name on its cards."
-    },
-    "explore.events.name.badger": {
-      "group": "explore",
-      "text": "Badger Supports",
-      "where": "On the Campus Events Explorer: the source menu's name for our own programs, and the name on their cards."
-    },
-    "explore.events.more": {
-      "group": "explore",
-      "text": "+{{n}} more",
-      "where": "On the Campus Events Explorer's calendar: how many more events a day holds beyond the three named."
-    },
-    "explore.events.showMore": {
-      "group": "explore",
-      "text": "Show More",
-      "where": "On the Campus Events Explorer: the button under the list that reveals more of the events that match the current search and filters."
-    },
-    "explore.events.onlyBadger": {
-      "group": "explore",
-      "text": "All Badger Supports events",
-      "where": "On the Campus Events Explorer: the toggle beside the source menu that limits the list to Badger Supports' own programs, the events from Badger Supports Connect."
-    },
-    "explore.bus.address": {
-      "group": "explore",
-      "text": "Address {{n}}",
-      "where": "On the Bus Route Explorer: the label over each address box."
-    },
-    "explore.bus.addAddress": {
-      "group": "explore",
-      "text": "Add another address",
-      "where": "On the Bus Route Explorer: the button that adds an address box."
-    },
-    "explore.bus.remove": {
-      "group": "explore",
-      "text": "Remove address {{n}}",
-      "where": "On the Bus Route Explorer: the spoken name of an address box's remove button."
-    },
-    "explore.bus.compare": {
-      "group": "explore",
-      "text": "Show My Buses",
-      "where": "On the Bus Routes page: the button that reads the addresses and shows each one's next buses."
-    },
-    "explore.bus.looking": {
-      "group": "explore",
-      "text": "Looking up the addresses…",
-      "where": "On the Bus Route Explorer: the status while addresses are being placed."
-    },
-    "explore.bus.lookingCount": {
-      "group": "explore",
-      "text": "Looking up address {{n}} of {{total}}…",
-      "where": "On the Bus Route Explorer: the status while each address is being placed, when more than one address was given."
-    },
-    "explore.bus.working": {
-      "group": "explore",
-      "text": "Working out the bus routes…",
-      "where": "On the Bus Route Explorer: the status while the comparison runs."
-    },
-    "explore.bus.notFound": {
-      "group": "explore",
-      "text": "No match near Madison for “{{q}}”. Check the address and try again.",
-      "where": "On the Bus Route Explorer: when an address cannot be placed."
-    },
-    "explore.bus.failed": {
-      "group": "explore",
-      "text": "The comparison could not be made just now. Try again.",
-      "where": "On the Bus Route Explorer: when the comparison itself fails."
-    },
-    "explore.bus.lookupFailed": {
-      "group": "explore",
-      "text": "The address lookup is not answering just now, so “{{q}}” could not be placed. Try again.",
-      "where": "On the Bus Route Explorer: when the address lookup service itself fails while placing an address — the address the visitor typed is not the problem."
-    },
-    "explore.bus.outsideArea": {
-      "group": "explore",
-      "text": "“{{q}}” matched {{place}}, which is outside the Madison area this explorer covers. Check the address and try again.",
-      "where": "On the Bus Route Explorer: when an address resolves to a place outside the area the comparison covers, so no comparison is run for it."
-    },
-    "explore.bus.elsewhere": {
-      "group": "explore",
-      "text": "This matched an address in {{city}}, not Madison. If you meant a Madison address, check it and try again.",
-      "where": "On the Bus Route Explorer: the line under a results row's address when the match is in another town or city, so the row is not read as a Madison answer."
-    },
-    "explore.bus.needAddress": {
-      "group": "explore",
-      "text": "Add at least one address.",
-      "where": "On the Bus Route Explorer: when Compare is pressed with every address box empty."
     },
     "schedule.directions": {
       "group": "events",
@@ -4092,11 +3090,6 @@
       "group": "events",
       "text": "Join Our Email List",
       "where": "Day-card directions or no-upcoming-group action."
-    },
-    "resources.showMore": {
-      "group": "resources",
-      "text": "Show More",
-      "where": "On the resource list: the button that reveals more of the resources that match the current search and filters."
     },
     "schedule.weekEmpty": {
       "group": "events",
@@ -4411,14 +3404,14 @@
       "text": "Loading Forms…",
       "where": "Guided form setup on the staff page."
     },
-    "staff.setup.saving": {
-      "group": "staff",
-      "text": "Saving…",
-      "where": "Guided form setup on the staff page."
-    },
     "staff.setup.title": {
       "group": "staff",
       "text": "Form Setup",
+      "where": "Guided form setup on the staff page."
+    },
+    "staff.setup.progress": {
+      "group": "staff",
+      "text": "Form setup progress",
       "where": "Guided form setup on the staff page."
     },
     "staff.setup.step": {
@@ -4630,301 +3623,6 @@
       "group": "staff",
       "text": "Current settings reloaded. Your edited fields are kept; review the changes before saving.",
       "where": "Guided form setup on the staff page."
-    },
-    "staff.nav.label": {
-      "group": "staff",
-      "text": "Staff tools",
-      "where": "Staff page, signed in: the name of the menu of views, read aloud by screen readers."
-    },
-    "staff.nav.overview": {
-      "group": "staff",
-      "text": "Overview",
-      "where": "Staff page, signed in: the first menu item, and the landing view's heading."
-    },
-    "staff.nav.scrollBack": {
-      "group": "staff",
-      "text": "Scroll the menu back",
-      "where": "Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back."
-    },
-    "staff.nav.scrollForward": {
-      "group": "staff",
-      "text": "Scroll the menu forward",
-      "where": "Staff page, signed in: the button at the right end of the menu of views, read aloud by screen readers; it stands there only while more of the menu is off its right edge."
-    },
-    "staff.overview.how": {
-      "group": "staff",
-      "text": "What needs attention on the site, and the tool for each job.",
-      "where": "Staff page, the Overview: the line under the heading."
-    },
-    "staff.overview.hidden.title": {
-      "group": "staff",
-      "text": "Not on the public site",
-      "where": "Staff page, the Overview: the heading over the links to what visitors cannot see."
-    },
-    "staff.overview.hidden.events": {
-      "group": "staff",
-      "text": "Find Your People — Campus Events Explorer",
-      "where": "Staff page, the Overview: the link that opens the Campus Events Explorer, whose home-page section is switched off."
-    },
-    "staff.overview.hidden.explore": {
-      "group": "staff",
-      "text": "Explore Campus",
-      "where": "Staff page, the Overview: the link that opens Explore Campus, the switched-off home-page section's second door."
-    },
-    "staff.overview.hidden.open": {
-      "group": "staff",
-      "text": "Open",
-      "where": "Staff page, the Overview: the word at the right of each not-on-the-public-site link."
-    },
-    "staff.overview.clear": {
-      "group": "staff",
-      "text": "Nothing needs attention right now.",
-      "where": "Staff page, the Overview: shown when no tool is waiting on anything."
-    },
-    "staff.overview.failedSend.one": {
-      "group": "staff",
-      "text": "{{n}} answer could not be sent to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.failedSend.other": {
-      "group": "staff",
-      "text": "{{n}} answers could not be sent to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.stuckSend.one": {
-      "group": "staff",
-      "text": "{{n}} answer could not be sent and will not be tried again.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.stuckSend.other": {
-      "group": "staff",
-      "text": "{{n}} answers could not be sent and will not be tried again.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.waitingSend.one": {
-      "group": "staff",
-      "text": "{{n}} answer is waiting to send to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.waitingSend.other": {
-      "group": "staff",
-      "text": "{{n}} answers are waiting to send to Connect.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Website Forms."
-    },
-    "staff.overview.drafts.one": {
-      "group": "staff",
-      "text": "{{n}} draft page is not on the site yet.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site."
-    },
-    "staff.overview.drafts.other": {
-      "group": "staff",
-      "text": "{{n}} draft pages are not on the site yet.",
-      "where": "Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site."
-    },
-    "staff.overview.tool.forms": {
-      "group": "staff",
-      "text": "Answers to the site's forms, and opening and closing each one.",
-      "where": "Staff page, the Overview: the Website Forms card."
-    },
-    "staff.overview.tool.words": {
-      "group": "staff",
-      "text": "Saved word changes, when the site last updated, and the edits file.",
-      "where": "Staff page, the Overview: the Words on the Site card."
-    },
-    "staff.overview.tool.pages": {
-      "group": "staff",
-      "text": "The site's pages and drafts, their sections, and the menu.",
-      "where": "Staff page, the Overview: the Pages on the Site card."
-    },
-    "staff.overview.tool.rooms": {
-      "group": "staff",
-      "text": "Each room's words, its steps and their photos.",
-      "where": "Staff page, the Overview: the Rooms card."
-    },
-    "staff.overview.tool.versions": {
-      "group": "staff",
-      "text": "The versions the site has published, and bringing one back.",
-      "where": "Staff page, the Overview: the Earlier Versions card."
-    },
-    "staff.overview.tool.settings": {
-      "group": "staff",
-      "text": "The site's name, its search description and its accessibility email.",
-      "where": "Staff page, the Overview: the Site Settings card."
-    },
-    "explore.bus.loading": {
-      "group": "explore",
-      "text": "Loading the next buses…",
-      "where": "On the Bus Routes page: the status over the panels and in each empty panel while the first departures are read."
-    },
-    "explore.bus.statusLive": {
-      "group": "explore",
-      "text": "Live times from Madison Metro, with the published timetable underneath.",
-      "where": "On the Bus Routes page: the status line when the live feed answered."
-    },
-    "explore.bus.statusScheduled": {
-      "group": "explore",
-      "text": "Scheduled times from Metro's published timetable. Live times are not answering right now.",
-      "where": "On the Bus Routes page: the status line when the live feed did not answer and the timetable stands alone."
-    },
-    "explore.bus.statusDown": {
-      "group": "explore",
-      "text": "Bus times could not be loaded just now.",
-      "where": "On the Bus Routes page: the status line when neither the live feed nor a first answer arrived."
-    },
-    "explore.bus.retry": {
-      "group": "explore",
-      "text": "Try Again",
-      "where": "On the Bus Routes page: the button under a panel or the route departures when a load failed."
-    },
-    "explore.bus.to": {
-      "group": "explore",
-      "text": "To",
-      "where": "On the Bus Routes page: before a bus's destination, in a departure row and in the route's direction menu."
-    },
-    "explore.bus.then": {
-      "group": "explore",
-      "text": "then",
-      "where": "On the Bus Routes page: before the departures that follow the next one, in a departure row."
-    },
-    "explore.bus.free": {
-      "group": "explore",
-      "text": "Free",
-      "where": "On the Bus Routes page: the tag on the campus routes that cost nothing to ride."
-    },
-    "explore.bus.due": {
-      "group": "explore",
-      "text": "Due",
-      "where": "On the Bus Routes page: in place of a countdown, when a live bus is at the stop."
-    },
-    "explore.bus.min": {
-      "group": "explore",
-      "text": "{{n}} min",
-      "where": "On the Bus Routes page: a live countdown under an hour, in a departure row."
-    },
-    "explore.bus.late": {
-      "group": "explore",
-      "text": "{{n}} min late",
-      "where": "On the Bus Routes page: after a live time, when the bus is running late."
-    },
-    "explore.bus.early": {
-      "group": "explore",
-      "text": "{{n}} min early",
-      "where": "On the Bus Routes page: after a live time, when the bus is running early."
-    },
-    "explore.bus.cancelled": {
-      "group": "explore",
-      "text": "Cancelled",
-      "where": "On the Bus Routes page: in place of a time, when Metro reports the trip or the stop cancelled."
-    },
-    "explore.bus.scheduledTag": {
-      "group": "explore",
-      "text": "Scheduled",
-      "where": "On the Bus Routes page: after a time that comes from the published timetable rather than the live feed."
-    },
-    "explore.bus.noneToday": {
-      "group": "explore",
-      "text": "No more buses in the next few hours.",
-      "where": "On the Bus Routes page: in a panel, the route box, or an address card when nothing is due."
-    },
-    "explore.bus.noStop": {
-      "group": "explore",
-      "text": "No stop within a short walk of this address.",
-      "where": "On the Bus Routes page: in an address card when no stop is close enough."
-    },
-    "explore.bus.tracker": {
-      "group": "explore",
-      "text": "Live times at Metro Bus Tracker",
-      "where": "On the Bus Routes page: the link under each stop panel to Metro's own tracker."
-    },
-    "explore.bus.routeLabel": {
-      "group": "explore",
-      "text": "Routes",
-      "where": "On the Bus Routes page: the spoken name of the row of route buttons."
-    },
-    "explore.bus.variantLabel": {
-      "group": "explore",
-      "text": "Direction",
-      "where": "On the Bus Routes page: the spoken name of the route's direction menu."
-    },
-    "explore.bus.fromStop": {
-      "group": "explore",
-      "text": "From {{stop}}",
-      "where": "On the Bus Routes page: the line naming the stop the route's next departures leave from."
-    },
-    "explore.bus.mapLabel": {
-      "group": "explore",
-      "text": "Map of the route",
-      "where": "On the Bus Routes page: the spoken name of the route map."
-    },
-    "explore.bus.walkMin": {
-      "group": "explore",
-      "text": "{{stop}} · {{n}} min walk",
-      "where": "On the Bus Routes page: in an address card's departure row, the stop and the walk to it."
-    },
-    "explore.bus.door": {
-      "group": "explore",
-      "text": "Door-to-door directions:",
-      "where": "On the Bus Routes page: the line before the links to the two trip planners."
-    },
-    "explore.bus.transitApp": {
-      "group": "explore",
-      "text": "Transit app",
-      "where": "On the Bus Routes page: the link to the Transit app for door-to-door directions."
-    },
-    "explore.bus.googleMaps": {
-      "group": "explore",
-      "text": "Google Maps",
-      "where": "On the Bus Routes page: the link to Google Maps for door-to-door directions."
-    },
-    "explore.events.when": {
-      "group": "explore",
-      "text": "When",
-      "where": "On the Campus Events Explorer: the heading over the date-window buttons."
-    },
-    "explore.events.window.tonight": {
-      "group": "explore",
-      "text": "Tonight",
-      "where": "On the Campus Events Explorer: the window button, group heading and count line for today's events running at or across 5 PM."
-    },
-    "explore.events.window.today": {
-      "group": "explore",
-      "text": "Today",
-      "where": "On the Campus Events Explorer: the window button, group heading and count line for today's events."
-    },
-    "explore.events.window.weekend": {
-      "group": "explore",
-      "text": "This Weekend",
-      "where": "On the Campus Events Explorer: the window button, group heading and count line for the coming Saturday and Sunday."
-    },
-    "explore.events.window.all": {
-      "group": "explore",
-      "text": "All Dates",
-      "where": "On the Campus Events Explorer: the window button, group heading and count line for every listed date."
-    },
-    "explore.events.countOurs": {
-      "group": "explore",
-      "text": "{{n}} from Badger Supports",
-      "where": "On the Campus Events Explorer: in the count line, how many of the events shown are Badger Supports' own programs."
-    },
-    "navigator.start": {
-      "group": "navigator",
-      "text": "Start the two questions",
-      "where": "On the Academic Support Navigator: the button on the opening panel that begins the questions."
-    },
-    "classes.browse": {
-      "group": "classes",
-      "text": "Browse {{label}}",
-      "where": "On the classes page: on an interest tile, the way into that interest's courses."
-    },
-    "classes.group.all": {
-      "group": "classes",
-      "text": "All",
-      "where": "On the classes page: the availability button that shows an interest's courses whether or not they are offered now."
-    },
-    "classes.availability": {
-      "group": "classes",
-      "text": "Availability",
-      "where": "On the classes page: the spoken name of the availability buttons."
     }
   }
 }
