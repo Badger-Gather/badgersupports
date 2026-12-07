@@ -181,9 +181,11 @@ export async function finishSignIn(req) {
            VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`;
   /* The old session's end and the new session's start are one statement when there is an
      old session to end (SSO SPEED, 7 December 2026): the same delete of the same row and
-     the same insert of the same values, in a single trip, atomic — the browser's old
-     cookie is worth nothing from this moment either way, exactly as when the two ran in
-     turn. With no old session the insert stands alone, as it did. */
+     the same insert of the same values, in a single trip, atomic — if the insert fails
+     the delete rolls back with it, so the old session survives a failed start where the
+     two statements in turn would have ended it first; on success the browser's old cookie
+     is worth nothing from this moment, as when the two ran in turn. With no old session
+     the insert stands alone, as it did. */
   if (jar[n.session]) {
     await q(`WITH old AS (DELETE FROM staff_sessions WHERE id_hash = $8) ${insertSession}`,
       [...sessionValues, sha256Hex(jar[n.session])]);
