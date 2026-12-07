@@ -146,8 +146,13 @@
     },
     "footer.version": {
       "group": "page",
-      "text": "Version {{version}} · commit {{commit}}",
-      "where": "The last line of every page's footer: the site's version and the commit it was built from. The build fills {{version}} and {{commit}}; they are not typed."
+      "text": "Version {{version}}",
+      "where": "The closing block of every page's footer: the site's version, standing as the click target of a disclosure; the commit it was built from folds under it (footer.commit). The build fills {{version}}; it is not typed."
+    },
+    "footer.commit": {
+      "group": "page",
+      "text": "commit {{commit}}",
+      "where": "Folded under the version line in every page's footer, shown when the version is opened. The build fills {{commit}}; it is not typed."
     },
     "footer.copyright": {
       "group": "page",
