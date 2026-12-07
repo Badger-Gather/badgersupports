@@ -1119,6 +1119,11 @@ and permissioning switches carry a review date six months out instead. The
 gate names any switch past its date. No flag service is bought; switches ride
 the settings patterns the site already has. Checks report; they never block (owner ruling, 28 November 2026, 23:50): every check this item adds names what it finds in its output and the run continues — no finding in either check stops a landing or a publish.
 
+## 30 November 2026 · The default theme is light (Owner)
+
+**The ruling:** Nicholas ruled on 30 November 2026: on all websites (Connect, Public,
+SPILL), the default theme is always light; dark mode is only by the visitor's own choice.
+
 ## 6 December 2026 · The contributor model, piloted on this repository (Owner)
 
 **The ruling:** Nicholas adopted the contributor model (the design record is held
@@ -1157,3 +1162,18 @@ approval or a wait to the owner's own development. Every guardrail binds
 contributors and their agents; in the ruleset this model directs the owner to
 apply on `main`, the owner is a bypass actor, and his branch → set → publisher
 route is unchanged.
+
+## 6 December 2026 · Form submissions are kept indefinitely (Owner)
+
+**The ruling:** Nicholas decided on 6 December 2026 (Public review decision C-3):
+Public form submissions are kept indefinitely, as a recorded decision (matching SPILL
+C-1 and Connect C-1). The 28 November draft retention schedule is not adopted. Open
+flag carried from the reviews: the Privacy Policy does not currently disclose
+indefinite retention.
+
+## 6 December 2026 · www.badgersupports.org stays on the old Google Sites site (Owner)
+
+**The ruling:** deliberate deferral, recorded 6 December 2026 (Public review decision
+C-1): www.badgersupports.org stays on the old Google Sites site; the switch plan in
+docs/SWITCH.md is not actioned. No date set. The public site's home remains
+public.badgersupports.org.

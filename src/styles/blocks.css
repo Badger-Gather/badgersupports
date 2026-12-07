@@ -649,19 +649,6 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .cards--craft-row .card-list { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s2); }
   .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
 }
-/* The Craft Nights page's own gallery in its grid setting (owner, 7 Dec 2026: the photos were
-   too large and the section not engaging): the "whole" drawing above stands each picture at its
-   own shape, two to a row, so a tall portrait towers over its row and the panel sits mostly
-   empty around two big pictures. Here the grid packs smaller: three to a row, every photo the
-   same 4/3 shape the gallery's row setting already uses, cropped the standard way, and each
-   photo's name and date sit tight under it — six photos filling the panel as a gallery of the
-   things students made. Scoped to this block and to the grid setting; the row setting, the
-   What We Do gallery, and every other "whole" row keep their drawing. */
-[data-block="b-cn-past-work"].cards--craft-grid .card-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s4); }
-[data-block="b-cn-past-work"].cards--craft-grid .card { gap: var(--s2); }
-[data-block="b-cn-past-work"].cards--craft-grid .photo { aspect-ratio: 4 / 3; }
-[data-block="b-cn-past-work"].cards--craft-grid .photo img { height: 100%; }
-@media (max-width: 560px) { [data-block="b-cn-past-work"].cards--craft-grid .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); } }
 .card-words { display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
 /* Press cards sit in the same boxed pattern as the resource and search cards (white,
    card radius, the shared card padding), not on a top rule alone. */
