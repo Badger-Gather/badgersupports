@@ -6,7 +6,9 @@
    A word may carry a `quote`: an example of how a student might put that topic, in the student's
    words. Words with quotes form a tab set (the WAI-ARIA tabs pattern): the words are the tabs, and
    one panel under the cloud shows the picked word's quote, in place — nothing opens over the page,
-   and picking another word swaps the quote at once (words.js). The first quoted word stands picked,
+   and picking another word swaps the quote at once (words.js). The panel is a speech card: the
+   picked word rides its top edge as a name tag in the word's own chip treatment, so the words
+   below read as that topic's, said out loud. The first quoted word stands picked,
    so the panel is never empty. The quotes are examples written for the page, never a real student's
    words. Without JavaScript the words stand as before and the panel shows
    the first word's quote. A words block with no quotes is a plain list, read in order. */
@@ -37,7 +39,7 @@ export default {
   <h2 id="${b.id}-h">${b.title}</h2>
   ${b.invite ? html`<p class="words-invite">${b.invite}</p>` : ""}
   ${cloud}
-  ${first >= 0 ? html`<div class="words-panel" role="tabpanel" id="${b.id}-panel" tabindex="0" aria-labelledby="${b.id}-tab-${first}" data-words-panel><p class="words-panel-topic" data-words-ptopic>${items[first].text}</p><blockquote class="words-quote" data-words-pquote>${items[first].quote}</blockquote></div>` : ""}
+  ${first >= 0 ? html`<div class="words-panel" role="tabpanel" id="${b.id}-panel" tabindex="0" aria-labelledby="${b.id}-tab-${first}" data-words-panel><p class="words-panel-topic ${chip(items[first], first)}" data-words-ptopic>${items[first].text}</p><blockquote class="words-quote" data-words-pquote>${items[first].quote}</blockquote></div>` : ""}
   ${b.note ? html`<p class="words-note">${b.note}</p>` : ""}
 </div></section>`;
   },

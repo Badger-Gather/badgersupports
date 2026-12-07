@@ -11,6 +11,9 @@
  * pattern), and the panel under the cloud shows the picked word's quote. Picking a word
  * swaps the panel's words at once — nothing opens or closes, no scrim, focus never
  * moves, and the panel's space is reserved in the sheet, so the page does not jump.
+ * The panel is a speech card and the pick dresses it: the name tag on its top edge
+ * takes the picked word's own chip treatment (the tone class is copied across), the
+ * quote rises in and the tag pops — the check-in's picked-circle pop, at card scale.
  * Picking several words in quick succession just keeps swapping; the short fade restarts
  * with each pick and never blocks the next one. Arrow keys move between words and pick
  * as they go (automatic activation — every quote is already on the page, so each can be
@@ -51,6 +54,7 @@ for (const section of document.querySelectorAll("[data-words]")) {
     });
     const t = tabs[i];
     ptopic.textContent = t.dataset.wordsTopic || "";
+    ptopic.className = "words-panel-topic " + ([...t.classList].find((c) => c.startsWith("tone-")) || "");
     pquote.textContent = t.dataset.wordsQuote || "";
     panel.setAttribute("aria-labelledby", t.id);
     if (focus) t.focus({ preventScroll: true });
