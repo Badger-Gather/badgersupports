@@ -16,19 +16,7 @@
       "title": "Drop In to a Peer Support Group",
       "lead": "A free, student-led hour to talk, listen and connect with other UW–Madison students.",
       "body": [
-        "No sign-ups, no commitment, and no stigma. Come alone or bring friends — all are welcome :D"
-      ],
-      "links": [
-        {
-          "label": "What a Group Is Like",
-          "href": "#b-pg-how",
-          "icon": "down"
-        },
-        {
-          "label": "Join Our Email List",
-          "href": "/join/email-list/#b-form-email-list",
-          "icon": "mail"
-        }
+        "No sign-ups — just walk in, alone or with friends. All are welcome."
       ],
       "upcoming": {
         "source": "events",
@@ -92,27 +80,26 @@
     },
     {
       "id": "b-pg-how",
-      "type": "program",
-      "variant": "topics",
-      "program": "peer",
+      "type": "expect",
       "title": "What a Group Is Like",
-      "topics": [
+      "items": [
         {
-          "term": "Why",
-          "text": "Peer Support Groups give you a steady space to be heard, to listen, and to connect with fellow students who understand what it means to thrive at UW."
+          "icon": "chat",
+          "text": "Why — a steady space to be heard, to listen, and to connect."
         },
         {
-          "term": "What",
-          "text": "Groups include a short check-in and an activity, with room for conversation."
+          "icon": "check",
+          "text": "What — a short check-in, an activity, and room for conversation."
         },
         {
-          "term": "How",
-          "text": "Come as you are. Check the current schedule for a group that works for you."
+          "icon": "calendar",
+          "text": "How — come as you are, and pick a group time that works for you."
         }
       ],
       "photos": [
         "m-peer-group-circle"
       ],
+      "program": "peer",
       "frame": "panel"
     },
     {
@@ -123,7 +110,6 @@
       "items": [
         {
           "text": "Stress",
-          "size": 2,
           "quote": "I have three exams in two days and I cannot tell what to study first."
         },
         {
@@ -140,17 +126,14 @@
         },
         {
           "text": "Relationships",
-          "size": 2,
           "quote": "My partner and I are at different schools now, and the distance is harder than I thought."
         },
         {
           "text": "Identity",
-          "size": 2,
           "quote": "I am still figuring out how all the parts of who I am fit together here."
         },
         {
           "text": "Housing",
-          "size": 3,
           "quote": "Everyone is signing leases already and I do not even know who I want to live with."
         },
         {
@@ -167,7 +150,6 @@
         },
         {
           "text": "Academic challenges",
-          "size": 2,
           "quote": "I did really well in high school, and my first midterm grade here really shook me."
         },
         {

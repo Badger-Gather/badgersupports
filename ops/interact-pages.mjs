@@ -33,9 +33,9 @@ await part("FAQ and first visit: keyboard, links and no JavaScript", async () =>
     }
     check(lands, `FAQ ${width}px JS=${javaScriptEnabled}: answer actions land at existing pages and anchors`);
     if (javaScriptEnabled) { await page.goto(BASE + "/about/faq/#%bad"); await sleep(100); }
-    await page.goto(BASE + "/join/peer-support-groups/#b-pg-how-details", { waitUntil: "networkidle" });
-    const expectations = page.locator("#b-pg-how-details");
-    check(await expectations.evaluate((n) => n.tagName === "OL" && !n.closest("details")) && await expectations.isVisible(), `first visit ${width}px JS=${javaScriptEnabled}: expectations show with no fold to open`);
+    await page.goto(BASE + "/join/peer-support-groups/#b-pg-how", { waitUntil: "networkidle" });
+    const expectations = page.locator("#b-pg-how .expect-points");
+    check(await expectations.evaluate((n) => n.tagName === "UL" && !n.closest("details")) && await expectations.isVisible(), `first visit ${width}px JS=${javaScriptEnabled}: expectations show as short points with no fold to open`);
     const state = await page.evaluate(() => ({ scrolls: document.documentElement.scrollWidth > innerWidth + 1, reflection: document.querySelectorAll("main input, main textarea").length, steps: document.querySelectorAll("#b-pg-days .card-steps li").length, room: document.querySelector(".visit-action")?.getAttribute("href") }));
     check(!state.scrolls && !state.reflection && state.steps === 3 && /^\/directions\//.test(state.room || ""), `first visit ${width}px JS=${javaScriptEnabled}: room action, arrival steps and no personal input or overflow`);
     check(!errors.length && !remote.length, `FAQ/first visit ${width}px JS=${javaScriptEnabled}: no script error, and Instagram reached only from the reel's frame`);

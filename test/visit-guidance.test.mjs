@@ -46,15 +46,14 @@ test("empty and unavailable first-visit schedules have distinct honest actions",
   assert.doesNotMatch(stale, /class="btn visit-action"/);
 });
 
-test("expectations use an optional native disclosure and retain existing edit targets", () => {
+test("expectations stand as short points and retain existing edit targets", () => {
   const page = read("pages/peer-support-groups"), how = page.blocks.find(b => b.id === "b-pg-how");
-  const block = { ...how, photos: [], disclosure: "Read What to Expect" };
-  const out = String(BLOCKS.program.render(block, ctx(events())));
-  assert.match(out, /<details class="program-details" id="b-pg-how-details"><summary>/);
-  const target = "page:pg-peer-groups:b-pg-how/topics/1/text";
+  const out = String(BLOCKS.expect.render(how, ctx(events())));
+  assert.match(out, /<ul class="expect-points">/);
+  const target = "page:pg-peer-groups:b-pg-how/items/1/text";
   assert.ok(pageStrings(page).some(row => row.target === target));
   applyEdits({ [target]: "Example saved expectations wording." }, { site: {}, pages: [page], text: {} });
-  assert.equal(page.blocks.find(b => b.id === "b-pg-how").topics[1].text, "Example saved expectations wording.");
+  assert.equal(page.blocks.find(b => b.id === "b-pg-how").items[1].text, "Example saved expectations wording.");
   assert.doesNotMatch(out, /<input|<textarea|<form/);
 });
 
@@ -111,7 +110,7 @@ test("FAQ groups are structural references while all visitor words and answer li
 
 test("linked display-group and expectations anchors prevent section retirement", () => {
   const group = faqBlock(), expectations = { ...read("pages/peer-support-groups").blocks.find(b => b.id === "b-pg-how"), anchor: "expectations" };
-  for (const [b, target] of [[group, "b-questions-visit"], [group, "b-questions-visit-h"], [expectations, "expectations-details"]]) {
+  for (const [b, target] of [[group, "b-questions-visit"], [group, "b-questions-visit-h"], [expectations, "expectations"]]) {
     const page = { id: "pg-test", path: "/test/", blocks: [b] };
     const context = { site: {}, pages: [page], authored: new Set([page.id]), links: [{ from: { page: "pg-other", block: "b-link" }, href: `/test/#${target}` }] };
     assert.throws(() => applyChange(emptyStructure(), { action: "sectionRetire", page: page.id, section: b.id }, context), e => e.code === "section.linked", target);
