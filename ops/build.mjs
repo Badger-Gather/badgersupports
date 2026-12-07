@@ -324,7 +324,7 @@ export function loadContent({ production = false, launch = production, textEdits
   const alumniSource = readJson("content/alumni-history.json");
   if (alumniSource.schema !== "bss.alumni-source/1" || typeof alumniSource.enabled !== "boolean") problems.push("content/alumni-history.json: a typed enabled flag is required");
   const alumni = production ? emptyHistory() : publicHistory(readJson("content/fixtures/alumni-history.json"));
-  const alumniState = production ? (alumniSource.enabled ? "unavailable" : "disabled") : "preview";
+  const alumniState = production ? (alumniSource.enabled ? "unavailable" : "disabled") : "fixture";
   // Current public recognition is runtime-only; no immutable profile can outlive a withdrawal.
   const team = production ? { schema: "bss.team-fixture/1", source: "connect", fixture: false, people: [] } : feed?.team ? structuredClone(feed.team) : readJson("content/fixtures/team.json");
   if (production && feed?.team) for (const p of teamProblems(feed.team, { media: mediaIds, production })) problems.push(`${teamAt}: ${p}`);

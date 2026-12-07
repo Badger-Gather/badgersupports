@@ -2015,39 +2015,3 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 @media (max-width: 860px) {
   .expect.is-boxed .wrap, .program.is-boxed .wrap { padding: var(--s4); }
 }
-
-/* ============ PREVIEW ONLY: alumni hero variants (23 Nov 2026) ============
-   One entrance motion each (a rise, once, on load); the global reduced-motion
-   rule in base.css stills all of it. Nothing loops, nothing moves on scroll. */
-@keyframes hero-rise { from { opacity: 0; translate: 0 10px; } }
-.hero-stop, .hero-stat, .pagehead-band .photo { animation: hero-rise .7s ease-out both; animation-delay: var(--d, 0s); }
-
-/* Option 1 — the timeline: the history's own year stops on one slim line */
-.hero-timeline { grid-column: 1 / -1; list-style: none; display: flex; margin: var(--s2) 0 0; padding: 0; position: relative; }
-.hero-timeline::before { content: ""; position: absolute; left: 8.333%; right: 8.333%; top: calc(1.19rem + .45rem + 4px); height: 2px; background: color-mix(in srgb, var(--accent) 42%, transparent); }
-.hero-stop { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: .45rem; text-align: center; }
-.hero-stop-years { font-weight: 700; font-size: .95rem; line-height: 1.25; color: var(--ink); white-space: nowrap; }
-.hero-stop-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--cream); position: relative; z-index: 1; }
-.hero-stop-org { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-deep); min-height: 1.94rem; }
-
-/* Option 2 — the photo band: one even block, shared edges, under the words */
-.pagehead-band { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); border-radius: var(--r-card); overflow: hidden; }
-.pagehead-band .photo { height: 17rem; border-radius: 0; }
-
-/* Option 3 — the living count: the history in its own numbers */
-.hero-count { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s4) var(--s5); margin-top: var(--s2); }
-.hero-stat { display: flex; flex-direction: column; gap: .2rem; margin: 0; }
-.hero-stat + .hero-stat { border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); padding-left: var(--s5); }
-.hero-stat-n { font: 800 2.3rem/1.05 var(--font-body); color: var(--accent); }
-.hero-stat-l { font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink); opacity: .72; }
-
-@media (max-width: 860px) {
-  .hero-timeline { flex-wrap: wrap; row-gap: var(--s3); }
-  .hero-timeline::before { display: none; }
-  .hero-stop { flex: 0 0 33.333%; }
-  .pagehead-band { grid-template-columns: minmax(0, 1fr); }
-  .pagehead-band .photo { height: 11rem; }
-  .hero-count { gap: var(--s3) var(--s4); }
-  .hero-stat + .hero-stat { padding-left: var(--s4); }
-  .hero-stat-n { font-size: 1.7rem; }
-}
