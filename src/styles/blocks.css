@@ -444,7 +444,12 @@
 .next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s2) var(--s3); }
 .next-list .dateblock .dom { font-size: var(--fs-date); }
 .next-list strong { display: inline; line-height: 1.35; }
-.next-list span { display: inline; color: var(--muted); font-size: var(--fs-small); }
+/* The status tags stand in every row, each shown only by the row's state class (the gate at
+   .ongoing-tag and .ended-tag above); this rule is for the row's own words, and the exclusions
+   keep it from ever reaching a tag - unscoped, it outranked the gate and both tags showed at
+   once on these cards (7 December 2026). */
+.next-list span:not(.ongoing-tag):not(.ended-tag):not(.cancelled-tag) { display: inline; color: var(--muted); font-size: var(--fs-small); }
+.next-list .ended-tag { color: var(--muted); font-size: var(--fs-small); }
 .strip { position: relative; }
 .strip-track {
   display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
