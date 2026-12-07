@@ -48,12 +48,13 @@ const codeBox = (b, code, label) => html`<div class="share-code-box">
       <pre class="share-code"><code data-share-code>${code}</code></pre>
       <button type="button" class="btn" data-share-copy>${label}</button>
       <p class="share-copied" role="status" hidden>${b.copied}</p>
+      ${b.copyFailed ? html`<p class="share-failed" role="status" hidden>${b.copyFailed}</p>` : ""}
     </div>`;
 
 export default {
   type: "spillshare",
   label: "SPILL form for other websites",
-  fields: { title: "text!", body: "paragraphs", codeLead: "text", copyCode: "text", plainLabel: "text", copyPlain: "text", buttonLead: "text", copyButton: "text", styledLead: "text", copied: "text", primary: "link!" },
+  fields: { title: "text!", body: "paragraphs", codeLead: "text", copyCode: "text", plainLabel: "text", copyPlain: "text", buttonLead: "text", copyButton: "text", styledLead: "text", copied: "text", copyFailed: "text", primary: "link!" },
   data: [],
   styles: "spillshare.css",
   client: "spillshare.js",

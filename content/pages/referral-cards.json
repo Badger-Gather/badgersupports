@@ -19,7 +19,8 @@
         "m-referral-card-wish",
         "m-referral-card-housing",
         "m-referral-card-basic-needs"
-      ]
+      ],
+      "frame": "panel"
     },
     {
       "id": "b-rc-cards",
@@ -68,7 +69,8 @@
             "href": "https://basicneeds.students.wisc.edu"
           }
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-rc-propose",
@@ -81,7 +83,8 @@
         "href": "/forms/referral-card-survey/",
         "icon": "arrow"
       },
-      "quiet": true
+      "quiet": true,
+      "boxed": true
     }
   ]
 }

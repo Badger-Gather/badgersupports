@@ -11,7 +11,7 @@ test('the email list page carries its form under its own heading, and every way 
  const page=fs.readFileSync(path.join(out,'join/email-list/index.html'),'utf8');
  assert.equal((page.match(/<h1[\s>]/g)||[]).length,1,'one h1 on the page');
  assert.match(page,/<section class="form-page" id="b-form-email-list"/,'the form section carries the anchor the ways in land on');
- assert.match(page,/<h2 class="form-title" id="b-form-email-list-h">Request Email Updates<\/h2>/);
+ assert.match(page,/<h2 class="form-title" id="b-form-email-list-h">Join Our Email List<\/h2>/);
  assert.match(page,/action="\/api\/forms\/email-list\/submit"/);
  assert.match(page,/data-form="email-list" data-version="1" data-level="2"/);
  assert.match(page,/name="email"/);
@@ -24,5 +24,5 @@ test('the email list page carries its form under its own heading, and every way 
  assert.doesNotMatch(home,/href="\/join\/email-list\/?"/,'no way in on the home page stops at the top of the email list page');
  const own=fs.readFileSync(path.join(out,'forms/email-list/index.html'),'utf8');
  assert.equal((own.match(/<h1[\s>]/g)||[]).length,1);
- assert.match(own,/<h1 id="b-form-email-list-h">Request Email Updates<\/h1>/,'the form keeps its own page, where it is the heading');
+ assert.match(own,/<h1 id="b-form-email-list-h">Join Our Email List<\/h1>/,'the form keeps its own page, where it is the heading');
 });

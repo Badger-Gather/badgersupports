@@ -41,13 +41,14 @@ const el = (tag, props = {}, ...kids) => {
 const when = (iso) => new Date(iso).toLocaleString("en-US", WHEN);
 const offline = () => ({ status: 0, body: {} });
 
-/* A button at work: busy at once, so a second press does nothing, and its words change only once
-   the wait is long enough to notice, so a quick answer does not flicker. Returns the undo. */
+/* A button at work: busy at once, so a second press does nothing. Its own words never change:
+   once the wait is long enough to notice, the working words go to the page's status line
+   instead, as a public form's Send keeps its word and puts "Sending…" in its status line.
+   Returns the undo. */
 function busy(button, words) {
-  const label = button.textContent;
   button.setAttribute("aria-busy", "true");
-  const timer = setTimeout(() => { button.textContent = words; }, 200);
-  return () => { clearTimeout(timer); button.removeAttribute("aria-busy"); button.textContent = label; };
+  const timer = setTimeout(() => { say(words); }, 200);
+  return () => { clearTimeout(timer); button.removeAttribute("aria-busy"); };
 }
 const isBusy = (button) => button.getAttribute("aria-busy") === "true";
 
@@ -61,7 +62,9 @@ async function call(url, { method = "GET", body } = {}) {
 }
 
 const noteBox = (words, ...more) => el("div", { className: "staff-note" }, el("p", { textContent: words }), ...more);
-const signInAgain = () => el("p", {}, el("a", { className: "btn", href: "/api/auth/start?return=/staff/", textContent: t("staff.signInAgain") }));
+/* Sign in again returns to the view being worked in (WF89-84): the view is the address's
+   hash, and the server keeps only a path with a view-name hash (staff.mjs, returnPath). */
+const signInAgain = () => el("p", {}, el("a", { className: "btn", href: `/api/auth/start?return=${encodeURIComponent(`/staff/${location.hash || ""}`)}`, textContent: t("staff.signInAgain") }));
 /* In place of the forms, or of one form's answers, once reading needs a fresh sign-in. */
 const readAgain = () => noteBox(t("staff.readAgain"), signInAgain());
 const isAgain = (r) => r.status === 403 && r.body.error === "auth.again";
@@ -90,15 +93,38 @@ function say(words) {
 
 /* ---------- forms ---------- */
 
-function deliveryLine(f, connect) {
+/* A delivery error code in plain words (WF89-20): the codes the outbox keeps are mapped to
+   the registry's lines; a code with no line falls back to the one plain line, never the raw code. */
+function deliveryReason(code) {
+  if (!code) return "";
+  const key = String(code).replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, "");
+  return t(`staff.delivery.reason.${key}`) || t("staff.delivery.reason.other");
+}
+
+function deliveryLine(f, connect, deliveryState = {}) {
   const d = f.delivery;
-  const parts = [];
   if (!connect) return null;
+  const parts = [];
   if (d.sent) parts.push(t("staff.delivery.sent", { n: d.sent }));
   if (d.pending) parts.push(t("staff.delivery.waiting", { n: d.pending }));
   if (d.failed) parts.push(t("staff.delivery.failed", { n: d.failed }));
   if (d.stuck) parts.push(t("staff.delivery.stuck", { n: d.stuck }));
-  return parts.length ? el("p", { className: d.failed || d.stuck ? "staff-delivery is-failing" : "staff-delivery", textContent: parts.join(" · ") }) : null;
+  /* The other kinds beside the ingest line (WF89-19): receipts and notices held for want of a
+     verified sender, with how many wait; and failed or stuck mail and backup rows, counted the
+     same way as the ingest's. */
+  const others = [];
+  if (d.heldMail) others.push(t(deliveryState.senderVerified ? "staff.delivery.heldMail.sent" : "staff.delivery.heldMail", { n: d.heldMail }));
+  if (d.mailFailed) others.push(t("staff.delivery.mailFailed", { n: d.mailFailed }));
+  if (d.mailStuck) others.push(t("staff.delivery.mailStuck", { n: d.mailStuck }));
+  if (d.backupFailed) others.push(t("staff.delivery.backupFailed", { n: d.backupFailed }));
+  if (d.backupStuck) others.push(t("staff.delivery.backupStuck", { n: d.backupStuck }));
+  const lines = [];
+  if (parts.length) lines.push(el("p", { className: d.failed || d.stuck ? "staff-delivery is-failing" : "staff-delivery", textContent: parts.join(" · ") }));
+  if (others.length) lines.push(el("p", { className: d.mailFailed || d.mailStuck || d.backupFailed || d.backupStuck ? "staff-delivery is-failing" : "staff-delivery", textContent: others.join(" · ") }));
+  /* The reason, on the line, when a delivery needs a person (WF89-20). */
+  const reason = (d.failed || d.stuck) ? deliveryReason(d.lastError) : "";
+  if (reason) lines.push(el("p", { className: "staff-delivery", textContent: t("staff.delivery.reasonLine", { reason }) }));
+  return lines.length ? el("div", {}, ...lines) : null;
 }
 
 function answersTable(r) {
@@ -129,7 +155,7 @@ function switchControl(f, chip) {
     chip.className = `staff-chip is-${f.state}`;
     chip.textContent = t(f.stateReason === "scheduled" ? "staff.formSettings.scheduled" : f.stateReason === "ended" ? "staff.formSettings.ended" : `staff.forms.state.${f.state}`);
     const enabled = (f.manualState || f.state) === "open";
-    const button = el("button", { type: "button", className: "btn btn--quiet", textContent: t(enabled ? "staff.switch.close" : "staff.switch.open") });
+    const button = el("button", { type: "button", className: "btn", textContent: t(enabled ? "staff.switch.close" : "staff.switch.open") });
     button.addEventListener("click", () => (enabled ? send(button, "closed") : ask()));
     box.replaceChildren(el("div", { className: "staff-actions" }, button));
   }
@@ -138,7 +164,7 @@ function switchControl(f, chip) {
     const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.switch.cancel") });
     yes.addEventListener("click", () => send(yes, "open"));
     no.addEventListener("click", () => { draw(); shown().focus(); });
-    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, yes, no)));
+    box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
   async function send(button, state) {
@@ -173,7 +199,7 @@ function formSettingsControl(f, saved) {
   const summary = el("summary", { textContent: t("staff.formSettings.title") });
   const box = el("details", { className: "staff-form-settings" }, summary);
   const inputs = {}, initial = {}, fields = [];
-  for (const k of ["opensAt", "deadline", "closesAt", "googleFormUrl", "title", "introduction", "closedMessage"]) {
+  for (const k of ["title", "introduction", "closedMessage", "opensAt", "deadline", "closesAt", "googleFormUrl"]) {
     const date = ["opensAt", "closesAt", "deadline"].includes(k);
     /* The Google Form link is the switch's field, not the wording's: gated and read like the dates. */
     const switched = date || k === "googleFormUrl";
@@ -186,8 +212,33 @@ function formSettingsControl(f, saved) {
   }
   const note = el("p", { textContent: t("staff.formSettings.help") });
   const error = el("p", { role: "alert", hidden: true });
+  const reloadBox = el("div", { className: "staff-actions", hidden: true });
   const button = el("button", { type: "submit", className: "btn", textContent: t("staff.formSettings.save") });
-  const form = el("form", { noValidate: true }, note, ...fields, error, button);
+  const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel") });
+  cancel.addEventListener("click", () => { for (const [k, input] of Object.entries(inputs)) input.value = initial[k]; error.hidden = true; reloadBox.hidden = true; box.open = false; summary.focus(); });
+  const form = el("form", { noValidate: true }, note, ...fields, error, reloadBox, el("div", { className: "staff-actions" }, cancel, button));
+  /* Each settings code names its field (WF89-85), the way the Setup wizard's steps do: the
+     message names the field and focus goes to it. */
+  const FIELD_FOR = { "settings.date": ["opensAt", "closesAt", "deadline"], "settings.order": ["closesAt", "opensAt"], "settings.url": ["googleFormUrl"], "settings.words": ["title", "introduction", "closedMessage"] };
+  /* The wizard's in-place reload, for a conflict: the current settings are read again, fields
+     nobody typed in take the new values, and typed entries stay — no page reload. */
+  async function reloadSettings(btn) {
+    if (isBusy(btn)) return;
+    const done = busy(btn, t("staff.formSettings.reloading"));
+    const r = await call("/api/staff/forms").catch(offline); done();
+    if (!form.isConnected) return;
+    const fresh = r.status === 200 && r.body.forms?.find(x => x.key === f.key);
+    if (!fresh?.settings) { error.textContent = t("staff.loadError"); say(error.textContent); return; }
+    for (const [k, input] of Object.entries(inputs)) {
+      const switched = ["opensAt", "closesAt", "deadline", "googleFormUrl"].includes(k);
+      const freshValue = (switched ? fresh.settings[k] : fresh.settings[k] ?? fresh.defaults?.[k]) || "";
+      if (input.value === initial[k]) input.value = freshValue;
+      initial[k] = freshValue;
+    }
+    f.settings = fresh.settings;
+    error.hidden = true; reloadBox.hidden = true;
+    say(t("staff.formSettings.reloaded"));
+  }
   form.addEventListener("submit", async e => {
     e.preventDefault(); if (isBusy(button)) return;
     const body = { ...f.settings };
@@ -197,8 +248,18 @@ function formSettingsControl(f, saved) {
     if (!form.isConnected) return;
     if (r.status !== 200) {
       error.hidden = false;
-      error.textContent = t(r.body.error === "settings.conflict" ? "staff.formSettings.conflict" : r.body.error?.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
-      say(error.textContent); return;
+      const code = r.body.error || "";
+      const fieldKey = (FIELD_FOR[code] || []).find(k => inputs[k]);
+      error.textContent = t(code === "settings.conflict" ? "staff.formSettings.conflict" : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
+      reloadBox.hidden = code !== "settings.conflict";
+      if (code === "settings.conflict") {
+        const rb = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.formSettings.reload") });
+        rb.addEventListener("click", () => reloadSettings(rb));
+        reloadBox.replaceChildren(rb);
+      }
+      say(error.textContent);
+      if (fieldKey) inputs[fieldKey].focus();
+      return;
     }
     saved(r.body.forms.find(x => x.key === f.key));
     say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : ""));
@@ -214,7 +275,7 @@ const whenLocal = (v) => {
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
 };
 
-function formCard(f, connect, connectUrl) {
+function formCard(f, connect, connectUrl, deliveryState = {}) {
   const panel = el("div", { className: "staff-answers", id: `answers-${f.key}`, hidden: true });
   const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.answers.show") });
   toggle.setAttribute("aria-expanded", "false");
@@ -256,16 +317,18 @@ function formCard(f, connect, connectUrl) {
   const dates = f.settings && (f.settings.opensAt || f.settings.closesAt)
     ? el("p", { className: "staff-form-dates", textContent: [f.settings.opensAt && `${t("staff.formSettings.opensAt")}: ${whenLocal(f.settings.opensAt)}`, f.settings.closesAt && `${t("staff.formSettings.closesAt")}: ${whenLocal(f.settings.closesAt)}`].filter(Boolean).join(" · ") })
     : null;
+  /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
+  const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
+  /* The dates and the switch they govern share one row: dates left, switch right. */
+  const datesRow = dates || switchEl ? el("div", { className: "staff-form-switch-row" }, dates, switchEl) : null;
   const card = el("li", { className: "staff-form" },
     el("h3", {}, el("span", { textContent: f.title }), " ", state),
     read ? el("p", { textContent: f.total ? `${t(f.total === 1 ? "staff.forms.count.one" : "staff.forms.count.other", { n: f.total })} · ${t("staff.forms.latest", { when: when(f.latest) })}` : t("staff.forms.none") }) : null,
-    read ? deliveryLine(f, connect) : null,
+    read ? deliveryLine(f, connect, deliveryState) : null,
     read && (f.total || inConnect) ? el("div", { className: "staff-actions" }, f.total ? toggle : null, inConnect) : null,
     read ? panel : null,
-    dates,
-    /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
-    f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null,
-    formSettingsControl(f, updated => { const next = formCard(updated, connect, connectUrl); card.replaceWith(next); next.querySelector("summary")?.focus(); }));
+    datesRow,
+    formSettingsControl(f, updated => { const next = formCard(updated, connect, connectUrl, deliveryState); card.replaceWith(next); next.querySelector("summary")?.focus(); }));
   card.dataset.formCard = f.key;
   return card;
 }
@@ -273,7 +336,7 @@ function formCard(f, connect, connectUrl) {
 function formsSection(me, onData) {
   const list = el("ul", { className: "staff-forms" });
   const setupPlace = el("div");
-  const setup = el("button", { type: "button", className: "btn", textContent: t("staff.setup.start"), hidden: true });
+  const setup = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.setup.start"), hidden: true });
   setup.addEventListener("click", async () => {
     if (isBusy(setup)) return;
     const done = busy(setup, t("staff.setup.loading"));
@@ -282,7 +345,7 @@ function formsSection(me, onData) {
     if (r.status !== 200) { const [why, words] = refused(r); setupPlace.replaceChildren(why); say(words); return; }
     setup.hidden = true; list.hidden = true;
     setupPlace.replaceChildren(formSetupWizard({ forms: r.body.forms, connectUrl: me.connectUrl, call, say, busy,
-      onSaved: updated => { const old = list.querySelector(`[data-form-card="${updated.key}"]`); old?.replaceWith(formCard(updated, r.body.connect, me.connectUrl)); },
+      onSaved: updated => { const old = list.querySelector(`[data-form-card="${updated.key}"]`); old?.replaceWith(formCard(updated, r.body.connect, me.connectUrl, r.body.deliveryState)); },
       onClose: key => { setupPlace.replaceChildren(); list.hidden = false; setup.hidden = false; const card = key ? list.querySelector(`[data-form-card="${key}"]`) : null; const target = card?.querySelector("summary"); if (target) { target.parentElement.open = true; target.focus(); } else setup.focus(); }
     }));
   });
@@ -307,17 +370,20 @@ function formsSection(me, onData) {
 
   function draw(r) {
     problems.clear();
-    for (const f of r.forms) problems.set(f.key, !!(f.delivery?.failed || f.delivery?.stuck));
+    for (const f of r.forms) problems.set(f.key, !!(f.delivery?.failed || f.delivery?.stuck || f.delivery?.mailFailed || f.delivery?.mailStuck || f.delivery?.backupFailed || f.delivery?.backupStuck));
     problemsWrap.hidden = !r.forms.some((f) => problems.get(f.key));
     if (problemsWrap.hidden) onlyProblems = false;
     problemsTick.checked = onlyProblems;
-    list.replaceChildren(...r.forms.map((f) => { const card = formCard(f, r.connect, me.connectUrl); card.hidden = onlyProblems && !problems.get(f.key); return card; }));
+    list.replaceChildren(...r.forms.map((f) => { const card = formCard(f, r.connect, me.connectUrl, r.deliveryState); card.hidden = onlyProblems && !problems.get(f.key); return card; }));
     setup.hidden = !r.forms.some(f => f.settings && (f.canEdit || f.canSwitch));
     if (!r.forms.length) list.replaceChildren(el("li", { textContent: t("staff.forms.empty") }));
     off.hidden = r.connect;
     retry.hidden = !r.connect || !r.forms.some((f) => f.delivery.pending || f.delivery.failed || f.delivery.stuck);
     /* The overview hears what the forms are carrying: answers waiting, failed or stuck, or no Connect at all. */
-    onData?.({ connect: !!r.connect, pending: r.forms.reduce((n, f) => n + (f.delivery?.pending || 0), 0), failed: r.forms.reduce((n, f) => n + (f.delivery?.failed || 0), 0), stuck: r.forms.reduce((n, f) => n + (f.delivery?.stuck || 0), 0) });
+    onData?.({ connect: !!r.connect, pending: r.forms.reduce((n, f) => n + (f.delivery?.pending || 0), 0), failed: r.forms.reduce((n, f) => n + (f.delivery?.failed || 0), 0), stuck: r.forms.reduce((n, f) => n + (f.delivery?.stuck || 0), 0),
+      heldMail: r.forms.reduce((n, f) => n + (f.delivery?.heldMail || 0), 0), senderVerified: !!r.deliveryState?.senderVerified,
+      otherFailed: r.forms.reduce((n, f) => n + (f.delivery?.mailFailed || 0) + (f.delivery?.backupFailed || 0), 0),
+      otherStuck: r.forms.reduce((n, f) => n + (f.delivery?.mailStuck || 0) + (f.delivery?.backupStuck || 0), 0) });
   }
   retry.addEventListener("click", async () => {
     if (isBusy(retry)) return;
@@ -382,7 +448,7 @@ function programSwitchControl(p, chip) {
     const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.programs.cancel") });
     yes.addEventListener("click", () => send(yes, "off"));
     no.addEventListener("click", () => { draw(); shown().focus(); });
-    box.replaceChildren(noteBox(t("staff.programs.confirm", { name: p.name }), el("div", { className: "staff-actions" }, yes, no)));
+    box.replaceChildren(noteBox(t("staff.programs.confirm", { name: p.name }), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
   async function send(button, state) {
@@ -467,7 +533,13 @@ function editSection(me) {
     done();
     if (!refresh.isConnected) return;
     if (r.status !== 200) {
-      const [box, words] = r.status === 429 ? [noteBox(t("staff.edit.refreshSoon")), t("staff.edit.refreshSoon")] : refused(r);
+      /* A refused refresh says why, from the answer (WF89-86): another editor's refresh a
+         moment ago already covers everything saved before it, so it is named with its time;
+         the per-person cap names itself; the plain line stands for the rest. */
+      const soon = r.status === 429
+        ? (r.body.lastRefreshedAt ? t("staff.edit.refreshDone", { when: when(r.body.lastRefreshedAt) }) : r.body.scope === "person" ? t("staff.edit.refreshPerson") : t("staff.edit.refreshSoon"))
+        : null;
+      const [box, words] = soon ? [noteBox(soon), soon] : refused(r);
       problem.replaceChildren(box);
       problem.hidden = false;
       say(words);
@@ -518,6 +590,56 @@ function choice(options, value) {
   return s;
 }
 
+/* Choosing one library photo, or none. The choice is shown, not listed: the chosen photo stands at
+   reading size with its whole caption under it, and the library opens as a grid of the photos
+   themselves, each with its caption, the chosen one ringed. The element reads and writes like the
+   select it replaces: `.value` is the photo's id ("" for no photo), and a choice fires `change`. */
+function photoPick(photos, noneWords, value = "") {
+  const pick = el("div", { className: "photo-pick" });
+  let current = value || "";
+  const chosenImg = el("img", { className: "photo-pick-img", alt: "", width: 192, height: 144 });
+  const chosenCap = el("p", { className: "photo-pick-cap" });
+  const chosen = el("div", { className: "photo-pick-chosen" }, chosenImg, chosenCap);
+  const grid = el("div", { className: "photo-pick-grid", hidden: true });
+  grid.setAttribute("role", "radiogroup");
+  const tiles = [];
+  const draw = () => {
+    const p = photos.find((x) => x.id === current);
+    chosenImg.hidden = !p;
+    if (p) chosenImg.src = p.src;
+    chosenCap.textContent = p ? (p.alt || p.id) : noneWords;
+    for (const [id, tile] of tiles) {
+      tile.classList.toggle("is-chosen", id === current);
+      tile.setAttribute("aria-checked", String(id === current));
+    }
+  };
+  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.photo.choose") });
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
+  const addTile = (id, kids, label) => {
+    const tile = el("button", { type: "button", className: "photo-tile" }, ...kids);
+    tile.setAttribute("role", "radio");
+    tile.setAttribute("aria-checked", "false");
+    if (label) { tile.title = label; tile.setAttribute("aria-label", label); }
+    tile.addEventListener("click", () => {
+      if (current !== id) { current = id; draw(); pick.dispatchEvent(new Event("change", { bubbles: true })); }
+      grid.hidden = true; toggle.setAttribute("aria-expanded", "false");
+    });
+    tiles.push([id, tile]); grid.append(tile);
+  };
+  addTile("", [el("span", { className: "photo-tile-none", textContent: noneWords })], noneWords);
+  for (const p of photos) {
+    addTile(p.id, [el("img", { src: p.src, alt: "", width: 144, height: 108, loading: "lazy" }),
+      el("span", { className: "photo-tile-cap", textContent: p.alt || p.id })], p.alt || p.id);
+  }
+  pick.append(chosen, el("div", { className: "staff-actions" }, toggle), grid);
+  pick.focusTarget = toggle;
+  Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
+  pick.refresh = draw;
+  draw();
+  return pick;
+}
+
 /* The page as it will look once on the site, in a frame at desktop or phone width, scaled to fit. */
 function previewBox() {
   const frame = el("iframe", { title: t("staff.pages.previewFrame") });
@@ -539,7 +661,7 @@ function previewBox() {
     return b;
   });
   addEventListener("resize", fit);
-  const box = el("div", { className: "staff-preview", hidden: true }, label, el("div", { className: "staff-actions" }, ...buttons, open), holder);
+  const box = el("div", { className: "staff-preview", hidden: true }, el("div", { className: "staff-preview-head" }, label, el("div", { className: "staff-actions" }, ...buttons, open)), holder);
   return { box, show(p) { label.textContent = t("staff.pages.previewOf", { title: p.title }); frame.src = open.href = `/api/staff/preview/${p.id}`; box.hidden = false; fit(); box.scrollIntoView({ block: "nearest" }); } };
 }
 
@@ -614,8 +736,9 @@ function sectionsBox(me, changed) {
       mayRetire() && iconButton(t("staff.sections.retire"), t("staff.sections.retireName", { name: named(x) }), () => {
         const yes = el("button", { type: "button", className: "btn", textContent: t("staff.pages.retire.yes") });
         yes.addEventListener("click", () => send(yes, { action: "sectionRetire", section: x.id }, t("staff.sections.done.retire")));
+        const no = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { confirm.hidden = true; } });
         confirm.replaceChildren(el("p", { textContent: t("staff.sections.retire.confirm", { name: named(x) }) }),
-          el("div", { className: "staff-actions" }, yes, el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { confirm.hidden = true; } })));
+          el("div", { className: "staff-actions" }, no, yes));
         confirm.hidden = false;
         yes.focus();
       }));
@@ -718,7 +841,7 @@ function pagesSection(me, onData) {
     const cancel = () => el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { drawer.hidden = true; } });
     const form = (fields, words, make, done) => {
       const go = el("button", { type: "submit", className: "btn", textContent: words });
-      const f = el("form", {}, ...fields, el("div", { className: "staff-actions" }, go, cancel()));
+      const f = el("form", {}, ...fields, el("div", { className: "staff-actions" }, cancel(), go));
       f.addEventListener("submit", (e) => { e.preventDefault(); send(go, make(), done); });
       return f;
     };
@@ -966,7 +1089,7 @@ function settingsSection(me) {
      they were filled with, so a set saved elsewhere is picked up; rows a publisher is part-way
      through changing are left alone. */
   const moodRowsBox = el("div", { className: "staff-mood-rows" });
-  const moodAdd = el("button", { type: "button", className: "btn", textContent: t("staff.mood.add") });
+  const moodAdd = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.mood.add") });
   const moodSave = el("button", { type: "submit", className: "btn", textContent: t("staff.mood.save") });
   const moodProblem = el("div", { hidden: true });
   const moodForm = el("form", { className: "staff-form staff-mood", noValidate: true },
@@ -1104,13 +1227,13 @@ function roomsSection() {
       const text = el("textarea", { rows: 4 });
       text.setAttribute("aria-labelledby", legend.id);
       text.id = `staff-room-${room.id}-${s.id}-text`;
-      const photo = el("select", {}, el("option", { value: "", textContent: t("staff.rooms.photo.none") }),
-        ...list.photos.map((p) => el("option", { value: p.id, textContent: p.alt.length > 90 ? `${p.alt.slice(0, 89)}…` : p.alt || p.id })));
-      const thumb = el("img", { className: "staff-thumb", alt: "", width: 96, height: 72, hidden: true });
-      const look = () => { const p = list.photos.find((x) => x.id === photo.value); thumb.hidden = !p; if (p) thumb.src = p.src; };
-      photo.addEventListener("change", look);
+      const photo = photoPick(list.photos, t("staff.rooms.photo.none"), "");
+      photo.setAttribute("aria-label", t("staff.rooms.field.photo"));
+      const look = () => photo.refresh();
       const photoField = field(t("staff.rooms.field.photo"), photo);
-      photoField.append(thumb, since(`${s.id}/photo`, photo));
+      photoField.append(since(`${s.id}/photo`, photo));
+      /* The field's label and the keyboard both land on the button that opens the library. */
+      photo.focusTarget.id = photo.id; photo.removeAttribute("id");
       inputs[`${s.id}/text`] = text;
       inputs[`${s.id}/photo`] = photo;
       return { look, el: el("fieldset", { className: "staff-step" }, legend, el("div", { className: "field" }, text, since(`${s.id}/text`, text)), photoField) };
@@ -1121,7 +1244,7 @@ function roomsSection() {
     const save = el("button", { type: "submit", className: "btn", textContent: t("staff.rooms.save") });
     const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel") });
     const form = el("form", { className: "staff-room", noValidate: true }, box, ...fields, ...steps.map((x) => x.el), noteField,
-      el("div", { className: "staff-actions" }, save, cancel));
+      el("div", { className: "staff-actions" }, cancel, save));
 
     const typed = () => ({ ...Object.fromEntries([...ROOM_WORDS, "note"].map((k) => [k, inputs[k].value])),
       steps: Object.fromEntries(room.steps.map((s) => [s.id, { text: inputs[`${s.id}/text`].value, photo: inputs[`${s.id}/photo`].value || null }])) });
@@ -1253,18 +1376,15 @@ function eventsSection() {
   let list = null, open = null;
 
   const lines = (ta) => ta.value.split("\n").map((x) => x.trim()).filter(Boolean);
-  const photoOption = (p) => el("option", { value: p.id, textContent: p.alt.length > 90 ? `${p.alt.slice(0, 89)}…` : p.alt || p.id });
-  /* A library photo choice with the photo itself beside it, as a room step's is. Returns [field, select]. */
+  /* A library photo choice, as a room step's is: the photo shown, the library a grid of pictures.
+     Returns [field, picker]; the picker reads and writes like the select it replaces. */
   const photoField = (label, value) => {
-    const select = el("select", {}, el("option", { value: "", textContent: t("staff.events.photo.none") }), ...list.photos.map(photoOption));
-    select.value = value || "";
-    const thumb = el("img", { className: "staff-thumb", alt: "", width: 96, height: 72, hidden: true });
-    const look = () => { const p = list.photos.find((x) => x.id === select.value); thumb.hidden = !p; if (p) thumb.src = p.src; };
-    select.addEventListener("change", look);
-    look();
-    const f = field(label, select);
-    f.append(thumb);
-    return [f, select];
+    const pick = photoPick(list.photos, t("staff.events.photo.none"), value || "");
+    pick.setAttribute("aria-label", label);
+    const f = field(label, pick);
+    /* The field's label and the keyboard both land on the button that opens the library. */
+    pick.focusTarget.id = pick.id; pick.removeAttribute("id");
+    return [f, pick];
   };
   const iconSelect = (value) => {
     const s = el("select", {}, el("option", { value: "", textContent: t("staff.events.icon.none") }),
@@ -1420,7 +1540,7 @@ function eventsSection() {
       field(t("staff.events.field.place"), place),
       field(t("staff.events.field.directionsTitle"), directionsTitle),
       field(t("staff.events.field.shown"), shown),
-      el("div", { className: "staff-actions" }, save, cancel));
+      el("div", { className: "staff-actions" }, cancel, save));
     const read = () => ({ schema: "bss.hubevent/1", ...(ev?.id ? { id: ev.id } : {}),
       ...(path.value.trim() ? { path: path.value.trim() } : {}),
       hidden: !shown.checked, order: ev?.order ?? nextOrder(), title: title.value.trim(),
@@ -1512,9 +1632,8 @@ function eventsSection() {
       down.addEventListener("click", () => move(ev, 1));
       const look = el("a", { className: "btn btn--quiet", target: "_blank", rel: "noopener", href: `/api/staff/preview/pg-${ev.id}`, textContent: t("staff.events.look") });
       return el("li", { className: "staff-form" },
-        el("h3", { textContent: ev.title }),
+        el("h3", {}, el("span", { textContent: ev.title }), ...(ev.hidden ? [" ", el("span", { className: "staff-chip is-closed", textContent: t("staff.events.hidden") })] : [])),
         el("p", { textContent: [ev.label, ev.path].filter(Boolean).join(" · ") }),
-        ...(ev.hidden ? [el("p", {}, el("span", { className: "staff-chip is-closed", textContent: t("staff.events.hidden") }))] : []),
         el("div", { className: "staff-actions" }, change, up, down, look),
         open?.id === ev.id && open.form);
     });
@@ -1551,8 +1670,11 @@ function versionsSection(me) {
     if (!versions.length) { body.replaceChildren(el("p", { textContent: r.body.publishError ? t("staff.versions.failed") : t("staff.versions.none") })); return; }
     const items = versions.map((v, i) => {
       const line = el("p", { textContent: t("staff.versions.item", { n: v.n, when: when(v.at), by: v.by || "—" }) });
-      if (i === 0) return el("li", { className: "staff-form" }, line, el("p", { className: "staff-chip is-open", textContent: t("staff.versions.current") }));
-      if (!me.canPublish) return el("li", { className: "staff-form" }, line);
+      /* How much the version carries (WF89-88): its saved words, and whether it also carries
+         a pages or structure change, so bringing it back is a judged step, not a blind one. */
+      const size = el("p", { className: "staff-note", textContent: [t(v.words === 1 ? "staff.versions.words.one" : "staff.versions.words.other", { n: v.words || 0 }), v.structure ? t("staff.versions.structure") : ""].filter(Boolean).join(" · ") });
+      if (i === 0) { line.append(" ", el("span", { className: "staff-chip is-open", textContent: t("staff.versions.current") })); return el("li", { className: "staff-form" }, line, size); }
+      if (!me.canPublish) return el("li", { className: "staff-form" }, line, size);
       const ask = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.versions.restore", { n: v.n }) });
       const confirm = el("div", { className: "staff-drawer", hidden: true });
       ask.addEventListener("click", () => {
@@ -1570,11 +1692,11 @@ function versionsSection(me) {
           confirm.replaceChildren(noteBox(words2));
           say(words2);
         });
-        confirm.replaceChildren(el("p", { textContent: t("staff.versions.confirm", { n: v.n }) }), el("div", { className: "staff-actions" }, yes, no));
+        confirm.replaceChildren(el("p", { textContent: t("staff.versions.confirm", { n: v.n }) }), el("div", { className: "staff-actions" }, no, yes));
         confirm.hidden = false;
         yes.focus();
       });
-      return el("li", { className: "staff-form" }, line, el("div", { className: "staff-actions" }, ask), confirm);
+      return el("li", { className: "staff-form" }, line, size, el("div", { className: "staff-actions" }, ask), confirm);
     });
     body.replaceChildren(el("ul", { className: "staff-forms" }, ...items));
     if (words) say(words);
@@ -1628,6 +1750,9 @@ function overviewSection(me, go, offered, bare) {
       if (d.stuck) items.push(["forms", t(d.stuck === 1 ? "staff.overview.stuckSend.one" : "staff.overview.stuckSend.other", { n: d.stuck })]);
       if (d.failed) items.push(["forms", t(d.failed === 1 ? "staff.overview.failedSend.one" : "staff.overview.failedSend.other", { n: d.failed })]);
       if (d.pending) items.push(["forms", t(d.pending === 1 ? "staff.overview.waitingSend.one" : "staff.overview.waitingSend.other", { n: d.pending })]);
+      if (d.otherStuck) items.push(["forms", t(d.otherStuck === 1 ? "staff.overview.otherStuck.one" : "staff.overview.otherStuck.other", { n: d.otherStuck })]);
+      if (d.otherFailed) items.push(["forms", t(d.otherFailed === 1 ? "staff.overview.otherFailed.one" : "staff.overview.otherFailed.other", { n: d.otherFailed })]);
+      if (d.heldMail && !d.senderVerified) items.push(["forms", t("staff.overview.heldMail", { n: d.heldMail })]);
     }
     if (me.waiting) items.push(["words", t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting })]);
     if (found.drafts) items.push(["pages", t(found.drafts === 1 ? "staff.overview.drafts.one" : "staff.overview.drafts.other", { n: found.drafts })]);

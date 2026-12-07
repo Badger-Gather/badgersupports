@@ -257,6 +257,7 @@ test("on https the cookies are __Host- cookies, sent only over https", async () 
   const c = setCookies(start).find((x) => x.startsWith("__Host-bss_auth="));
   assert.ok(c, "the start cookie is a __Host- cookie");
   assert.match(c, /Secure/);
+  assert.match(c, /SameSite=None/, "the state cookie is sent on Connect's cross-site form POST return (H-C3)");
   assert.match(c, /Path=\//);
   assert.ok(!/Domain=/i.test(c));
   assert.equal(new URLSearchParams(start.headers.get("location").split("#")[1]).get("redirect"), "https://site.test/api/auth/callback");
@@ -334,6 +335,89 @@ test("a sign-in start works once, only in the browser that began it, and not for
   const away = await handle(get(`/api/auth/start?return=${encodeURIComponent("//elsewhere.test/")}`, { json: false }), ip());
   assert.equal(away.status, 302);
   assert.equal((await one("SELECT return_to FROM auth_starts ORDER BY created_at DESC, return_to LIMIT 1")).return_to, "/staff/");
+});
+
+/* Connect's door returns by form POST (H-C3): the code and the state ride in the body, sent from
+   Connect's own origin, and the state cookie is the guard — a state that does not match discards
+   the code untraded, so the same code still signs in when it returns with the matching state. */
+test("the callback takes Connect's form POST return, and a wrong state discards the code untraded", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+
+  const start = await handle(get("/api/auth/start", { json: false }), ip());
+  assert.equal(start.status, 302);
+  const state = cookieValue(start, "bss_auth");
+  const { code, state: sentState } = fake.approve(start.headers.get("location"));
+  assert.equal(sentState, state);
+
+  const postBack = (fields, cookie) => handle(post("/api/auth/callback", fields, {
+    json: false, origin: CONNECT, headers: { ...(cookie ? { cookie } : {}), "sec-fetch-site": "same-site" },
+  }), ip());
+
+  const wrong = await postBack({ state: "not-the-state-in-the-cookie", code }, `bss_auth=${state}`);
+  assert.equal(wrong.status, 400);
+  assert.equal(fake.verifiers.length, 0, "a mismatched state never reaches the trade");
+  assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 0);
+
+  const noBrowser = await postBack({ state, code });
+  assert.equal(noBrowser.status, 400);
+  assert.equal(fake.verifiers.length, 0);
+
+  const back = await postBack({ state, code }, `bss_auth=${state}`);
+  assert.equal(back.status, 303, "a POST is answered with a redirect the browser follows by GET");
+  assert.equal(back.headers.get("location"), "/staff/");
+  assert.ok(!back.headers.get("location").includes(code), "the code is in no address");
+  const session = cookieValue(back, "bss_staff");
+  assert.ok(session);
+  assert.equal(fake.verifiers.length, 1);
+  const me = await handle(get("/api/staff/me", { cookie: `bss_staff=${session}; bss_staff_hint=1` }), ip());
+  assert.equal(me.status, 200);
+
+  // The return is form-encoded or it is not the return: a JSON body is refused before any trade.
+  const start2 = await handle(get("/api/auth/start", { json: false }), ip());
+  const state2 = cookieValue(start2, "bss_auth");
+  const code2 = fake.approve(start2.headers.get("location")).code;
+  const asJson = await handle(post("/api/auth/callback", { state: state2, code: code2 }, { headers: { cookie: `bss_auth=${state2}` } }), ip());
+  assert.equal(asJson.status, 415);
+  assert.equal(fake.verifiers.length, 1);
+
+  // POST is dispatched for the callback only: the start stays GET-only.
+  const startPost = await handle(post("/api/auth/start", {}, { json: false }), ip());
+  assert.equal(startPost.status, 405);
+});
+
+test("on https the form POST return signs in, the state cookie clears as it was set, and the session cookie keeps Lax", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+
+  const start = await handle(get("/api/auth/start", { origin: "https://site.test", json: false }), ip());
+  assert.equal(start.status, 302);
+  const state = cookieValue(start, "__Host-bss_auth");
+  const { code, state: sentState } = fake.approve(start.headers.get("location"));
+  assert.equal(sentState, state);
+
+  // The shared post() builds http requests only, so the https return is built as a browser sends it.
+  const back = await handle(new Request("https://site.test/api/auth/callback", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: CONNECT, cookie: `__Host-bss_auth=${state}`, "sec-fetch-site": "same-site" },
+    body: new URLSearchParams({ state, code }).toString(),
+  }), ip());
+  assert.equal(back.status, 303);
+  assert.equal(back.headers.get("location"), "/staff/");
+
+  const cleared = setCookies(back).find((c) => c.startsWith("__Host-bss_auth="));
+  assert.ok(cleared, "the state cookie is cleared on the callback");
+  assert.match(cleared, /Max-Age=0/);
+  assert.match(cleared, /SameSite=None/, "the clear matches the set, or a browser keeps the state cookie");
+
+  const sessionCookie = setCookies(back).find((c) => c.startsWith("__Host-bss_staff="));
+  assert.ok(sessionCookie, "the session cookie is set on the https callback");
+  assert.match(sessionCookie, /SameSite=Lax/, "the session cookie keeps Lax — only the state cookie rides the POST return");
+
+  const me = await handle(get("/api/staff/me", { origin: "https://site.test", cookie: `__Host-bss_staff=${cookieValue(back, "__Host-bss_staff")}; bss_staff_hint=1` }), ip());
+  assert.equal(me.status, 200);
 });
 
 /* The address Connect receives is the function's Location as the platform delivers it: Netlify keeps
@@ -1767,6 +1851,15 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   assert.deepEqual([head.status, head.body.error], [422, "section.head"]);
   const retireFrom = async (page, section) => change(publisher, { action: "sectionRetire", expected: (await sectionsOf(publisher, page)).body.version, page, section });
   const linkTo = async (page, href) => (await sourceOf(publisher, page)).find((e) => e.kind === "link" && e.current === href);
+  // WF89-27 retargeted the hero's circles to the programme pages, so no built-in link lands
+  // on the home Craft Nights section any more. Establish the cross-page anchor link
+  // explicitly (the pattern used for the housing hub below): the 404 page's Home link is
+  // saved pointing at the home page with the craft section's anchor, then retiring the
+  // section must be refused because that link lands on it.
+  const homeLink = await linkTo("pg-not-found", "/");
+  assert.ok(homeLink, "the 404 page links home");
+  const homeSaved = await saveWord(publisher, homeLink.target, homeLink.current, "/#craft");
+  assert.equal(homeSaved.changed, true, JSON.stringify(homeSaved));
   assert.deepEqual((await retireFrom("pg-home", "b-home-craft")).body.error, "section.linked", "the hero's circle lands on its anchor");
   // Establish the cross-page anchor explicitly; referral defaults may link to the whole page.
   const housingLink = await linkTo("pg-referral-cards", "/initiatives/housing-hub/");
@@ -1943,7 +2036,7 @@ test("item 15, settings (a): a publisher's new site name is in every page's titl
     "/about/our-team/": `Our Team — ${SITE_NAME}`,
     "/directions/sac-mhh/": `Directions to Student Mental Health Hub — ${SITE_NAME}`,
     "/about/our-team/avery-example/": `Avery Example, Executive Director — ${SITE_NAME}`,
-    "/forms/email-list/": `Request Email Updates — ${SITE_NAME}`,
+    "/forms/email-list/": `Join Our Email List — ${SITE_NAME}`,
     "/programs/spring-retreat/": `Spring Retreat — ${SITE_NAME}`,
     "/staff/": `Staff Sign-In — ${SITE_NAME}`,
     "/no-such-page-here/": `Page Not Found — ${SITE_NAME}`,
@@ -2070,7 +2163,7 @@ test("item 15, settings (f): one save sets all three, publishes them, and clears
   assert.deepEqual((await currentRevision()).structure.settings, all, "the published revision carries them");
   const list = await pagesNow(publisher);
   assert.deepEqual(list.settings, all);
-  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
+  assert.deepEqual(list.site, { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL, safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "grid" },
     "the three saved, and the Safety Exit destination and the Craft Nights gallery's two at the build's own values, unsaved");
 });
 
@@ -2142,7 +2235,7 @@ test("item 15, settings (i): a stale tab's refusal carries the settings saved si
   const typed = { name: SITE_NAME, description: SITE_DESC, accessibilityEmail: SITE_EMAIL };
   const stale = await saveSettings(mine, typed, v.version);
   assert.deepEqual([stale.status, stale.body.error, stale.body.current], [409, "pages.conflict", other.body.version]);
-  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "row" },
+  assert.deepEqual(stale.body.site, { name: "Their Test Name", description: "", accessibilityEmail: "accessibility@badgersupports.org", safetyExitUrl: "https://www.google.com/", craftPhotoCount: 6, craftLayout: "grid" },
     "the refusal carries the settings as saved at the version it names");
   assert.equal(await homeTitle(), "Their Test Name — peer support at UW–Madison", "nothing of mine was saved");
   const page = await change(mine, { action: "add", expected: v.version, title: "Spring Retreat", path: "/programs/spring-retreat/" });

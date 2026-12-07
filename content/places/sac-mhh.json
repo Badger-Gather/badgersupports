@@ -15,7 +15,7 @@
       "href": "https://soli.wisc.edu/student-activity-center-sac/"
     },
     {
-      "label": "Other Rooms We Use",
+      "label": "Rooms and Directions",
       "href": "/directions/"
     }
   ],
@@ -28,7 +28,7 @@
     {
       "id": "s-entrance",
       "text": "Go in by the pillar marked 333, through the double doors with the university’s logo.",
-      "photo": null
+      "photo": "m-room-sac-entrance"
     },
     {
       "id": "s-floor",

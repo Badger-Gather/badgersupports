@@ -54,7 +54,7 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
   function render(focus = true) {
     controls = {}; error.hidden = true; error.textContent = ""; conflict = false;
     title.textContent = t("staff.setup.title");
-    stepLine.textContent = index === 4 ? t("staff.setup.complete") : t("staff.setup.step", { n: index + 1, total: 4, step: t(`staff.setup.step${index}`) });
+    stepLine.replaceChildren(...(index === 4 ? [el("span", { className: "step-now-name", textContent: t("staff.setup.complete") })] : [el("span", { className: "step-now-count", textContent: t("staff.setup.stepCount", { n: index + 1, total: 4 }) }), el("span", { className: "step-now-name", textContent: t(`staff.setup.step${index}`) })]));
     content.replaceChildren(); actions.replaceChildren();
     if (index === 0) {
       content.append(el("p", { textContent: t("staff.setup.intro") }));
@@ -83,6 +83,9 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
         const change = touched.has(key);
         const part = row(t(`staff.formSettings.${labelKey(key, form)}`), desiredValue(key));
         if (change) part.append(el("p", { className: "staff-setup-before", textContent: t("staff.setup.was", { value: currentValue(key) || t("staff.setup.blank") }) }));
+        const jump = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.setup.change") });
+        jump.addEventListener("click", () => { index = ["title", "introduction", "closedMessage"].includes(key) ? 1 : 2; render(); });
+        part.append(jump);
         dl.append(part);
       }
       content.append(dl);
@@ -92,13 +95,24 @@ export function formSetupWizard({ forms, connectUrl, call, say, busy, onSaved, o
     } else {
       content.append(el("p", { textContent: t("staff.setup.saved", { title: form.title }) }), el("p", { textContent: t(form.settings?.googleFormUrl ? "staff.setup.googleSaved" : form.stateReason === "scheduled" ? "staff.formSettings.enabledLater" : form.stateReason === "ended" ? "staff.formSettings.ended" : form.state === "open" ? "staff.switch.opened" : "staff.switch.closed", { title: form.title }) }),
         el("p", {}, el("a", { href: `/forms/${encodeURIComponent(form.key)}/`, target: "_blank", rel: "noopener", textContent: t("staff.setup.viewForm") })));
-      actions.append(button("staff.setup.another", () => { index = 0; chosen = ""; form = null; draft = null; render(); }), button("staff.setup.done", () => onClose(form.key), true));
+      actions.append(button("staff.setup.done", () => onClose(form.key), true), button("staff.setup.another", () => { index = 0; chosen = ""; form = null; draft = null; render(); }));
       if (focus) title.focus(); return;
     }
-    actions.append(button("staff.setup.cancel", () => onClose(), true));
+    actions.append(button("staff.setup.cancel", () => cancelRun(), true));
     if (index > 0) actions.append(button("staff.setup.back", () => { capture(); index--; render(); }, true));
-    if (index !== 0 || step0Returning) actions.append(button(index === 3 ? availability === "open" ? "staff.setup.applyOpen" : availability === "closed" ? "staff.setup.applyClose" : "staff.setup.apply" : "staff.setup.next", (btn) => index === 3 ? save(btn) : next()));
+    if (index !== 0 || step0Returning) actions.append(button(index === 3 ? "staff.setup.apply" : "staff.setup.next", (btn) => index === 3 ? save(btn) : next()));
     if (focus) title.focus();
+  }
+  /* Cancel asks once when the draft was touched (WF89-23): keep editing, or discard. The
+     draft lives only here and nothing is stored — this is only a guard on the way out. */
+  function cancelRun() {
+    capture();
+    if (!touched.size && availability === "keep") return onClose();
+    error.hidden = false;
+    error.textContent = t("staff.setup.discard.ask");
+    actions.append(button("staff.setup.discard.keep", () => { render(false); }, true),
+      button("staff.setup.discard.yes", () => onClose(), true));
+    say(error.textContent);
   }
   function next() {
     for (const input of Object.values(controls)) if (!input.checkValidity()) { input.reportValidity(); return; }

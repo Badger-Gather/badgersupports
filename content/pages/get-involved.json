@@ -21,6 +21,7 @@
         {
           "id": "inv-volunteer",
           "title": "Volunteer",
+          "closedLabel": "About Volunteering",
           "primary": true,
           "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs. Apply by December 18 for Spring 2027.",
           "link": {
@@ -54,6 +55,7 @@
         {
           "id": "inv-staff",
           "title": "Staff Positions",
+          "closedLabel": "About Working Here",
           "form": "staff-application",
           "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week. Apply by December 18 for Spring 2027.",
           "icon": "badge",
@@ -152,15 +154,15 @@
       "copyButton": "Copy the Button Code",
       "styledLead": "On your page, that link can be styled as a button, like this:",
       "copied": "Copied — paste it into your page.",
+      "copyFailed": "Copy failed. Select the code and copy it by hand.",
       "primary": {
         "label": "Submit a SPILL",
-        "href": "https://badgerspill.org"
+        "href": "https://badgerspill.org/#spill-form"
       }
     },
     {
       "id": "b-gi-faq",
       "type": "questions",
-      "boxed": true,
       "title": "Questions",
       "items": [
         {
@@ -203,12 +205,12 @@
         "label": "Email Us at hiring@badgersupports.org",
         "href": "mailto:hiring@badgersupports.org"
       },
-      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org."
+      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org.",
+      "frame": "quiet"
     },
     {
       "id": "b-gi-explore",
       "type": "text",
-      "boxed": true,
       "title": "Find your people",
       "body": [
         "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
@@ -222,7 +224,8 @@
           "label": "Explore Campus",
           "href": "/explore/"
         }
-      ]
+      ],
+      "frame": "quiet"
     }
   ]
 }

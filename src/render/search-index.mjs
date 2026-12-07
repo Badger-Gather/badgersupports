@@ -25,24 +25,44 @@ import { bareTitle } from "../shared/structure.mjs";
 import { publicPeople } from "./team.mjs";
 import { resourceVisible } from "./blocks/resources.mjs";
 
+/* A page string that names a section or a question, as opposed to body wording: its target's
+   last part is a title, heading, name, label or the question itself. */
+const HEADING_LEAF = new Set(["title", "heading", "name", "label", "q"]);
+
 export function searchIndex(content, { today } = {}) {
-  const words = (page) => pageStrings({ ...page, blocks: liveBlocks(page, today) }).map((s) => s.value);
+  const strings = (page) => pageStrings({ ...page, blocks: liveBlocks(page, today) });
   const out = [];
   for (const page of content.pages) {
     if (page.noindex || page.file || page.id === "pg-search" || page.generated === "form-preview") continue;
-    const parts = [page.description || "", ...words(page)];
-    for (const b of liveBlocks(page, today)) {
+    const ss = strings(page);
+    /* Headings and block titles go in first, in full, before body text fills the cap
+       (WF89-60): a page's ending sections stay findable instead of being cut off. */
+    const headings = ss.filter((s) => HEADING_LEAF.has(s.target.split("/").pop())).map((s) => s.value);
+    const body = ss.filter((s) => !HEADING_LEAF.has(s.target.split("/").pop())).map((s) => s.value);
+    const parts = [page.description || "", ...headings];
+    const rest = [...body];
+    const blocks = liveBlocks(page, today);
+    for (const b of blocks) {
       if (b.type === "directions") {
         const p = content.places?.[b.place];
-        if (p) parts.push(p.name || "", p.building || "", p.where || "", p.address || "", p.note || "", ...(p.steps || []).map((s) => s.text || ""));
+        if (p) rest.push(p.name || "", p.building || "", p.where || "", p.address || "", p.note || "", ...(p.steps || []).map((s) => s.text || ""));
       }
       if (b.type === "person") {
         const p = publicPeople(content.team).find((x) => x.slug === b.person);
-        if (p) parts.push(p.name || "", p.title || "", p.role || "", ...(p.bio || []));
+        if (p) rest.push(p.name || "", p.title || "", p.role || "", ...(p.bio || []));
+      }
+      /* One entry per question (WF89-63): addressed to the page plus the question's own
+         hash, so the site script opens the matched answer on arrival. */
+      if (b.type === "questions") {
+        for (const q of b.items || []) {
+          if (!q?.id || !q?.q) continue;
+          const answers = (Array.isArray(q.a) ? q.a : [q.a]).filter((x) => typeof x === "string");
+          out.push({ path: `${page.path}#${q.id}`, title: q.q, text: [q.q, ...answers].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000), kind: "question" });
+        }
       }
     }
-    const text = parts.join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
-    out.push({ path: page.path, title: bareTitle(page.title, [content.site.name], { first: page.id === "pg-home" }), text });
+    const text = [...parts, ...rest].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
+    out.push({ path: page.path, title: bareTitle(page.title, [content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
   }
   const resPage = content.pages.find((p) => (p.blocks || []).some((b) => b.type === "resources"));
   const records = content.resources?.resources;
@@ -51,7 +71,7 @@ export function searchIndex(content, { today } = {}) {
       if (!r?.id || !r?.name || !resourceVisible(r)) continue;
       const cats = (r.categories || []).map((c) => String(c).replace(/_/g, " ")).join(" ");
       const text = [r.summary || "", r.bestFor || "", r.aka || "", cats].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
-      out.push({ path: `${resPage.path}?q=${encodeURIComponent(r.name).replace(/'/g, "%27")}`, title: r.name, text });
+      out.push({ path: `${resPage.path}?q=${encodeURIComponent(r.name).replace(/'/g, "%27")}`, title: r.name, text, kind: "resource" });
     }
   }
   return out.sort((a, z) => a.title.localeCompare(z.title, "en") || a.path.localeCompare(z.path, "en"));

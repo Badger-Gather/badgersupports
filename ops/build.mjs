@@ -68,7 +68,7 @@ import { hubEventProblems, hubEventPages, sortHubEvents } from "../src/render/hu
 import { formPreviewPages } from "../src/render/blocks/form.mjs";
 import { teamProblems, personPages, publicPeople, teamRedirects, GROUPS, TEAM_PATH } from "../src/render/team.mjs";
 import { buildMedia, buildLinks, linkPlaceholders, loadManifest } from "./media.mjs";
-import { nextDated } from "../src/render/events.mjs";
+import { nextDated, rowsBetween } from "../src/render/events.mjs";
 import { eventIcs, icsPath, hasCalendarTimes } from "../src/render/ics.mjs";
 import { feedConfig, feedRuleProblems, readConnectFeed, seriesIds } from "./connect-feed.mjs";
 import { wallWithDefaults } from "./wall-defaults.mjs";
@@ -390,18 +390,27 @@ function editableWords(built, floor, registry) {
   ]);
   const out = {};
   const shown = [...built.pages.flatMap(pageStrings), ...siteStrings(built.site), ...textStrings(built.text)];
+  /* A page word's section, by the heading its block carries (WF89-87): More words shows it as
+     the word's `where`, so the same sentence in two sections reads as two different rows. */
+  const sectionOf = {};
+  for (const p of built.pages) for (const b of p.blocks || []) {
+    if (!b?.id) continue;
+    const name = typeof b.title === "string" && b.title.trim() ? b.title.trim() : BLOCKS[b.type]?.label || "";
+    if (name) sectionOf[`${p.id}:${b.id}`] = name;
+  }
   for (const s of shown) {
     const f = floorOf.get(s.target);
     if (f === undefined) continue;
     out[s.target] = f === s.value ? { shown: s.value } : { shown: s.value, floor: f };
     if (s.target.startsWith("text:")) out[s.target].where = registry.text[s.target.slice(5)].where;
+    else if (s.block) { const sec = sectionOf[s.target.split(":")[1] + ":" + s.block]; if (sec) out[s.target].where = sec; }
   }
   // values that are not words, each with its kind (src/shared/edits.mjs, kindAt)
   const floorValues = new Map([...floor.pages.flatMap(pageValues), ...siteValues(floor.site)].map((v) => [v.target, v.value]));
   for (const v of [...built.pages.flatMap(pageValues), ...siteValues(built.site)]) {
     const f = floorValues.get(v.target);
     if (f === undefined) continue;
-    out[v.target] = { shown: v.value, ...(f === v.value ? {} : { floor: f }), kind: v.kind, ...(v.options && v.kind !== "icon" ? { options: v.options } : {}) };
+    out[v.target] = { shown: v.value, ...(f === v.value ? {} : { floor: f }), kind: v.kind, ...(v.options ? { options: v.options } : {}) };
   }
   return out;
 }
@@ -760,6 +769,14 @@ export async function build({ production = false, launch = production, today = n
     fs.writeFileSync(file, eventIcs(r, { place: content.places[r.placeId] || (r.place ? { name: r.place.name } : null), origin: content.site.origin, stamp }));
   }
 
+  const weeklyFiles = new Map();
+  for (const r of rowsBetween(content.events, day, 7)) if (r.recurring && hasCalendarTimes(r) && !weeklyFiles.has(r.event) && !calendar.some((c) => c.event === r.event)) weeklyFiles.set(r.event, r);
+  for (const r of weeklyFiles.values()) {
+    const file = path.join(out, icsPath(r.event));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, eventIcs(r, { place: content.places[r.placeId] || (r.place ? { name: r.place.name } : null), origin: content.site.origin, stamp }));
+  }
+
   // The search page's index: the public pages and their words, for the visitor's browser.
   fs.writeFileSync(path.join(out, "search-index.json"), JSON.stringify({ schema: "bss.search-index/1", pages: data.searchIndex }) + "\n");
 
@@ -778,7 +795,7 @@ export async function build({ production = false, launch = production, today = n
   fs.writeFileSync(path.join(out, "_redirects"), staticRedirects);
   fs.writeFileSync(path.join(out, "robots.txt"), prototype
     ? "# Prototype: not for search engines.\nUser-agent: *\nDisallow: /\n"
-    : `# Crawlers: please send a working email address in the HTTP From header (${content.site.origin}/crawlers/).\nUser-agent: *\nDisallow: /staff/\nDisallow: /api/\nSitemap: ${content.site.origin}/sitemap.xml\n`);
+    : `# Crawlers: please send a working email address in the HTTP From header (${content.site.origin}/crawlers/).\nUser-agent: *\nDisallow: /api/\nSitemap: ${content.site.origin}/sitemap.xml\n\n# AI training crawlers (exposure fixes, 30 November 2026): the named training crawlers are\n# refused everywhere. Search engines and the agents a person sends stay welcome, as does\n# every other crawler under the group above. The staff sign-in address is not named here\n# any more: a Disallow line is a signpost, and the page itself still asks for a sign-in.\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: CCBot\nUser-agent: Google-Extended\nUser-agent: GoogleOther\nUser-agent: Applebot-Extended\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: meta-externalagent\nUser-agent: FacebookBot\nUser-agent: cohere-ai\nUser-agent: Diffbot\nUser-agent: ImagesiftBot\nUser-agent: Omgilibot\nUser-agent: YouBot\nUser-agent: Timpibot\nDisallow: /\n`);
   if (!prototype) {
     const urls = content.pages.filter((p) => !p.noindex && !p.file).map((p) => `  <url><loc>${content.site.origin}${p.path}</loc></url>`);
     fs.writeFileSync(path.join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);

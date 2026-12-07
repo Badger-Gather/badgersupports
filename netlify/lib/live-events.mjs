@@ -21,7 +21,7 @@ import { serverContent } from "./content.mjs";
 import { mapEvents } from "../../ops/connect-feed.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
 import { liveBlocks, renderBlock } from "../../src/render/registry.mjs";
-import { nextDated } from "../../src/render/events.mjs";
+import { nextDated, rowsBetween } from "../../src/render/events.mjs";
 import { eventIcs, hasCalendarTimes } from "../../src/render/ics.mjs";
 import { withRoomPlaces } from "../../src/render/places.mjs";
 import { siteNow } from "./pages.mjs";
@@ -120,7 +120,8 @@ export async function calendarFile(eventId, { today = chicagoDate(), now = Date.
   const c = serverContent();
   if (!c.events) return null;
   const { events, stale } = await eventsNow(c.events, now);
-  const r = nextDated(events, today, Infinity, null, now).find((x) => x.event === eventId);
+  const r = nextDated(events, today, Infinity, null, now).find((x) => x.event === eventId)
+    || rowsBetween(events, today, 7).find((x) => x.event === eventId && x.recurring);
   if (!r || !hasCalendarTimes(r)) return null;
   const places = (await published(c))?.places || c.events.places;
   const place = places[r.placeId] || (r.place ? { name: r.place.name } : null);

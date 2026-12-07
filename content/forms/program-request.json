@@ -22,7 +22,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Name",
+          "label": "Your Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -30,7 +30,7 @@
         {
           "id": "email",
           "type": "email",
-          "label": "Email Address",
+          "label": "Email",
           "required": true,
           "autocomplete": "email"
         },
@@ -59,7 +59,7 @@
           "id": "organization",
           "type": "short",
           "label": "Organization or Department Name (if applicable)",
-          "required": true,
+          "required": false,
           "autocomplete": "organization",
           "maxLength": 200,
           "help": "These programs can be provided to campus units, student organizations, classes, or friend groups, as well as to individual students at UW–Madison. Please specify your group affiliation or note if you are requesting as an individual.",
@@ -136,18 +136,16 @@
           "id": "access_needs",
           "type": "long",
           "label": "Any accessibility or accommodation needs?",
-          "required": true,
+          "required": false,
           "maxLength": 2000,
-          "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
         },
         {
           "id": "notes",
           "type": "long",
           "label": "Anything else you’d like us to know?",
-          "required": true,
+          "required": false,
           "maxLength": 4000,
-          "rows": 4,
           "help": "(e.g., prior experience with wellness programming, comfort level discussing mental health, goals for the session)",
           "review": "Required in the Google Form although it reads as optional."
         }

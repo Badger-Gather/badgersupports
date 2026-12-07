@@ -14,7 +14,7 @@
       "label": "University Square",
       "links": [
         {
-          "label": "Hub Directions and Map",
+          "label": "Directions to the Student Mental Health Hub",
           "href": "/directions/sac-mhh/"
         },
         {
@@ -25,8 +25,7 @@
           "label": "Rooms and Directions",
           "href": "/directions/"
         }
-      ],
-      "side": "directory"
+      ]
     },
     {
       "id": "b-sac-find",
@@ -54,22 +53,23 @@
           "href": "#floor-7"
         },
         {
-          "label": "Health Records, Billing and Insurance",
+          "label": "Health Information Management",
           "href": "#floor-8"
         },
         {
-          "label": "Financial Aid",
+          "label": "Office of Student Financial Aid",
           "href": "#floor-9"
         },
         {
-          "label": "Tuition and Payments",
+          "label": "Tuition Payment Options",
           "href": "#floor-10"
         },
         {
-          "label": "Enrollment and Student Records",
+          "label": "Enrollment, Transcripts and Student Records",
           "href": "#floor-11"
         }
-      ]
+      ],
+      "frame": "quiet"
     },
     {
       "id": "b-sac-floors",

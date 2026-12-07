@@ -27,7 +27,7 @@ export default {
     <h2 id="${b.id}-h">${b.title}</h2>
     ${b.body ? html`<p class="lead">${b.body}</p>` : ""}
     <div class="cta-actions">
-      ${link(ctx, b.primary.href, b.primary.label, { class: b.quiet ? "go" : "btn btn--big", icon: b.primary.icon || "arrow" })}
+      ${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}
       ${(b.links || []).map((l) => link(ctx, l.href, l.label, { class: b.quiet ? "go" : "go go--light", icon: l.icon || "arrow" }))}
     </div>
   </div>

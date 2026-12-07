@@ -36,9 +36,9 @@ import { resourcesDataNow } from "./resources-data.mjs";
 import { refreshSearchIndex } from "./search-index.mjs";
 import { geocodeAddress } from "./transit.mjs";
 import { transitDepartures, transitVehicles } from "./transit-live.mjs";
-import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision } from "./published.mjs";
+import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
-import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList } from "./structure.mjs";
+import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
@@ -230,7 +230,7 @@ async function moodTap(req, _m, context) {
   <p class="msg">${r.message}</p>
   <p>${ctx.t(r.total === 1 ? "mood.count.one" : "mood.count.other", { n: r.total })}</p>
   <ul class="mood-counts">${r.counts.map((c) => html`<li class="mood-${c.id}"><span>${c.label}</span> <span class="n">${c.n}</span></li>`)}</ul>
-  <p>${r.after}</p>
+  <p>${r.afterHref ? html`<a href="${r.afterHref}">${r.after}</a>` : r.after}</p>
   <p><a href="/">${ctx.t("mood.back")}</a></p>
 </div></section>`);
 }
@@ -406,7 +406,7 @@ async function formSetup(req, [key], _c, who) {
 
 async function editSourceRoute(req, _m, _c, who) {
   need(who, "site.edit");
-  return json(200, { ok: true, entries: await editSource(new URL(req.url).searchParams.get("page")) });
+  return json(200, { ok: true, entries: await editSource(new URL(req.url).searchParams.get("page")), media: mediaLibrary() });
 }
 
 /* Every version saved for one place, newest first; Restore in the edit box saves one of them again
@@ -458,10 +458,26 @@ async function refreshRoute(req, _m, context, who) {
   if (!can(who, "site.edit") && !can(who, "site.publish")) throw new HttpError(403, "staff.forbidden");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
-  await rateLimit(`refresh:${who.sub}`, REFRESH_PER_PERSON, 3600);
-  await rateLimit("refresh:site", 1, REFRESH_SITE_SECONDS);
+  /* A refusal says when the site was last refreshed (WF89-86): when another editor's refresh
+     a moment ago already covers everything saved before it, the answer names that time instead
+     of telling this editor to retry; the per-person cap names itself as the cause. The last
+     refresh is kept as a note beside the revision, written by every refresh that lands. */
+  try {
+    await rateLimit(`refresh:${who.sub}`, REFRESH_PER_PERSON, 3600);
+  } catch (e) {
+    if (e.status !== 429) throw e;
+    return json(429, { ok: false, error: "refresh.soon", scope: "person" });
+  }
+  try {
+    await rateLimit("refresh:site", 1, REFRESH_SITE_SECONDS);
+  } catch (e) {
+    if (e.status !== 429) throw e;
+    const last = await noteGet("last-refresh").catch(() => null);
+    return json(429, { ok: false, error: "refresh.soon", scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
+  }
   let publishError = null, purgeError = null;
   try { await publishRevision(who); await refreshSearchIndex(); } catch (e) { publishError = e.code || "publish.unavailable"; }
+  if (!publishError) await noteSet("last-refresh", { at: new Date().toISOString(), by: who.sub }).catch(() => {});
   // The note lives in the revision's store: when that store is down, publishError says so; a failure here alone is logged.
   await forgetSharedEverywhere().catch((e) => console.error("public content: refresh note unavailable", e.code || "error"));
   await forgetEventsEverywhere().catch((e) => console.error("events: the refresh note could not be written:", e.message));
@@ -689,6 +705,10 @@ export const ROUTES = [
   { name: "moodTap", method: "POST", pattern: /^\/api\/mood$/, tier: "public", run: moodTap },
   { name: "authStart", method: "GET", pattern: /^\/api\/auth\/start$/, tier: "public", run: authStart },
   { name: "authCallback", method: "GET", pattern: /^\/api\/auth\/callback$/, tier: "public", run: authCallback },
+  /* Connect's door sends its return as a form POST from Connect's own origin (H-C3), so this
+     one POST is not held to the same-origin check in handle(): its guard is the state cookie,
+     which finishSignIn checks before the start is spent or the code is traded. */
+  { name: "authCallback", method: "POST", pattern: /^\/api\/auth\/callback$/, tier: "public", run: authCallback, formReturn: true },
   { name: "authSignOut", method: "POST", pattern: /^\/api\/auth\/signout$/, tier: "public", run: authSignOut },
   { name: "authStatus", method: "GET", pattern: /^\/api\/auth\/status$/, tier: "public", run: authStatus },
   { name: "signinQuotes", method: "GET", pattern: /^\/api\/signin-quotes$/, tier: "public", run: signinQuotesRoute },
@@ -760,7 +780,7 @@ export async function handle(req, context) {
   const route = matches.find((r) => r.method === "*" || r.method === req.method);
   if (!route) return json(matches.length ? 405 : 404, { ok: false, error: matches.length ? "method.not-allowed" : "not.found" });
   try {
-    if (route.method === "POST" && !sameOrigin(req)) throw new HttpError(403, "origin.refused");
+    if (route.method === "POST" && !route.formReturn && !sameOrigin(req)) throw new HttpError(403, "origin.refused");
     const who = route.tier === "director" ? await requireDirector(req) : null;
     return await route.run(req, pathname.match(route.pattern).slice(1), context, who);
   } catch (e) {

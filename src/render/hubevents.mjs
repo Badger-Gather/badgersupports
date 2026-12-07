@@ -128,7 +128,7 @@ function tail(ev, t, at) {
   const out = [];
   if (ev.place) out.push({ id: `${at}-directions`, type: "directions", anchor: "get-directions", heading: "h2", title: ev.directionsTitle || undefined, place: ev.place, frame: "dotted" });
   out.push({ id: `${at}-access`, type: "text", frame: "quiet", title: t("hubevent.accessTitle"), body: [t("hubevent.accessBody")],
-    links: [{ label: "accessibility@badgersupports.org", href: "mailto:accessibility@badgersupports.org", icon: "mail" }] });
+    links: [{ label: t("directions.accessContact"), href: "mailto:accessibility@badgersupports.org", icon: "mail" }] });
   out.push({ id: `${at}-next`, type: "cta", frame: "block", title: t("hubevent.ctaTitle"), body: t("hubevent.ctaBody"),
     primary: { label: t("hubevent.ctaPrimary"), href: "/join/peer-support-groups/" },
     links: [{ label: t("hubevent.ctaGroups"), href: "/join/get-involved/" }, { label: t("hubevent.ctaUpdates"), href: "/forms/email-list/" }] });

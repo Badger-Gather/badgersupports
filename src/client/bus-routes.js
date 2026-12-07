@@ -56,12 +56,19 @@ if (root) {
     const n = Math.round(Math.abs(d.delaySec) / 60);
     return d.delaySec > 0 ? t("explore.bus.late", { n }) : t("explore.bus.early", { n });
   }
-  function depRow(d, next) {
+  function depRow(d, next, showStop = false) {
     const row = el("div", "bus-row");
     row.append(badgeEl(d.route));
     const mid = el("span", "bus-dir", `${t("explore.bus.to")} ${d.headsign}`);
     const route = routeByName.get(d.route);
     if (route && route.free) mid.append(freeEl());
+    /* A panel merges several stops: the row names the stop this bus leaves
+       from, so a visitor at a multi-platform corner knows which sign to
+       stand at (WF89-5). Single-stop rows already name their stop above. */
+    if (showStop && d.stop) {
+      const s = (data.stops || []).find((x) => x.id === d.stop);
+      if (s) mid.append(el("span", "bus-walk", t("explore.bus.fromStop", { stop: s.name })));
+    }
     row.append(mid);
     const eta = el("span", "bus-eta");
     if (d.cancelled) {
@@ -118,19 +125,19 @@ if (root) {
   const alertsBox = root.querySelector("[data-bus-alerts]");
   const panelRows = [...root.querySelectorAll("[data-bus-panel-rows]")];
   let panelBody = null;
-  function renderAlerts(alerts) {
-    alertsBox.replaceChildren();
-    if (!alerts || !alerts.length) { alertsBox.hidden = true; return; }
+  function renderAlerts(alerts, box = alertsBox) {
+    box.replaceChildren();
+    if (!alerts || !alerts.length) { box.hidden = true; return; }
     for (const a of alerts) {
-      const box = el("div", "bus-alert");
+      const boxEl = el("div", "bus-alert");
       const head = el("p", "bus-alert-head");
       if (a.url) { const link = el("a", "", a.header || ""); link.href = a.url; head.append(link); }
       else head.textContent = a.header || "";
-      box.append(head);
-      if (a.description) box.append(el("p", "bus-alert-body", a.description));
-      alertsBox.append(box);
+      boxEl.append(head);
+      if (a.description) boxEl.append(el("p", "bus-alert-body", a.description));
+      box.append(boxEl);
     }
-    alertsBox.hidden = false;
+    box.hidden = false;
   }
   function renderPanels() {
     if (!panelBody) return;
@@ -148,7 +155,7 @@ if (root) {
       box.replaceChildren();
       const groups = groupsFor(panelBody, panel.stops).slice(0, 8);
       if (!groups.length) { box.append(el("p", "bus-none", t("explore.bus.noneToday"))); return; }
-      for (const list of groups) box.append(depRow(list[0], list.slice(1, 3)));
+      for (const list of groups) box.append(depRow(list[0], list.slice(1, 3), true));
     });
     renderAlerts(panelBody.alerts);
   }
@@ -159,10 +166,12 @@ if (root) {
       statusLine.textContent = panelBody.lapsed ? endedText(panelBody) : panelBody.live ? t("explore.bus.statusLive") : t("explore.bus.statusScheduled");
       renderPanels();
     } catch {
-      if (panelBody) { renderPanels(); return; }
+      /* A failed refresh after a success keeps the last times standing, but
+         the status line stops calling them live (WF89-48). */
+      if (panelBody) { statusLine.textContent = t("explore.bus.statusScheduled"); renderPanels(); return; }
       statusLine.textContent = t("explore.bus.statusDown");
       panelRows.forEach((box) => {
-        box.replaceChildren(el("p", "bus-none", t("explore.bus.failed")));
+        box.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
         box.append(retryButton(() => { box.replaceChildren(el("p", "bus-loading", t("explore.bus.loading"))); loadPanels(); }));
       });
     }
@@ -177,8 +186,18 @@ if (root) {
   const strip = root.querySelector("[data-bus-strip]");
   const routeHead = root.querySelector(".bus-routehead");
   const mapNote = root.querySelector("[data-bus-mapnote]");
+  const routeAlerts = root.querySelector("[data-bus-route-alerts]");
   const variant = () => (data.variants?.[state.route] || [])[state.variant] || null;
   let routeBody = null;
+  /* The stop the route view opens on: the first of the variant's stops that
+     stands in the East Campus Mall panel set, when the variant serves one —
+     most visitors reading this page are standing there (WF89-52). */
+  const campusStopIds = new Set((data.panels.find((p) => p.id === "east-campus-mall") || data.panels[0] || {}).stops || []);
+  function defaultStop(v) {
+    if (!v) return null;
+    for (const si of v.stops) if (campusStopIds.has(data.stops[si]?.id)) return si;
+    return v.stops[0];
+  }
 
   function selectStop(si) {
     state.stop = si;
@@ -190,7 +209,7 @@ if (root) {
     strip.className = `bus-strip bus-strip--r${route.name}`;
     strip.replaceChildren();
     if (!v) return;
-    if (state.stop == null || !v.stops.includes(state.stop)) state.stop = v.stops[0];
+    if (state.stop == null || !v.stops.includes(state.stop)) state.stop = defaultStop(v);
     v.stops.forEach((si, i) => {
       const li = el("li", i === 0 || i === v.stops.length - 1 ? "key" : "");
       const btn = el("button", `bus-stopbtn${si === state.stop ? " is-here" : ""}`, data.stops[si]?.name || "");
@@ -235,10 +254,13 @@ if (root) {
     if (!s) return;
     try {
       routeBody = await fetchDeps([s.id], data.routes[state.route].name);
+      /* The route answer carries this route's service alerts; they stand in
+         the route panel, not only above the panels (WF89-47). */
+      if (routeAlerts) renderAlerts(routeBody.alerts, routeAlerts);
       renderRouteRows();
     } catch {
       if (routeBody) { renderRouteRows(); return; }
-      routeRows.replaceChildren(el("p", "bus-none", t("explore.bus.failed")));
+      routeRows.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
       routeRows.append(retryButton(() => { routeBody = null; renderRouteRows(); loadRouteDeps(); }));
     }
   }
@@ -262,10 +284,10 @@ if (root) {
   let L = null, map = null, routeLayer = null, busLayer = null;
   async function ensureMap() {
     if (map) return true;
-    if (!data.vendorJs) { mapNote.textContent = t("explore.bus.failed"); return false; }
-    try { await import(data.vendorJs); } catch { mapNote.textContent = t("explore.bus.failed"); return false; }
+    if (!data.vendorJs) { mapNote.textContent = t("explore.bus.mapFailed"); return false; }
+    try { await import(data.vendorJs); } catch { mapNote.textContent = t("explore.bus.mapFailed"); return false; }
     L = window.L;
-    if (!L) { mapNote.textContent = t("explore.bus.failed"); return false; }
+    if (!L) { mapNote.textContent = t("explore.bus.mapFailed"); return false; }
     /* keyboard: false — the map's own pane is not a keyboard stop (the page's
        controls all are), which also keeps the zoom buttons out of a nested
        focusable container for the accessibility check. */
@@ -304,11 +326,17 @@ if (root) {
   }
   async function loadBuses() {
     if (!map) return;
+    /* The map note says which empty map this is: no buses reporting on the
+       route, or the Vehicle Positions feed could not be read (WF89-49). */
+    const noteBuses = (text) => { mapNote.textContent = text; mapNote.hidden = false; };
     try {
       const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(data.routes[state.route].name)}`, { headers: { accept: "application/json" } });
-      if (!res.ok) return;
+      if (!res.ok) { noteBuses(t("explore.bus.busesUnavailable")); return; }
       const body = await res.json();
+      if (!body.live) { noteBuses(t("explore.bus.busesUnavailable")); return; }
       busLayer.clearLayers();
+      if (!(body.vehicles || []).length) { noteBuses(t("explore.bus.noBusesMap")); return; }
+      mapNote.hidden = true;
       for (const veh of body.vehicles || []) {
         /* A bus dot is a sighting, not a control: interactive: false keeps it
            out of the pointer's way, and keyboard: false keeps Leaflet from
@@ -318,7 +346,7 @@ if (root) {
            in words. */
         L.marker([veh.lat, veh.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: "bus-vehwrap", html: '<span class="bus-veh"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(busLayer);
       }
-    } catch { /* the buses are an aid; the departures stand without them */ }
+    } catch { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; }
   }
 
   /* — from your address — */
@@ -329,15 +357,34 @@ if (root) {
   const addrResults = root.querySelector("[data-bus-address-results]");
   const MAX = 5;
   const rows = () => [...rowsBox.querySelectorAll("[data-bus-row]")];
+  /* The renderer pairs each field with its label by id ("<block>-addr-<n>"); the stem is
+     read off the first drawn row, and renumber() re-stamps every row, so a row the visitor
+     adds is labelled like a drawn one (audit PUB-01, 30 November 2026). */
+  const addrStem = (rows()[0]?.querySelector("[data-bus-address]")?.id || "").replace(/-\d+$/, "");
   function renumber() {
     rows().forEach((row, i) => {
-      row.querySelector("label").textContent = t("explore.bus.address", { n: i + 1 });
+      const input = row.querySelector("[data-bus-address]");
+      input.id = `${addrStem}-${i + 1}`;
+      const label = row.querySelector("label");
+      label.htmlFor = input.id;
+      label.textContent = t("explore.bus.address", { n: i + 1 });
       row.querySelector("[data-bus-remove]").setAttribute("aria-label", t("explore.bus.remove", { n: i + 1 }));
     });
     addBtn.hidden = rows().length >= MAX;
   }
   function wireRow(row) {
-    row.querySelector("[data-bus-remove]").addEventListener("click", () => { row.remove(); renumber(); });
+    row.querySelector("[data-bus-remove]").addEventListener("click", () => {
+      /* The pressed button leaves the page with its row; with no new home the keyboard
+         falls back to <body> and the next Tab starts again from the top (audit PUB-02,
+         30 November 2026). It goes to the row that takes this one's place, to the last
+         row when this one was last, or to Add another address when no rows are left. */
+      const at = rows().indexOf(row);
+      row.remove();
+      renumber();
+      const rest = rows();
+      const neighbour = rest[Math.min(at, rest.length - 1)];
+      (neighbour ? neighbour.querySelector("[data-bus-remove]") : addBtn).focus();
+    });
   }
   rows().forEach(wireRow);
   addBtn.addEventListener("click", () => {
@@ -346,8 +393,6 @@ if (root) {
     const row = first.cloneNode(true);
     const input = row.querySelector("[data-bus-address]");
     input.value = "";
-    input.id = "";
-    row.querySelector("label").htmlFor = "";
     rowsBox.append(row);
     wireRow(row);
     renumber();
@@ -370,18 +415,22 @@ if (root) {
     const inputs = rows().map((r) => r.querySelector("[data-bus-address]")).filter((i) => i.value.trim());
     addrResults.replaceChildren();
     if (!inputs.length) { addrStatus.textContent = t("explore.bus.needAddress"); return; }
-    const placed = [];
+    /* Each address keeps its own outcome (WF89-50): one that cannot be
+       placed gets its own error card, and the ones that placed still get
+       their results. */
+    const outcomes = [];
     for (let i = 0; i < inputs.length; i++) {
       const q = inputs[i].value.trim();
       addrStatus.textContent = inputs.length > 1 ? t("explore.bus.lookingCount", { n: i + 1, total: inputs.length }) : t("explore.bus.looking");
       let r;
-      try { r = await geocode(q); } catch { addrStatus.textContent = t("explore.bus.lookupFailed", { q }); return; }
-      if (!r.ok || typeof r.lat !== "number") { addrStatus.textContent = t("explore.bus.notFound", { q }); return; }
-      if (r.state && r.state !== "WI") { addrStatus.textContent = t("explore.bus.outsideArea", { q, place: r.label || q }); return; }
-      if (r.city && !/madison/i.test(r.city)) { addrStatus.textContent = t("explore.bus.elsewhere", { city: r.city }); return; }
-      if (r.lat < 42.9 || r.lat > 43.25 || r.lon < -89.75 || r.lon > -89.15) { addrStatus.textContent = t("explore.bus.outsideArea", { q, place: r.label || q }); return; }
-      placed.push({ label: r.label || q, lat: r.lat, lon: r.lon });
+      try { r = await geocode(q); } catch { outcomes.push({ label: q, error: t("explore.bus.lookupFailed", { q }) }); continue; }
+      if (!r.ok || typeof r.lat !== "number") { outcomes.push({ label: q, error: t("explore.bus.notFound", { q }) }); continue; }
+      if (r.state && r.state !== "WI") { outcomes.push({ label: q, error: t("explore.bus.outsideArea", { q, place: r.label || q }) }); continue; }
+      if (r.city && !/madison/i.test(r.city)) { outcomes.push({ label: q, error: t("explore.bus.elsewhere", { city: r.city }) }); continue; }
+      if (r.lat < 42.9 || r.lat > 43.25 || r.lon < -89.75 || r.lon > -89.15) { outcomes.push({ label: q, error: t("explore.bus.outsideArea", { q, place: r.label || q }) }); continue; }
+      outcomes.push({ label: r.label || q, lat: r.lat, lon: r.lon });
     }
+    const placed = outcomes.filter((o) => !o.error);
     /* The stops within a short walk of each address, from the page's own
      * timetable data; their departures come from the one live answer. */
     const near = placed.map((p) => {
@@ -397,11 +446,17 @@ if (root) {
     let body = null;
     try { body = await fetchDeps(allIds); } catch { body = null; }
     addrStatus.textContent = "";
-    placed.forEach((p, i) => {
+    addrStatus.textContent = "";
+    let placedAt = 0;
+    outcomes.forEach((p) => {
       const card = el("div", "bus-panel bus-addrcard");
       card.append(el("h3", "", p.label));
-      const list = near[i];
-      if (!list.length || !body) { card.append(el("p", "bus-none", t("explore.bus.noStop"))); addrResults.append(card); return; }
+      if (p.error) { card.append(el("p", "bus-none", p.error)); addrResults.append(card); return; }
+      const list = near[placedAt++];
+      /* Stops were found but their times could not be loaded: that is a
+         failed read, not a fact about the address (WF89-4). */
+      if (!list.length) { card.append(el("p", "bus-none", t("explore.bus.noStop"))); addrResults.append(card); return; }
+      if (!body) { card.append(el("p", "bus-none", t("explore.bus.addressTimesFailed"))); addrResults.append(card); return; }
       let shown = 0;
       for (const { si, m } of list) {
         const s = data.stops[si];
@@ -423,7 +478,7 @@ if (root) {
   });
 
   /* — start, and keep the times honest — */
-  if (state.stop == null) { const v = variant(); if (v) state.stop = v.stops[0]; }
+  if (state.stop == null) { const v = variant(); if (v) state.stop = defaultStop(v); }
   strip.querySelectorAll("[data-bus-stop]").forEach((btn) => btn.addEventListener("click", () => selectStop(Number(btn.getAttribute("data-bus-stop")))));
   renderFrom();
   loadPanels();
@@ -435,4 +490,11 @@ if (root) {
     loadRouteDeps();
     loadBuses();
   }, REFRESH_MS);
+  /* Countdowns are recomputed from the held answers between fetches, so a
+     displayed "5 min" does not stand for the whole refresh window (WF89-48). */
+  setInterval(() => {
+    if (document.hidden) return;
+    if (panelBody && !panelBody.lapsed) renderPanels();
+    if (routeBody && !routeBody.lapsed) renderRouteRows();
+  }, 15_000);
 }

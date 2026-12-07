@@ -30,17 +30,43 @@ export default {
     const body = Array.isArray(b.body) ? b.body : [b.body];
     if (b.variant === "era" && b.title) return era(b, body, ctx);
     if (b.variant === "panel" && b.title) return panel(b, body, ctx);
-    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${body.map((p) => html`<p>${p}</p>`)}${linksRow(b, ctx)}</div></div></section>`;
+    const { paras, rest } = inlineLinks(body, b.links, ctx);
+    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${linksRow(b, ctx, rest)}</div></div></section>`;
   },
 };
 
 /* A text block's links, in the shape the block asks for: the pill row (the standing shape) or
    a grid of cards (styles/blocks/text.css). The words and the links are the block's own in
    every shape. */
-function linksRow(b, ctx) {
-  if (!b.links?.length) return "";
-  if (b.linksStyle === "cards") return html`<ul class="svc-cards">${b.links.map((l) => html`<li>${link(ctx, l.href, l.label, { class: "svc-card", icon: l.icon || "arrow" })}</li>`)}</ul>`;
-  return html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>`;
+function linksRow(b, ctx, links = b.links) {
+  if (!links?.length) return "";
+  if (b.linksStyle === "cards") return html`<ul class="svc-cards">${links.map((l) => html`<li>${link(ctx, l.href, l.label, { class: "svc-card", icon: l.icon || "arrow" })}</li>`)}</ul>`;
+  return html`<ul class="more-links">${links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>`;
+}
+
+/* A link the words themselves name (an address or a page named in a sentence) belongs in
+   that sentence, as an underlined text link, as the legal documents draw theirs; only a
+   link the words do not name stands under them as a pill. Each named link is spliced into
+   the first paragraph that names it, once. */
+function inlineLinks(body, links, ctx) {
+  const used = new Set();
+  const paras = body.map((p) => {
+    if (typeof p !== "string") return html`<p>${p}</p>`;
+    const hits = (links || []).filter((l) => l.label && p.includes(l.label) && !used.has(l));
+    if (!hits.length) return html`<p>${p}</p>`;
+    let parts = [p];
+    for (const l of hits) {
+      used.add(l);
+      parts = parts.flatMap((part) => {
+        if (typeof part !== "string") return [part];
+        const i = part.indexOf(l.label);
+        if (i < 0) return [part];
+        return [part.slice(0, i), link(ctx, l.href, l.label), part.slice(i + l.label.length)];
+      });
+    }
+    return html`<p>${parts}</p>`;
+  });
+  return { paras, rest: (links || []).filter((l) => !used.has(l)) };
 }
 
 const ERA_SPLIT = /^(.+?)\s+[—–-]\s+(.+)$/;

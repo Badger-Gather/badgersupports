@@ -211,7 +211,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Preferred Full Name",
+          "label": "Your Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -282,7 +282,6 @@
           "type": "long",
           "label": "Tell us about yourself!",
           "required": true,
-          "rows": 8,
           "help": [
             "While this is an open-ended question, please use the prompts below to get started:",
             {
@@ -299,7 +298,6 @@
           "type": "long",
           "label": "What is your favorite underutilized campus resource?",
           "required": true,
-          "rows": 6,
           "help": "In your response, share an underused campus resource you value. Describe it as though you are inviting a friend to join you for the first time, explaining what draws you there, and why it continues to matter to you."
         },
         {
@@ -673,7 +671,6 @@
           "type": "long",
           "label": "Relevant Experience",
           "required": true,
-          "rows": 8,
           "help": "Please describe up to three relevant experiences from high school, college, internships, jobs, or other settings that relate to the skills selected above. As a reminder, prior experience was not required to select a skill."
         },
         {
@@ -681,7 +678,6 @@
           "type": "long",
           "label": "Please share any information you feel is relevant to your interest in Badger Supports.",
           "required": true,
-          "rows": 8,
           "help": [
             "Guiding Prompts:",
             {
@@ -774,7 +770,6 @@
           "label": "Active / Upcoming Commitments",
           "required": true,
           "confidential": true,
-          "rows": 6,
           "help": [
             "Please provide a brief overview of your current and anticipated commitments outside of coursework for scheduling and staffing planning purposes.",
             "Examples may include participation in student organizations, executive board roles, Greek Life involvement at a general level, or other ongoing activities.",
@@ -873,7 +868,6 @@
           "type": "long",
           "label": "Alternative Submission(s)",
           "required": false,
-          "rows": 3,
           "help": "If you run into any technical difficulties please feel free to submit Shared Google Drive links here. Send inquires to hiring@badgersupports.org"
         }
       ]
@@ -905,14 +899,13 @@
           "type": "long",
           "label": "Comments & Questions",
           "required": false,
-          "rows": 4,
           "help": "Please use this space for questions and comments you may have, separate from information provided in your application. Any information relevant to your application should be provided in section 4 under \"Please share any information you feel is relevant to your interest in Badger Supports.\""
         }
       ]
     }
   ],
   "confirmation": {
-    "title": "Application received",
+    "title": "Application Received",
     "body": [
       "After submitting an application, applicants selected to move forward will be contacted to schedule an interview as the next step in the review process.",
       "Timeline:",

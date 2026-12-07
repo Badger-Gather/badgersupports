@@ -20,7 +20,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Your name",
+          "label": "Your Name",
           "required": true,
           "autocomplete": "name",
           "maxLength": 120
@@ -39,7 +39,6 @@
           "label": "Other contact details",
           "required": false,
           "maxLength": 500,
-          "rows": 2,
           "proposed": "Remainder of the original 'Contact Information' question."
         },
         {
@@ -99,19 +98,22 @@
           "id": "option_1",
           "type": "datetime",
           "label": "First choice",
-          "required": true
+          "required": true,
+          "minAheadDays": 14
         },
         {
           "id": "option_2",
           "type": "datetime",
           "label": "Second choice",
-          "required": true
+          "required": false,
+          "minAheadDays": 14
         },
         {
           "id": "option_3",
           "type": "datetime",
           "label": "Third choice",
-          "required": false
+          "required": false,
+          "minAheadDays": 14
         },
         {
           "id": "location",
@@ -119,7 +121,6 @@
           "label": "Preferred room or location",
           "required": true,
           "maxLength": 1000,
-          "rows": 3,
           "review": "Required in the Google Form although worded as optional ('If you have a preferred room…')."
         },
         {
@@ -154,7 +155,6 @@
           "label": "Anything we should know about your group?",
           "required": false,
           "maxLength": 4000,
-          "rows": 4,
           "review": "Required in the Google Form."
         },
         {
@@ -163,7 +163,6 @@
           "label": "Access needs or accommodations for your group",
           "required": false,
           "maxLength": 2000,
-          "rows": 3,
           "review": "Required in the Google Form; respondents with none must type something."
         }
       ],
@@ -171,7 +170,7 @@
     }
   ],
   "confirmation": {
-    "title": "Request received",
+    "title": "Request Received",
     "body": [
       "Thank you for your interest in a Badger Supports workshop. Your request will be reviewed by the Programs team. A request is not a confirmed booking."
     ],

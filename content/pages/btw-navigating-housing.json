@@ -17,19 +17,13 @@
       ],
       "links": [
         {
-          "label": "Navigating Housing in Madison",
-          "href": "/initiatives/housing-hub/"
-        },
-        {
           "label": "Request a Workshop",
           "href": "/forms/workshop-request/?topic=housing",
           "icon": "back"
         }
       ],
       "photos": [
-        "m-workshop-housing-team",
-        "m-workshop-housing",
-        "m-btw-housing-slide"
+        "m-workshop-housing-team"
       ]
     },
     {

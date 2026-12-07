@@ -70,6 +70,7 @@ async function call(url, body) {
 
 let me = null;
 let entries = null;           // target -> entry, from the server
+let library = [];             // the photo library { id, alt, src }, for a photo value's picker (WF89-83)
 const marks = new Map();      // target -> [elements showing it]
 const added = new Set();      // elements given a tabindex here, to take it away again
 let editing = false;
@@ -160,6 +161,7 @@ async function load() {
   const r = await call(`/api/staff/edit/source?page=${encodeURIComponent(page)}`).catch(() => ({ status: 0, body: {} }));
   if (r.status !== 200) return r.status;
   entries = new Map(r.body.entries.map((e) => [e.target, e]));
+  library = Array.isArray(r.body.media) ? r.body.media : [];
   place();
   return 200;
 }
@@ -209,9 +211,50 @@ const when = (at) => new Date(at).toLocaleString("en-US", { timeZone: "America/C
 
 /* The control for an entry: the words' box, or one that fits a value of its kind. Same id, so the label
    and the form read it the same way. */
+/* A photo value's control (WF89-83): the photo now in place, shown at reading size, and the
+   library as a grid of pictures with captions — the staff console's photo picker, in the edit
+   box. The wrapper reads and writes like the input it replaces: `.value` is the photo's id.
+   With no library in the answer, the plain text input below stands in, as before. */
+function photoControl(entry) {
+  if (!library.length) return el("input", { id: "edit-d-v", type: "text", maxLength: 500, spellcheck: false });
+  const pick = el("div", { className: "photo-pick", id: "edit-d-v", tabIndex: -1 });
+  let current = entry.current || "";
+  const img = el("img", { className: "photo-pick-img", alt: "", width: 192, height: 144 });
+  const cap = el("p", { className: "photo-pick-cap" });
+  const grid = el("div", { className: "photo-pick-grid", hidden: true });
+  grid.setAttribute("role", "radiogroup");
+  const tiles = [];
+  const draw = () => {
+    const p = library.find((x) => x.id === current);
+    img.hidden = !p;
+    if (p) img.src = p.src;
+    cap.textContent = p ? (p.alt || p.id) : current;
+    for (const [id, tile] of tiles) { tile.classList.toggle("is-chosen", id === current); tile.setAttribute("aria-checked", String(id === current)); }
+  };
+  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.photo.choose") });
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
+  for (const p of library) {
+    const tile = el("button", { type: "button", className: "photo-tile" },
+      el("img", { src: p.src, alt: "", width: 144, height: 108, loading: "lazy" }),
+      el("span", { className: "photo-tile-cap", textContent: p.alt || p.id }));
+    tile.setAttribute("role", "radio");
+    tile.setAttribute("aria-checked", "false");
+    tile.title = p.alt || p.id;
+    tile.addEventListener("click", () => { current = p.id; draw(); grid.hidden = true; toggle.setAttribute("aria-expanded", "false"); });
+    tiles.push([p.id, tile]);
+    grid.append(tile);
+  }
+  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", {}, toggle), grid);
+  Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
+  draw();
+  return pick;
+}
+
 function control(entry) {
   const id = "edit-d-v";
   const k = entry.kind;
+  if (k === "media") return photoControl(entry);
   if (!k) return el("textarea", { id, rows: 4, maxLength: 2000 });
   if (k === "choice" || k === "icon" || k === "boolean") {
     const options = k === "boolean" ? [["true", t("edit.on")], ["false", t("edit.off")]] : (entry.options || [entry.current]).map((o) => [o, o]);
@@ -245,7 +288,7 @@ function pickButton(e, from) {
 
 function open(entry, from) {
   if (!entry) return;
-  opened = { entry, from };
+  opened = { entry, from, initial: entry.current };
   const d = ui.dialog;
   const fresh = control(entry);
   d.value.replaceWith(fresh);
@@ -263,6 +306,8 @@ function open(entry, from) {
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
   d.original.textContent = t("edit.original", { words: entry.original });
+  d.currentLine.hidden = true;
+  d.currentLine.textContent = "";
   d.by.textContent = entry.by ? t("edit.lastBy", { name: entry.by, when: when(entry.at) }) : "";
   d.by.hidden = !entry.by;
   d.revert.hidden = entry.current === entry.original;
@@ -299,7 +344,7 @@ async function versions() {
     const restore = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.restore") });
     restore.setAttribute("aria-describedby", words.id);
     restore.addEventListener("click", () => save(v.value));
-    return el("li", {}, words, by, restore);
+    return el("li", {}, words, el("div", { className: "edit-version-foot" }, by, restore));
   })));
 }
 
@@ -320,9 +365,17 @@ async function save(value) {
     entries.set(entry.target, next);
     for (const n of marks.get(entry.target) || []) show(n, next.current);
     me.waiting = r.body.waiting;
-    if (here) d.box.close();
+    if (here) { d.okClose = true; d.box.close(); }
     drawBar();
-    say(next.waiting ? t("edit.savedWaiting") : t("edit.saved"));
+    /* A save whose publish failed says so, in the staff page's words, and names the remedy in
+       the bar (WF89-21) — not the plain waiting line a slow cache gets. A save of a kind the
+       page cannot redraw in place (a photo, a section on or off, an icon or a link) says the
+       page here needs a reload, so the message and the page in front of the editor agree
+       (WF89-89). */
+    if (r.body.publishError) say(t("edit.savedFailed"));
+    else if (next.waiting) say(t("edit.savedWaiting"));
+    else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind)) say(t("edit.savedReload"));
+    else say(t("edit.saved"));
     return;
   }
   if (r.status === 409 && typeof r.body.current === "string") entries.set(entry.target, { ...entry, current: r.body.current });
@@ -332,8 +385,13 @@ async function save(value) {
     return;
   }
   if (r.status === 409 && typeof r.body.current === "string") {
+    /* The editor's own words stay in the box (WF89-22); the words now on the site are shown
+       under it, the way the box shows the original, so the two can be compared before saving
+       again. Saving again names the new current words as what it started from. */
     opened.entry = entries.get(entry.target);
-    d.value.value = r.body.current;
+    opened.initial = r.body.current;
+    d.currentLine.textContent = t("edit.currentNow", { words: r.body.current });
+    d.currentLine.hidden = false;
     d.status.textContent = t("edit.conflict");
     versions();
     return;
@@ -658,7 +716,7 @@ function prospectiveNumber(draft) {
 /* ---------- the note box ---------- */
 
 function openNote(opening, from) {
-  noteOpened = { ...opening, from };
+  noteOpened = { ...opening, from, initial: opening.note ? opening.note.text : "" };
   const d = ui.noteDialog;
   const note = opening.note;
   const numbers = noteNumbers();
@@ -689,6 +747,7 @@ async function saveNote() {
   if (r.status === 200 && r.body.ok) {
     if (mine.pin) mine.pin.remove();
     noteOpened = null;
+    d.okClose = true;
     d.box.close();
     drawPins();
     drawBar();
@@ -707,6 +766,7 @@ async function removeNote() {
   const r = await notesWrite("/api/staff/notes/remove", { id: mine.note.id });
   if (r.status === 200 && r.body.ok) {
     noteOpened = null;
+    d.okClose = true;
     d.box.close();
     drawPins();
     drawBar();
@@ -921,11 +981,26 @@ function build() {
   const noteDone = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.done") });
   const noteForm = el("form", { className: "edit-form" },
     noteHeading, noteWhere, noteValue, noteStatus,
-    el("div", { className: "edit-actions" }, noteSave, noteRemove, noteDone));
+    el("div", { className: "edit-actions" }, noteRemove, noteDone, noteSave));
   noteForm.addEventListener("submit", (e) => { e.preventDefault(); saveNote(); });
   noteRemove.addEventListener("click", removeNote);
-  noteDone.addEventListener("click", () => noteBox.close());
+  /* Closing with typed words that were never saved asks once — keep editing or discard
+     (WF89-23). Escape asks the same way, through the dialog's cancel event. A save or a
+     remove closes freely: it sets okClose first. No draft is stored; this is only a guard. */
+  const noteDirty = () => !!noteOpened && noteValue.value !== noteOpened.initial;
+  const askNoteDiscard = () => {
+    const keep = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.keep") });
+    const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
+    keep.addEventListener("click", () => { noteStatus.textContent = ""; noteValue.focus(); });
+    drop.addEventListener("click", () => { ui.noteDialog.okClose = true; noteBox.close(); });
+    noteStatus.replaceChildren(t("edit.discard.ask"), " ", keep, " ", drop);
+    keep.focus();
+  };
+  const requestNoteClose = () => (noteDirty() ? askNoteDiscard() : noteBox.close());
+  noteDone.addEventListener("click", requestNoteClose);
+  noteBox.addEventListener("cancel", (e) => { if (noteDirty() && !ui.noteDialog.okClose) { e.preventDefault(); askNoteDiscard(); } });
   noteBox.addEventListener("close", () => {
+    if (ui) ui.noteDialog.okClose = false;
     if (noteOpened?.pin) noteOpened.pin.remove();
     if (noteOpened?.from?.isConnected) noteOpened.from.focus();
     noteOpened = null;
@@ -951,7 +1026,13 @@ function build() {
     refresh.removeAttribute("aria-busy");
     refresh.textContent = label;
     if (r.status === 200) { me.waiting = 0; drawBar(); say(t("edit.refreshed")); return; }
-    if (r.status === 429) { say(t("edit.refreshSoon")); return; }
+    if (r.status === 429) {
+      /* Worded from the answer (WF89-86): a refresh by another editor at a named time already
+         covers everything saved before it; the per-person cap names itself. */
+      if (r.body.lastRefreshedAt) { say(t("edit.refreshDone", { when: when(r.body.lastRefreshedAt) })); return; }
+      if (r.body.scope === "person") { say(t("edit.refreshPerson")); return; }
+      say(t("edit.refreshSoon")); return;
+    }
     if (r.status === 401) { say(t("edit.error.ended"), " ", signInAgain(false)); return; }
     say(t("edit.error.failed"));
   });
@@ -972,6 +1053,7 @@ function build() {
   const key = el("p", { className: "edit-key" });
   const value = control({});
   const original = el("p", { className: "edit-original" });
+  const currentLine = el("p", { className: "edit-original", hidden: true });
   const by = el("p", { className: "edit-by" });
   const status = el("p", { className: "edit-status" });
   status.setAttribute("role", "status");
@@ -988,18 +1070,30 @@ function build() {
   const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
   const form = el("form", { className: "edit-form" },
     el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, key,
-    el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, by, status,
-    el("div", { className: "edit-actions" }, saveB, revert, cancel), link, section, earlier);
+    el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
+    el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
-  cancel.addEventListener("click", () => box.close());
-  box.addEventListener("close", () => { if (opened?.from?.isConnected) opened.from.focus(); });
+  /* Cancel and Escape ask once when the box holds words that were never saved (WF89-23):
+     keep editing, or discard. A save closes freely — save() sets okClose first. */
+  const editDirty = () => !!opened && ui.dialog.value.value !== opened.initial;
+  const askEditDiscard = () => {
+    const keep = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.keep") });
+    const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
+    keep.addEventListener("click", () => { status.textContent = ""; ui.dialog.value.focus(); });
+    drop.addEventListener("click", () => { ui.dialog.okClose = true; box.close(); });
+    status.replaceChildren(t("edit.discard.ask"), " ", keep, " ", drop);
+    keep.focus();
+  };
+  cancel.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  box.addEventListener("cancel", (e) => { if (editDirty() && !ui.dialog.okClose) { e.preventDefault(); askEditDiscard(); } });
+  box.addEventListener("close", () => { ui.dialog.okClose = false; if (opened?.from?.isConnected) opened.from.focus(); });
   box.append(form);
 
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove }, dialog: { box, where, key, value, original, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
   drawBar();
 }
 

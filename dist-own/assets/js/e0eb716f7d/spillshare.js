@@ -1,1 +1,0 @@
-import{copyText}from"./email.js";for(const box of document.querySelectorAll(".share-code-box")){const button=box.querySelector("[data-share-copy]");const code=box.querySelector("[data-share-code]");const note=box.querySelector(".share-copied");if(!button||!code||!note)continue;button.addEventListener("click",async()=>{if(await copyText(code.textContent))note.hidden=false})}

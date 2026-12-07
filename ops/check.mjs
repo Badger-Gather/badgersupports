@@ -170,6 +170,17 @@ if (process.argv.includes("--version-history")) {
   gate("every switch is registered, owned and in date — reported", [], `${found.length} reported; docs/FEATURE-SWITCHES.md`);
 }
 
+/* 5f. Stylesheet brace balance: a closing brace lost from blocks.css put every rule
+   after it behind a desktop-only gate — all of forms.css included — and shipped
+   twice (repaired by hand once, 9f70e7c; found again by the spacing audit,
+   3 Dec 2026). The minifier closes a lost brace silently at the bundle's end, so
+   the balance is read in each source stylesheet, where the loss can be named
+   (ops/css-balance.mjs). */
+{
+  const { cssBalanceProblems } = await import("./css-balance.mjs");
+  gate("every stylesheet's braces balance", cssBalanceProblems(ROOT), "src/styles read file by file, braces counted outside comments and strings");
+}
+
 /* 6. The build: content checked, pages written. */
 let report = null;
 {
@@ -201,14 +212,43 @@ if (report) {
 }
 
 /* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are
-   the assembled set's proof, run before a publish, and the nightly's. */
+   the assembled set's proof, run before a publish, and the nightly's. Bounded twice
+   (28 November 2026, testing strategy, round-2 proposal 7): --test-timeout gives one test
+   case two minutes (the slowest measured case on a loaded laptop is ~17 seconds), and the
+   spawn itself is killed at 45 minutes, so a hang anywhere in the serial run fails this
+   gate in minutes with the case or the step named, instead of parking the check until
+   somebody gives up on it — the shape of SPILL's 51-minute hang of 24 November 2026.
+   The quarantine lane (the same date, the same proposal): the files registered in
+   test/quarantine.json — nondeterminism evidenced, failure record attached — run after the
+   gating files, reported under their own heading, and do not fail this gate. The lane is
+   file-grained; where only one case in a file flakes, the register names the case. A file
+   leaves quarantine only under the register's exit rule; the register is the record. */
 if (!fast) {
-  const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", "test/*.test.mjs"], { cwd: ROOT, encoding: "utf8", env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
-  const out = r.stdout + r.stderr;
+  let quarantined = new Set();
+  try {
+    const reg = JSON.parse(fs.readFileSync(path.join(ROOT, "test", "quarantine.json"), "utf8"));
+    quarantined = new Set((reg.entries || []).filter((e) => e && e.status === "quarantined").map((e) => e.file));
+  } catch (e) { console.log(`quarantine register unreadable (${e.message}) — no files quarantined this run`); }
+  const all = fs.readdirSync(path.join(ROOT, "test")).filter((f) => f.endsWith(".test.mjs")).sort().map((f) => `test/${f}`);
+  const gatingFiles = all.filter((f) => !quarantined.has(f));
+  const quarantineFiles = all.filter((f) => quarantined.has(f));
+  const runTests = (list) => {
+    const r = spawnSync(process.execPath, ["--test", "--test-timeout=120000", "--test-concurrency=1", ...list], { cwd: ROOT, encoding: "utf8", timeout: 45 * 60 * 1000, env: { ...process.env, LOCAL_DB: "pglite", ...(media ? {} : { NO_MEDIA: "1" }) } });
+    const out = (r.stdout + r.stderr) + (r.error && r.error.code === "ETIMEDOUT" ? "\nTIMED OUT — the test step was killed at 45 minutes (a run still going at the bound is hung, not slow)\n" : "");
+    return { r, out };
+  };
   /* The spec reporter prints "ℹ pass 1"; TAP, the default off a terminal, prints "# pass 1". */
-  const num = (k) => Number((out.match(new RegExp(`^(?:ℹ|#) ${k} (\\d+)`, "m")) || [])[1] || 0);
-  const failed = [...out.matchAll(/^(?:✖ (.+?) \(\d|\s*not ok \d+ - (.+)$)/gm)].map((m) => m[1] || m[2]).filter((v, i, a) => a.indexOf(v) === i && v !== "failing tests:");
-  gate("tests", r.status === 0 ? [] : failed.length ? failed : [out.slice(-2000)], `${num("pass")} passed, ${num("fail")} failed${num("skipped") ? `, ${num("skipped")} skipped` : ""}`);
+  const num = (out, k) => Number((out.match(new RegExp(`^(?:ℹ|#) ${k} (\\d+)`, "m")) || [])[1] || 0);
+  const failedNames = (out) => [...out.matchAll(/^(?:✖ (.+?) \(\d|\s*not ok \d+ - (.+)$)/gm)].map((m) => m[1] || m[2]).filter((v, i, a) => a.indexOf(v) === i && v !== "failing tests:");
+  const { r, out } = runTests(gatingFiles);
+  gate("tests", r.status === 0 ? [] : failedNames(out).length ? failedNames(out) : [out.slice(-2000)], `${num(out, "pass")} passed, ${num(out, "fail")} failed${num(out, "skipped") ? `, ${num(out, "skipped")} skipped` : ""}${quarantineFiles.length ? `; ${quarantineFiles.length} file(s) run in the quarantine lane below` : ""}`);
+  if (quarantineFiles.length) {
+    const q = runTests(quarantineFiles);
+    console.log(`QUARANTINE  ${quarantineFiles.join(", ")} — ${num(q.out, "pass")} passed, ${num(q.out, "fail")} failed (registered in test/quarantine.json; reported, not gating — each pass counts toward the register's exit rule)`);
+    const qBad = failedNames(q.out);
+    for (const name of qBad.slice(0, 10)) console.log(`        quarantined failure: ${name}`);
+  }
+  for (const f of [...quarantined].filter((f) => !all.includes(f))) console.log(`QUARANTINE  ${f} — registered but not found in test/ (a stale register entry; reported, not gating)`);
 }
 
 /* 8. In a browser, against a local server on a free port (never one somebody else is using).

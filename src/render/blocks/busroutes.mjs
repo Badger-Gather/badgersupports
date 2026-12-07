@@ -55,7 +55,7 @@ export default {
       ? ctx.t("explore.bus.ended", { end: dayWords(data.feed.end), updated: dayWords(data.downloaded || data.feed.end) })
       : null;
     const waiting = ended ? html`<p class="bus-none">${ended}</p>` : html`<p class="bus-loading">${ctx.t("explore.bus.loading")}</p>`;
-    const panels = (ctx.data.transitPanels?.panels || []).map((p) => ({ label: p.label, stops: p.stops }));
+    const panels = (ctx.data.transitPanels?.panels || []).map((p) => ({ id: p.id, label: p.label, stops: p.stops }));
     const routes = data.routes || [];
     const routeIdx = new Map(routes.map((r, i) => [r.name, i]));
     const home = routeIdx.has("80") ? routeIdx.get("80") : 0;
@@ -66,6 +66,10 @@ export default {
     /* A variant's stops ride slash-joined in the data file (the builder's
        note in ops/transit.mjs says why); the strip reads them as numbers. */
     const hvStops = hv ? String(hv.stops).split("/").filter((x) => x !== "").map(Number) : [];
+    /* The drawn strip opens on the East Campus Mall stop when the home
+       variant serves one, matching the script's default (WF89-52). */
+    const campusIds = new Set((ctx.data.transitPanels?.panels || []).find((p) => p.id === "east-campus-mall")?.stops || []);
+    const homeStopPos = Math.max(0, hvStops.findIndex((si) => campusIds.has(data.stops[si]?.id)));
     const island = {
       feed: data.feed, stops: data.stops, routes, shapes: data.shapes, variants: data.variants,
       panels, home, homeVariant, vendorJs: ctx.assets.vendor?.leaflet?.js || null,
@@ -100,10 +104,11 @@ export default {
       </div>
     </div>
     <p class="bus-from" data-bus-from></p>
+    <div class="bus-alerts" data-bus-route-alerts hidden></div>
     <div data-bus-route-rows>${waiting}</div>
     <div class="bus-routegrid">
       <ol class="bus-strip bus-strip--r${routes[home]?.name || ""}" data-bus-strip>
-        ${hv ? hvStops.map((si, i) => html`<li${i === 0 || i === hvStops.length - 1 ? ` class="key"` : ""}><button type="button" class="bus-stopbtn${i === 0 ? " is-here" : ""}" data-bus-stop="${si}" aria-pressed="${i === 0 ? "true" : "false"}">${data.stops[si]?.name || ""}</button></li>`) : ""}
+        ${hv ? hvStops.map((si, i) => html`<li${i === 0 || i === hvStops.length - 1 ? ` class="key"` : ""}><button type="button" class="bus-stopbtn${i === homeStopPos ? " is-here" : ""}" data-bus-stop="${si}" aria-pressed="${i === homeStopPos ? "true" : "false"}">${data.stops[si]?.name || ""}</button></li>`) : ""}
       </ol>
       <div class="bus-mapwrap" role="region" aria-label="${ctx.t("explore.bus.mapLabel")}">
         <div class="bus-map" data-bus-map></div>
@@ -117,7 +122,7 @@ export default {
       ${[1, 2].map((n) => html`<div class="bus-address" data-bus-row>
         <label for="${b.id}-addr-${n}">${ctx.t("explore.bus.address", { n })}</label>
         <div class="bus-address-line">
-          <input id="${b.id}-addr-${n}" type="text" autocomplete="street-address" data-bus-address>
+          <input id="${b.id}-addr-${n}" type="text" autocomplete="street-address" placeholder="${ctx.t("explore.bus.addressExample")}" data-bus-address>
           <button type="button" class="bus-remove" data-bus-remove aria-label="${ctx.t("explore.bus.remove", { n })}">${icon("close")}</button>
         </div>
       </div>`)}

@@ -15,7 +15,7 @@
 
 import { randomUUID } from "node:crypto";
 import { html, attrs, jsonIsland, breakAtSign } from "./html.mjs";
-import { QUESTION_TYPES, OTHER, LINK_MAX, errorText, allQuestions, steppedForm, draftForm } from "../shared/forms.mjs";
+import { QUESTION_TYPES, OTHER, LINK_MAX, errorText, allQuestions, steppedForm, draftForm, chicagoDatePlus } from "../shared/forms.mjs";
 import { hiringContext } from "../shared/identifiers.mjs";
 import { icon } from "./icons.mjs";
 import { go } from "./context.mjs";
@@ -24,7 +24,7 @@ import { legalParagraphs } from "./blocks/legal.mjs";
 /* The Send button's own words for the forms that name their action (UX placement audit,
    finding 4, 16 Nov 2026): every other form keeps the general form.send. The words live in
    the text registry, so they are edited the same way as every other button. */
-const SEND_KEYS = { "workshop-request": "form.send.workshopRequest", "volunteer-application": "form.send.application", "email-list": "form.send.emailList" };
+const SEND_KEYS = { "workshop-request": "form.send.workshopRequest", "volunteer-application": "form.send.application", "staff-application": "form.send.application" };
 
 const fid = (q) => `f-${q.id}`;
 const eid = (q) => `e-${q.id}`;
@@ -119,7 +119,7 @@ function control(q, value, otherValue, aria, t) {
          server gave it, in the hidden input. The file input has no name, so a file is never posted
          with the answers. Without JavaScript nothing can go up, and the page says so. */
       const kept = Array.isArray(value) ? value[0] || "" : value || "";
-      return html`<div class="upload" data-upload="${q.id}"><input${attrs({ ...common, name: null, type: "file", accept: QUESTION_TYPES.file.accept, required: q.required && !kept ? true : null, "data-file": "" })}><input${attrs({ type: "hidden", name: q.id, value: kept, "data-file-id": "" })}><p class="upload-status" role="status" aria-live="polite" data-upload-status></p><noscript><p class="upload-note">${t("form.upload.needsScript")}</p></noscript></div>`;
+      return html`<div class="upload" data-upload="${q.id}"><input${attrs({ ...common, name: null, type: "file", accept: QUESTION_TYPES.file.accept, required: q.required && !kept ? true : null, "data-file": "" })}><input${attrs({ type: "hidden", name: q.id, value: kept, "data-file-id": "" })}><p class="upload-note">${t("form.upload.limits", { max: QUESTION_TYPES.file.maxBytes / (1024 * 1024) })}</p><p class="upload-status" role="status" aria-live="polite" data-upload-status></p><noscript><p class="upload-note">${t("form.upload.needsScript")}</p></noscript></div>`;
     }
     default: {
       const input = QUESTION_TYPES[q.type]?.input || "text";
@@ -127,7 +127,7 @@ function control(q, value, otherValue, aria, t) {
         ...common, type: input, value: value ?? "",
         autocomplete: q.autocomplete || (input === "email" ? "email" : input === "tel" ? "tel" : null),
         inputmode: q.type === "number" ? "numeric" : null,
-        min: q.type === "number" ? q.min : null, max: q.type === "number" ? q.max : null,
+        min: q.type === "number" ? q.min : q.type === "datetime" && q.minAheadDays != null ? `${chicagoDatePlus(q.minAheadDays)}T00:00` : null, max: q.type === "number" ? q.max : null,
         step: q.type === "datetime" ? 900 : null,
         maxlength: ["short", "email", "tel"].includes(q.type) ? q.maxLength || QUESTION_TYPES[q.type].max : null,
         spellcheck: q.type === "email" ? "false" : null,
@@ -220,7 +220,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
    title and intro; the closing message is for a form that is off, not one that has moved. */
 export function renderClosed(def, t, { title = null, answers = null, elsewhere = def.elsewhere, note = null, level = 1 } = {}) {
   const away = elsewhere ? html`<p><a class="btn btn--big" href="${elsewhere}" data-form-elsewhere><span class="go-label">${t("form.elsewhere.go")}</span>${icon("out", "go-ic")}</a></p>` : "";
-  if (away && !answers) return html`<div class="closed-panel is-elsewhere" data-form-closed="${def.key}">${away}${note}</div>`;
+  if (away && !answers) return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${note}</div>`;
   return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${answers ? html`<p>${t("form.closedNow.copy")}</p><dl class="kept-answers">${answers.map((a) => html`<dt>${a.label}</dt><dd>${a.value}</dd>`)}</dl>` : ""}</div>`;
 }
 
@@ -234,13 +234,14 @@ export function renderDone(def, ref, t, { level = 1 } = {}) {
   return html`<div class="done-panel" data-form-done>${level === 2 ? html`<h3 tabindex="-1">${def.confirmation?.title || t("form.done.title")}</h3>` : html`<h2 tabindex="-1">${def.confirmation?.title || t("form.done.title")}</h2>`}
   ${refLine(t, ref)}
   ${(def.confirmation?.body || []).map((p) => html`<p>${breakAtSign(p)}</p>`)}
+  <p><button type="button" class="btn btn--quiet" data-print-copy>${t("form.done.saveCopy")}</button></p>
 </div>`;
 }
 
 /* What the browser is given: enough to show and hide branches and to check answers before
    sending. Words already on the page (help, intros) and internal notes (review, proposed,
    workflow, source) stay out. */
-const Q_KEYS = ["id", "type", "label", "required", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks"];
+const Q_KEYS = ["id", "type", "label", "required", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays", "confirmText"];
 export function publicDefinition(def) {
   return {
     schema: def.schema, key: def.key, version: def.version, title: def.title, state: def.state, stepped: steppedForm(def), draft: draftForm(def),

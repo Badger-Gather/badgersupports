@@ -7,7 +7,7 @@
 .word-cloud .w-1 { font-size: var(--fs-body); }
 .word-cloud .w-2 { font-size: var(--fs-h3); }
 .word-cloud .w-3 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
-.word-cloud .tone-1 { background: var(--accent); color: var(--cream); }
+.word-cloud .tone-1 { background: var(--accent-fill); color: var(--cream); }
 .word-cloud .tone-2 { border: 2px solid var(--accent); color: var(--accent); background: var(--paper); }
 .word-cloud .tone-3 { background: var(--accent-tint); color: var(--ink); }
 .words-note { margin: var(--s4) auto 0; text-align: center; color: var(--muted); }
@@ -39,7 +39,7 @@
    of the panel's words, restarted by each pick and never in the way of the next one; with
    reduced motion there is no fade at all. */
 .words-panel { max-width: 42rem; margin: var(--s5) auto 0; background: var(--paper); border-radius: var(--r-card); padding: var(--s4) var(--s5); text-align: center; min-height: 9.75rem; }
-.words-panel-topic { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: .02em; color: var(--accent); }
+.words-panel-topic { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-display); text-transform: uppercase; letter-spacing: -.01em; color: var(--accent); }
 .words-quote { margin: var(--s2) 0 0; font-size: var(--fs-h3); font-weight: 600; line-height: 1.4; }
 @media (prefers-reduced-motion: no-preference) {
   .words-panel.words-swap > * { animation: word-quote-in .15s var(--ease-out) both; }

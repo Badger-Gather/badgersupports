@@ -354,10 +354,13 @@ test("the published site shows Connect's events, each page its own, and no sampl
   const prototype = loadContent();
   assert.ok(prototype.pages.some((p) => p.path.startsWith(TEAM_PATH) && p.path !== TEAM_PATH), "(the prototype has them, so the check above means something)");
 
-  // With nobody published, the team page says so once, and an empty group's heading is left out.
+  // With nobody published, the team page says so once per empty block: WF89-74 deliberately
+  // gives the advisors block its own empty line (team.noneAdvisors) and keeps the block (and
+  // its Advisors heading) on the page, so the pagehead link to its anchor never dangles.
+  // This supersedes the earlier one-notice / no-Advisors-heading expectations.
   const team = read(path.join(TEAM_PATH.slice(1), "index.html"));
-  assert.equal(team.match(/class="team-none"/g)?.length, 1);
-  assert.doesNotMatch(team, /Advisors &amp; Campus Partners<\/h2>/);
+  assert.equal(team.match(/class="team-none"/g)?.length, 2);
+  assert.match(team, /Advisors &amp; Campus Partners<\/h2>/);
   // Profiles are public unless their owner turns them off, so the page never says a person chooses to share one.
   assert.doesNotMatch(team.match(/<p class="team-none">[^<]*<\/p>/)?.[0] ?? "", /choose|opt[- ]in|share theirs/i,
     "the empty team page says profiles are shared by choice");
@@ -365,12 +368,23 @@ test("the published site shows Connect's events, each page its own, and no sampl
 
   // The live site, not a prototype: no notice saying so, and open to search engines.
   assert.doesNotMatch(read("index.html"), /class="proto"|noindex/);
-  assert.doesNotMatch(read("robots.txt"), /Disallow: \/\s*$/m);
-  // Crawler policy (X3): robots.txt asks for a From address and points at the page that says so; it names no
-  // private address beyond the two whole areas, and the sitemap lists the policy page.
+  // Crawler policy (X3, as amended by the exposure fixes, 30 November 2026): robots.txt asks for a From
+  // address and points at the page that says so; the general group refuses only the API area and never
+  // names the staff sign-in address; the named AI training crawlers are refused everywhere; and the
+  // sitemap lists the policy page.
   const robots = read("robots.txt");
   assert.match(robots, /^# Crawlers: please send a working email address in the HTTP From header \(https:\/\/[^)]+\/crawlers\/\)\.$/m);
-  assert.deepEqual(robots.match(/^Disallow: .*$/gm), ["Disallow: /staff/", "Disallow: /api/"]);
+  assert.doesNotMatch(robots, /\/staff\//, "robots.txt names no staff address");
+  const groups = robots.split(/\n\n+/);
+  const general = groups.find((g) => /^User-agent: \*$/m.test(g));
+  assert.ok(general, "a general crawler group");
+  assert.deepEqual(general.match(/^Disallow: .*$/gm), ["Disallow: /api/"], "the general group refuses the API area only");
+  const ai = groups.find((g) => /GPTBot/.test(g));
+  assert.ok(ai, "a named AI crawlers group");
+  for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "Applebot-Extended", "Bytespider", "anthropic-ai", "cohere-ai"])
+    assert.match(ai, new RegExp(`^User-agent: ${bot}$`, "m"), `${bot} is named`);
+  assert.deepEqual(ai.match(/^Disallow: .*$/gm), ["Disallow: /"], "the named AI crawlers are refused everywhere");
+  assert.doesNotMatch(ai, /User-agent: (Googlebot|Bingbot|DuckDuckBot)/, "ordinary search engines are not in the refused group");
   assert.match(read("sitemap.xml"), /<loc>[^<]+\/crawlers\/<\/loc>/);
   assert.match(read("crawlers/index.html"), /HTTP From header/);
   // The page speaks for this site only: badgerspill.org asks every crawler to stay off (Exchange SPILL-CRAWLER-CONTACT).

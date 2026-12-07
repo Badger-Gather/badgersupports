@@ -10,6 +10,13 @@
       "id": "b-eb-head",
       "frame": "panel",
       "type": "pagehead",
+      "links": [
+        {
+          "label": "Back to About Badger Supports",
+          "href": "/about/what-we-do/",
+          "icon": "back"
+        }
+      ],
       "title": "Badger Supports Statement on Equity & Belonging",
       "body": [
         "Badger Supports is dedicated to empowering students at the University of Wisconsin–Madison by fostering inclusive communities that support each individual’s identity, mental health, and daily life. Badger Supports’ commitment to Diversity, Equity, and Inclusion is one of the cornerstones to our mission to cultivate an inclusive environment for students of diverse races, ethnicities, religions, genders, sexual orientations, nationalities, citizenship statuses, socioeconomic backgrounds, and abilities."

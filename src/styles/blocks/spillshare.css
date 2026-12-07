@@ -9,18 +9,21 @@
 .share-code {
   background: var(--spill-ink); color: var(--spill-panel);
   border-radius: var(--r-card); padding: var(--s3) var(--s4);
-  margin: 0 0 var(--s2); overflow-x: auto;
+  margin: 0 0 var(--s2); overflow-x: auto; max-width: 100%;
+  white-space: pre-wrap; word-break: break-all;
 }
+.spill-share-card .spill-words { min-width: 0; }
 .share-code code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: .875rem; line-height: 1.55;
   white-space: pre-wrap; word-break: break-all;
 }
 .share-copied { font-weight: 700; margin-top: var(--s2); }
+.share-failed { font-weight: 700; margin-top: var(--s2); }
 .share-more { margin: 0 0 var(--s5); border-top: var(--hairline); }
-.share-more summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-top: var(--s2); font-weight: 700; color: var(--accent-deep); cursor: pointer; list-style: none; }
+.share-more summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-block: var(--s2); font-weight: 700; color: var(--accent-deep); cursor: pointer; list-style: none; }
 .share-more summary::-webkit-details-marker { display: none; }
-.share-more summary svg { width: 2rem; height: 2rem; padding: .42rem; border-radius: 50%; border: 2px solid currentColor; flex: none; transition: transform .3s ease; }
+.share-more summary svg { width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%; border: 2px solid currentColor; flex: none; transition: transform .3s ease; }
 .share-more[open] summary svg { transform: rotate(45deg); }
 .share-more-body { padding-top: var(--s2); }
 .share-more-body .share-code-box { margin-bottom: 0; }

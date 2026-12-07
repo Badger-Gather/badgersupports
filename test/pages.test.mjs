@@ -85,7 +85,7 @@ test("the peer support groups page leads with how to join: drop in, the week wit
   assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-how", "b-pg-talk", "b-pg-activities", "b-pg-hub", "b-pg-spill", "b-pg-request", "b-pg-note"]);
   assert.match(block(page, "b-pg-intro"), /<p class="feature-primary"><a href="#b-pg-days" class="btn btn--big">/, "one main action near the top");
   assert.doesNotMatch(block(page, "b-pg-intro"), /Your First Visit/, "the visit steps live with the week, not in the header");
-  assert.match(page, /<section class="directions band is-section" id="get-directions"[^>]*data-block="b-pg-hub">/);
+  assert.match(page, /<section class="directions band is-section frame frame--dotted" id="get-directions"[^>]*data-block="b-pg-hub">/);
   assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
   assert.match(block(page, "b-pg-intro"), /href="\/join\/email-list\/#b-form-email-list"[^>]*><span class="go-label">Join Our Email List</, "the email list hero link lands on the form itself, not the top of its page");
 
@@ -126,7 +126,7 @@ test("on a phone the peer page's sections stand in the page's own order, the ord
   // the hero keeps the anchor that lands on the week, and the week's section keeps its own id
   const page = read("join/peer-support-groups/index.html");
   assert.match(block(page, "b-pg-intro"), /<a href="#b-pg-days" class="btn btn--big">/, "Find a Group This Week still points at the week");
-  assert.match(page, /<section class="cards cards--days band" id="b-pg-days"/, "the week's section keeps its own id");
+  assert.match(page, /<section class="cards cards--days band frame frame--quiet" id="b-pg-days"/, "the week's section keeps its own id");
   assert.match(block(page, "b-pg-activities"), /<span class="go-label">Learn More on Our Ribbons Page<\/span>/, "the ribbon card's link names the page it goes to");
 });
 
@@ -405,6 +405,6 @@ test("each application, the letter form and the four request forms is open on it
 test("404 recovery gives direct useful routes without changing status/indexing policy", () => {
   const page = read("404.html");
   const recovery = block(page, "b-404");
-  for (const target of ["/", "/join/peer-support-groups/", "/resources/", "mailto:directors@badgersupports.org"]) assert.ok(recovery.includes(`href="${target}"`), target);
+  for (const target of ["/", "/join/peer-support-groups/", "/resources/", "mailto:hello@badgersupports.org"]) assert.ok(recovery.includes(`href="${target}"`), target);
   assert.match(page, /noindex/);
 });

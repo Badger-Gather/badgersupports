@@ -33,9 +33,8 @@ export default {
     const n = Math.min(b.show || 8, notes.length);
     const shown = pick(notes, n, ctx.today);
     return html`<section class="wall band" aria-labelledby="${b.id}-h" data-block="${b.id}" data-wall="${n}"><div class="wrap">
-  <div class="wall-head"><div><h2 id="${b.id}-h">${b.title}</h2>${b.intro ? html`<p>${b.intro}</p>` : ""}</div>${notes.length > n ? html`<button type="button" class="btn btn--quiet" data-wall-more hidden>${b.more || ctx.t("wall.more")}</button>` : ""}</div>
+  <div class="wall-head"><div><h2 id="${b.id}-h">${b.title}</h2>${b.intro ? html`<p>${b.intro}</p>` : ""}</div>${notes.length > n || b.contribute ? html`<div class="wall-actions">${notes.length > n ? html`<button type="button" class="btn btn--quiet" data-wall-more hidden>${b.more || ctx.t("wall.more")}</button><button type="button" class="btn btn--quiet" data-wall-back hidden>${ctx.t("wall.back")}</button>` : ""}${b.contribute ? go(ctx, b.contribute.href, b.contribute.label) : ""}</div>` : ""}</div>
   ${ctx.data.wallSample ? html`<p class="sample-note">${ctx.data.wallSample}</p>` : ""}
-  ${b.contribute ? html`<p>${go(ctx, b.contribute.href, b.contribute.label)}</p>` : ""}
   <ul class="notes" aria-live="polite">${shown.map((t) => html`<li class="note">${t}</li>`)}</ul>
   ${notes.length > n ? jsonIsland(`${b.id}-notes`, notes) : ""}
 </div></section>`;

@@ -33,7 +33,7 @@
 import { html } from "../html.mjs";
 import { go, link } from "../context.mjs";
 import { icon } from "../icons.mjs";
-import { dateParts, timeRange } from "../events.mjs";
+import { dateParts, timeRange, yearPart } from "../events.mjs";
 
 const TZ = "America/Chicago";
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -62,11 +62,11 @@ export function eventCard(ctx, e, today) {
   const when = e.allDay ? ctx.t("explore.events.allDay") : timeRange(chicagoHm(e.start), e.end ? chicagoHm(e.end) : null, ctx.t);
   const [first, ...rest] = e.sources;
   return html`<li class="cecard${e.badger ? " is-badger" : ""}">
-    <div class="cecard-date${date === today ? " is-today" : ""}" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div>
+    <div class="cecard-date${date === today ? " is-today" : ""}" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span>${p.year !== Number(String(today).slice(0, 4)) ? html`<span class="yr">${p.year}</span>` : ""}</div>
     <div class="cecard-body">
       <h3>${first?.url ? link(ctx, first.url, e.title) : e.title}</h3>
       ${e.badger ? html`<p class="cecard-program">${ctx.t("explore.events.program")}</p>` : ""}
-      <p class="cecard-meta"><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${date === today ? html`<span class="cecard-today">${ctx.t("schedule.today")}</span> ` : ""}${when}${e.place ? html` · ${e.place}` : ""}</p>
+      <p class="cecard-meta"><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}${yearPart(date, today)}, </span>${date === today ? html`<span class="cecard-today">${ctx.t("schedule.today")}</span> ` : ""}${when}${e.place ? html` · ${e.place}` : ""}</p>
       ${e.organizer ? html`<p class="cecard-org">${e.organizer}</p>` : ""}
       ${e.blurb ? html`<p class="cecard-blurb">${e.blurb}</p>` : ""}
       ${e.cost ? html`<p class="cecard-cost">${e.cost}</p>` : ""}
@@ -153,17 +153,17 @@ export default {
   <div class="ce-status" aria-live="polite">
     <p class="ce-count" data-ce-count>${total ? ctx.t(total === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: total }) : ctx.t("explore.events.count.none")}</p>
     ${data.updated ? html`<p class="ce-updated" data-ce-updated>${ctx.t("explore.events.updated", { when: updatedWords(data.updated) })}</p>` : ""}
+    <p class="ce-stale" data-ce-stale ${data.stale ? "" : "hidden"}>${data.stale ? ctx.t("explore.events.stale") : ""}</p>
   </div>
   <p class="ce-retry" data-ce-retry hidden><button type="button" class="btn btn--quiet" data-ce-retrybtn>${ctx.t("explore.events.retry")}</button></p>
   <div data-ce-list>
     ${badgerTonight.length ? html`<div class="ce-group">${groupHead(`${ctx.t("explore.events.name.badger")} ${ctx.t("explore.events.window.tonight")}`)}<ol class="cecards">${badgerTonight.map((e) => eventCard(ctx, e, ctx.today))}</ol></div>` : ""}
-    ${restTonight.length ? html`<div class="ce-group">${groupHead(ctx.t("explore.events.window.tonight"))}<ol class="cecards">${restTonight.map((e) => eventCard(ctx, e, ctx.today))}</ol></div>` : ""}
+    ${restTonight.length ? html`<div class="ce-group">${groupHead(`${ctx.t("explore.events.name.others")} ${ctx.t("explore.events.window.tonight")}`)}<ol class="cecards">${restTonight.map((e) => eventCard(ctx, e, ctx.today))}</ol></div>` : ""}
   </div>
   <p class="ce-more-row" data-ce-more-row hidden><button type="button" class="btn ce-more-btn" data-ce-more>${ctx.t("explore.events.showMore")}</button></p>
   <div class="cecal" data-ce-cal hidden></div>
   <div class="ce-none" data-ce-none ${tonight.length ? "hidden" : ""}>
-    <h3>${ctx.t("explore.events.none.title")}</h3>
-    <p>${ctx.t("explore.events.none.body")}</p>
+    ${tonight.length ? html`<h3>${ctx.t("explore.events.none.title")}</h3><p>${ctx.t("explore.events.none.body")}</p>` : html`<h3>${ctx.t("explore.events.noneTonight.title")}</h3><p>${ctx.t("explore.events.noneTonight.body")}</p><p class="ce-none-actions"><button type="button" class="btn btn--quiet" data-ce-goto="today">${ctx.t("explore.events.window.today")}</button> <button type="button" class="btn btn--quiet" data-ce-goto="all">${ctx.t("explore.events.window.all")}</button></p>`}
   </div>
 </div></section>`;
   },
