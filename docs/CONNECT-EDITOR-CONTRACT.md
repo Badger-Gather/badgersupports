@@ -293,7 +293,7 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 
 ### Team — `team`
 
-Reads: `team`, `teamSample`, `teamState` · analytics: `page` · photos load lazy · browser module `secnav.js`
+Reads: `team`, `teamSample`, `teamState` · analytics: `page` · photos load lazy
 
 | Field | Type | |
 |---|---|---|

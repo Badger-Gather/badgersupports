@@ -100,31 +100,3 @@ test("What We Do and the FAQ open with one heading and one big button", () => {
   }
   assert.match(section(read("about/what-we-do/index.html"), "b-wwd-craft"), /class="[^"]*\bis-flip\b/);
 });
-
-/* The roster's ground and its group bar (owner, 7 Dec 2026: the cream ground and the
-   composition rejected). The block frame is the red panel, not the quiet shelf; and the
-   bar the block renders is the section navigation, so the block must load the script
-   that marks the group in view — without it no segment is ever marked and the bar can
-   name a different group from the one on screen (the directions and places blocks,
-   which render the same bar, declare it). */
-test("the roster sits in the block frame and loads the script its group bar needs", async () => {
-  const def = (await import("../src/render/blocks/team.mjs")).default;
-  assert.ok([].concat(def.client || []).includes("secnav.js"), "the team block declares secnav.js");
-  const page = read("about/our-team/index.html");
-  assert.match(section(page, "b-team"), /class="[^"]*\bframe--block\b/, "the roster's frame is the block panel");
-  assert.match(section(page, "b-team-advisors"), /class="[^"]*\bframe--quiet\b/, "the advisors keep the quiet shelf");
-});
-
-/* The directory composition (owner, 7 Dec 2026, second pass: "more thoughtfully
-   designed, something that makes it feel more legit"). On this page a person card is
-   a directory entry: the photo or monogram in a round medallion, the name as the
-   card's first line, the role or title as the line under it — so the roster's role
-   stands in the third row, not over the photo; and the sample-profiles note sits as
-   a quiet line under the heading, not in a box. These pin the stylesheet rules that
-   carry the composition, in the manner of header-buttons.test.mjs. */
-test("the team page's cards are directory entries, and its note is a line, not a box", () => {
-  const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
-  assert.match(css, /\[data-page="pg-about-team"\] \.team \.person-photo \{[^}]*border-radius: 50%/, "the photo or monogram sits in a round medallion");
-  assert.match(css, /\[data-page="pg-about-team"\] \.team \.person\.is-role \.person-role,\n\s*\[data-page="pg-about-team"\] \.team \.person\.is-title \.person-role \{ grid-row: 3/, "the role or title stands under the name");
-  assert.match(css, /\[data-page="pg-about-team"\] \[data-block="b-team"\] \.sample-note \{[^}]*border: none/, "the sample note carries no box");
-});

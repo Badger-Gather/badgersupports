@@ -39,7 +39,6 @@ export default {
   label: "Team",
   fields: { title: "text!", heading: "choice:h1|h2", lead: "text", photos: "media[]", source: "source!", groups: "teamgroups!", card: "choice:role|title" },
   data: ["team", "teamSample", "teamState"],
-  client: "secnav.js",
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {

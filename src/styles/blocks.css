@@ -550,6 +550,31 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .door.is-primary .door-link:focus-visible { outline-offset: 2px; }
 /* the homepage's short doors */
 .involve.is-compact .door-link { padding: var(--s5); }
+/* The homepage's doors leave the cream shelf for the same workshops blue as the
+   workshop previews above them (owner, 7 Dec 2026): the coloured block frame
+   (frame "block" in home.json) with the workshops family laid on as the section's
+   accent and the paper redeclared against it, the same laying-on as the workshops
+   section. The doors themselves do not move: each already wears its own programme,
+   so the white doors keep their words and the red Volunteer door keeps its red —
+   it stands on the blue as it stood on the cream. Only the section's heading turns
+   cream, to stand on the ground, and the focus ring takes the cream with it. In
+   the dark theme the paper is declared again against the blue itself, as there. */
+[data-page="pg-home"] [data-block="b-home-involved"] {
+  --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light);
+  --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash);
+  --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep);
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent);
+}
+[data-page="pg-home"] [data-block="b-home-involved"] > .wrap { padding-block: var(--s5); overflow: clip; }
+[data-page="pg-home"] [data-block="b-home-involved"] h2 { color: var(--cream); }
+[data-page="pg-home"] [data-block="b-home-involved"] :focus-visible { outline-color: var(--focus-on-red); }
+html.a11y-dark [data-page="pg-home"] [data-block="b-home-involved"] {
+  --tex-block:
+    linear-gradient(color-mix(in srgb, #304674 50%, transparent), color-mix(in srgb, #304674 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) #304674;
+}
 /* its own page: the doors stand on the red */
 /* the band is drawn by the heading's own box, so it grows with the photos beside the heading and
    always ends a little way into the doors */
@@ -1166,6 +1191,55 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
   .act-prompt { font-size: 1.6rem; }
 }
 
+/* The homepage's workshop previews leave the cream shelf for the workshops blue
+   (owner, 7 Dec 2026): the section takes the coloured block frame (frame "block" in
+   home.json) with the workshops family laid on as its accent, the way a programme
+   lays it on — the family is reset on the section and the paper redeclared against
+   it, as tokens.css declares the paper again wherever a programme is named, because
+   a var() inside --tex-block resolves where --tex-block is declared. Everything in
+   the section that wore the brand red wears the blue family now: the white panel's
+   outline and its headings draw in --ws as they did, the "you" disc and the bingo
+   stamp in --accent-fill, the request button in --accent-fill with the deep shade
+   under a pointer, the about pill in the accent's shades. What stands on the blue
+   itself turns cream: the section's heading and its lead. In the dark theme the
+   family lightens for words, which would pale the ground with it, so the ground
+   keeps the blue itself, as the hero keeps the brand red (tokens.css, 2 Dec 2026):
+   the paper is declared again against the blue, and the tab in view keeps the deep
+   shade its words are read in. */
+[data-page="pg-home"] [data-block="b-home-workshops"] {
+  --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light);
+  --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash);
+  --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep);
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent);
+}
+[data-page="pg-home"] [data-block="b-home-workshops"] > .wrap { padding-block: var(--s5); overflow: clip; }
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-head h2,
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-head .lead { color: var(--cream); }
+/* the focus ring is the workshops blue itself, so on the blue ground the ring takes
+   the cream the footer wears on its red (--focus-on-red), as the team panel does */
+[data-page="pg-home"] [data-block="b-home-workshops"] :focus-visible { outline-color: var(--focus-on-red); }
+html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] {
+  --tex-block:
+    linear-gradient(color-mix(in srgb, #304674 50%, transparent), color-mix(in srgb, #304674 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) #304674;
+}
+html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[aria-selected="true"] { color: #26385D; }
+/* the tabs take the blue family's own dress on the blue ground (owner, 7 Dec 2026):
+   the tab in view stands in the light shade with its words and its number in the
+   deep shade — the family's own split, the light shade for big fills and the deep
+   shade for words (tokens.css) — and the tabs not in view stand open on the ground,
+   their cream words inside the light shade's outline, so the four read as one set
+   and the one in view is told by its fill */
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab {
+  background: transparent; border-color: var(--workshops-light); color: var(--cream);
+}
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab:hover { color: var(--cream); border-color: var(--workshops-light); }
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[aria-selected="true"] {
+  background: var(--workshops-light); border-color: var(--workshops-light); color: var(--workshops-deep);
+}
+
 /* ============ text: a titled section puts its heading beside the words, as questions do ============ */
 .text-block h1 { font-size: var(--fs-page); color: var(--accent); margin-bottom: var(--s3); }
 .text-block h2 { margin-bottom: var(--s3); }
@@ -1725,81 +1799,6 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 [data-page="pg-about-team"] .person-role { font-size: 1rem; overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
 [data-page="pg-about-team"] .person-name { font-size: var(--fs-h3); font-weight: 700; }
 [data-page="pg-about-team"] .person.is-role .person-role { display: grid; align-items: end; }
-/* The roster itself (owner, 7 Dec 2026: the cream ground and the composition rejected —
-   "poorly designed... try again"). The block frame carries the panel now: the brand red
-   ground the hero and the closing call to action wear (frame "block" in about-team.json),
-   so the white person cards sit on the red the way the style guide's cards sit on the
-   cream. What stands on the red turns cream: the section heading and the group headings,
-   which also give up their centring and take the page head's left place, so the heading
-   sits with its section. The group bar wraps inside the panel instead of scrolling
-   sideways past its edge, and stands in the deep red with the group in view on cream —
-   the block now loads secnav.js (team.mjs), so the mark is real and names the group the
-   reader is looking at. The advisors block below keeps the quiet shelf it had. */
-[data-page="pg-about-team"] [data-block="b-team"] > .wrap { padding-block: var(--s5); overflow: clip; }
-[data-page="pg-about-team"] [data-block="b-team"] .team-head { justify-items: start; text-align: left; }
-[data-page="pg-about-team"] [data-block="b-team"] .team-head h2 { color: var(--cream); }
-[data-page="pg-about-team"] [data-block="b-team"] .team-group-h { text-align: left; color: var(--cream); }
-[data-page="pg-about-team"] [data-block="b-team"] .secnav ul { flex-wrap: wrap; overflow-x: visible; background: var(--red-deep); }
-[data-page="pg-about-team"] [data-block="b-team"] .secnav-item { color: var(--cream); }
-[data-page="pg-about-team"] [data-block="b-team"] .secnav-item:hover { background: var(--red); }
-[data-page="pg-about-team"] [data-block="b-team"] .secnav-item[aria-current="location"] { background: var(--cream); color: var(--red-deep); box-shadow: none; }
-[data-page="pg-about-team"] [data-block="b-team"] :focus-visible { outline-color: var(--focus-on-red); }
-/* at phone width the bar wraps to a row of its own per group, where the pill radius would
-   round the whole bar into a blob; it takes the card radius the stack variant uses instead */
-@media (max-width: 860px) {
-  [data-page="pg-about-team"] [data-block="b-team"] .secnav ul { border-radius: var(--r-card); }
-}
-/* Second pass on this page's team blocks (owner, 7 Dec 2026, on the red-ground pairs:
-   "have the Our Team area be more thoughtfully designed, something that makes it feel
-   more legit"). Composition only — every word, photo and person stands as it was.
-
-   The header composes as one unit: the heading, the sample-profiles note as a quiet
-   line directly under it (no box — the boxed note read as a search field), then the
-   group bar, with a measured gap before the first group.
-
-   A person card is a directory entry, not a poster: the photo or monogram sits in a
-   ringed medallion at directory scale, the name stands under it as the card's first
-   line, and the role or title follows beneath it as a small line — the order
-   the card's own link already reads aloud ("name, role"). Rows still share their
-   three lines through the subgrid, so neighbours stay in step. The advisors' cards
-   take the same composition on their shelf, and their heading takes the same left
-   place as the roster's, so the page's two directories read as one system. */
-[data-page="pg-about-team"] [data-block="b-team"] .sample-note {
-  display: block; max-width: none; margin: var(--s2) 0 0; padding: 0;
-  border: none; border-radius: 0; background: none; color: var(--cream);
-}
-[data-page="pg-about-team"] [data-block="b-team"] .secnav + .team-group { margin-top: var(--s6); }
-[data-page="pg-about-team"] [data-block="b-team"] .team-group-h {
-  display: flex; align-items: center; gap: var(--s4); letter-spacing: .04em; margin-bottom: var(--s4);
-}
-[data-page="pg-about-team"] [data-block="b-team"] .team-group-h::after {
-  content: ""; flex: 1 1 auto; height: 2px; border-radius: 2px;
-  background: color-mix(in srgb, var(--cream) 45%, transparent);
-}
-[data-page="pg-about-team"] .team .people { row-gap: var(--s5); }
-[data-page="pg-about-team"] .team .person-link { padding: var(--s5) var(--s4) var(--s4); row-gap: var(--s3); }
-[data-page="pg-about-team"] .team .person-photo {
-  width: 9rem; max-width: 72%; margin-inline: auto; border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
-}
-[data-page="pg-about-team"] .team .monogram { font-size: 2.5rem; }
-[data-page="pg-about-team"] .team .person.is-role .person-role { order: 0; align-items: start; }
-@supports (grid-template-rows: subgrid) {
-  [data-page="pg-about-team"] .team .person.is-role .person-photo,
-  [data-page="pg-about-team"] .team .person.is-title .person-photo { grid-row: 1; }
-  [data-page="pg-about-team"] .team .person.is-role .person-name,
-  [data-page="pg-about-team"] .team .person.is-title .person-name { grid-row: 2; }
-  [data-page="pg-about-team"] .team .person.is-role .person-role,
-  [data-page="pg-about-team"] .team .person.is-title .person-role { grid-row: 3; align-self: start; }
-}
-[data-page="pg-about-team"] [data-block="b-team"] .person-role {
-  font-size: var(--fs-small); font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
-}
-[data-page="pg-about-team"] [data-block="b-team-advisors"] .team-head { justify-items: start; text-align: left; }
-@media (max-width: 860px) {
-  [data-page="pg-about-team"] .team .person-photo { width: 6.5rem; }
-  [data-page="pg-about-team"] .team .monogram { font-size: 2rem; }
-}
 [data-page="pg-about-team"] [data-block="b-team-head"] { padding-block: var(--s5); }
 [data-page="pg-about-team"] [data-block="b-team-head"] h1 { font-size: var(--fs-page); }
 [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-photos { grid-template-rows: repeat(2, 8rem); }
@@ -3029,6 +3028,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
+/* Find Your Fellow Badgers takes the programme pages' own band instead (owner,
+   7 Dec 2026): the coldpress paper under the brand's red wash (--tex-wash, the
+   ground the inner pages' headings and programme sections sit on), inside the
+   quiet frame the section already wears. Nothing inside moves — the four cards
+   carry no boxes of their own, so their titles stand on the band in their
+   programmes' colours, the one ground of the set those colours all read on. */
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-glance"].frame--quiet > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
 /* the team opening's framed head at phone width: the frame's full spacing made the

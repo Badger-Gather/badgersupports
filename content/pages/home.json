@@ -178,7 +178,7 @@
     },
     {
       "id": "b-home-workshops",
-      "frame": "quiet",
+      "frame": "block",
       "type": "workshops",
       "anchor": "workshops",
       "title": "Wellness Workshops",
@@ -455,7 +455,7 @@
     },
     {
       "id": "b-home-involved",
-      "frame": "quiet",
+      "frame": "block",
       "type": "involve",
       "title": "Get Involved",
       "items": [

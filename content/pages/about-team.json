@@ -30,7 +30,7 @@
     },
     {
       "id": "b-team",
-      "frame": "block",
+      "frame": "quiet",
       "type": "team",
       "title": "Our Team",
       "source": "team",
