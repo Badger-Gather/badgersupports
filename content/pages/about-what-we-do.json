@@ -284,7 +284,7 @@
     },
     {
       "id": "b-wwd-more",
-      "frame": "quiet",
+      "frame": "block",
       "type": "cards",
       "variant": "activities",
       "title": "More Ways We Show Up",
