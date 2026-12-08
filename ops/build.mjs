@@ -76,6 +76,7 @@ import { recordsStandingProblems } from "./write-back.mjs";
 import { nextDated, rowsBetween } from "../src/render/events.mjs";
 import { eventIcs, icsPath, hasCalendarTimes } from "../src/render/ics.mjs";
 import { feedConfig, feedRuleProblems, readConnectFeed, seriesIds } from "./connect-feed.mjs";
+import { withCraftActivityOptions } from "./craft-options.mjs";
 import { wallWithDefaults } from "./wall-defaults.mjs";
 import { fetchCampusEvents, fixtureCampusEvents, mergeCampusEvents, fromConnectRows } from "./campus-feed.mjs";
 import { addDays } from "../src/render/events.mjs";
@@ -378,6 +379,9 @@ export function loadContent({ production = false, launch = production, textEdits
   }
   // Each form is served in its own state; an open one outside its shipped intake window is served closed (src/shared/form-window.mjs).
   for (const def of Object.values(forms)) for (const p of windowProblems(def)) problems.push(`content/forms/${def.key}.json: ${p.code} at ${p.at}`);
+  // The Programming Feedback craft choices are generated from the events list just read
+  // (ops/craft-options.mjs); a list with no craft nights keeps the definition's own options.
+  if (forms["programming-feedback"]) forms["programming-feedback"] = withCraftActivityOptions(forms["programming-feedback"], events);
   const served = servedForms(forms, now);
   if (launch) for (const def of Object.values(served)) for (const p of definitionProblems(def)) problems.push(`launch: content/forms/${def.key}.json: ${p.code} at ${p.at || "(form)"}`);
   if (problems.length) throw Object.assign(new Error(`The content has ${problems.length} problem(s):\n  ${problems.join("\n  ")}`), { problems });

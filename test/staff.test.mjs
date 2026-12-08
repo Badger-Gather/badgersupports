@@ -968,7 +968,9 @@ test("opening the staff page sends nothing, and Try again sends only the forms t
   const send = async (path, body) => (await (await handle(post(path, body), ip())).json()).ref;
   const workshop = await send("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0401-aaaa" }));
   const feedback = await send("/api/forms/programming-feedback/submit", {
-    _form: "programming-feedback", _version: "1", _key: "k-0402-bbbb", category: "craft", craft_activity: "bracelets_f26", craft_enjoyed: "Calm room.",
+    // craft_activity's choices are generated at build time from the craft nights list
+    // (ops/craft-options.mjs); in the fixture build its newest choice is painting_night.
+    _form: "programming-feedback", _version: "1", _key: "k-0402-bbbb", category: "craft", craft_activity: "painting_night", craft_enjoyed: "Calm room.",
   });
   await deliveriesSettled();
   // Both failed once and are due again; Connect now takes anything it is sent.
