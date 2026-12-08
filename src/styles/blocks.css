@@ -450,6 +450,10 @@
 [data-program="peer"] .visit-event .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-fill-deep); }
 [data-program="peer"] .visit-event .go { background: var(--cream); border-color: var(--cream); color: var(--accent-fill-deep); }
 [data-program="peer"] .visit-event .go:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-fill-deep); }
+/* Ended on the filled card, the time line keeps the card's own cream: the ended mark
+   takes .ev-time to --muted everywhere, and muted on the green reads at about 1.3:1.
+   Its place, words and lighter weight are unchanged; only the colour stays cream. */
+[data-program="peer"] .visit-event.ev.is-past .ev-time { color: var(--cream); }
 .visit-notice { margin-top: var(--s3); font-weight: 600; }
 .not-therapy { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); color: var(--muted); font-size: var(--fs-small); }
 
