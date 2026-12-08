@@ -15,6 +15,22 @@ node ops/scheduled.mjs --list  # the stages, named, running nothing
   gates and the build, no suites). The full check set runs once, on the assembled set, before
   a publish, and nightly (the GitHub nightly workflow; the scheduled run below is the local
   form of the same rhythm). No small branch runs the full set on its own.
+- **Set size: 1-3 changes, and the run that counts** (7 December 2026). A **set** is the group
+  of changes assembled together for one publish; a **change** is one board card, built on one
+  branch. **A set carries 1-3 changes.** At 4 or more changes, the set is split into smaller
+  sets of 1-3 before it is assembled; the oldest changes, and any flagged `next_set_auto` on
+  the board, form the first set (the weekly slot in the board's README). The full check set -
+  `node ops/check.mjs` in full, not `--fast`, with `--browser` for the publish gate, exactly as
+  the laptop publish file runs it - runs once on the **assembled result**, the tree that will
+  actually publish with every change in the set merged in, before any publish. **That
+  combined-result run is the run that counts**: a green run on an individual branch does not
+  count toward a publish, and where the gate is run in shards, the shards together are that
+  one run - a single shard on its own does not count. The machinery reports the set size; it
+  does not enforce it: a check run given its set context (`--set-changes=<branch-or-card,...>`,
+  `--set-size=<n>`, or `SET_CHANGES` / `SET_SIZE` in the environment) prints the count and
+  this rule at the start, and `--set-report` with the same context prints that line alone. No
+  run fails, and no landing or publish stops, for set size alone: the gates report, never
+  block (Nicholas, 28 November 2026).
 - **When:** after every merge pass, before the publish that follows it; and weekly whether
   or not anything merged. `node ops/scheduled.mjs --print-plist` prints a launchd entry for
   the weekly run (Saturday 09:30 local); installing it is the owner's one step, and until it

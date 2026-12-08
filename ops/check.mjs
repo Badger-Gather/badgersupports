@@ -5,6 +5,11 @@
  *   node ops/check.mjs --version-history # include the local history review for a release candidate
  *   node ops/check.mjs --no-media   # away from the laptop: placeholders for the photos. Not a publish's gate
  *   node ops/check.mjs --fast       # the quick check: the source gates and the build, no suites.
+ *   node ops/check.mjs --set-changes=<branch-or-card,...> | --set-size=<n>
+ *                                   # a publish/set run: print the set size and the 1-3 rule at
+ *                                   # the start (report only - never changes a verdict or an exit
+ *                                   # code). SET_CHANGES / SET_SIZE in the environment do the same.
+ *   node ops/check.mjs --set-report # print that set-size line and nothing else, and exit 0.
  *                                   # A small build's run (docs/VERIFICATION-RHYTHM.md): the full set
  *                                   # runs on the assembled set before a publish, and nightly.
  *
@@ -24,6 +29,32 @@ import { SUITES, runSuite, judgeSuite } from "./suites.mjs";
 import { finish } from "./finish.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
+
+/* SET SIZE, REPORT ONLY (7 December 2026 - docs/VERIFICATION-RHYTHM.md). A set carries 1-3
+   changes (one change = one board card / one branch); at 4 or more the set is split before it
+   is assembled. When a run is given its set context it prints the count and the rule here, at
+   the start. The count never changes a verdict or an exit code: the gates report, they never
+   block (Nicholas, 28 November 2026). */
+const setFlagValue = (name) => {
+  const a = process.argv.slice(2).find((s) => s.startsWith(`--${name}=`));
+  return a == null ? null : a.slice(name.length + 3);
+};
+const SET_LIST = (setFlagValue("set-changes") || process.env.SET_CHANGES || "")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+const SET_SIZE_RAW = setFlagValue("set-size") ?? process.env.SET_SIZE;
+const SET_N = SET_LIST.length || (SET_SIZE_RAW != null && Number.isFinite(Number(SET_SIZE_RAW)) ? Number(SET_SIZE_RAW) : 0);
+if (SET_N > 0) {
+  console.log(`SET SIZE (report only): ${SET_N} change(s) in this set - ${SET_N <= 3 ? "within the 1-3 rule" : "OVER the 1-3 rule: split the set before publishing (report only; this run is not stopped)"}. A set carries 1-3 changes (one change = one board card / one branch); the full check set runs on the assembled result before any publish, and that combined run is the run that counts.`);
+  if (SET_LIST.length) console.log(`  changes: ${SET_LIST.join(", ")}`);
+}
+if (process.argv.includes("--set-report")) {
+  if (!SET_N) console.log("SET SIZE (report only): no set context given - pass --set-changes=<a,b,c> or --set-size=<n> (or set SET_CHANGES / SET_SIZE).");
+  /* The report is the whole run on this path, and a report ends through finish() (ops/finish.mjs):
+     it sets the exit status, then exits once the lines above have drained, so a pipe takes them
+     whole. The await holds the module here until finish() ends the process - nothing below runs. */
+  finish(0);
+  await new Promise(() => {});
+}
 const media = !process.argv.includes("--no-media");
 const fast = process.argv.includes("--fast");
 const results = [];

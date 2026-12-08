@@ -4,6 +4,9 @@ One line per publish, newest first, in the fixed form:
 
 `date · Public vX.Y.Z · commit … · Netlify deploy …`
 
+A publish carries a set of 1-3 changes, and the full check set runs on the assembled set
+before it (docs/VERIFICATION-RHYTHM.md, "Set size").
+
 Publishing stays the owner's, from the laptop publish file (`../PUBLISH-WEBSITE-2026-10-23.command`), which is unchanged. The step that follows a publish, run from this folder once the new deploy is the one answering, writes the next line:
 
 `node ops/record-publish.mjs --deploy <the new deploy's id>`
