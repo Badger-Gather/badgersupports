@@ -3,20 +3,17 @@
 .words h2 { color: var(--accent); text-align: center; margin-inline: auto; max-width: 22ch; margin-bottom: var(--s3); }
 .words-invite { text-align: center; font-weight: 700; color: var(--ink); margin: 0 auto var(--s5); }
 .word-cloud { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); padding: 0; max-width: 64rem; margin-inline: auto; }
-.word-cloud > * { font-family: var(--font-display); font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; border-radius: var(--r-chip); padding: .35em .9em .25em; }
-.word-cloud .w-1 { font-size: var(--fs-body); }
-.word-cloud .w-2 { font-size: var(--fs-h3); }
-.word-cloud .w-3 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+.word-cloud > * { font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; border-radius: var(--r-chip); padding: .35em .9em .25em; }
 .word-cloud .tone-1 { background: var(--accent-fill); color: var(--cream); }
 .word-cloud .tone-2 { border: 2px solid var(--accent); color: var(--accent); background: var(--paper); }
 .word-cloud .tone-3 { background: var(--accent-tint); color: var(--ink); }
 .words-note { margin: var(--s4) auto 0; text-align: center; color: var(--muted); }
 
-/* A word with an example quote is a tab wearing the word's own chip dress: the size, colour
+/* A word with an example quote is a tab wearing the word's own chip dress: the colour
    and shape sit on the button itself, so a tappable word and a plain one stand in the same
    row looking alike. Pointing lifts the chip a step; pressing dips it. The picked word wears
    an ink ring and stays lifted, so the pick reads on all three treatments. */
-.word-pill { border: 0; cursor: pointer; transition: translate var(--t) var(--ease-out), box-shadow var(--t) var(--ease-out); }
+.word-pill { border: 0; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; transition: translate var(--t) var(--ease-out), box-shadow var(--t) var(--ease-out); }
 .word-pill:hover { translate: 0 -2px; box-shadow: var(--lift); }
 .word-pill:active { scale: .96; }
 .word-pill[aria-selected="true"] { outline: 3px solid var(--ink); outline-offset: 2px; translate: 0 -2px; box-shadow: var(--lift); }
@@ -32,19 +29,35 @@
 }
 @keyframes word-rise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
 
-/* The picked word's quote, in place under the cloud: a quiet card on the band, in the dress
-   the pop-up wore, with nothing over the page. Its height is reserved — the min-height is
-   set from the longest quote's measured height at each width (see the handoff) — so quotes
-   of different lengths swap without moving anything below. The swap itself is a short fade
-   of the panel's words, restarted by each pick and never in the way of the next one; with
-   reduced motion there is no fade at all. */
-.words-panel { max-width: 42rem; margin: var(--s5) auto 0; background: var(--paper); border-radius: var(--r-card); padding: var(--s4) var(--s5); text-align: center; min-height: 9.75rem; }
-.words-panel-topic { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-display); text-transform: uppercase; letter-spacing: -.01em; color: var(--accent); }
-.words-quote { margin: var(--s2) 0 0; font-size: var(--fs-h3); font-weight: 600; line-height: 1.4; }
+/* The picked word's quote, in place under the cloud: the student's words are the event,
+   so they stand as a speech card — the check-in result card's dress (paper, a rule-line
+   edge) with the wall note's shadow, left-aligned, a big quote mark in the program colour
+   and the words a step larger than the copy around them. The picked word rides the card's
+   top edge as a name tag in its own chip's treatment — filled, outline or tint, copied
+   across by words.js on each pick — so the card is visibly the word's. Its height is
+   reserved — the min-height is set from the longest quote's measured height at each
+   width (see the handoff) — so quotes of different lengths swap without moving anything
+   below. The swap is the tap's own motion: the quote rises in, the tag pops the way the
+   check-in's picked circle pops, and the card settles a step — restarted by each pick,
+   never in the way of the next one, and with reduced motion there is none of it (words.js
+   never adds the class). */
+.words-panel { position: relative; max-width: 42rem; margin: var(--s5) auto 0; background: var(--paper); border: var(--rule-line); border-radius: var(--r-card); box-shadow: var(--note-shadow); padding: var(--s5) var(--s5) var(--s4); text-align: left; min-height: 10.25rem; }
+.words-panel-topic { position: absolute; top: 0; left: var(--s5); translate: 0 -50%; margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; border-radius: var(--r-chip); padding: .35em .9em .25em; }
+.words-panel-topic.tone-1 { background: var(--accent-fill); color: var(--cream); }
+.words-panel-topic.tone-2 { background: var(--paper); border: 2px solid var(--accent); color: var(--accent); }
+.words-panel-topic.tone-3 { background: var(--accent-tint); color: var(--ink); }
+.words-quote { margin: 0; font-size: clamp(1.3rem, 1.15rem + .7vw, 1.55rem); font-weight: 600; line-height: 1.35; }
+.words-quote::before { content: "\201C"; display: block; font-family: var(--font-display); font-size: 2.75rem; font-weight: 800; line-height: .55; color: var(--accent); margin-bottom: var(--s3); }
 @media (prefers-reduced-motion: no-preference) {
-  .words-panel.words-swap > * { animation: word-quote-in .15s var(--ease-out) both; }
+  .words-panel.words-swap { animation: word-card-in .25s var(--ease-out) both; }
+  .words-panel.words-swap .words-quote { animation: word-quote-in .25s var(--ease-out) both; }
+  .words-panel.words-swap .words-panel-topic { animation: word-tag-pop .25s var(--ease-out) both; }
 }
-@keyframes word-quote-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes word-card-in { from { scale: .985; } to { scale: 1; } }
+@keyframes word-quote-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes word-tag-pop { 0% { scale: .9; } 60% { scale: 1.07; } 100% { scale: 1; } }
 @media (max-width: 560px) {
-  .words-panel { padding: var(--s4); min-height: 12.5rem; }
+  .word-cloud > * { font-size: var(--fs-body); }
+  .words-panel { padding: var(--s5) var(--s4) var(--s4); min-height: 13.25rem; }
+  .words-panel-topic { left: var(--s4); }
 }

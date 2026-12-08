@@ -87,7 +87,7 @@ test("the peer support groups page leads with how to join: drop in, the week wit
   assert.doesNotMatch(block(page, "b-pg-intro"), /Your First Visit/, "the visit steps live with the week, not in the header");
   assert.match(page, /<section class="directions band is-section frame frame--dotted" id="get-directions"[^>]*data-block="b-pg-hub">/);
   assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
-  assert.match(block(page, "b-pg-intro"), /href="\/join\/email-list\/#b-form-email-list"[^>]*><span class="go-label">Join Our Email List</, "the email list hero link lands on the form itself, not the top of its page");
+  assert.doesNotMatch(block(page, "b-pg-intro"), /more-links/, "the intro keeps one main action and no secondary link row");
 
   const days = block(page, "b-pg-days");
   assert.equal([...days.matchAll(/<ol class="card-steps">[\s\S]*?<\/ol>/g)].length, 1, "how to join, as numbered steps above the week");
@@ -101,8 +101,8 @@ test("the peer support groups page leads with how to join: drop in, the week wit
   assert.equal([...cards.at(-1)[2].matchAll(/<p class="card-line ev-time">/g)].length, 2, "Monday has two groups");
 
   const talk = block(page, "b-pg-talk");
-  assert.equal([...talk.matchAll(/class="word-pill w-[123] tone-[123]"/g)].length, 15);
-  assert.match(talk, /class="word-pill w-3 tone-[123]"[^>]*>Housing<\/button>/, "the largest word, as on the live graphic");
+  assert.equal([...talk.matchAll(/class="word-pill tone-[123]"/g)].length, 15);
+  assert.doesNotMatch(talk, /word-pill w-/, "every word stands at one size; the pick is told by the ring, not by scale");
 
   const acts = block(page, "b-pg-activities");
   assert.deepEqual([...acts.matchAll(/<li class="card[^"]*" id="([a-z-]+)">/g)].map((m) => m[1]), ["question-jar", "coloring", "ribbon-making"]);
@@ -110,9 +110,10 @@ test("the peer support groups page leads with how to join: drop in, the week wit
   assert.doesNotMatch(acts, /<li class="card" id="[a-z-]+">\s*<div class="card-words">/, "a card with no photo shows its icon");
 
   const how = block(page, "b-pg-how");
-  for (const w of ["Why", "What", "How"]) assert.match(how, new RegExp(`<strong>${w}</strong>`), w);
+  for (const w of ["Why", "What", "How"]) assert.match(how, new RegExp(`${w} —`), w);
+  assert.match(how, /<ul class="expect-points">/, "what a group is like stands as short points with icons, not paragraphs");
   assert.doesNotMatch(how, /<details/, "what a group is like shows without a fold");
-  assert.match(how, /<ol class="topics" id="b-pg-how-details">/, "and keeps the anchor the FAQ links to");
+  assert.match(how, /<section id="b-pg-how"/, "and keeps the anchor the FAQ links to");
   assert.match(block(page, "b-pg-request"), /<a href="[^"]*\/request-a-program\/?" class="btn btn--big"/);
   assert.match(block(page, "b-pg-note"), /accessibility@badgersupports\.org/);
   assert.doesNotMatch(block(page, "b-pg-note"), /Requests should be made \d+ days before/);
