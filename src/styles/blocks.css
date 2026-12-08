@@ -1240,13 +1240,15 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .events-block + .text-block .text-body { padding-top: var(--s4); border-top: var(--rule-line); font-size: var(--fs-small); color: var(--muted); }
 
 .evcards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); gap: var(--s3); }
-/* the card is a plain panel with its programme colour in the outline -- the treatment the
-   feature card already carries at 3px -- so it reads as an object on the pale grounds it
-   sits on (the paper band, the beige quiet frame); a hairline in the paper neutrals was not
-   visible against either. Flat, like every card: the colour does the work, not a shadow. */
+/* the card carries its programme colour three ways: its ground is washed in the accent
+   tint, its date rail is filled with the accent (the scoped rules under .evcard-time
+   below), and its outline is the deep shade -- the outline the feature card already
+   carries at 3px. On the pale grounds it sits on (the paper band, the beige quiet
+   frame) a white card with a hairline in the paper neutrals was not visible as an
+   object. Flat, like every card: the colour does the work, not a shadow. */
 .evcard {
   display: grid; grid-template-columns: 94px minmax(0, 1fr); position: relative;
-  background: var(--paper); border: 2px solid var(--accent-deep);
+  background: var(--accent-tint); border: 2px solid var(--accent-deep);
   border-radius: var(--r-card); overflow: hidden;
   transition: border-color var(--t) var(--ease-out);
 }
@@ -1261,6 +1263,13 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .evcard-date .dom { font: 800 var(--fs-date)/1 var(--font-display); padding-top: var(--s0); color: var(--accent); }
 .evcard-date .mon { font-size: .875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .evcard-time { margin-top: .55rem; padding-top: .55rem; border-top: var(--rule-line); font-size: .875rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+/* on a card the rail is a filled block, not the paper-deep strip the photo tiles keep:
+   the fill is --accent-fill, the deep shade that carries words in both themes, its
+   words reverse out in the cream, and the time's divider is the hairline for a
+   coloured block */
+.evcard .evcard-date { background: var(--accent-fill); color: var(--cream); }
+.evcard .evcard-date .dom { color: var(--cream); }
+.evcard .evcard-time { border-top: var(--hairline-on-red); }
 .evcard .today-tag { margin-top: .5rem; }
 .evcard-photo { background: var(--paper-deep); }
 .evcard-photo picture { height: 100%; }
@@ -1286,8 +1295,10 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .evcard-cal:hover { background: var(--accent-fill); color: var(--cream); }
 .evcard-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--fs-small); font-weight: 700; color: var(--muted); background: var(--paper-deep); border-radius: var(--r-chip); padding: .15rem .65rem; }
 .evcard-chip .ic { width: 1.25rem; height: 1.25rem; color: var(--accent); }
-/* an ended card, like an ended row, is never faded: its red date and its name take the muted ink */
-.evcard.is-past:not(.is-feature) .evcard-date .dom, .evcard.is-past:not(.is-feature) h3 { color: var(--muted); }
+/* an ended card, like an ended row, is never faded: its name takes the muted ink (its
+   date sits on the filled rail, where the muted ink cannot be read -- the feature
+   card's ended date keeps its colour the same way, and the Ended tag carries the rest) */
+.evcard.is-past:not(.is-feature) h3 { color: var(--muted); }
 .evcard.is-past .drop, .evcard.is-past .evcard-cal, .evcard.is-past .evcard-chip { display: none; }
 .evcard.is-past .ended-tag { display: inline; font-weight: 700; color: var(--muted); }
 .evcard.is-past .ended-tag::before { content: none; }
