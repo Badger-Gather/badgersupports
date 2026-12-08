@@ -1355,9 +1355,13 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 .events-block + .text-block .text-body { padding-top: var(--s4); border-top: var(--rule-line); font-size: var(--fs-small); color: var(--muted); }
 
 .evcards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); gap: var(--s3); }
+/* the card is a plain panel with its programme colour in the outline -- the treatment the
+   feature card already carries at 3px -- so it reads as an object on the pale grounds it
+   sits on (the paper band, the beige quiet frame); a hairline in the paper neutrals was not
+   visible against either. Flat, like every card: the colour does the work, not a shadow. */
 .evcard {
   display: grid; grid-template-columns: 94px minmax(0, 1fr); position: relative;
-  background: var(--paper); border: var(--hairline);
+  background: var(--paper); border: 2px solid var(--accent-deep);
   border-radius: var(--r-card); overflow: hidden;
   transition: border-color var(--t) var(--ease-out);
 }
