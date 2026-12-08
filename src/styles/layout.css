@@ -174,7 +174,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .asm-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
 .asm-pop-head h2 { margin: 0; font-size: var(--fs-h3); }
 .asm-pop-logo { margin: var(--s4) 0 0; }
-.asm-pop-logo a { display: block; padding: var(--s3); background: var(--cream); border: 2px solid var(--ink); border-radius: var(--r-card); }
+.asm-pop-logo a { display: block; padding: var(--s3); background: var(--cream); border: 2px solid var(--outline); border-radius: var(--r-card); }
 .asm-pop-logo img { display: block; width: 100%; height: auto; }
 
 /* The Get Involved button leaves the header where the row cannot carry it. The full row
@@ -220,7 +220,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   .nav .sub { position: static; box-shadow: none; border: 0; background: transparent; padding: 0 0 var(--s1) var(--s3); min-width: 0; }
   .js .menu-toggle {
     display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 var(--s3);
-    border: 2px solid var(--ink); border-radius: var(--r-chip); background: transparent; color: var(--ink);
+    border: 2px solid var(--outline); border-radius: var(--r-chip); background: transparent; color: var(--ink);
     font: 700 1rem var(--font-body); cursor: pointer;
   }
   .js .menu-toggle[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
