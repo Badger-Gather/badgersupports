@@ -1749,6 +1749,57 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 @media (max-width: 860px) {
   [data-page="pg-about-team"] [data-block="b-team"] .secnav ul { border-radius: var(--r-card); }
 }
+/* Second pass on this page's team blocks (owner, 7 Dec 2026, on the red-ground pairs:
+   "have the Our Team area be more thoughtfully designed, something that makes it feel
+   more legit"). Composition only — every word, photo and person stands as it was.
+
+   The header composes as one unit: the heading, the sample-profiles note as a quiet
+   line directly under it (no box — the boxed note read as a search field), then the
+   group bar, with a measured gap before the first group.
+
+   A person card is a directory entry, not a poster: the photo or monogram sits in a
+   ringed medallion at directory scale, the name stands under it as the card's first
+   line, and the role or title follows beneath it as a small line — the order
+   the card's own link already reads aloud ("name, role"). Rows still share their
+   three lines through the subgrid, so neighbours stay in step. The advisors' cards
+   take the same composition on their shelf, and their heading takes the same left
+   place as the roster's, so the page's two directories read as one system. */
+[data-page="pg-about-team"] [data-block="b-team"] .sample-note {
+  display: block; max-width: none; margin: var(--s2) 0 0; padding: 0;
+  border: none; border-radius: 0; background: none; color: var(--cream);
+}
+[data-page="pg-about-team"] [data-block="b-team"] .secnav + .team-group { margin-top: var(--s6); }
+[data-page="pg-about-team"] [data-block="b-team"] .team-group-h {
+  display: flex; align-items: center; gap: var(--s4); letter-spacing: .04em; margin-bottom: var(--s4);
+}
+[data-page="pg-about-team"] [data-block="b-team"] .team-group-h::after {
+  content: ""; flex: 1 1 auto; height: 2px; border-radius: 2px;
+  background: color-mix(in srgb, var(--cream) 45%, transparent);
+}
+[data-page="pg-about-team"] .team .people { row-gap: var(--s5); }
+[data-page="pg-about-team"] .team .person-link { padding: var(--s5) var(--s4) var(--s4); row-gap: var(--s3); }
+[data-page="pg-about-team"] .team .person-photo {
+  width: 9rem; max-width: 72%; margin-inline: auto; border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+}
+[data-page="pg-about-team"] .team .monogram { font-size: 2.5rem; }
+[data-page="pg-about-team"] .team .person.is-role .person-role { order: 0; align-items: start; }
+@supports (grid-template-rows: subgrid) {
+  [data-page="pg-about-team"] .team .person.is-role .person-photo,
+  [data-page="pg-about-team"] .team .person.is-title .person-photo { grid-row: 1; }
+  [data-page="pg-about-team"] .team .person.is-role .person-name,
+  [data-page="pg-about-team"] .team .person.is-title .person-name { grid-row: 2; }
+  [data-page="pg-about-team"] .team .person.is-role .person-role,
+  [data-page="pg-about-team"] .team .person.is-title .person-role { grid-row: 3; align-self: start; }
+}
+[data-page="pg-about-team"] [data-block="b-team"] .person-role {
+  font-size: var(--fs-small); font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+}
+[data-page="pg-about-team"] [data-block="b-team-advisors"] .team-head { justify-items: start; text-align: left; }
+@media (max-width: 860px) {
+  [data-page="pg-about-team"] .team .person-photo { width: 6.5rem; }
+  [data-page="pg-about-team"] .team .monogram { font-size: 2rem; }
+}
 [data-page="pg-about-team"] [data-block="b-team-head"] { padding-block: var(--s5); }
 [data-page="pg-about-team"] [data-block="b-team-head"] h1 { font-size: var(--fs-page); }
 [data-page="pg-about-team"] [data-block="b-team-head"] .pagehead-photos { grid-template-rows: repeat(2, 8rem); }
