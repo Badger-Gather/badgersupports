@@ -6,9 +6,12 @@
  * not at all. The revision is read from the store at every draw and never held (published.mjs), so a page drawn
  * after a save's clearing carries the save, whichever running copy draws it. The cache key ignores every query string but
  * the two the pages read, and no cookie or header, so nobody can ask past it. A page that shows a form's
- * state reads the database for it: each such form as it stands (intake.mjs currentForm), so a switch set on the staff
- * page is on the page once the switch clears its tags (formTags). Every draw also reads the programs'
- * requesting switches (programs.mjs), so a program switched off is hidden from that draw on. Nothing is held between draws. If those forms
+ * state is drawn with each such form as it stands (intake.mjs currentForm), so a switch set on the staff
+ * page is on the page once the switch clears its tags (formTags). The rows those answers stand on — a
+ * form's settings and switch, and the programs' requesting switches (programs.mjs) — are not read from
+ * the database at every draw: the draw takes them from the published store's held copy (draw-state.mjs),
+ * refreshed at most hourly and emptied by every save that writes them, so an idle site's draws never wake
+ * the database (owner, 8 Dec 2026). Nothing else is held between draws. If those forms
  * cannot be read, the page draws them as built and is held a minute, keeping its published words.
  *
  * If the revision cannot be read or the page cannot be drawn, the answer is the build's own file, held a
@@ -26,6 +29,7 @@ import { searchIndexAnswer } from "./search-index.mjs";
 import { handleRightsPage } from "./rights-page.mjs";
 import { RIGHTS_PATH } from "./rights.mjs";
 import { currentForm } from "./intake.mjs";
+import { drawStateNow } from "./draw-state.mjs";
 import { composeSite, renderSitePage, formsOn, hidePrograms } from "../../src/render/site.mjs";
 import { trimSlash as dropSlash } from "../../src/shared/structure.mjs";
 import { programsOff } from "./programs.mjs";
@@ -70,14 +74,15 @@ export async function siteNow({ catalogues = true } = {}) {
 }
 
 /* The forms this page shows, as they stand now: { forms } (null when it shows none), or { failed: true } when
-   they cannot be read, and the page draws them as built. */
-async function formsNow(page, now) {
+   they cannot be read, and the page draws them as built. A draw state (draw-state.mjs) is the
+   page draw's held copy of the switch rows; without one the forms are read live. */
+async function formsNow(page, now, draw = null) {
   const keys = formsOn(page);
   if (!keys.length) return { forms: null };
   const forms = {};
   try {
     for (const key of keys) {
-      const f = await currentForm(key, { now });
+      const f = await currentForm(key, { now, draw });
       if (f) forms[key] = { ...f.def, state: f.state, closedMessage: f.closedMessage };
     }
   } catch (e) {
@@ -87,11 +92,20 @@ async function formsNow(page, now) {
   return { forms, scheduled: Object.values(forms).some(f => f.intakeWindow?.opensAt || f.intakeWindow?.closesAt) };
 }
 
-/* Every form switched to a Google Form, as { key: address }: read at every draw, as a form's
-   switch is, so a save is in force as soon as its pages clear the CDN. Links to a switched
-   form's page go straight to the address (src/render/context.mjs), and the form's own page
-   answers with a redirect to it. When the rows cannot be read, no form counts as switched. */
-async function googleFormsNow() {
+/* Every form switched to a Google Form, as { key: address }: a save empties the held copy
+   (draw-state.mjs) and clears these pages from the CDN, so a save is in force as soon as its
+   pages clear. Links to a switched form's page go straight to the address
+   (src/render/context.mjs), and the form's own page answers with a redirect to it. When the
+   rows cannot be read, no form counts as switched. */
+async function googleFormsNow(draw = null) {
+  if (draw) {
+    const map = {};
+    for (const [key, row] of Object.entries(draw.settings)) {
+      const url = row.settings?.googleFormUrl;
+      if (typeof url === "string" && url) map[key] = url;
+    }
+    return map;
+  }
   try {
     const map = {};
     for (const r of await many("SELECT form_key, settings FROM form_settings")) {
@@ -209,12 +223,20 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
       }
     }
   } catch (e) { fault = e; }
+  /* The draw state (draw-state.mjs): the form settings, form switches and program switches
+     this draw stands on, read from the published store and refreshed from the database at
+     most once an hour, so a draw of an idle site never wakes the database. When it cannot
+     be had at all, the draw reads those rows live below, with the failure answers it has
+     always had. */
+  let draw = null;
+  try { draw = await drawStateNow({ now }); } catch (e) { console.error(`pages: draw state read live instead (${e.code || e.message})`); }
   /* The programs whose requesting is switched off (programs.mjs): their pages leave the site for
      this draw, the way a retired page leaves it, and their choices leave the request forms the
-     draw carries. Read at every draw, as a form's switch is, so a switch is in force as soon as
-     its pages clear the CDN. When the rows cannot be read, every program draws as on. */
+     draw carries. A save empties the held copy and clears these pages from the CDN, so a switch
+     is in force as soon as its pages clear. When the rows cannot be read, every program draws as on. */
   let offPrograms = new Set();
-  try { offPrograms = await programsOff(); } catch (e) { console.error(`pages: program switches read as all on (${e.code || e.message})`); }
+  if (draw) offPrograms = new Set(draw.programsOff);
+  else try { offPrograms = await programsOff(); } catch (e) { console.error(`pages: program switches read as all on (${e.code || e.message})`); }
   let hiddenPaths = new Set();
   if (site && offPrograms.size) {
     hiddenPaths = new Set(site.pages.filter((p) => { const prog = programForPage(p.id); return prog && offPrograms.has(prog.key); }).map((p) => dropSlash(p.path || "")));
@@ -262,8 +284,8 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     const notFound = !page || topicOff;
     const shown = page && !topicOff ? page : site.pages.find((p) => p.id === "pg-not-found");
     const tags = `page,page:${shown.id}`;
-    const { forms, failed, scheduled } = await formsNow(shown, now);
-    const googleForms = await googleFormsNow();
+    const { forms, failed, scheduled } = await formsNow(shown, now, draw);
+    const googleForms = await googleFormsNow(draw);
     /* A switched form's own page is not drawn: the visit goes straight to its Google Form. The
        redirect is held like a page and tagged with the form, so the save that sets or clears
        the link clears this answer with the form's other pages. */

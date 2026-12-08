@@ -1,5 +1,6 @@
 import { one, tx } from "./db.mjs";
 import { HttpError } from "./http.mjs";
+import { invalidateDrawState } from "./draw-state.mjs";
 import { chicagoInstant } from "../../src/shared/chicago-time.mjs";
 
 /* A form's settings are only what its switch permission governs: its dates, and the Google
@@ -18,13 +19,18 @@ export function formInstant(value) {
 }
 /* A form with no saved settings takes its definition's shipped intake window (`intakeWindow`) as its
    dates, so a shipped closing date closes it on time; the first save replaces them, version 0 to 1. */
-export async function readFormSettings(key, def = null) {
-  const row = await one("SELECT version, settings FROM form_settings WHERE form_key=$1", [key]);
+/* A form's settings from its saved row (or no row), as readFormSettings answers them. The
+   page draw's held copy of the rows (draw-state.mjs) is read through this same function, so
+   a drawn form's settings are the live read's settings, row for row. */
+export function settingsFromRow(row, def = null) {
   const shipped = !row && def?.intakeWindow ? Object.fromEntries(["opensAt", "closesAt", "deadline"].filter(k => typeof def.intakeWindow[k] === "string").map(k => [k, def.intakeWindow[k]])) : {};
   /* Only the switch fields are read back: a row saved before the words moved to Connect may
      still carry them, and they are not settings any more. */
   const stored = Object.fromEntries(SWITCH_FIELDS.filter(k => typeof row?.settings?.[k] === "string").map(k => [k, row.settings[k]]));
   return { version: row?.version || 0, ...emptyFormSettings(), ...shipped, ...stored };
+}
+export async function readFormSettings(key, def = null) {
+  return settingsFromRow(await one("SELECT version, settings FROM form_settings WHERE form_key=$1", [key]), def);
 }
 export function effectiveForm(def, settings, manualState, now = Date.now()) {
   /* A form with a Google Form link set sends people there instead: its own intake is closed and
@@ -80,5 +86,9 @@ export async function writeFormSettings(t, key, input, by) {
 }
 export async function saveFormSettings(key, input, by) {
   validateFormSettings(input);
-  return tx(t => writeFormSettings(t, key, input, by));
+  const saved = await tx(t => writeFormSettings(t, key, input, by));
+  /* The page draw holds these rows in the published store (draw-state.mjs): a save empties
+     that note at once, so the next draw reads the new settings from the database. */
+  await invalidateDrawState();
+  return saved;
 }

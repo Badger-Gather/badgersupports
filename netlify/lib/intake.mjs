@@ -17,7 +17,8 @@ import { definitionProblems, readRaw, validateAnswers, canonicalJSON, allQuestio
 import { hiringContext, AGREE_VALUE_RE } from "../../src/shared/identifiers.mjs";
 import { sharedNow } from "./live-content.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
-import { readFormSettings, effectiveForm } from "./form-settings.mjs";
+import { readFormSettings, settingsFromRow, effectiveForm } from "./form-settings.mjs";
+import { invalidateDrawState } from "./draw-state.mjs";
 import { programsOff } from "./programs.mjs";
 import { withoutProgramOptions } from "../../src/shared/programs.mjs";
 import { wordedForm } from "./form-wording.mjs";
@@ -37,7 +38,7 @@ const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
    an application cannot open by accident before it has been written. Once a switch row exists the
    launch build's link to the Google Form (`elsewhere`) is dropped: a form a director closed is
    closed, with its own message. The pages draw forms from this too (pages.mjs). */
-export async function currentForm(key, { now = Date.now() } = {}) {
+export async function currentForm(key, { now = Date.now(), draw = null } = {}) {
   if (!KEY_RE.test(String(key))) return null;
   let def = serverContent().forms[key] || null;
   if (!def) return null;
@@ -49,12 +50,15 @@ export async function currentForm(key, { now = Date.now() } = {}) {
     if (live?.resources) def = withResources(def, live.resources.value.resources);
   }
   if (definitionProblems({ ...def, state: "closed" }).length) throw new HttpError(503, "form.broken");
-  const sw = await one("SELECT state FROM form_state WHERE form_key = $1", [key]);
+  /* With a draw state (draw-state.mjs, passed only by the page draw in pages.mjs) the switch
+     and the settings come from the rows the published store holds, so the draw does not wake
+     the database; without one they are read live, as the state check and a submission need. */
+  const sw = draw ? (Object.hasOwn(draw.states, key) ? { state: draw.states[key] } : null) : await one("SELECT state FROM form_state WHERE form_key = $1", [key]);
   if (sw && def.elsewhere) { const { elsewhere, ...own } = def; def = own; }
   const manualState = sw ? sw.state : def.state;
   // A form asking for agreement to a document Connect has not published (or cannot be read) does not open.
   const unavailable = !allQuestions(def).length || allQuestions(def).some(({ q }) => (q.type === "resource" && !q.resources?.length) || (q.type === "agree" && !q.current));
-  const settings = await readFormSettings(key, def);
+  const settings = draw ? settingsFromRow(draw.settings[key] ?? null, def) : await readFormSettings(key, def);
   const result = effectiveForm(def, settings, manualState, now);
   if (result.state === "open" && unavailable) { result.state = "closed"; result.stateReason = "unavailable"; }
   return { ...result, closedMessage: def.closedMessage };
@@ -102,7 +106,11 @@ export async function writeFormSwitch(t, key, state, by, expectedState) {
   if (!changed) throw new HttpError(409, "settings.conflict");
 }
 export async function setSwitch(key, state, by) {
-  return writeFormSwitch({ query: q, one }, key, state, by);
+  const out = await writeFormSwitch({ query: q, one }, key, state, by);
+  /* The page draw holds this row in the published store (draw-state.mjs): a switch empties
+     that note at once, so the next draw reads the new state from the database. */
+  await invalidateDrawState();
+  return out;
 }
 
 function newRef(def) {
