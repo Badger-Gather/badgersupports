@@ -53,7 +53,8 @@
           { "id": "bracelets_f26", "label": "Bracelet making, fall 2026" },
           { "id": "vision_f26", "label": "Vision boards, fall 2026" }
         ] },
-        { "id": "craft_enjoyed", "type": "long", "label": "What did you enjoy? Any suggestions — meeting people, the craft, the instructions, the food?", "required": true, "maxLength": 2000 }
+        { "id": "craft_enjoyed", "type": "long", "label": "What did you enjoy? Any suggestions — meeting people, the craft, the instructions, the food?", "required": true, "maxLength": 2000 },
+        { "id": "craft_suggestion", "type": "short", "label": "Suggest a future craft night", "required": false, "maxLength": 200 }
       ]
     },
     {

@@ -250,6 +250,10 @@ function makeStepper(form, def) {
       if (mine === id) link.setAttribute("aria-current", "step");
       else link.removeAttribute("aria-current");
     }
+    for (const [i, sid] of ids.entries()) {
+      const dot = nav.querySelector(`[data-step-item="${sid}"] .step-dot`);
+      if (dot) dot.textContent = String(i + 1);
+    }
     nowCount.textContent = t("form.step.of", { n: at + 1, m: total });
     nowName.textContent = names.get(id) || "";
     progress.style.transform = `scaleX(${((at + 1) / ids.length).toFixed(4)})`;

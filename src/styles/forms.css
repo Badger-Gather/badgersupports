@@ -98,13 +98,15 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .form-steps ol { display: flex; flex-wrap: wrap; gap: var(--s1); list-style: none; margin: 0; padding: 0; }
 .form-steps li[hidden] { display: none; }
 .step-link {
-  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  background: none; border: 0; border-radius: 50%; cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--s1); min-width: 44px; height: 44px; padding: 0 var(--s2) 0 var(--s1);
+  background: none; border: 0; border-radius: var(--r-chip); cursor: pointer;
 }
 .step-dot {
   display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%;
   border: 2px solid var(--rule-strong); background: var(--paper); color: var(--ink); font: 800 1.15rem/1 var(--font-display);
 }
+.step-name { font: 700 .95rem/1.2 var(--font-body); color: var(--ink); white-space: nowrap; }
+.step-link.is-todo .step-name { color: var(--muted); }
 .step-link.is-done .step-dot { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-deep); }
 .step-link.is-todo { cursor: default; }
 .step-link.is-todo .step-dot { background: none; border-color: var(--line); color: var(--muted); }
