@@ -19,6 +19,7 @@
     "test": "node --test --test-timeout=120000 --test-concurrency=1 \"test/*.test.mjs\"",
     "shots": "node ops/shots.mjs",
     "a11y": "node ops/a11y.mjs",
+ "a11y:crosscheck": "node ops/a11y-crosscheck.mjs",
     "capture-live": "node ops/capture-live.mjs",
     "media:fetch": "node ops/media.mjs --fetch",
     "editable": "node ops/editable.mjs",
@@ -29,7 +30,9 @@
     "acorn": "8.19.0",
     "axe-core": "4.14.0",
     "clean-css": "5.3.3",
+    "pa11y": "^10.0.0",
     "playwright": "1.62.1",
+    "puppeteer-core": "^26.0.0",
     "sharp": "0.35.5",
     "smol-toml": "^1.9.1",
     "terser": "5.51.2"
