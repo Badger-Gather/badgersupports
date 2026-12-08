@@ -282,6 +282,11 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .site-footer h2 { font: 800 .875rem/1.3 var(--font-body); letter-spacing: .08em; margin-bottom: var(--s2); color: var(--cream); }
 .site-footer ul { list-style: none; display: grid; gap: var(--s1); }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
+/* The top band's three link columns stand tighter than the band's other lists (owner,
+   7 Dec 2026): their links take a 32px target with the list's own gap — a 40px row pitch
+   against the 52px the shared 44px target made — while the legal row and the social
+   circles keep the 44px targets they share with the band's other controls. */
+.footer-top ul a { min-height: 32px; }
 .footer-mail { display: flex; align-items: center; gap: var(--s2); }
 .footer-mail-ic { width: 1.25rem; height: 1.25rem; flex: none; }
 .footer-mail a { font-weight: 700; text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
@@ -297,8 +302,11 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-bottom .staff-in:hover .staff-circle { background: var(--cream); color: var(--red); }
 /* The legal group's links run in a wrapping row under their heading, not a stack: the
    GOV.UK footer's meta pattern, where legal links sit as one row of links (height fix,
-   29 Nov 2026). The group stays whole — heading and links are never separated. */
-.footer-bottom .legal-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
+   29 Nov 2026). The group stays whole — heading and links are never separated. Its
+   rows stand tight (owner, 7 Dec 2026): no gap between them, so their 44px targets
+   stand directly on each other — a 44px row pitch, the closest the band's 44px
+   target floor allows to the 40px pitch the top band's columns take. */
+.footer-bottom .legal-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
 /* The strip is three headed groups side by side (owner's pick, 28 Nov 2026, footer Option 1):
    Contact over the feedback line, Badger Supports Elsewhere over the social icons, Legal and
    Staff over the legal links and the sign-in. It supersedes the centred stack picked on
@@ -313,13 +321,27 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-bottom { border-top: var(--hairline-on-red); padding-block: var(--s2) var(--s3); display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--s4); }
 .footer-bottom p { margin: 0; line-height: 1.5; }
 .footer-bottom .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-/* The build's own line (versioning convention, 28 Nov 2026): the site's version and the commit
-   it was built from (src/render/layout.mjs, from ops/build-info.mjs). Build data, not wording;
-   it closes the strip: in the three-group grid it spans the strip's full width under the groups. */
-.footer-bottom .footer-version { grid-column: 1 / -1; margin: 0; }
-/* The copyright line (owner, 4 Dec 2026): it closes the strip under the version line, in
-   Badger Gather's name, spanning the strip's full width the same way. */
-.footer-bottom .footer-copy { grid-column: 1 / -1; margin: 0; }
+/* The strip's closing block (owner, 7 Dec 2026): the build's own line and the copyright
+   line stand together in the Legal and Staff group, under its list — they stood in a
+   full-width row of their own under the groups until the owner had them moved into the
+   group to make the footer more compact (owner, 7 Dec 2026). A small gap sets them off
+   from the list above. The version is a disclosure on the site's native <details>
+   pattern: its summary is the click target at the band's control height, its plus turns
+   as it opens, and the commit it was built from (src/render/layout.mjs, from
+   ops/build-info.mjs) shows under it. Build data, not wording. The copyright line
+   closes the block, in Badger Gather's name (owner, 4 Dec 2026). The two stand on
+   one line, side by side — the version first, the copyright beside it, centred on
+   each other — not stacked (owner, 7 Dec 2026). Its set-off from the list is --s2,
+   the band's own step: the Contact group's chip stands off from its line by the
+   same (tightened from --s3, owner, 7 Dec 2026). The version summary also keeps
+   the site's 8px icon inset (var(--s1)) on its right, so its plus stands off the
+   row's right edge like every other details row's round icon (owner ruling,
+   8 Dec 2026). */
+.footer-bottom .footer-close { display: flex; flex-direction: row; align-items: center; gap: var(--s3); margin-top: var(--s2); }
+.footer-version summary { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; padding-right: var(--s1); cursor: pointer; list-style: none; }
+.footer-version summary::-webkit-details-marker { display: none; }
+.footer-version .footer-version-ic { width: 1rem; height: 1rem; flex: none; }
+.footer-version[open] summary .footer-version-ic { rotate: 45deg; }
 .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); list-style: none; }
 .staff-link { opacity: .9; }
 
