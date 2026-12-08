@@ -48,7 +48,11 @@ if (SET_N > 0) {
 }
 if (process.argv.includes("--set-report")) {
   if (!SET_N) console.log("SET SIZE (report only): no set context given - pass --set-changes=<a,b,c> or --set-size=<n> (or set SET_CHANGES / SET_SIZE).");
-  process.exit(0);
+  /* The report is the whole run on this path, and a report ends through finish() (ops/finish.mjs):
+     it sets the exit status, then exits once the lines above have drained, so a pipe takes them
+     whole. The await holds the module here until finish() ends the process - nothing below runs. */
+  finish(0);
+  await new Promise(() => {});
 }
 const media = !process.argv.includes("--no-media");
 const fast = process.argv.includes("--fast");
