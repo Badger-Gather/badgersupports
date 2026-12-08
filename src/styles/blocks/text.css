@@ -59,7 +59,7 @@
 /* An era's lead: its first sentence, set to be scanned. The rest of a long stop folds under it. */
 .era-lead { font-size: 1.1rem; line-height: 1.5; font-weight: 600; color: var(--ink); }
 .era-more { margin-top: var(--s3); border-top: var(--hairline); }
-.era-more summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-block: var(--s2); font-weight: 700; color: var(--accent-deep); cursor: pointer; list-style: none; }
+.era-more summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-block: var(--s2); padding-inline-end: var(--s1); font-weight: 700; color: var(--accent-deep); cursor: pointer; list-style: none; }
 .era-more summary::-webkit-details-marker { display: none; }
 .era-more summary svg { width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%; border: 2px solid currentColor; flex: none; transition: transform .3s ease; }
 .era-more[open ] summary svg { transform: rotate(45deg); }
