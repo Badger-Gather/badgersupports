@@ -700,8 +700,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1466 keys. Keys are permanent. Required text cannot be published empty; a
-`{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
+1466 keys. Keys are permanent. Required text cannot be published empty; a`{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
 
@@ -1113,7 +1112,6 @@ the site adds the markup.
 | `team.tryAgain` | Try Again | Reload action when current team profiles cannot be read. |  |
 
 ### Problems (6)
-
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
@@ -1122,7 +1120,6 @@ the site adds the markup.
 | `maintenance.body` | This site is down for maintenance. Please check back soon. | Maintenance page: the line under the heading. |  |
 | `maintenance.contact` | You can reach us at {{email}} | Maintenance page: the contact line under the message. {{email}} is where the hello@badgersupports.org link goes. | `{{email}}` |
 | `maintenance.signIn` | Admin sign in | Maintenance page: the name of the brand link an admin uses to sign in. It is read by screen readers only; nothing on the page shows it. |  |
-
 ### Staff page and edit button (823)
 
 | Key | Default | Where it shows | |

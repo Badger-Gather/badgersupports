@@ -159,7 +159,12 @@ test("an old address still moves, a page address gains its slash, and an unknown
   assert.equal(slash.headers.get("location"), "/about/faq/");
   const none = await get("/no/such/page/");
   assert.equal(none.status, 404);
-  assert.equal(await none.text(), read("404.html"));
+  /* The drawn 404 page is the build's page plus its error reference, minted for the visit
+     (src/shared/error-reference.mjs); with the reference line lifted out it is the same page. */
+  const noneBody = await none.text();
+  const REF_LINE = /<p class="error-reference">Reference: E301 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}<\/p>/;
+  assert.match(noneBody, REF_LINE, "the 404 page carries its error reference");
+  assert.equal(noneBody.replace(REF_LINE, ""), read("404.html"));
   assert.equal((await get("/", { method: "POST" })).status, 405);
 });
 
@@ -211,7 +216,10 @@ test("an address whose %-escapes do not decode is the 404 page, never the home p
     assert.equal(r.headers.get("location"), null, p);
     const body = await r.text();
     assert.notEqual(body, home, p);
-    assert.equal(body, notFound, p);
+    /* The drawn page carries its error reference; the build's file, which answers when the
+       draw itself fails (below), does not. */
+    assert.match(body, /<p class="error-reference">Reference: E301 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}<\/p>/, p);
+    assert.equal(body.replace(/<p class="error-reference">Reference: E301 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}<\/p>/, ""), notFound, p);
   }
   assert.equal((await get("/%E0%A4", { method: "HEAD" })).status, 404, "HEAD");
   for (const p of ["/about/our-team/directors/%E0/", "/about/our-team/directors/%E0"]) {
