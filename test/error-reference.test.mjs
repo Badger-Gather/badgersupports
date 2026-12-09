@@ -67,6 +67,9 @@ test("the registry: one number per code, in its class, with the generics as the 
   assert.equal(typeFor("form.unknown", 404), "E302");
   assert.equal(typeFor("answers.invalid", 422), "E420");
   assert.equal(typeFor("form.closed", 409), "E421");
+  assert.equal(typeFor("rights.session", 401), "E115");
+  assert.equal(typeFor("rights.kind", 422), "E454");
+  assert.equal(typeFor("rights.state", 409), "E455");
   assert.equal(typeFor("a.code.not.yet.registered", 404), "E300");
   assert.equal(typeFor("a.code.not.yet.registered", 401), "E100");
   assert.equal(typeFor("a.code.not.yet.registered", 403), "E200");
@@ -225,4 +228,19 @@ test("the browser closes its error lines with the reference", () => {
     assert.match(read(f), /CLIENT_TYPES\.(load|network)/, `${f} names its client type`);
     assert.match(read(f), /t\("error\.reference"/, `${f} closes its failure line with the label`);
   }
+  for (const f of ["rights.js", "staff-signin.js", "staff.js", "edit.js"]) {
+    assert.match(read(f), /CLIENT_TYPES/, `${f} names its client type`);
+    assert.match(read(f), /withReference\(/, `${f} closes its failure lines with the reference`);
+  }
+});
+
+test("every error code the functions can throw has its own registry row", () => {
+  const lib = new URL("../netlify/lib/", import.meta.url);
+  const thrown = new Set();
+  for (const f of fs.readdirSync(lib).filter((n) => n.endsWith(".mjs"))) {
+    const src = fs.readFileSync(new URL(f, lib), "utf8");
+    for (const m of src.matchAll(/HttpError\(\d+, "([a-z0-9.-]+)"/g)) thrown.add(m[1]);
+  }
+  assert.ok(thrown.size > 30, `the scan found the codes (${thrown.size})`);
+  for (const code of thrown) assert.ok(ERROR_TYPES[code], `${code} is thrown but has no registry row`);
 });

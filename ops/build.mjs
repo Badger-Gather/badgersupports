@@ -716,6 +716,7 @@ export async function build({ production = false, launch = production, today = n
     fs.writeFileSync(path.join(out, "assets/js", jsDir, f.name), f.text);
     js[f.name] = `/assets/js/${jsDir}/${f.name}`;
     if (f.name === "text.js") fs.writeFileSync(path.join(gatedDir, f.name), f.text);
+    if (f.name === "error-reference.mjs") fs.writeFileSync(path.join(gatedDir, f.name), f.text);
   }
   for (const b of Object.values(BLOCKS)) for (const c of [].concat(b.client || [])) if (!js[c]) throw new Error(`block ${b.type} names client ${c}, which is not in src/client/`);
 

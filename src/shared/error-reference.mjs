@@ -75,6 +75,7 @@ export const ERROR_TYPES = {
   "auth.expired": "E112", // the sign-in attempt took too long; start it again
   "auth.unreachable": "E113", // the sign-in service could not be reached
   "auth.refused": "E114", // the sign-in service refused the attempt
+  "rights.session": "E115", // a records request link or session is not live
   // E2xx — permission
   "staff.forbidden": "E201", // signed in, but this account may not do that
   "origin.refused": "E202", // the post did not come from this site's own pages
@@ -124,6 +125,8 @@ export const ERROR_TYPES = {
   "refresh.refused": "E451", // the refresh ask is not signed as it must be
   "method.not-allowed": "E452", // that way of asking is not one this address takes
   "refresh.too-large": "E453", // the refresh ask is too large
+  "rights.kind": "E454", // a records request names a kind the site does not take
+  "rights.state": "E455", // a records request is not in the state the ask needs
   // E5xx — wait and retry
   "rate.limited": "E501", // too many asks in the hour; wait, then send again
   "refresh.soon": "E502", // a refresh ran a moment ago; wait, then ask again

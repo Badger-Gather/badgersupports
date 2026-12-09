@@ -294,8 +294,8 @@ async function staffMe(req, _m, _c, who) {
 /* The console's own code, served only behind this tier (source-exposure audit, F-1): the build
    holds these modules back from the published site (ops/build.mjs), and a browser with no staff
    session is refused by the tier before this runs. Never cached: a session's copy is its own. */
-async function staffClient(_req, [name]) {
-  const code = staffClientFile(`${name}.js`);
+async function staffClient(_req, [name, ext]) {
+  const code = staffClientFile(`${name}.${ext}`);
   if (code == null) throw new HttpError(404, "not.found");
   return new Response(code, { status: 200, headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
@@ -845,7 +845,7 @@ export const ROUTES = [
   { name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },
   { name: "staffRights", method: "GET", pattern: /^\/api\/staff\/rights$/, tier: "director", run: staffRights },
   { name: "staffRightsComplete", method: "POST", pattern: /^\/api\/staff\/rights\/complete$/, tier: "director", run: staffRightsComplete },
-  { name: "staffClient", method: "GET", pattern: /^\/api\/staff\/client\/([a-z-]+)\.js$/, tier: "director", run: staffClient },
+  { name: "staffClient", method: "GET", pattern: /^\/api\/staff\/client\/([a-z-]+)\.(js|mjs)$/, tier: "director", run: staffClient },
   { name: "staffForms", method: "GET", pattern: /^\/api\/staff\/forms$/, tier: "director", run: staffForms },
   { name: "staffReceipts", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/receipts$/, tier: "director", run: staffReceipts },
   { name: "staffDelivery", method: "GET", pattern: /^\/api\/staff\/forms\/([a-z0-9-]{2,40})\/delivery$/, tier: "director", run: staffDelivery },

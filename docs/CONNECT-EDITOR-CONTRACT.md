@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1312 keys. Keys are permanent. Required text cannot be published empty; a
+1313 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1075,12 +1075,13 @@ the site adds the markup.
 | `team.connect` | Contact This Person | Contact action for a public profile whose name is not supplied. |  |
 | `team.tryAgain` | Try Again | Reload action when current team profiles cannot be read. |  |
 
-### Problems (2)
+### Problems (3)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
+| `error.reference` | Reference: {{id}} | The last line of an error, after the message and anything it offers to do. {{id}} is the error's two-part reference, which the site makes fresh for each error; it is never typed here. | `{{id}}` |
 
 ### Staff page and edit button (714)
 

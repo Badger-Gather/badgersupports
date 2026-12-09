@@ -253,7 +253,9 @@ test("a director signs in through Connect, and the staff page knows who they are
   assert.match(setCookies(out).find((c) => c.startsWith("bss_staff_hint=")), /Max-Age=0/);
   const after = await handle(get("/api/staff/me", { cookie }), ip());
   assert.equal(after.status, 401);
-  assert.deepEqual(await after.json(), { ok: false, error: "auth.required", configured: true });
+  const { reference: afterRef, ...afterRest } = await after.json();
+  assert.match(afterRef, /^E101 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/, "the refusal carries its error reference");
+  assert.deepEqual(afterRest, { ok: false, error: "auth.required", configured: true });
 });
 
 test("on https the cookies are __Host- cookies, sent only over https", async () => {
@@ -496,7 +498,9 @@ test("with Connect not set up, signing in says so, and answers wait rather than 
     assert.match(away, /<a href="\/staff\/">/);
     const me = await handle(get("/api/staff/me"), ip());
     assert.equal(me.status, 401);
-    assert.deepEqual(await me.json(), { ok: false, error: "auth.required", configured: false });
+    const { reference: meRef, ...meRest } = await me.json();
+    assert.match(meRef, /^E101 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/, "the refusal carries its error reference");
+    assert.deepEqual(meRest, { ok: false, error: "auth.required", configured: false });
     assert.deepEqual(await (await handle(get("/api/auth/status"), ip())).json(), { ok: true, signedIn: false, configured: false });
     const sent = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-0101-aaaa" })), ip());
     assert.equal(sent.status, 200);
@@ -1055,7 +1059,9 @@ test("the edit button saves words, will not overwrite someone else's unseen, and
   // Someone who opened the box before that save cannot overwrite it without seeing it.
   const stale = await handle(staffPost("/api/staff/edit/save", { target: HERO, expected: hero.current, value: "badger supports!" }, cookie), ip());
   assert.equal(stale.status, 409);
-  assert.deepEqual(await stale.json(), { ok: false, error: "edit.conflict", current: "badger supports, together" });
+  const { reference: staleRef, ...staleRest } = await stale.json();
+  assert.match(staleRef, /^E430 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/, "the refusal carries its error reference");
+  assert.deepEqual(staleRest, { ok: false, error: "edit.conflict", current: "badger supports, together" });
 
   for (const [value, code] of [["<b>badger</b>", "edit.markup"], ["   ", "edit.empty"], ["https://elsewhere.test/", "edit.value"], ["x".repeat(2001), "edit.long"], [42, "edit.value"]]) {
     const bad = await handle(staffPost("/api/staff/edit/save", { target: HERO, expected: "badger supports, together", value }, cookie), ip());
