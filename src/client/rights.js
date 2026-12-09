@@ -14,7 +14,14 @@ import { deadline } from "./fetch-timeout.js";
    copy): the start form is novalidate, so this script is the only shape check
    before the 'started' state. */
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+import { CLIENT_TYPES } from "./error-reference.mjs";
 
+/* An error carries its reference after its words (shared/error-reference.mjs): the server
+   reference from its answer, or the browser type alone when no answer came. */
+const withReference = (words, r) => {
+  const id = r?.body?.reference || (r?.status ? null : CLIENT_TYPES.network);
+  return id ? `${words} ${t("error.reference", { id })}` : words;
+};
 const form = document.querySelector("[data-rights-form]");
 if (form) {
   const states = Object.fromEntries([...form.querySelectorAll("[data-rights-state]")].map((n) => [n.dataset.rightsState, n]));
@@ -100,7 +107,7 @@ if (form) {
          page would show 'started' for an address no link was sent to. */
       if (!EMAIL_RE.test(email)) { fail([t("rights.error.email")]); return; }
       const r = await send(startButton, () => post("/api/rights/start", { email })).catch(() => null);
-      if (!r || r.status !== 200) { fail([t("rights.error.failed")]); return; }
+      if (!r || r.status !== 200) { fail([withReference(t("rights.error.failed"), r)]); return; }
       show("started");
     } else if (state === "form") {
       const kind = form.querySelector("input[name=kind]:checked")?.value || "";
@@ -117,14 +124,13 @@ if (form) {
            from it. Only a session with no filing behind it reports the failure. */
         const j = await checkSession().catch(() => ({}));
         if (j.filedRef) { showSent(j.filedRef); return; }
-        fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]);
+        fail([withReference(t(r?.status === 401 ? "rights.error.session" : "rights.error.failed"), r)]);
         return;
       }
       /* The confirmation stands only with the reference the visitor is told to keep:
          a 200 without one is not a filing anyone can point to, so it fails like any
          other failed filing instead of showing the sent state. */
-      if (!r.body.ref) { fail([t("rights.error.failed")]); return; }
-    }
+      if (!r.body.ref) { fail([t("rights.error.failed")]); return; }    }
   });
   states.sent.querySelector("[data-rights-close]")?.addEventListener("click", () => window.close());
 
@@ -143,7 +149,15 @@ if (form) {
        the link itself is dead. Every other failure (no answer at all, a 429 from the
        rate limit that runs before the exchange, a server failure) is temporary: the
        link is not called expired for it, and the retry path below applies. */
-    else if (r && r.status === 400 && r.body.error === "rights.session") show("expired");
+    else if (r && r.status === 400 && r.body.error === "rights.session") {
+      show("expired");
+      /* The expired panel carries the reference like every other error: the server
+         reference from the refusal's answer. */
+      const line = document.createElement("p");
+      line.className = "error-reference";
+      line.textContent = t("error.reference", { id: r?.body?.reference || CLIENT_TYPES.network });
+      states.expired?.append(line);
+    }
     else {
       /* The trade may already have landed on the server, spending the token and
          setting the session cookie, before its answer was lost. The session is
@@ -160,9 +174,8 @@ if (form) {
            instead of calling a good link expired. */
         history.replaceState(null, "", `${location.pathname}#t=${match[1]}`);
         show("start");
-        fail([t("rights.error.failed")]);
-      }
-    }
+        fail([withReference(t("rights.error.failed"), r)]);
+      }    }
   } else {
     const j = await checkSession();
     if (j.verified) show("form");
