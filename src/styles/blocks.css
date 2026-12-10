@@ -3859,3 +3859,10 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .cl-card { position: relative; margin: 0; padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); min-width: 0; }
 .cl-card > * { min-width: 0; }
 .cl-card img { max-width: 100%; }
+.cl-pill { --cl-pill-inset: .75rem; display: inline-flex; align-items: center; gap: var(--s1); border-radius: 999px; padding-block: var(--s1); padding-inline-start: var(--cl-pill-inset); padding-inline-end: var(--cl-pill-inset); max-width: 100%; min-width: 0; }
+.cl-pill > .cl-pill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-pill-icon { flex: none; border-radius: 50%; display: inline-grid; place-items: center; }
+/* The hub tag's icon sits at its end: the start keeps the label side's own inset and
+   the 860px tightening; the end takes the shared 12px target (SPEC C8). */
+.hub-tag.cl-pill { padding-inline-start: 1.05rem; }
+@media (max-width: 860px) { .hub-tag.cl-pill { padding-inline-start: .7rem; } }
