@@ -3866,3 +3866,8 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    the 860px tightening; the end takes the shared 12px target (SPEC C8). */
 .hub-tag.cl-pill { padding-inline-start: 1.05rem; }
 @media (max-width: 860px) { .hub-tag.cl-pill { padding-inline-start: .7rem; } }
+.cl-action-row { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; max-width: 100%; }
+.cl-action-row > * { min-width: 0; }
+.cl-section { max-width: var(--measure); }
+.cl-section > :first-child { margin-top: 0; }
+.cl-section > :last-child { margin-bottom: 0; }
