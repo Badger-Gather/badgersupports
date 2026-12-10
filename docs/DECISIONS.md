@@ -1060,6 +1060,39 @@ moves, and the animations that mark something appearing or changing. The arrows 
 sliders and pencil pops are no longer a judgement call awaiting a veto: under the corrected
 rule every kind with a move keeps it, and theirs are moves like any other.
 
+## 15 November 2026 · The staff console's client code is public, and that is accepted (Owner)
+
+Nicholas, 15 November 2026: "Accept and document, with the conditions attached."
+
+The source-exposure audit of the same day (finding F-1) established that the staff console's
+client code — `staff.js`, `edit.js`, `form-setup.js`, `forms.mjs`, and the `staff.*` wording the
+`/staff/` page embeds — is downloadable by anyone, so a stranger can learn every staff tool and
+the exact names of the `/api/staff/*` routes. Nicholas accepted that exposure rather than
+splitting the bundle at the sign-in boundary. The verification taken before the ruling
+(PUBLIC-STAFF-BUNDLE-VERIFY-2026-11-15) found no authoritative guidance that treats
+downloadable admin client code as a vulnerability where the endpoints behind it are
+authenticated; the line the guidance draws is the sensitivity of the content and whether the
+server enforces.
+
+The standing rule: client code is public by definition. Nothing sensitive ever goes in it — no
+data, no names, no internal process detail, no thresholds, no keys — in code, comments or
+wording. Protection lives in the server-side gate, never in hiding the client. The acceptance
+covers what the audit found: route names and interface wording only, with every staff API call
+refused without sign-in (401, `auth.required`).
+
+The acceptance is revisited if any of these is met:
+
+- Bundle content drifts from shape to content: internal process text, thresholds, or flags for
+  unreleased features appear in client files.
+- A route becomes a capability: a token-bearing, signed or unguessable address (an invite or
+  reset link) appears as a route.
+- Client code reveals authorisation logic the server does not mirror.
+- Source maps enter a build. The build's gate, which fails the build if a non-licence comment
+  survives into the shipped files, is the standing control for this condition and is not weakened.
+
+Standing check: `node ops/staff-auth-sweep.mjs` reads every `/api/staff/*` route from the
+router's own table and asserts each refuses an unauthenticated caller; it is re-run whenever
+staff routes change. First run, 15 November 2026, against the live site: all 20 routes refused.
 ## 23 November 2026 · Program pages: real workshop photos, a coming-soon line, and a requesting switch per program (Owner)
 
 > "see if we can use actual workshop photos from navigating housing — it is okay if they are already being used on the site."

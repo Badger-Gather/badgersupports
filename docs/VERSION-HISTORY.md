@@ -251,6 +251,9 @@ The work below stood in Unreleased as the development of November 5 to 12, 2026,
 - Between 961 and 1049 pixels wide, the header’s Get Involved button no longer overflows off the page.
 
 - The room ticket stub now sits on a pale tint with its pin and Directions in the deep accent colour, so its words stay readable, and on phones the selected workshop tab is carried by its red fill alone.
+### Security
+
+- The staff console's client code is publicly downloadable, and on November 15, 2026 the owner accepted that as it stands: the route names and interface wording it carries are treated as public, and protection rests on the server refusing every staff route without a sign-in. A sweep, `ops/staff-auth-sweep.mjs`, now reads every staff route from the router's own table and checks that refusal; its first run, against the live site the same day, found all 20 routes refusing.
 
 ## 2026-11-04 to 2026-11-05 — Development period — Form setup, file delivery and visitor pages
 

@@ -111,6 +111,7 @@ const SHORT_EXITS = {
   "pr-gate.mjs": "one failure line when a contributor pull request does not merge",
   "refresh-legal.mjs": "one line when the Connect service configuration is not set",
   "a11y-crosscheck.mjs": "a line per page as it scans and a three-line summary",
+  "staff-auth-sweep.mjs": "a line per staff route as it sweeps and a closing summary",
 };
 const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs", "build.mjs", "write-back.mjs",
   /* The publish-streamlining commands (7 December 2026): the test step runner, its shard planner,
