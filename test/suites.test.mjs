@@ -107,6 +107,7 @@ const SHORT_EXITS = {
   "deps-match.mjs": "a verdict line and at most a few differences",
   "contract.mjs": "one line",
   "courses.mjs": "one failure line on a failed pull",
+  "smoke-check.mjs": "a line per check and a closing summary",
 };
 const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs", "build.mjs",
   /* The behaviour suite's twelve group files (C-40): each prints a report and ends through
