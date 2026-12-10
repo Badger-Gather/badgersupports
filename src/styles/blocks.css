@@ -3871,3 +3871,9 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .cl-section { max-width: var(--measure); }
 .cl-section > :first-child { margin-top: 0; }
 .cl-section > :last-child { margin-bottom: 0; }
+/* An event card's status tags wear the pill shape inside its action row. Which tag
+   shows stays with the state-class rules above — the status logic is unchanged. */
+.evcard-row .cl-pill { padding-block: .15rem; }
+.evcard.is-happening .ongoing-tag.cl-pill { display: inline-flex; background: var(--accent-fill); color: var(--cream); }
+.evcard.is-past .ended-tag.cl-pill { display: inline-flex; background: var(--paper-deep); }
+.evcard-row .cancelled-tag.cl-pill { background: var(--paper-deep); }
