@@ -11,8 +11,14 @@
 
 import { runOutbox } from "../lib/deliver.mjs";
 import { recordCaller } from "../lib/caller-log.mjs";
+import { maintenanceNow } from "../lib/maintenance.mjs";
 
 export default async () => {
+  /* Maintenance (maintenance.mjs): while it stands, the timer returns at once. The
+     flag is read from the published store, so a held site's timer never wakes the
+     database — not even for the caller log below; deliveries wait, with their own
+     back-off, until the site reopens. */
+  if ((await maintenanceNow()).level !== "off") return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
   await recordCaller({ action: "outbox.tick", callerId: "netlify-outbox", token: "", userAgent: "" });
   try {
     const out = await runOutbox();
