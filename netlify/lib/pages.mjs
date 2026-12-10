@@ -26,6 +26,8 @@ import { sharedNow, combineShared } from "./live-content.mjs";
 import { serverContent } from "./content.mjs";
 import { currentRevision } from "./published.mjs";
 import { searchIndexAnswer } from "./search-index.mjs";
+import { maintenanceNow, maintenanceResponse } from "./maintenance.mjs";
+import { sessionFrom } from "./staff.mjs";
 import { handleRightsPage } from "./rights-page.mjs";
 import { RIGHTS_PATH } from "./rights.mjs";
 import { currentForm } from "./intake.mjs";
@@ -171,6 +173,19 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   let malformed = false;
   try { pathname = decodeURI(u.pathname); } catch { pathname = u.pathname; malformed = true; }
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("", { status: 405, headers: { allow: "GET, HEAD" } });
+  /* Maintenance (maintenance.mjs): while it stands, every page is the maintenance page.
+     The flag is read from the published store, never the database, so a visitor with no
+     staff cookie is answered with no database statement at all. A request carrying a
+     staff session cookie is checked against its session, and a live session draws the
+     site as normal — that check is the only database work a held page can cause, and
+     only for a cookie a browser chose to send. */
+  if ((await maintenanceNow()).level !== "off") {
+    let bypass = false;
+    if (/(?:^|;\s*)(?:__Host-)?bss_staff=/.test(req.headers.get("cookie") || "")) {
+      try { bypass = !!(await sessionFrom(req)); } catch { bypass = false; }
+    }
+    if (!bypass) return maintenanceResponse(req);
+  }
   /* The records-request page stands at one unadvertised address and is drawn by its own module
      (netlify/lib/rights-page.mjs): it is in no page list, so the composed site never claims it,
      and it is never cached, because a draw depends on the visitor session cookie. */
