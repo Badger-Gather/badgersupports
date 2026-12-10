@@ -972,7 +972,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .qa-list summary:hover .ic, .qa-list details[open] summary .ic { background: var(--accent-fill); color: var(--cream); }
 .qa-list details p { padding-bottom: var(--s1); max-width: 70ch; }
 .qa-list details p:last-child { padding-bottom: var(--s3); }
-.qa-note { grid-column: 2; max-width: 70ch; color: var(--muted); font-size: var(--fs-small); }
+.qa-note { grid-column: 2; max-width: none; color: var(--muted); font-size: var(--fs-small); }
 @media (max-width: 860px) {
   .questions .wrap { grid-template-columns: minmax(0, 1fr); }
   .qa-head { position: static; }
@@ -1518,7 +1518,7 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .expect-preview summary::-webkit-details-marker { display: none; }
 .expect-preview summary .ic { flex: none; width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%; border: 2px solid currentColor; color: var(--accent); }
 .expect-preview[open] summary .ic { transform: rotate(45deg); }
-.expect-preview p { padding-bottom: var(--s3); max-width: var(--measure); }
+.expect-preview p { padding-bottom: var(--s3); max-width: none; }
 
 
 /* ============ heading bands ============ */
@@ -2292,7 +2292,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 /* Reserve the controls' responsive space while their module loads; without JavaScript they stay hidden. */
 .js .res-tools[hidden] { display: grid !important; visibility: hidden; }
 .res-search label { display: block; font-weight: 700; }
-.res-hint { margin: var(--s1) 0 var(--s2); color: var(--muted); font-size: var(--fs-small); }
+.res-hint { margin: var(--s1) 0 var(--s2); max-width: none; color: var(--muted); font-size: var(--fs-small); }
 /* The field takes the row and keeps a usable width; Filters never grows, and drops under the field only when both cannot fit. */
 .res-search-row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .res-search-row .res-field { flex-basis: 100%; }
@@ -2429,9 +2429,10 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .res-none-topics-label { font-weight: 700; }
 .res-none-topics { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s3); }
 .res-none-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-.res-scope { margin: var(--s5) 0 0; max-width: var(--measure); color: var(--muted); font-size: var(--fs-small); }
+.res-scope { margin: var(--s5) 0 0; color: var(--muted); font-size: var(--fs-small); }
 .res-closing { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s5); margin-top: var(--s6); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); justify-items: start; }
-.res-closing p { margin: 0; }
+/* The closing card's words span the card: off the base rule's reading measure, as in .profile-about. */
+.res-closing p { margin: 0; max-width: none; }
 .res-closing .btn { white-space: normal; overflow-wrap: anywhere; }
 .res-suggest { margin: 0; }
 .res-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); max-height: min(44rem, calc(100dvh - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }

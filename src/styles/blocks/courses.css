@@ -78,3 +78,5 @@
 @media (forced-colors: active) {
   .cls-filterbar { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* A card's words span the card: off the base rule's reading measure, as in .profile-about. */
+.cls-card p { max-width: none; }

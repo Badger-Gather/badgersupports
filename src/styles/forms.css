@@ -125,7 +125,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .optional { font-weight: 400; color: var(--muted); }
 /* A question's own instructions, between its label and its control. */
 .field-help { color: var(--muted); font-size: var(--fs-small); line-height: 1.5; }
-.field-help p { margin-bottom: var(--s1); }
+.field-help p { margin-bottom: var(--s1); max-width: none; }
 .field-help h3, .field-help .prose-h { font: 700 var(--fs-small)/1.5 var(--font-body); color: var(--ink); margin: var(--s2) 0 var(--s0); }
 .field-help h3:first-child, .field-help .prose-h:first-child { margin-top: 0; }
 .field input[type="text"], .field input[type="email"], .field input[type="url"], .field input[type="tel"], .field input[type="number"], .field input[type="date"],

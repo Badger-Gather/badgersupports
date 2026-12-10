@@ -73,7 +73,10 @@
 /* on mid grounds the craft date words lighten a step in dark (DM-11) */
 html.a11y-dark [data-program="craft"] .cecard-date { color: var(--craft-mid); }
 .cecard-today { display: inline-block; margin-right: var(--s1); padding: .1rem .6rem; background: var(--accent-fill); color: var(--cream); border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: 800; }
-.cecard-body { min-width: 0; }
+/* The body takes the card's remaining width and its words span it: the base rule caps every
+   paragraph at the reading measure, which left the card's right side standing empty beside them. */
+.cecard-body { flex: 1 1 auto; min-width: 0; }
+.cecard-body p { max-width: none; }
 .cecard-body h3 { margin: 0 0 var(--s1); font-size: var(--fs-h3); }
 .cecard-body h3 a { color: var(--accent); }
 .cecard-program { display: inline-block; margin: 0 0 var(--s1); padding: .1rem .6rem; background: var(--accent-tint); color: var(--accent-deep); border-radius: var(--r-chip); font-weight: 700; font-size: var(--fs-small); }
