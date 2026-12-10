@@ -3850,3 +3850,12 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 @media (max-width: 760px) {
   [data-page="pg-home"] .frame.frame--panel, [data-page="pg-home"] .frame.frame--quiet, [data-page="pg-home"] .frame.frame--dotted { padding-top: var(--s7); }
 }
+
+/* ============ shared component primitives — adopted 2026-12-10 (Q-1183–Q-1187) ============
+   Copied from the shared reference (component-library/reference/primitives.css, SPEC v1.0)
+   with Public's token mapping, recorded per card in
+   ~/workspace/SHARED-PRIMITIVE-MIGRATIONS-PUBLIC-2026-12-10.md. Flag watch: none — no
+   per-site flags or variant switches on any primitive. */
+.cl-card { position: relative; margin: 0; padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); min-width: 0; }
+.cl-card > * { min-width: 0; }
+.cl-card img { max-width: 100%; }
