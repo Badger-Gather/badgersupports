@@ -175,6 +175,7 @@ window.addEventListener("pageshow", (e) => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
+  lastTouch = Date.now(); // returning to the tab is a touch (see below)
   mark();
   if (refreshing && Date.now() - askedAt > AGAIN_MS) ask();
 });
