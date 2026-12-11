@@ -142,3 +142,73 @@ test("the three idle-tab pollers stop asking after ten untouched minutes", () =>
     assert.match(src, /pointerdown/, `${file} resumes on touch`);
   }
 });
+
+/* Burn hunt round 3 (11 December 2026): junk shapes that still paid — a query string past
+   a CDN-held answer, a callback with no state cookie, a token not shaped like one, a
+   file for a question that is not a file question, and a made-up session cookie asked
+   twice. Each refusal is the same words as before, at zero statements. */
+test("round 3: query strings past CDN-held answers are refused at zero statements", async () => {
+  const seen = await counting();
+  const ip = { ip: "203.0.113.20" };
+  seen.length = 0;
+  for (const path of ["/api/mood?x=1", "/api/resources?x=1", "/api/signin-quotes?x=1"]) {
+    const res = await handle(new Request(`${ORIGIN}${path}`), ip);
+    assert.equal(res.status, 400, path);
+    assert.equal((await res.json()).error, "query.refused", path);
+  }
+  assert.deepEqual(seen, [], "no query-bust ask reached the database");
+});
+
+test("round 3: junk sign-in returns and unshaped rights tokens cost no statement", async () => {
+  const seen = await counting();
+  const ip = { ip: "203.0.113.21" };
+  seen.length = 0;
+  // Signing in not set up: refused before the limiter.
+  assert.equal((await handle(new Request(`${ORIGIN}/api/auth/start`), ip)).status, 503);
+  useConnect({ url: "https://connect.example.test", keyId: "k", secret: "x".repeat(40), fetch: async () => { throw new Error("not called"); } });
+  try {
+    // A return whose state is not the cookie's: the same refusal, before the limiter.
+    assert.equal((await handle(new Request(`${ORIGIN}/api/auth/callback?state=abc&code=def`), ip)).status, 400);
+    const form = await handle(new Request(`${ORIGIN}/api/auth/callback`, {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN },
+      body: "state=abc&code=def",
+    }), ip);
+    assert.equal(form.status, 400);
+  } finally { useConnect(null); }
+  const exchange = await handle(post("/api/rights/exchange", { token: "junk" }), ip);
+  assert.equal(exchange.status, 400);
+  assert.equal((await exchange.json()).error, "rights.session");
+  assert.equal((await handle(post("/api/rights/file", { kind: "junk", details: "" }), ip)).status, 422);
+  assert.equal((await handle(new Request(`${ORIGIN}/api/forms/workshop-request/files?q=no-such-question`, {
+    method: "POST", headers: { "content-type": "application/pdf", origin: ORIGIN }, body: "%PDF- junk",
+  }), ip)).status, 404);
+  assert.deepEqual(seen, [], "none of the junk shapes cost a database statement");
+});
+
+test("round 3: a made-up session cookie is remembered dead; the repeat runs no statement", async () => {
+  const seen = await counting();
+  const ip = { ip: "203.0.113.22" };
+  const staff = { headers: { cookie: `bss_staff=${"A".repeat(43)}` } };
+  seen.length = 0;
+  assert.equal((await handle(new Request(`${ORIGIN}/api/auth/status`, staff), ip)).status, 200);
+  assert.equal(seen.length, 1, "the first ask pays the one SELECT");
+  seen.length = 0;
+  assert.equal((await handle(new Request(`${ORIGIN}/api/auth/status`, staff), ip)).status, 200);
+  assert.equal((await handle(new Request(`${ORIGIN}/api/staff/me`, staff), ip)).status, 401);
+  assert.deepEqual(seen, [], "repeats on this instance run no statement");
+  const rights = { headers: { cookie: "__Host-bss_rights=made-up-value" } };
+  seen.length = 0;
+  await handle(new Request(`${ORIGIN}/api/rights/session`, rights), ip);
+  assert.equal(seen.length, 1, "the first rights ask pays the one SELECT");
+  seen.length = 0;
+  await handle(new Request(`${ORIGIN}/api/rights/session`, rights), ip);
+  assert.deepEqual(seen, [], "the repeat runs no statement");
+});
+
+test("round 3: a junk API address answers JSON, not a drawn page", async () => {
+  await counting();
+  const res = await handle(new Request(`${ORIGIN}/api/forms/no-such-form/state`), { ip: "203.0.113.23" });
+  assert.equal(res.status, 404);
+  assert.match(res.headers.get("content-type"), /application\/json/);
+  assert.equal((await res.json()).error, "form.unknown");
+});

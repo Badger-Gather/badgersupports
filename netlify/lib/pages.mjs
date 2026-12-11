@@ -175,6 +175,13 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
      (netlify/lib/rights-page.mjs): it is in no page list, so the composed site never claims it,
      and it is never cached, because a draw depends on the visitor session cookie. */
   if (!malformed && dropSlash(pathname) === RIGHTS_PATH) return handleRightsPage(req);
+  /* The search index's address takes no query (burn hunt round 3): a query string is a
+     new CDN key, and each one used to pay the whole draw preamble — revision, shared
+     catalogues, draw state — before the index was served. The site's own Search asks
+     for the plain address. */
+  if (pathname === "/search-index.json" && u.search) {
+    return new Response(JSON.stringify({ ok: false, error: "query.refused" }), { status: 400, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+  }
   const c = serverContent();
   const base = headerPairs(c.headers || []);
   const html = (status, body, extra) => new Response(req.method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", ...base, ...extra } });

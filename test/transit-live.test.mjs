@@ -23,7 +23,7 @@ import {
 const SCHEDULE = {
   feed: { version: "TEST", from: "2026-11-01", to: "2026-12-31" },
   stops: ["100", "200"],
-  routes: [{ id: "80", name: "80", long: "Campus Bus", color: "2272B5", text: "FFFFFF" }],
+  routes: [{ id: "80", name: "80", long: "Campus Bus", color: "2272B5", text: "FFFFFF" }, { id: "81", name: "81", long: "", color: "", text: "" }],
   headsigns: ["Memorial Union"],
   patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1], offsets: [0, 300] }],
   shapes: [],
@@ -172,4 +172,16 @@ test("the bus page itself says the timetable has ended once its last day has pas
   const after = fs.readFileSync(path.join(out, "explore/bus-routes/index.html"), "utf8");
   assert.match(after, ended,
     "past the last day the page states the fact, with both dates, where the loading words stood");
+});
+
+test("round 3: junk stops and routes do not read Metro's feeds", async () => {
+  useContent({ transit: { schedule: SCHEDULE } });
+  forgetRt();
+  let reads = 0;
+  const countingFetch = async () => { reads++; return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }; };
+  const deps = await transitDepartures(new URLSearchParams("stops=999999"), { fetchImpl: countingFetch, now: at(MON, 7, 30) });
+  assert.deepEqual(deps.stops, {});
+  const veh = await transitVehicles(new URLSearchParams("route=no-such-route"), { fetchImpl: countingFetch });
+  assert.deepEqual(veh.vehicles, []);
+  assert.equal(reads, 0, "neither junk ask read a feed");
 });

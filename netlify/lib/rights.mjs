@@ -290,10 +290,22 @@ export async function exchange(rawToken, { origin } = {}) {
 /* The session a cookie names, or null: spent, expired and unknown are one answer. A session
  * that has filed is spent for every purpose, the page's own check included (tier-2 review,
  * finding L6). */
+/* As the staff session's dead-hash memory (staff.mjs, burn hunt round 3): a made-up
+   rights cookie cost a SELECT on every ask. Bounded, hashes only, ten minutes; a cold
+   instance still pays the one SELECT. */
+const deadRightsSessions = new Map();
+export function forgetDeadRightsSessions() { deadRightsSessions.clear(); }
+
 export async function sessionFor(cookieValue) {
   if (!cookieValue) return null;
-  const s = await one("SELECT * FROM rights_sessions WHERE id_hash = $1", [sha256(cookieValue)]);
-  if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) return null;
+  const hash = sha256(cookieValue);
+  if ((deadRightsSessions.get(hash) || 0) > Date.now()) return null;
+  const s = await one("SELECT * FROM rights_sessions WHERE id_hash = $1", [hash]);
+  if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) {
+    if (deadRightsSessions.size >= 512) deadRightsSessions.clear();
+    deadRightsSessions.set(hash, Date.now() + 10 * 60_000);
+    return null;
+  }
   return s;
 }
 
