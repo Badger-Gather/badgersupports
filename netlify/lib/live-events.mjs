@@ -27,7 +27,7 @@ import { withRoomPlaces } from "../../src/render/places.mjs";
 import { siteNow } from "./pages.mjs";
 import { noteGet, noteSet } from "./published.mjs";
 
-const FRESH_MS = 60_000;
+const FRESH_MS = 5 * 60_000; // the CDN answer and the page's own poll are both five minutes; a shorter window reached Connect on every turn
 const FAILED_MS = 30_000;
 
 let held = null;

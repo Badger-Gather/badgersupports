@@ -39,6 +39,7 @@ import { geocodeAddress } from "./transit.mjs";
 import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
+import { drawStateNow } from "./draw-state.mjs";
 import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
@@ -146,7 +147,14 @@ async function clearTags(context, tags) {
 const stateCache = (key) => ({ "netlify-cdn-cache-control": "public, s-maxage=60", "netlify-cache-tag": `form:${key}` });
 async function formState(req, [key]) {
   noQuery(req);
-  const f = await currentForm(key);
+  /* The state a tab polls every minute is answered from the draw state the page draw uses
+     (draw-state.mjs): the switch and settings rows the published store holds, emptied by
+     every save that writes them and refreshed from the database at most hourly. A scheduled
+     window still opens and closes at its exact minute, computed from the held rows. Only
+     when no draw state can be had does this read the database live, as it always did. */
+  let draw = null;
+  try { draw = await drawStateNow(); } catch { draw = null; }
+  const f = await currentForm(key, { draw });
   if (!f) throw new HttpError(404, "form.unknown");
   return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null }, f.settings.opensAt || f.settings.closesAt ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : stateCache(key));
 }
@@ -154,6 +162,9 @@ async function formState(req, [key]) {
 async function formSubmit(req, [key], context) {
   const asJson = wantsJson(req);
   const body = await readBody(req);
+  // A form this site does not ship is refused before the limiter writes anything: junk
+  // posts to invented addresses must not cost a database statement each.
+  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
   try {
     // 40 an hour per form per address: a class behind one campus address can all send it (cloud run §6)
     await rateLimit(`form:${key}:${connectionHash(req, context)}`, FORM_PER_HOUR, 3600);
@@ -191,11 +202,14 @@ async function formSubmit(req, [key], context) {
    only: the page that uploads is the one with JavaScript, and without it the page says a file
    needs it. The checks cost nothing before the bytes are read. There is no route back out. */
 async function formFile(req, [key], context) {
+  // The checks that cost nothing run before the limiter writes: a file that is not a PDF,
+  // or a form this site does not ship, is refused with no database statement.
+  if (!isPdfType(req.headers.get("content-type"))) throw new HttpError(415, "file.notPdf");
+  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
   await rateLimit(`file:${key}:${connectionHash(req, context)}`, 20, 3600);
   const form = await currentForm(key);
   if (!form) throw new HttpError(404, "form.unknown");
   const qn = fileQuestion(form, new URL(req.url).searchParams.get("q"));
-  if (!isPdfType(req.headers.get("content-type"))) throw new HttpError(415, "file.notPdf");
   const bytes = await readBytes(req, QUESTION_TYPES.file.maxBytes);
   const fileId = await storeFile(form, qn, { name: fileName(req.headers.get("x-file-name")), bytes });
   return json(200, { ok: true, fileId });
@@ -205,7 +219,7 @@ async function formFile(req, [key], context) {
    signinQuotes). Public, read-only, names nobody; [] when Connect is not set up, the list is switched off or empty, or
    Connect does not answer. Never cached at the edge: a switch in Connect reaches the page within five minutes. */
 async function signinQuotesRoute() {
-  return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store" });
+  return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store", "netlify-cdn-cache-control": "public, s-maxage=60" });
 }
 
 /* The check-in's set as published now: the build's, with a publisher's saved feelings laid over
@@ -216,15 +230,21 @@ async function moodCfg() {
 }
 
 async function moodRead() {
-  return json(200, { ok: true, ...(await moodCounts(chicagoDate(), await moodCfg())) });
+  /* The counts are the same for everyone and a tap answers with its own fresh counts, so
+     the CDN holds this answer a minute: a checker asking every minute does not reach the
+     database on every turn. */
+  return json(200, { ok: true, ...(await moodCounts(chicagoDate(), await moodCfg())) }, { "netlify-cdn-cache-control": "public, s-maxage=60" });
 }
 
 async function moodTap(req, _m, context) {
   const asJson = wantsJson(req);
   const body = await readBody(req);
-  await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
   const id = typeof body.get === "function" ? body.get("mood") : body.mood;
-  const r = await recordMood(String(id || ""), new Date(), await moodCfg());
+  const cfg = await moodCfg();
+  // A feeling this site does not offer is refused before the limiter writes anything.
+  if (!cfg.moods.some((m) => m.id === String(id || ""))) throw new HttpError(400, "mood.unknown");
+  await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
+  const r = await recordMood(String(id || ""), new Date(), cfg);
   if (asJson) return json(200, r);
   return page(200, { id: "pg-mood", path: "/", titleKey: "mood.pageTitle" }, (ctx) => html`<section class="mood mood--page band" aria-labelledby="mood-h"><div class="wrap">
   <h1 id="mood-h">${ctx.t("mood.pageTitle")}</h1>
@@ -315,8 +335,11 @@ function rightsCookieValue(req) {
 }
 async function rightsStart(req, _m, context) {
   const body = await readBody(req);
-  await rateLimit(`rights:${connectionHash(req, context)}`, 10, 3600);
   const email = rightsField(body, "email");
+  // An address that is not shaped like one gets the same answer as any other, with no
+  // limiter write behind it.
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || "").trim())) return json(200, { ok: true });
+  await rateLimit(`rights:${connectionHash(req, context)}`, 10, 3600);
   const origin = new URL(req.url).origin;
   afterReply(context, () => startRequest(email, { origin }));
   return json(200, { ok: true });
@@ -789,8 +812,9 @@ async function geocodeRoute(req, _m, context) {
   /* Per-connection, like every other public route (workflow audit PF-7): the Census geocoder
      behind this is a shared public service, and an unthrottled door let one connection spend it
      — and this site's function budget — without limit. Thirty an hour fits an address lookup. */
-  await rateLimit(`geocode:${connectionHash(req, context)}`, 30, 3600);
   const q = new URL(req.url).searchParams.get("q") || "";
+  if (!q.trim()) return json(200, { ok: true, results: { ok: false, error: "no-match" } }, { "cache-control": "no-store" });
+  await rateLimit(`geocode:${connectionHash(req, context)}`, 30, 3600);
   const results = await geocodeAddress(q);
   return json(200, { ok: true, results }, { "cache-control": "no-store" });
 }

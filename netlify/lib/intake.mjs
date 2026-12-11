@@ -12,7 +12,7 @@ import { q, one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { fileRecords, claimFiles } from "./files.mjs";
-import { definitionFor } from "./deliver.mjs";
+import { definitionFor, spoilOutboxNote } from "./deliver.mjs";
 import { definitionProblems, readRaw, validateAnswers, canonicalJSON, allQuestions, answerWords, KEY_RE, OTHER, withResources } from "../../src/shared/forms.mjs";
 import { hiringContext, AGREE_VALUE_RE } from "../../src/shared/identifiers.mjs";
 import { sharedNow } from "./live-content.mjs";
@@ -230,6 +230,9 @@ export async function submit(key, input, { now = new Date() } = {}) {
     if (def.workflow?.notify === "on") await outbox("mail.notify", "held", "sender-unverified");
     return { ok: true, ref: row.ref, def, duplicate: false };
   });
+  // New outbox rows exist: the scheduled run's next-due note must not say nothing is due
+  // over them if the delivery run after the reply never lands.
+  if (out.ok && !out.duplicate) await spoilOutboxNote();
   // Read after the transaction ends: on one connection (PGlite) a read beside it waits for it.
   if (out.error === "answers.invalid") out.gone = await leftBehind(def, versionSeen, input);
   return out;

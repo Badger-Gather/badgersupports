@@ -5,6 +5,8 @@ import { freshPglite, useAdapter } from "../netlify/lib/db.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { loadContent } from "../ops/build.mjs";
 import { useStore, memoryStore } from "../netlify/lib/published.mjs";
+import { forgetDrawState } from "../netlify/lib/draw-state.mjs";
+import { forgetRateSweep } from "../netlify/lib/http.mjs";
 
 export async function freshServer({ textEdits = {} } = {}) {
   process.env.LOCAL_DB = "pglite";
@@ -12,6 +14,8 @@ export async function freshServer({ textEdits = {} } = {}) {
   useAdapter(db);
   // a published revision is kept outside the database, so each case starts with none
   useStore(memoryStore());
+  forgetDrawState();
+  forgetRateSweep();
   // Isolated editor fixtures start from source; shipped saved words have separate build/runtime coverage.
   const c = loadContent({ textEdits, edits: {} });
   useContent({

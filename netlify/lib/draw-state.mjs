@@ -32,13 +32,26 @@ const usable = (note) => note && note.schema === DRAW_STATE_SCHEMA && typeof not
   && note.settings && typeof note.settings === "object" && note.states && typeof note.states === "object"
   && Array.isArray(note.programsOff);
 
+/* This instance's own copy of the last refresh. The note in the published store is the copy
+   every instance shares; when writing it fails (silently, below, so a draw never fails for
+   it), a warm instance would otherwise re-read the three tables on every draw — the
+   cache-window-shorter-than-the-cadence shape. The held copy is bounded by the same hour
+   and emptied by the same saves. */
+let held = null;
+export function forgetDrawState() { held = null; }
+
 /* The draw state as it stands: the note when it is fresh, a refresh from the database when
    it is not. A failed refresh falls back to a stale note when one exists; with no note it
    throws, and the draw falls back to its live reads and their own failure answers. */
 export async function drawStateNow({ now = Date.now() } = {}) {
   let note = null;
   try { note = await noteGet(KEY); } catch { note = null; }
-  if (usable(note) && now >= note.at && now - note.at < DRAW_STATE_FRESH_MS) return note;
+  /* Within the hour either way: instances' clocks differ by seconds, and a note dated a
+     moment ahead of this instance is the same copy, not a stale one. An emptied note
+     (at: 0) is outside the window on either side and still refreshes. */
+  const withinHour = (n) => usable(n) && Math.abs(now - n.at) < DRAW_STATE_FRESH_MS;
+  if (withinHour(note)) { held = note; return note; }
+  if (withinHour(held)) return held;
   let fresh;
   try {
     const [settingsRows, stateRows, programRows] = await Promise.all([
@@ -56,7 +69,8 @@ export async function drawStateNow({ now = Date.now() } = {}) {
     if (usable(note) && note.at > 0) return note;
     throw e;
   }
-  try { await noteSet(KEY, fresh); } catch { /* the draw goes on with what it read */ }
+  held = fresh;
+  try { await noteSet(KEY, fresh); } catch { /* the draw goes on with what it read; held above bounds the next read */ }
   return fresh;
 }
 
@@ -64,6 +78,7 @@ export async function drawStateNow({ now = Date.now() } = {}) {
    draw refreshes it from the database. Never throws — a save must not fail because the
    note could not be cleared; the 60-minute backstop still bounds the staleness. */
 export async function invalidateDrawState() {
+  held = null;
   try { await noteSet(KEY, { schema: DRAW_STATE_SCHEMA, at: 0, settings: {}, states: {}, programsOff: [] }); }
   catch (e) { console.error(`draw state: the note could not be invalidated (${e.code || e.message})`); }
 }

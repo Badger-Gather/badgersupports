@@ -129,6 +129,15 @@ export async function purgeTags(tags) {
 export const noteGet = (key) => current().get(`notes/${key}`);
 export const noteSet = (key, value) => current().set(`notes/${key}`, value);
 
+/* New outbox work exists: empty the next-due note at once, so the scheduled run wakes and
+   looks even if the run that should have sent it died first (deliver.mjs runOutbox reads a
+   note that says nothing is due as a reason to stay asleep — a submission filed after that
+   note was written must not wait behind it). Never throws: the work is already saved, and
+   the delivery run after the reply rewrites the note either way. */
+export async function spoilOutboxNote() {
+  try { await noteSet("outbox-next", { at: 0, kinds: null }); } catch { /* the next delivery run rewrites it */ }
+}
+
 /* The search index as last rebuilt at a publish (netlify/lib/search-index.mjs), kept beside the
    revision in the same store: the pages function serves it at /search-index.json, so Search
    follows what a publish changes instead of waiting for the next deploy (workflow audit PF-1,

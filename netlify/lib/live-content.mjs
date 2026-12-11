@@ -15,10 +15,14 @@ import { mapResources, mapWall, WALL_EXPORT } from '../../ops/connect-feed.mjs';
 import { wallWithDefaults } from '../../ops/wall-defaults.mjs';
 import { serverContent } from './content.mjs';
 import { teamNow, teamPhoto, refreshTeamPhoto, dropTeamPhoto, PHOTO_ID } from "./live-team.mjs";
-import { alumniNow } from "./alumni-history.mjs";
+import { alumniNow, forgetAlumni } from "./alumni-history.mjs";
 import { legalNow } from "./legal.mjs";
 
-export const SHARED_FRESH_MS = 60_000;
+/* Five minutes, not one: the pages these catalogues draw are held by the CDN for twenty
+   minutes and the answers that carry them for five, so a one-minute in-process window only
+   meant a checker or a bot scan at a five-minute cadence reached Connect — and its database
+   limiter — on every turn. Refresh now still forgets at once, by token. */
+export const SHARED_FRESH_MS = 5 * 60_000;
 export const WALL_FALLBACK_MS = 30 * 60_000;
 /* The resources fallback's own, longer expiry (workflow audit PF-11): the catalogue changes
    slowly and an outage emptying it would be worse than a stale list, so it is held for days,
@@ -34,7 +38,7 @@ const SPECS = {
   wall: { action: 'publicWallNotes', schema: WALL_EXPORT, field: 'notes', map: r => mapWall(r).wall },
 };
 
-export function forgetShared() { held.clear(); }
+export function forgetShared() { held.clear(); teamHeld = null; forgetAlumni(); }
 export async function forgetSharedEverywhere() {
   forgetShared();
   await noteSet(FORGET, { token: crypto.randomUUID() });
@@ -107,7 +111,12 @@ export const TEAM_FUSE_MS = 2_000;
    out-of-date notice, and a removal in Connect takes effect on the next successful read. Only
    the mapped public roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is
    not a published public field before teamNow returns it. */
+let teamHeld = null;
 async function teamCatalogue(now) {
+  /* The roster is still asked of Connect on every draw — a removal shows at once, the
+     owner's direction of 3 December 2026, and the CDN holding the team pages for twenty
+     minutes is what bounds a scan's reach. What does not repeat is the kept copy's write:
+     it is rewritten only when the roster changed. */
   const cfg = serviceConfigNow();
   const source = cfg?.url || '';
   const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
@@ -119,7 +128,8 @@ async function teamCatalogue(now) {
       attempt,
       new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
     ]);
-    await persist(value);
+    if (JSON.stringify(value) !== teamHeld?.valueJson) await persist(value);
+    teamHeld = { valueJson: JSON.stringify(value) };
     return { value, stale: false, unavailable: false };
   } catch (e) {
     /* The read failed or outlasted the fuse. A slow read that lands later still replaces the

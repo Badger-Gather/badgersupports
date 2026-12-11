@@ -1,8 +1,10 @@
 /* The draw state (draw-state.mjs, owner 8 Dec 2026): a page draw stands on the form
  * settings, form switches and program switches as held in the published store, refreshed
  * from the database at most once an hour, so an idle site's draws never wake the database.
- * A save through the site's own writers empties the held copy at once. The live state
- * answer a person filling in a form polls stays a live read. Every person here is fictional. */
+ * A save through the site's own writers empties the held copy at once. The state answer a
+ * person filling in a form polls stands on the same held copy (11 December 2026): a switch
+ * saved through the site shows on the next poll, and the poll itself runs no statement.
+ * Every person here is fictional. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +14,7 @@ import { build, ROOT } from "../ops/build.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { freshPglite, useAdapter, q } from "../netlify/lib/db.mjs";
-import { useStore, memoryStore } from "../netlify/lib/published.mjs";
+import { useStore, memoryStore, noteGet, noteSet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { setSwitch } from "../netlify/lib/intake.mjs";
@@ -83,12 +85,19 @@ test("a program switch saved through setProgramState is on the very next draw", 
   assert.equal((await get("/initiatives/housing-hub/")).status, 200, "and switching back restores it");
 });
 
-test("the live state answer stays live while the draw stands on the held copy", async () => {
+test("the state answer stands on the held copy, and a saved switch shows on the next poll", async () => {
   await given();
   await setSwitch("workshop-request", "open", "test-director");
   assert.match(await body(await get(FORM_PAGE)), /data-form="workshop-request"/);
   await q("UPDATE form_state SET state='closed' WHERE form_key='workshop-request'");
   assert.match(await body(await get(FORM_PAGE)), /data-form="workshop-request"/, "the draw still stands on the held copy");
+  // The draw above is dated by the test clock; the poll runs on the real one. Restamp the
+  // held copy to now, as a draw a moment ago in production would have left it.
+  const note = await noteGet("draw-state");
+  await noteSet("draw-state", { ...note, at: Date.now() });
   const state = await handle(new Request(`${ORIGIN}/api/forms/workshop-request/state`), { ip: "203.0.113.9" });
-  assert.equal((await state.json()).state, "closed", "the state check a person filling in the form polls reads the database live");
+  assert.equal((await state.json()).state, "open", "the state check stands on the held copy within the hour");
+  await setSwitch("workshop-request", "closed", "test-director");
+  const after = await handle(new Request(`${ORIGIN}/api/forms/workshop-request/state`), { ip: "203.0.113.9" });
+  assert.equal((await after.json()).state, "closed", "a switch saved through the site empties the held copy, so the next poll reads it");
 });
