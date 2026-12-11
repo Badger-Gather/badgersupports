@@ -31,9 +31,10 @@ const FRESH_MS = 5 * 60_000; // the CDN answer and the page's own poll are both 
 const FAILED_MS = 30_000;
 
 let held = null;
+let persistedJson = null; // the last-good copy this instance wrote; rewritten only on change
 
 /* This copy forgets the list it holds. Tests start each case with nothing held. */
-export function forgetEvents() { held = null; }
+export function forgetEvents() { held = null; persistedJson = null; }
 
 /* Refresh now, in whichever running copy took it, writes a new token beside the revision. A copy whose held list was
    asked for under another token asks Connect again, so no copy draws a list held from before the refresh into the
@@ -67,7 +68,13 @@ export async function eventsNow(ev, now = Date.now()) {
   if (held && held.until > now && (token === undefined || token === held.token)) return held.promise;
   const promise = readEvents(ev).then(
     async (events) => {
-      await noteSet("events-last-good", { source: serviceConfigNow()?.url || "", events }).catch(() => {});
+      // Change-only (burn hunt round 2, 11 December 2026): the five-minute refresh
+      // rewrote the whole last-good list whether it had moved or not.
+      const json = JSON.stringify(events);
+      if (json !== persistedJson) {
+        await noteSet("events-last-good", { source: serviceConfigNow()?.url || "", events }).catch(() => {});
+        persistedJson = json;
+      }
       return { events, stale: false };
     },
     async (e) => {

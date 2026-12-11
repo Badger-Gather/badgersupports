@@ -37,7 +37,11 @@ export async function legalNow({ now = Date.now() } = {}) {
   let value = null;
   try {
     value = legalDocuments(await call(cfg, { action: "publicLegalDocuments" }));
-    await noteSet(STORE, { source: cfg.url, at: now, documents: value }).catch(() => {});
+    // The kept copy is rewritten only when the documents changed (burn hunt round 2,
+    // 11 December 2026): every successful read used to rewrite the whole note,
+    // unchanged or not, on the one-minute cadence. The note's `at` anchors no
+    // expiry, so an unchanged copy needs no fresh stamp.
+    if (JSON.stringify(value) !== held.json) await noteSet(STORE, { source: cfg.url, at: now, documents: value }).catch(() => {});
   } catch (e) {
     console.error(`public content: legal documents could not be read (${e.code || "error"})`);
     try {
@@ -45,6 +49,6 @@ export async function legalNow({ now = Date.now() } = {}) {
       value = kept?.source === cfg.url && kept.documents && typeof kept.documents === "object" ? kept.documents : null;
     } catch { value = null; }
   }
-  held = { until: now + FRESH_MS, value, source: cfg.url };
+  held = { until: now + FRESH_MS, value, source: cfg.url, json: value ? JSON.stringify(value) : held.json };
   return value;
 }

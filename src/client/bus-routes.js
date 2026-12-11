@@ -541,11 +541,25 @@ if (root) {
   loadPanels();
   loadRouteDeps();
   drawRoute();
+  /* An untouched tab stops asking (burn hunt round 2, 11 December 2026): this
+     page asked three no-store answers every thirty seconds for as long as it
+     stood visible — 8,640 function calls a day from one left-open tab, each
+     reaching Metro's feeds again. Ten untouched minutes is nobody reading
+     departure times; the first touch, key or return to the tab asks at once
+     and the rhythm resumes. The countdown interval below is local and stays. */
+  const IDLE_MS = 10 * 60_000;
+  let lastTouch = Date.now(), idleStopped = false;
+  const refreshAll = () => { loadPanels(); loadRouteDeps(); loadBuses(); };
+  const touch = () => {
+    lastTouch = Date.now();
+    if (idleStopped && !document.hidden) { idleStopped = false; refreshAll(); }
+  };
+  for (const name of ["pointerdown", "keydown", "touchstart"]) document.addEventListener(name, touch, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) touch(); });
   setInterval(() => {
     if (document.hidden) return;
-    loadPanels();
-    loadRouteDeps();
-    loadBuses();
+    if (Date.now() - lastTouch > IDLE_MS) { idleStopped = true; return; }
+    refreshAll();
   }, REFRESH_MS);
   /* Countdowns are recomputed from the held answers between fetches, so a
      displayed "5 min" does not stand for the whole refresh window (WF89-48). */

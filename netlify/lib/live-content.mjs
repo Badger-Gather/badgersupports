@@ -31,6 +31,12 @@ export const WALL_FALLBACK_MS = 30 * 60_000;
    unavailable and the Resources page says the list could not be refreshed. */
 export const RESOURCES_FALLBACK_MS = 3 * 24 * 60 * 60_000;
 const held = new Map();
+/* What this instance last wrote as each catalogue's kept copy, and when: the copy is
+   rewritten only when the catalogue changed, or when its stamp is half the fallback
+   span old so the fallback's expiry still measures from a recent successful read
+   (burn hunt round 2, 11 December 2026 — every five-minute refresh used to rewrite
+   the whole note, unchanged or not). */
+const persisted = new Map();
 const FORGET = 'public-content-forgotten';
 const hash = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const SPECS = {
@@ -73,8 +79,14 @@ async function oneCatalogue(snap, kind, now, token) {
       const mapped = spec.map(reply);
       const value = kind === 'wall' ? wallWithDefaults(mapped) : mapped;
       const record = { source, at: now, value };
-      // Storage failure must not turn a successful public read into an unavailable service.
-      await noteSet(storeKey, record).catch(() => {});
+      const span = kind === 'resources' ? RESOURCES_FALLBACK_MS : WALL_FALLBACK_MS;
+      const was = persisted.get(storeKey);
+      const json = JSON.stringify(value);
+      if (!was || was.json !== json || now - was.at > span / 2) {
+        // Storage failure must not turn a successful public read into an unavailable service.
+        await noteSet(storeKey, record).catch(() => {});
+        persisted.set(storeKey, { json, at: now });
+      }
       return { value, stale: false, unavailable: false };
     } catch (e) {
       console.error(`public content: ${kind} could not be refreshed (${e.code || 'error'})`);

@@ -17,9 +17,10 @@ const FRESH_MS = 5 * 60_000;
 const FAILED_MS = 30_000;
 
 let held = null;
+let persistedJson = null; // the last-good copy this instance wrote; rewritten only on change
 
 /* This copy forgets the list it holds. Tests start each case with nothing held. */
-export function forgetCampusEvents() { held = null; }
+export function forgetCampusEvents() { held = null; persistedJson = null; }
 
 async function readCampus(c, today) {
   const got = await fetchCampusEvents({ today });
@@ -48,7 +49,13 @@ export async function campusEventsNow() {
   if (held && held.until > now) return held.promise;
   const promise = readCampus(c, today).then(
     async (r) => {
-      await noteSet("campus-events-last-good", { events: r.events, updated: r.updated, report: r.report }).catch(() => {});
+      // Change-only (burn hunt round 2, 11 December 2026), as the events list beside it.
+      const record = { events: r.events, updated: r.updated, report: r.report };
+      const json = JSON.stringify(record);
+      if (json !== persistedJson) {
+        await noteSet("campus-events-last-good", record).catch(() => {});
+        persistedJson = json;
+      }
       return { today, ...r, interests };
     },
     async (e) => {

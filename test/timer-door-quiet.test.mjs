@@ -17,6 +17,10 @@ import { runOutbox } from "../netlify/lib/deliver.mjs";
 import { submit } from "../netlify/lib/intake.mjs";
 import { drawStateNow, forgetDrawState, DRAW_STATE_SCHEMA } from "../netlify/lib/draw-state.mjs";
 import { rateLimit, forgetRateSweep } from "../netlify/lib/http.mjs";
+import { memoryStore } from "../netlify/lib/published.mjs";
+import { legalNow, forgetLegal } from "../netlify/lib/legal.mjs";
+import { sha256Hex } from "../netlify/lib/connect.mjs";
+import fs from "node:fs";
 
 /* Wrap the fresh database in a statement counter. */
 async function counting() {
@@ -102,4 +106,39 @@ test("the rate limiter sweeps day-old counters once an hour, not per call", asyn
   await rateLimit("quiet-test:a", 30, 3600);
   await rateLimit("quiet-test:b", 30, 3600);
   assert.equal(seen.filter((t) => t.startsWith("DELETE FROM rate_limits")).length, 1);
+});
+
+test("the legal documents' kept copy is rewritten only when the documents change", async () => {
+  await counting();
+  const inner = memoryStore();
+  let writes = 0;
+  useStore({ kind: "memory", get: (k) => inner.get(k), set: async (k, v) => { writes++; return inner.set(k, v); } });
+  let version = 2;
+  const doc = () => ({ id: "privacy-policy", title: "Fictional Privacy Policy", version,
+    words: `Fictional words ${version}.`, sha256: sha256Hex(Buffer.from(`Fictional words ${version}.`, "utf8")),
+    publishedAt: "2026-12-11T12:00:00Z" });
+  useConnect({ url: "https://connect.example.test", keyId: "k", secret: "x".repeat(40),
+    fetch: async () => ({ json: async () => ({ ok: true, schema: "bss.legal-documents/1", documents: [doc()] }) }) });
+  try {
+    forgetLegal();
+    const t0 = 1_800_000_000_000;
+    assert.equal((await legalNow({ now: t0 }))["privacy-policy"].version, 2);
+    assert.equal(writes, 1, "the first read keeps its copy");
+    assert.equal((await legalNow({ now: t0 + 61_000 }))["privacy-policy"].version, 2);
+    assert.equal(writes, 1, "an unchanged re-read on the minute cadence writes nothing");
+    version = 3;
+    assert.equal((await legalNow({ now: t0 + 122_000 }))["privacy-policy"].version, 3);
+    assert.equal(writes, 2, "a changed document rewrites the kept copy");
+  } finally { useConnect(null); forgetLegal(); }
+});
+
+test("the three idle-tab pollers stop asking after ten untouched minutes", () => {
+  // Source-level, because these are browser scripts with no harness here: each
+  // poller must carry the idle bound and a touch listener that resumes it.
+  for (const file of ["src/client/bus-routes.js", "src/client/form.js", "src/client/schedule.js"]) {
+    const src = fs.readFileSync(new URL("../" + file, import.meta.url), "utf8");
+    assert.match(src, /10 \* 60_?000/, `${file} carries the ten-minute idle bound`);
+    assert.match(src, /lastTouch/, `${file} tracks the last touch`);
+    assert.match(src, /pointerdown/, `${file} resumes on touch`);
+  }
 });
