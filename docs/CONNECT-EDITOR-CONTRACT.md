@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1312 keys. Keys are permanent. Required text cannot be published empty; a
+1315 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1082,7 +1082,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (714)
+### Staff page and edit button (717)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1622,6 +1622,9 @@ the site adds the markup.
 | `edit.notes.new` | New | Notes list, the mark beside a note another editor added, or whose words changed, since this editor last copied the notes. |  |
 | `edit.notes.list` | Notes | Edit bar, the button that opens the list of notes while Notes mode is on; also that list's heading. |  |
 | `edit.notes.copy` | Copy notes | Edit bar and the notes list, while Notes mode is on: copies every open note on the site as one plain-text block. |  |
+| `edit.notes.copiedOne` | Copied {{n}} open note. | Edit bar, the spoken status line, after Copy notes is pressed and the copy succeeds: the number is the site's open notes. | `{{n}}` |
+| `edit.notes.copiedMany` | Copied {{n}} open notes. | Edit bar, the spoken status line, after Copy notes is pressed and the copy succeeds: the number is the site's open notes. | `{{n}}` |
+| `edit.notes.copyFailed` | Unable to copy the notes. | Edit bar, the spoken status line, after Copy notes is pressed and the copy does not succeed. |  |
 | `edit.notes.title` | Note {{n}} | Heading of the note box, and the name of a note's pin and of its line in the notes list. | `{{n}}` |
 | `edit.notes.on` | On: | Note box, before the words the note is pinned to. |  |
 | `edit.notes.done` | Done | Note box, the button that closes it; with nothing typed it keeps no note. |  |
