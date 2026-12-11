@@ -86,6 +86,15 @@
 .bus-privacy { margin: 0; color: var(--muted); max-width: none; }
 .bus-go { margin: 0; }
 .bus-addrcard { margin-bottom: var(--s3); }
+/* The wait's skeleton (bus-routes.js builds it, after 300ms of waiting): bars where the
+   answer's words will be, inside the result card's own padding and the departure row's
+   own layout, and a block in the badge's own shape and size. The pulse is the only
+   motion; under reduced motion the shapes stand still. */
+.skel-bar { display: block; height: .85em; border-radius: 999px; background: var(--paper-deep); animation: skel-pulse 1.2s ease-in-out infinite alternate; }
+.bus-eta .skel-bar { margin-left: auto; }
+.skel-badge { flex: none; width: 2rem; height: 1.55em; border-radius: var(--r-input); background: var(--paper-deep); animation: skel-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes skel-pulse { from { opacity: .5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skel-bar, .skel-badge { animation: none; } }
 .bus-door { margin-top: var(--s3); }
 .bus-credit { color: var(--muted); font-size: var(--fs-small); margin-top: var(--s4); }
 

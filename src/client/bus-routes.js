@@ -418,11 +418,59 @@ if (root) {
     const body = await res.json();
     return body.results || { ok: false };
   }
+  /* The wait's skeleton: the answer's own shapes, drawn in bars — one card per address
+     typed, its heading a bar, and three departure rows in the row's own layout (a block
+     in the badge's shape, a bar for the direction, bars for the time and what follows
+     it). It is built only when the wait passes 300ms (a fast answer never flashes it),
+     stands in the results box, and the answer's own rendering replaces it. aria-hidden:
+     the status line above already says, in words, that the lookup is running; the
+     region carries aria-busy. */
+  const bar = (w) => { const b = el("span", "skel-bar"); b.style.width = w; return b; };
+  function skeletonCard() {
+    const card = el("div", "bus-panel bus-addrcard bus-skel-card");
+    card.setAttribute("aria-hidden", "true");
+    const head = el("h3");
+    head.append(bar("45%"));
+    card.append(head);
+    for (let r = 0; r < 3; r++) {
+      const row = el("div", "bus-row");
+      row.append(el("span", "skel-badge"));
+      const dir = el("span", "bus-dir");
+      dir.append(bar("70%"));
+      row.append(dir);
+      const eta = el("span", "bus-eta");
+      const big = el("span", "bus-big");
+      big.append(bar("85%"));
+      eta.append(big);
+      const more = el("span", "bus-more");
+      more.append(bar("60%"));
+      eta.append(more);
+      row.append(eta);
+      card.append(row);
+    }
+    return card;
+  }
+  let skelTimer = null, skelShown = false;
+  function armSkeleton(inputs) {
+    skelTimer = setTimeout(() => {
+      skelTimer = null; skelShown = true;
+      for (const _ of inputs) addrResults.append(skeletonCard());
+      addrResults.setAttribute("aria-busy", "true");
+    }, 300);
+  }
+  function endLoad() {
+    if (skelTimer) { clearTimeout(skelTimer); skelTimer = null; }
+    addrResults.removeAttribute("aria-busy");
+    if (skelShown) addrResults.querySelectorAll(".bus-skel-card").forEach((n) => n.remove());
+    skelShown = false;
+  }
+
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const inputs = rows().map((r) => r.querySelector("[data-bus-address]")).filter((i) => i.value.trim());
     addrResults.replaceChildren();
     if (!inputs.length) { addrStatus.textContent = t("explore.bus.needAddress"); return; }
+    armSkeleton(inputs);
     /* Each address keeps its own outcome (WF89-50): one that cannot be
        placed gets its own error card, and the ones that placed still get
        their results. */
@@ -455,6 +503,7 @@ if (root) {
     try { body = await fetchDeps(allIds); } catch { body = null; }
     addrStatus.textContent = "";
     addrStatus.textContent = "";
+    endLoad();
     let placedAt = 0;
     outcomes.forEach((p) => {
       const card = el("div", "bus-panel bus-addrcard");
