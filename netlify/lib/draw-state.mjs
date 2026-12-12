@@ -16,10 +16,14 @@
  * not within the hour. The 60 minutes is only the backstop for a write this site did not
  * make through those saves.
  *
- * The live answers stay live: currentForm without a draw state — the /api state check a
- * person filling in a form polls, a submission, the staff views — reads the database as
- * before. Only handlePage's visitor draw (pages.mjs) passes a draw state in; the staff
- * preview (previewResponse) draws live too.
+ * The live answers stay live: currentForm without a draw state — a submission, the
+ * staff views — reads the database as before. handlePage's visitor draw (pages.mjs)
+ * and the /api state check a form tab polls (router.mjs) pass a draw state in; the
+ * staff preview (previewResponse) draws live too. The poll passes heldOnly: while a
+ * copy stands, however old, the poll answers from it and runs no statement — a save
+ * empties the note, so the next poll after a change refreshes it once, and the page
+ * draw's hourly backstop still bounds a write no save made. A poll must never be the
+ * thing that wakes the database to learn nothing changed.
  */
 import { many } from "./db.mjs";
 import { noteGet, noteSet } from "./published.mjs";
@@ -43,9 +47,16 @@ export function forgetDrawState() { held = null; }
 /* The draw state as it stands: the note when it is fresh, a refresh from the database when
    it is not. A failed refresh falls back to a stale note when one exists; with no note it
    throws, and the draw falls back to its live reads and their own failure answers. */
-export async function drawStateNow({ now = Date.now() } = {}) {
+export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) {
   let note = null;
   try { note = await noteGet(KEY); } catch { note = null; }
+  /* heldOnly (the form-state poll): a standing copy answers at any age, zero
+     statements. Only an emptied or missing note — a save, or the first read ever —
+     falls through to the refresh below. */
+  if (heldOnly) {
+    if (usable(note) && note.at > 0) { held = note; return note; }
+    if (usable(held) && held.at > 0) return held;
+  }
   /* Within the hour either way: instances' clocks differ by seconds, and a note dated a
      moment ahead of this instance is the same copy, not a stale one. An emptied note
      (at: 0) is outside the window on either side and still refreshes. */

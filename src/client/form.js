@@ -22,8 +22,7 @@
 import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
 import { deadline } from "./fetch-timeout.js";
-
-const STALE_MS = 10 * 60 * 1000;
+import { createIdlePoll } from "./idle-poll.js";
 
 const announce = (name, detail) => document.dispatchEvent(new CustomEvent("bss:analytics", { detail: { name, ...detail } }));
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
@@ -610,7 +609,6 @@ function enhance(form, { started = false } = {}) {
       if (want && !sel.value && [...sel.options].some((o) => o.value === want)) sel.value = want;
     }
   }
-  let checkedAt = 0;
   let closed = false;
   const uploads = new Set(); // file questions with an upload in progress
 
@@ -620,15 +618,17 @@ function enhance(form, { started = false } = {}) {
     notice(form, t("form.closedNow.title"), message, t("form.closedNow.body"));
   };
 
+  /* The answer's fingerprint rides back to the idle rhythm (idle-poll.js): the
+     state and the version are the whole of what this check can learn. */
   const checkState = async () => {
-    checkedAt = Date.now();
     try {
       const res = await fetch(`/api/forms/${key}/state`, { headers: { accept: "application/json" }, cache: "no-store" });
       const s = await res.json();
       if (s.state === "closed") close(s.closedMessage || "");
       // Newer questions than this page has: say so now, and Send brings them in with the answers kept.
       else if (s.version && s.version !== def.version) notice(form, t("form.updated.title"), t("form.updated.ahead"));
-    } catch { /* offline: the server still decides at Send */ }
+      return `${s.state}|${s.version}`;
+    } catch { /* offline: the server still decides at Send */ return null; }
   };
 
   // "Wait for your file" goes once nothing is going up, so it never outlasts the upload it meant.
@@ -654,28 +654,21 @@ function enhance(form, { started = false } = {}) {
   if (def.stepped) makeStepper(form, def);
   // A preview is of a closed form, so it neither asks whether the form is open nor counts a start.
   if (!preview) {
-    checkState();
-    document.addEventListener("visibilitychange", () => {
-      if (form.isConnected && document.visibilityState === "visible" && Date.now() - checkedAt > STALE_MS) checkState();
+    // The same check runs on the shared idle rhythm (idle-poll.js) while the tab
+    // stays visible, so a form that closes, or whose questions change, reaches a
+    // person actively typing instead of only at Send. An untouched tab stops
+    // asking after two minutes: a form left open was asking every minute for
+    // ever — 1,440 calls a day from one tab, past the CDN on a scheduled form.
+    // The unchanged answer backs the minute off; typing, touching or returning
+    // to the tab asks at once, and a person actively typing never idles. A form
+    // the server swapped in replaces this one, and the old rhythm removes itself.
+    createIdlePoll({
+      baseMs: 60 * 1000,
+      poll: checkState,
+      initialAnswer: checkState(),
+      touches: ["input", "change"],
+      alive: () => form.isConnected,
     });
-    // The same check runs on a timer while the tab stays visible, so a form that closes, or
-    // whose questions change, reaches a person actively typing instead of only at Send.
-    // An untouched tab stops asking after ten minutes (burn hunt round 2, 11 December
-    // 2026): a form left open was asking every minute for ever — 1,440 calls a day from
-    // one tab, past the CDN on a scheduled form. Typing, touching or returning to the
-    // tab asks at once and the rhythm resumes; a person actively typing never idles.
-    let lastTouch = Date.now(), idleStopped = false;
-    const touch = () => {
-      lastTouch = Date.now();
-      if (idleStopped && form.isConnected && document.visibilityState === "visible") { idleStopped = false; checkState(); }
-    };
-    for (const name of ["pointerdown", "keydown", "input", "touchstart"]) document.addEventListener(name, touch, { passive: true });
-    const stateTimer = setInterval(() => {
-      if (!form.isConnected) { clearInterval(stateTimer); return; }
-      if (document.visibilityState !== "visible") return;
-      if (Date.now() - lastTouch > 10 * 60_000) { idleStopped = true; return; }
-      checkState();
-    }, 60 * 1000);
   }
 
   /* Once a field has been shown an error, that one question is checked again when it loses
