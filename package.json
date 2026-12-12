@@ -28,20 +28,20 @@
     "smoke": "node ops/smoke-check.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.8",
+    "@electric-sql/pglite": "0.6.3",
     "acorn": "8.19.0",
-    "axe-core": "4.14.0",
+    "axe-core": "4.14.1",
     "clean-css": "5.3.3",
     "pa11y": "^10.0.0",
-    "playwright": "1.62.1",
+    "playwright": "1.65.2",
     "puppeteer-core": "^26.0.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "smol-toml": "^1.9.1",
-    "terser": "5.51.2"
+    "terser": "5.51.4"
   },
   "dependencies": {
-    "@netlify/blobs": "11.1.4",
-    "@netlify/database": "2.0.1",
-    "@netlify/functions": "6.0.2"
+    "@netlify/blobs": "11.1.12",
+    "@netlify/database": "2.0.4",
+    "@netlify/functions": "6.2.0"
   }
 }
