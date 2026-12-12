@@ -43,6 +43,7 @@ export function createIdlePoll({
   let answer = null;      // the last answer's fingerprint; null until one is known
   let stopped = false;    // the two untouched minutes ran out
   let timer = null;
+  let forcePending = false;
   let inFlight = false;
   let dead = false;
 
@@ -79,6 +80,13 @@ export function createIdlePoll({
       interval = Math.min(maxMs, interval * 2);
     } finally {
       inFlight = false;
+      /* A forced ask that arrived while this one was in flight goes now: the
+         caller (a restored page) asked again on purpose, and the in-flight
+         guard must not swallow it. */
+      if (forcePending) {
+        forcePending = false;
+        if (!dead && visible()) { run(); return; }
+      }
       schedule();
     }
   }
@@ -94,6 +102,7 @@ export function createIdlePoll({
     /* force === true only from a caller that names it (a page restored from the
        browser's keeping asks at once, due or not — the events page's standing
        contract); event listeners pass an event object, never true. */
+    if (force === true && inFlight) { forcePending = true; return; }
     if (force === true || stopped || now() - lastPoll >= baseMs) { stopped = false; run(); }
     else schedule();
   }
