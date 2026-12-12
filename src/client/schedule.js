@@ -179,7 +179,7 @@ if (refreshing) idle = createIdlePoll({ baseMs: AGAIN_MS, poll: ask, initialAnsw
 window.addEventListener("pageshow", (e) => {
   if (!e.persisted) return;
   mark();
-  idle?.touch(); // back from the browser's keeping: an ask due by now goes at once
+  idle?.touch(true); // back from the browser's keeping: a restore asks at once, due or not
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") mark();
