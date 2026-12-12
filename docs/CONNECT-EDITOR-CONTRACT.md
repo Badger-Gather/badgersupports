@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1315 keys. Keys are permanent. Required text cannot be published empty; a
+1319 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1804,7 +1804,7 @@ the site adds the markup.
 | `staff.rights.state.processing` | Working | Staff page, Records Requests, a request the site is still carrying out. |  |
 | `staff.rights.state.done` | Done | Staff page, Records Requests, a finished request. |  |
 
-### Resource list (77)
+### Resource list (81)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1813,6 +1813,10 @@ the site adds the markup.
 | `resources.search.clear` | Clear Search | On the resource list: the button beside the search box once something is typed. |  |
 | `resources.topics.all` | All Topics | On the resource list: the first topic button, which shows every resource. |  |
 | `resources.topics.label` | Topics | On the resource list: the name of the group of topic buttons, read by screen readers. |  |
+| `resources.topics.group.essentials` | Essentials | On the resource list: the heading over the first group of topic buttons (basic needs, housing, financial support, transportation). |  |
+| `resources.topics.group.health` | Health & Safety | On the resource list: the heading over the second group of topic buttons (mental health, physical health, safety, disability). |  |
+| `resources.topics.group.study` | Study & Campus Life | On the resource list: the heading over the third group of topic buttons (academic, career, community, research, technology). |  |
+| `resources.topics.group.help` | Help & Rights | On the resource list: the heading over the fourth group of topic buttons (student assistance, legal services, child and family care). |  |
 | `resources.count.all` | {{n}} Resources | On the resource list: how many resources there are, when nothing is chosen. | `{{n}}` |
 | `resources.count.one` | 1 Resource | On the resource list: the count when the list holds one resource. |  |
 | `resources.count.some` | Showing {{shown}} of {{total}} Resources | On the resource list: the count after a topic or a search narrows the list. | `{{shown}}` `{{total}}` |
