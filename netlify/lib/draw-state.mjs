@@ -36,33 +36,38 @@ const usable = (note) => note && note.schema === DRAW_STATE_SCHEMA && typeof not
   && note.settings && typeof note.settings === "object" && note.states && typeof note.states === "object"
   && Array.isArray(note.programsOff);
 
-/* This instance's own copy of the last refresh. The note in the published store is the copy
-   every instance shares; when writing it fails (silently, below, so a draw never fails for
-   it), a warm instance would otherwise re-read the three tables on every draw — the
-   cache-window-shorter-than-the-cadence shape. The held copy is bounded by the same hour
-   and emptied by the same saves. */
-let held = null;
+/* This instance's own copy of a refresh whose note could not be written. The note in the
+   published store is the copy every instance shares; when writing it fails (silently,
+   below, so a draw never fails for it), a warm instance would otherwise re-read the three
+   tables on every draw — the cache-window-shorter-than-the-cadence shape. The held copy
+   exists only for that failure: it is taken only when a write (or the read) of the note
+   failed, and it stands in only while the shared note is still the copy it was taken
+   under — a note that was read and has moved, emptied by a save on any instance or
+   refreshed by another, drops it, so a save shows on the next draw everywhere. */
+let held = null; // { state, noteAt }
 export function forgetDrawState() { held = null; }
 
 /* The draw state as it stands: the note when it is fresh, a refresh from the database when
    it is not. A failed refresh falls back to a stale note when one exists; with no note it
    throws, and the draw falls back to its live reads and their own failure answers. */
 export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) {
-  let note = null;
-  try { note = await noteGet(KEY); } catch { note = null; }
+  let note = null, noteRead = true;
+  try { note = await noteGet(KEY); } catch { note = null; noteRead = false; }
+  const noteAt = usable(note) ? note.at : null;
+  const heldStands = () => held && usable(held.state) && (!noteRead || noteAt === held.noteAt);
   /* heldOnly (the form-state poll): a standing copy answers at any age, zero
      statements. Only an emptied or missing note — a save, or the first read ever —
      falls through to the refresh below. */
   if (heldOnly) {
-    if (usable(note) && note.at > 0) { held = note; return note; }
-    if (usable(held) && held.at > 0) return held;
+    if (usable(note) && note.at > 0) return note;
+    if (heldStands() && held.state.at > 0) return held.state;
   }
   /* Within the hour either way: instances' clocks differ by seconds, and a note dated a
      moment ahead of this instance is the same copy, not a stale one. An emptied note
      (at: 0) is outside the window on either side and still refreshes. */
   const withinHour = (n) => usable(n) && Math.abs(now - n.at) < DRAW_STATE_FRESH_MS;
-  if (withinHour(note)) { held = note; return note; }
-  if (withinHour(held)) return held;
+  if (withinHour(note)) return note;
+  if (heldStands() && withinHour(held.state)) return held.state;
   let fresh;
   try {
     const [settingsRows, stateRows, programRows] = await Promise.all([
@@ -80,8 +85,9 @@ export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) 
     if (usable(note) && note.at > 0) return note;
     throw e;
   }
-  held = fresh;
-  try { await noteSet(KEY, fresh); } catch { /* the draw goes on with what it read; held above bounds the next read */ }
+  try { await noteSet(KEY, fresh); held = null; }
+  catch { /* the draw goes on with what it read; the held copy bounds the next read */
+    held = { state: fresh, noteAt }; }
   return fresh;
 }
 

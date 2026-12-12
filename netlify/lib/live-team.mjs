@@ -165,10 +165,16 @@ async function servePhoto(req, id, version, width, { type, body }) {
    the photo is gone drops the copy and answers 404. */
 /* A photo Connect says is gone, remembered five minutes (burn hunt round 3): the 404 is
    no-store, so a made-up upload id asked again reached Connect — and its database — on
-   every ask. Bounded; a cold instance still asks once. An upload id names one upload, so
-   a photo added later arrives under a new id and is not held back by this. */
+   every ask. Bounded; a cold instance still asks once. The memory answers only a bare
+   ask (no version): a versioned ask is the current address the roster gives the photo,
+   and a photo restored or replaced under that address must serve at once, so a
+   versioned ask is always read the old way — kept copy, then Connect — never held here. */
 const gonePhotos = new Map();
 export function forgetGonePhotos() { gonePhotos.clear(); }
+function rememberGone(id) {
+  if (gonePhotos.size >= 512) gonePhotos.clear();
+  gonePhotos.set(id, Date.now() + 5 * 60_000);
+}
 
 export async function teamPhoto(req, id) {
   const u = new URL(req.url), versions = u.searchParams.getAll("v"), widths = u.searchParams.getAll("w");
@@ -178,7 +184,7 @@ export async function teamPhoto(req, id) {
   const kept = version ? await cachedPhoto(id) : null;
   const usable = kept && kept.version === version ? kept : null;
   if (usable && Date.now() - usable.at < PHOTO_CACHE_FRESH_MS) return servePhoto(req, id, version, width, usable);
-  if (!usable && (gonePhotos.get(id) || 0) > Date.now()) return photoFailure(404);
+  if (!version && (gonePhotos.get(id) || 0) > Date.now()) return photoFailure(404);
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
     gonePhotos.delete(id);
@@ -187,8 +193,7 @@ export async function teamPhoto(req, id) {
   }
   if (got.outcome === "gone") {
     if (kept) await dropCachedPhoto(id);
-    if (gonePhotos.size >= 512) gonePhotos.clear();
-    gonePhotos.set(id, Date.now() + 5 * 60_000);
+    rememberGone(id);
     return photoFailure(404);
   }
   if (usable) { console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`); return servePhoto(req, id, version, width, usable); }
@@ -201,12 +206,13 @@ export async function teamPhoto(req, id) {
    it can then be served without another read. Returns the fetch outcome. */
 export async function refreshTeamPhoto(id, version = null) {
   const got = await fetchFromConnect(id, version);
-  if (got.outcome === "ok") await cachePhoto(id, { version, type: got.type, body: got.body, at: Date.now() });
-  else if (got.outcome === "gone") await dropCachedPhoto(id);
+  if (got.outcome === "ok") { gonePhotos.delete(id); await cachePhoto(id, { version, type: got.type, body: got.body, at: Date.now() }); }
+  else if (got.outcome === "gone") { await dropCachedPhoto(id); rememberGone(id); }
   return got.outcome;
 }
 
 /* Connect has said a photo is gone: drop the copy this site keeps, without asking Connect. */
 export async function dropTeamPhoto(id) {
+  rememberGone(id);
   await dropCachedPhoto(id);
 }
