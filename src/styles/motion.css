@@ -1,18 +1,18 @@
 /* Icons, the "go" link, and every move on the site.
  *
- * Every icon that has a move keeps it (owner, 12 Nov 2026, correcting the same day's
- * narrowing, which had made most icons still): what is narrowed is when a move may start,
- * never which icons may move. A move starts only from its own icon — once when the icon
- * first comes into view, again when a mouse is over the icon itself, when the keyboard
- * reaches its control, or when its own button or summary is pressed (src/client/site.js
- * adds .i-press and takes it off when the move ends). Pointing at a link's words, pressing
- * a link, or clicking anywhere else starts nothing. A few things say hello once when the
- * page opens and then rest. Nothing here loops. The one loop on the site is the homepage
- * hero's drift and float in blocks.css, which the owner asked for on 20 Oct 2026 and
- * Connect's rules do not allow (see docs/DECISIONS.md). It runs only once src/client/hero.js
- * starts it, and that file's Pause button stops it (owner, 20 Oct 2026). Nothing moves at
- * all for anyone who asks for less motion: the last rule in base.css switches every
- * animation and transition off.
+ * Every icon that has a move keeps it: what is narrowed is when a move may start,
+ * never which icons may move. A move starts only from a click: src/client/site.js
+ * plays the one icon closest to the click point, and no other icon, and takes
+ * .i-press off when the move ends so the next click can play it again. Nothing
+ * starts from scroll, from a mouse passing over, or from the keyboard reaching a
+ * control. Two hellos are the named exceptions, and both rest after one turn: the
+ * homepage hero's hand waves once when the page opens (below), and the hero's
+ * middle circle turns over the first time it comes into view
+ * (src/client/hero.js). The hero's drift and float are the one loop on the site;
+ * that file's Pause button stops them. The plus turning into a minus as its
+ * answer opens is a transition tied to the answer, not a move. Nothing moves at
+ * all for anyone who asks for less motion: the reduced-motion rules in base.css
+ * switch every animation and transition off.
  */
 
 /* ---------- icons ---------- */
@@ -37,8 +37,10 @@
   padding: var(--s1) var(--s1) var(--s1) 1.05rem; border-radius: var(--r-chip);
   background: var(--field); border: 2px solid var(--accent); color: var(--accent);
   font-weight: 700; line-height: 1.2; text-decoration: none;
-  transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out);
+  transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out), scale var(--t) var(--ease-out);
 }
+/* the outlined pill answers a press the same way the filled button does (Q-1258) */
+.go:active, a.door-link:active .door-go { scale: .97; }
 .go .go-ic, .door-go .go-ic {
   width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%;
   background: var(--accent-fill); color: var(--cream); stroke-width: 2.3; flex: none;

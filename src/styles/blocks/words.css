@@ -13,7 +13,7 @@
    and shape sit on the button itself, so a tappable word and a plain one stand in the same
    row looking alike. Pointing lifts the chip a step; pressing dips it. The picked word wears
    an ink ring and stays lifted, so the pick reads on all three treatments. */
-.word-pill { border: 0; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; transition: translate var(--t) var(--ease-out), box-shadow var(--t) var(--ease-out); }
+.word-pill { border: 0; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; transition: translate var(--t) var(--ease-out), box-shadow var(--t) var(--ease-out), scale var(--t) var(--ease-out); }
 .word-pill:hover { translate: 0 -2px; box-shadow: var(--lift); }
 .word-pill:active { scale: .96; }
 .word-pill[aria-selected="true"] { outline: 3px solid var(--ink); outline-offset: 2px; translate: 0 -2px; box-shadow: var(--lift); }

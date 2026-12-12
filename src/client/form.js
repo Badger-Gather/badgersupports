@@ -242,7 +242,7 @@ function makeStepper(form, def) {
     }
     nowCount.textContent = t("form.step.of", { n: at + 1, m: total });
     nowName.textContent = names.get(id) || "";
-    progress.style.width = `${Math.round(((at + 1) / ids.length) * 100)}%`;
+    progress.style.transform = `scaleX(${((at + 1) / ids.length).toFixed(4)})`;
     back.hidden = at <= 0;
     next.hidden = id === REVIEW;
     submit.hidden = id !== REVIEW;

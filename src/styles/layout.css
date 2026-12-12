@@ -41,6 +41,11 @@
 .nav a:hover, .nav summary:hover { background: var(--cream); color: var(--red-deep); }
 /* in dark the hover bubble is the raised ground with ink words, not a cream island (DM-16) */
 html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var(--paper-deep); color: var(--ink); }
+/* the current state's bolder word never moves the row (Q-1258): every nav word carries
+   an invisible bold copy of itself at no height, so the word's box is always the bold
+   width, whichever state it is in */
+.nav-word { display: inline-block; }
+.nav-word::after { content: attr(data-text); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
 /* the page you are on: a soft bubble behind the word, not a red underline (owner, 12 Nov 2026).
    The bubble is the brand's light red; the word stays ink, stepped up a weight, so the mark is
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */

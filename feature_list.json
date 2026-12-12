@@ -1,0 +1,12 @@
+{
+  "card": "Q-1258",
+  "features": [
+    {"id": "D1", "name": "Press feedback .btn/.go + .word-pill transition", "check": "harness pair pressed state desktop/mobile; preview approved by Nicholas before publish", "passes": false},
+    {"id": "D2", "name": "Click-triggered pause/play crossfade+blur", "check": "rendered check: swap crossfades on click only, no hover/scroll trigger; reduced-motion still", "passes": false},
+    {"id": "D3", "name": "Stale motion.css comment corrected", "check": "comment text matches site.js trigger code (read side by side)", "passes": false},
+    {"id": "D4", "name": "dvh remainder + progress scaleX", "check": "grep zero 60vh; step-progress animates transform only", "passes": false},
+    {"id": "D5", "name": "Reserved bold width (nav current state)", "check": "rendered check: current-state bold causes no row shift", "passes": false},
+    {"id": "D6", "name": "Curly quotes content pass", "check": "scan report of user-visible copy; every change declared in handoff", "passes": false},
+    {"id": "D7", "name": "Masked scroll-row edges", "check": "harness pair; no auto-advance/scroll-triggered motion introduced", "passes": false}
+  ]
+}

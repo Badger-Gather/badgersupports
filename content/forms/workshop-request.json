@@ -6,16 +6,16 @@
   "audience": "public",
   "anonymous": false,
   "state": "open",
-  "closedMessage": "Workshop requests are paused right now. Email directors@badgersupports.org and we'll reply when requests reopen.",
+  "closedMessage": "Workshop requests are paused right now. Email directors@badgersupports.org and we’ll reply when requests reopen.",
   "intro": [
-    "Interactive, peer-led workshops on building connection, practical tools and student well-being, for student organizations, residence halls, classrooms and other campus groups with a mainly student audience. We're happy to tailor the content to your group.",
+    "Interactive, peer-led workshops on building connection, practical tools and student well-being, for student organizations, residence halls, classrooms and other campus groups with a mainly student audience. We’re happy to tailor the content to your group.",
     "Please request at least two weeks ahead. Questions? Email directors@badgersupports.org."
   ],
   "sections": [
     {
       "id": "about_you",
       "title": "About You and Your Group",
-      "intro": "Workshops can be provided to campus units, student organizations, classes or friend groups, and to individual students at UW–Madison. If you're requesting for yourself, write “Individual” as your affiliation.",
+      "intro": "Workshops can be provided to campus units, student organizations, classes or friend groups, and to individual students at UW–Madison. If you’re requesting for yourself, write “Individual” as your affiliation.",
       "questions": [
         {
           "id": "name",

@@ -808,7 +808,7 @@
           "label": "Resume",
           "required": true,
           "help": [
-            "PDF only. Required for all applicants. Please upload a one page, up-to-date resume. How To's and Resume examples are available through SuccessWorks.",
+            "PDF only. Required for all applicants. Please upload a one page, up-to-date resume. How To’s and Resume examples are available through SuccessWorks.",
             "Name the file using the following format: FIRSTLAST_Resume.pdf",
             "Badger Supports encourages applicants to list relevant coursework."
           ]
