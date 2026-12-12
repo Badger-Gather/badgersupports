@@ -3877,6 +3877,51 @@
       "text": "Something changed since this list was read. The list is fresh now; try again.",
       "where": "Staff page, when a restore is refused as stale."
     },
+    "staff.callers.title": {
+      "group": "staff",
+      "text": "Who Is Calling",
+      "where": "Staff page, heading of the caller list."
+    },
+    "staff.callers.how": {
+      "group": "staff",
+      "text": "Every timer and service call of the last 30 days, by caller ID. Unknown callers are flagged.",
+      "where": "Staff page, what the caller list shows."
+    },
+    "staff.callers.none": {
+      "group": "staff",
+      "text": "No timer or service call has been recorded yet.",
+      "where": "Staff page, when no caller has been recorded."
+    },
+    "staff.callers.failed": {
+      "group": "staff",
+      "text": "The caller list could not be read. Try again later.",
+      "where": "Staff page, when the caller list cannot be read."
+    },
+    "staff.callers.known": {
+      "group": "staff",
+      "text": "Known",
+      "where": "Staff page, chip on a caller in the registry."
+    },
+    "staff.callers.unknown": {
+      "group": "staff",
+      "text": "Unknown",
+      "where": "Staff page, chip on a caller not in the registry."
+    },
+    "staff.callers.item": {
+      "group": "staff",
+      "text": "{{caller}} · {{action}} · {{n}} calls · last {{when}}",
+      "where": "Staff page, one caller and action."
+    },
+    "staff.callers.cadence": {
+      "group": "staff",
+      "text": "expected every {{n}} minutes",
+      "where": "Staff page, under a caller: its expected cadence."
+    },
+    "staff.overview.tool.callers": {
+      "group": "staff",
+      "text": "Who has been calling the site's timers and service doors.",
+      "where": "Staff page, the Overview: the Who Is Calling card."
+    },
     "edit.button": {
       "group": "staff",
       "text": "Edit Text",

@@ -50,6 +50,32 @@ test("the scheduled outbox run with nothing due runs zero statements, cold", asy
   assert.deepEqual(seen, [], "a quiet scheduled run touches no database statement");
 });
 
+test("caller identification records the quiet outbox and health doors at zero statements, cold", async () => {
+  const seen = await counting();
+  const { useCallerLog, callerRows } = await import("../netlify/lib/caller-log.mjs");
+  const docs = new Map();
+  useCallerLog({ store: {
+    async get(k) { return docs.has(k) ? structuredClone(docs.get(k)) : null; },
+    async setJSON(k, v) { docs.set(k, structuredClone(v)); return { modified: true }; },
+    async list({ prefix = "" } = {}) { return { blobs: [...docs.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }; },
+    async delete(k) { docs.delete(k); },
+  } });
+  try {
+    await noteSet("outbox-next", { at: null, kinds: [] });
+    seen.length = 0;
+    const { default: runScheduledOutbox } = await import("../netlify/functions/outbox.mjs");
+    assert.equal((await runScheduledOutbox()).status, 200);
+    const health = await handle(new Request(`${ORIGIN}/api/health`, { headers: { "x-badger-caller-id": "fictional-checker-1", "user-agent": "FictionalChecker/1.0" } }), { ip: "203.0.113.30" });
+    assert.equal(health.status, 200);
+    assert.deepEqual(seen, [], "recording who called ran no database statement");
+    const rows = await callerRows();
+    assert.ok(rows.some((r) => r.callerId === "netlify-outbox" && r.known && r.expectedCadenceMinutes === 15));
+    const checker = rows.find((r) => r.callerId === "fictional-checker-1");
+    assert.equal(checker.known, false, "an unregistered checker is flagged unknown");
+    assert.equal(checker.userAgent, "FictionalChecker/1.0");
+  } finally { useCallerLog(); }
+});
+
 test("a submission empties the next-due note, so a dead delivery run cannot strand it", async () => {
   await counting();
   await noteSet("outbox-next", { at: null, kinds: [] });

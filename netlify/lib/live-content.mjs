@@ -17,6 +17,7 @@ import { serverContent } from './content.mjs';
 import { teamNow, teamPhoto, refreshTeamPhoto, dropTeamPhoto, PHOTO_ID } from "./live-team.mjs";
 import { alumniNow, forgetAlumni } from "./alumni-history.mjs";
 import { legalNow } from "./legal.mjs";
+import { recordCaller } from "./caller-log.mjs";
 
 /* Five minutes, not one: the pages these catalogues draw are held by the CDN for twenty
    minutes and the answers that carry them for five, so a one-minute in-process window only
@@ -234,7 +235,14 @@ export async function teamPhotoRefreshResponse(req) {
   if (!cfg) return refreshReply(503, { ok: false, error: "refresh.unavailable" });
   const raw = await req.text();
   if (Buffer.byteLength(raw) > REFRESH_MAX_BODY) return refreshReply(413, { ok: false, error: "refresh.too-large" });
-  if (!refreshSigned(req, raw, cfg)) return refreshRefused();
+  const signed = refreshSigned(req, raw, cfg);
+  // Caller identification (lib/caller-log.mjs), signed or not: Blobs only, no database.
+  let presented = "";
+  try { presented = JSON.parse(raw || "{}")?.callerId || ""; } catch { /* the refusal below names it */ }
+  await recordCaller({ action: "team-photo-refresh",
+    callerId: req.headers.get("x-badger-caller-id") || presented || (signed ? "connect" : "unknown"),
+    token: req.headers.get("x-public-key-id") || "", userAgent: req.headers.get("user-agent") || "", verified: signed });
+  if (!signed) return refreshRefused();
   let body;
   try { body = JSON.parse(raw || "{}"); } catch { return refreshReply(400, { ok: false, error: "refresh.invalid" }); }
   if (!body || typeof body !== "object" || Array.isArray(body) || !PHOTO_ID.test(body.id || "")

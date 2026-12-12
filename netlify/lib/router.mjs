@@ -56,6 +56,7 @@ import { composeSite } from "../../src/render/site.mjs";
 import { saveFormSettings, SWITCH_FIELDS } from "./form-settings.mjs";
 import { saveStaffWords, WORD_FIELDS } from "./form-wording.mjs";
 import { programsForStaff, setProgramState } from "./programs.mjs";
+import { recordCaller, callerRows } from "./caller-log.mjs";
 import { programByKey } from "../../src/shared/programs.mjs";
 
 export const TIERS = new Set(["public", "director"]);
@@ -696,6 +697,13 @@ async function previewRoute(req, [pageId], _c, who) {
 }
 
 /* The published versions, newest first, and the token a restore must send back. */
+/* Who has been calling the timer and service doors (lib/caller-log.mjs). Publishers only —
+ * the highest scope this site has; reads Blobs, no database. */
+async function callersRoute(req, _m, _c, who) {
+  need(who, "site.publish");
+  return json(200, { ok: true, callers: await callerRows() }, { "cache-control": "no-store" });
+}
+
 async function versionsRoute(req, _m, _c, who) {
   editsPages(who);
   let versions = [], publishError = null;
@@ -858,7 +866,12 @@ async function transitVehiclesRoute(req) {
 export const ROUTES = [
   ...["GET", "HEAD"].map(method => ({ name: "teamPhoto", method, pattern: /^\/api\/team-photo\/([A-Za-z0-9_-]{1,100})$/, tier: "public", run: (req, [id]) => teamPhotoResponse(req, id) })),
   { name: "teamPhotoRefresh", method: "POST", pattern: /^\/api\/team-photo-refresh$/, tier: "public", run: (req) => teamPhotoRefreshResponse(req) },
-  { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async () => json(200, { ok: true }) },
+  { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async (req) => {
+      // Who is checking, by caller ID when they send one (lib/caller-log.mjs): Blobs only.
+      await recordCaller({ action: "health", callerId: req.headers.get("x-badger-caller-id") || "unknown",
+        token: req.headers.get("authorization") || "", userAgent: req.headers.get("user-agent") || "", verified: false });
+      return json(200, { ok: true });
+    } },
   { name: "formState", method: "GET", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/state$/, tier: "public", run: formState },
   { name: "formSubmit", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/submit$/, tier: "public", run: formSubmit },
   { name: "formFile", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/files$/, tier: "public", run: formFile },
@@ -914,6 +927,7 @@ export const ROUTES = [
   { name: "rooms", method: "GET", pattern: /^\/api\/staff\/rooms$/, tier: "director", run: roomsRoute },
   { name: "staffEvents", method: "GET", pattern: /^\/api\/staff\/events$/, tier: "director", run: eventsRoute },
   { name: "versions", method: "GET", pattern: /^\/api\/staff\/versions$/, tier: "director", run: versionsRoute },
+  { name: "callers", method: "GET", pattern: /^\/api\/staff\/callers$/, tier: "director", run: callersRoute },
   { name: "restore", method: "POST", pattern: /^\/api\/staff\/versions\/([1-9][0-9]{0,8})\/restore$/, tier: "director", run: restoreRoute },
   { name: "staffAny", method: "*", pattern: /^\/api\/staff(\/.*)?$/, tier: "director", run: async () => { throw new HttpError(404, "not.found"); } },
 ];
