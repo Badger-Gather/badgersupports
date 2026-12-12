@@ -3851,3 +3851,9 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 @media (max-width: 760px) {
   [data-page="pg-home"] .frame.frame--panel, [data-page="pg-home"] .frame.frame--quiet, [data-page="pg-home"] .frame.frame--dotted { padding-top: var(--s7); }
 }
+
+/* PREVIEW ONLY (Q-1271 chunking, for Nicholas's ruling — not a build):
+   the 16 topics in four labelled groups inside the same tools card. */
+.res-tgroup { display: grid; gap: var(--s1); }
+.res-tgroup-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
+.res-tgroup-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
