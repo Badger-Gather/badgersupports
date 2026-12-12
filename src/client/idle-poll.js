@@ -1,0 +1,124 @@
+/* The one rhythm every polling page asks on (11 December 2026, Nicholas: "Can we
+ * further reduce this? To guarantee low credit usage."). Three pages poll — the bus
+ * page every thirty seconds, a form's state every minute, the events blocks every
+ * five minutes — and round 2 stopped each after ten untouched minutes. This is the
+ * stronger form, shared so the guarantee is one mechanism, not three copies:
+ *
+ *   - Two untouched minutes and the asking stops. Not slows — stops. A tab nobody
+ *     has touched, keyed, wheeled or focused in for two minutes makes no further
+ *     network ask of any kind until a person touches it or returns to it.
+ *   - A hidden tab pauses at once: the pending ask is cancelled the moment the tab
+ *     hides, not merely skipped when it falls due. Returning to the tab resumes —
+ *     at once if an ask fell due while it was away, otherwise on the rhythm.
+ *   - While the answer stands unchanged the interval doubles, up to four times the
+ *     base; a changed answer, or any interaction, puts it back to the base. The
+ *     caller hands back a fingerprint of its answer (the state and version, the
+ *     blocks, the departures) and the comparison happens here.
+ *
+ * The caller makes the first ask itself, as it always did, and passes that answer's
+ * fingerprint (or its promise) as initialAnswer; this schedules every ask after it.
+ * An interaction after the base interval has elapsed asks at once, so a person who
+ * comes back to a standing page reads a current answer, not the one from before
+ * they left. Nothing here holds a word a person reads. */
+
+export const IDLE_STOP_MS = 2 * 60_000;
+
+const TOUCHES = ["pointerdown", "keydown", "touchstart", "wheel", "focusin"];
+
+export function createIdlePoll({
+  baseMs,
+  maxMs = baseMs * 4,
+  poll,
+  initialAnswer = null,
+  touches = [],
+  alive = () => true,
+  doc = document,
+  now = Date.now,
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+}) {
+  let lastTouch = now();
+  let lastPoll = now();
+  let interval = baseMs;
+  let answer = null;      // the last answer's fingerprint; null until one is known
+  let stopped = false;    // the two untouched minutes ran out
+  let timer = null;
+  let inFlight = false;
+  let dead = false;
+
+  const visible = () => doc.visibilityState === "visible" && !doc.hidden;
+
+  function schedule() {
+    if (timer != null) { clearTimer(timer); timer = null; }
+    if (dead || stopped || inFlight || !visible()) return;
+    const nextAt = Math.min(lastPoll + interval, lastTouch + IDLE_STOP_MS);
+    timer = setTimer(fire, Math.max(0, nextAt - now()));
+  }
+
+  function fire() {
+    timer = null;
+    if (dead || inFlight) return;
+    if (!alive()) return stop();
+    if (!visible()) return; // hidden: paused; visibilitychange resumes
+    if (now() - lastTouch >= IDLE_STOP_MS) { stopped = true; return; }
+    run();
+  }
+
+  async function run() {
+    if (dead || inFlight || !visible()) return;
+    if (!alive()) return stop();
+    inFlight = true;
+    lastPoll = now();
+    try {
+      const fresh = await poll();
+      if (fresh != null && fresh === answer) interval = Math.min(maxMs, interval * 2);
+      else if (fresh != null) interval = baseMs;
+      else interval = Math.min(maxMs, interval * 2); // no answer read: back off too
+      if (fresh != null) answer = fresh;
+    } catch {
+      interval = Math.min(maxMs, interval * 2);
+    } finally {
+      inFlight = false;
+      schedule();
+    }
+  }
+
+  /* A person is here: the idle clock and the backoff both start again, and an ask
+     that is due — or that the idle stop held back — goes now. */
+  function touch() {
+    if (dead) return;
+    if (!alive()) return stop();
+    lastTouch = now();
+    interval = baseMs;
+    if (!visible()) return;
+    if (stopped || now() - lastPoll >= baseMs) { stopped = false; run(); }
+    else schedule();
+  }
+
+  function onVisibility() {
+    if (!visible()) {
+      /* Pause immediately: cancel the pending ask the moment the tab hides. */
+      if (timer != null) { clearTimer(timer); timer = null; }
+      return;
+    }
+    touch(); // returning to the tab is an interaction
+  }
+
+  const names = [...new Set([...TOUCHES, ...touches])];
+  for (const name of names) doc.addEventListener(name, touch, { passive: true });
+  doc.addEventListener("visibilitychange", onVisibility);
+
+  function stop() {
+    dead = true;
+    if (timer != null) { clearTimer(timer); timer = null; }
+    for (const name of names) doc.removeEventListener(name, touch);
+    doc.removeEventListener("visibilitychange", onVisibility);
+  }
+
+  if (initialAnswer != null) {
+    Promise.resolve(initialAnswer).then((a) => { if (a != null && answer == null) answer = a; }, () => {});
+  }
+  schedule();
+
+  return { touch, stop, get stopped() { return stopped; } };
+}

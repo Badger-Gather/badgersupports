@@ -17,6 +17,7 @@
 
 import { t } from "./text.js";
 import { eventState } from "./event-state.mjs";
+import { createIdlePoll } from "./idle-poll.js";
 
 const waitingMarks = new WeakSet();
 function markEvent(ev, now) {
@@ -151,47 +152,40 @@ function swap(id, markup) {
 const refreshing = document.body.dataset.refresh === "events" && sections.size > 0;
 const AGAIN_MS = 5 * 60 * 1000; // the CDN holds an answer five minutes (netlify/lib/router.mjs)
 let asked = 0;   // the newest ask; an answer to an older one is dropped
-let askedAt = 0;
 
+/* The blocks themselves are the fingerprint the idle rhythm compares
+   (idle-poll.js): an unchanged page backs the asking off. */
 function ask() {
   const mine = ++asked;
-  askedAt = Date.now();
-  fetch(`/api/events/${encodeURIComponent(document.body.dataset.page)}`, { headers: { accept: "application/json" }, credentials: "omit" })
+  return fetch(`/api/events/${encodeURIComponent(document.body.dataset.page)}`, { headers: { accept: "application/json" }, credentials: "omit" })
     .then((r) => (r.ok ? r.json() : null))
     .then((reply) => {
-      if (mine !== asked || !reply?.ok || !reply.blocks || typeof reply.blocks !== "object") return;
+      if (mine !== asked || !reply?.ok || !reply.blocks || typeof reply.blocks !== "object") return null;
       for (const [id, markup] of Object.entries(reply.blocks)) if (typeof markup === "string") swap(id, markup);
       mark();
+      return JSON.stringify(reply.blocks);
     })
-    .catch(() => {});
+    .catch(() => null);
 }
 
-if (refreshing) ask();
+/* The asking runs on the shared idle rhythm: five minutes is the base, an
+   unchanged answer backs it off, a hidden tab pauses at once, and two untouched
+   minutes stop it outright — a page left open asked for its event blocks every
+   five minutes for ever. The first touch, key, wheel or return to the tab asks
+   at once. The labels below still turn locally, which costs no ask. */
+let idle = null;
+if (refreshing) idle = createIdlePoll({ baseMs: AGAIN_MS, poll: ask, initialAnswer: ask() });
 
 window.addEventListener("pageshow", (e) => {
   if (!e.persisted) return;
   mark();
-  if (refreshing) ask();
+  idle?.touch(); // back from the browser's keeping: an ask due by now goes at once
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
-  lastTouch = Date.now(); // returning to the tab is a touch (see below)
-  mark();
-  if (refreshing && Date.now() - askedAt > AGAIN_MS) ask();
+  if (document.visibilityState === "visible") mark();
 });
 
 // A visible page keeps its time labels current without requiring another navigation.
-// The asking stops after ten untouched minutes (burn hunt round 2, 11 December 2026):
-// a page left open asked for its event blocks every five minutes for ever. The labels
-// still turn locally; the first touch, key or return to the tab asks at once if due.
-let lastTouch = Date.now();
-const touch = () => {
-  lastTouch = Date.now();
-  if (refreshing && document.visibilityState === "visible" && Date.now() - askedAt >= AGAIN_MS) ask();
-};
-for (const name of ["pointerdown", "keydown", "touchstart"]) document.addEventListener(name, touch, { passive: true });
 setInterval(() => {
-  if (document.visibilityState !== "visible") return;
-  mark();
-  if (refreshing && Date.now() - lastTouch <= 10 * 60_000 && Date.now() - askedAt >= AGAIN_MS) ask();
+  if (document.visibilityState === "visible") mark();
 }, 30_000);

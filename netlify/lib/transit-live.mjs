@@ -11,8 +11,10 @@
  * are off rather than pretending. Each feed is read at most once per freshness
  * window per warm function (25 seconds for trips and vehicles, a minute for
  * alerts), and a failed read falls back to the last good copy for five
- * minutes; the router marks the answer no-store, so the sharing happens here,
- * in the function, not at the edge.
+ * minutes; the browser keeps no answer (no-store) and the CDN holds each one
+ * twenty seconds (router.mjs), inside this freshness window, so the sharing
+ * happens here and at the edge — never in a database, which neither answer
+ * touches.
  *
  * Times: the timetable's seconds run from a service day's Chicago midnight and
  * may pass 24:00 (a 25:10 trip is 1:10 AM on the next civil day, on the same
@@ -169,20 +171,30 @@ export function alertsFor(alerts, { routes = new Set(), stops = new Set() } = {}
 }
 
 /* One feed, read at most once per freshness window; a failed read serves the
- * last good copy inside its stale window, and nothing outside it. */
+ * last good copy inside its stale window, and nothing outside it. The failure
+ * itself is held for the freshness window too: without that, a Metro outage
+ * turned every poll into a fresh upstream read, and the sharing this module
+ * promises held only while Metro answered. The held copy's own clock is not
+ * reset by a failure, so stale serving still ends at its window. */
 const rtHeld = { trips: null, vehicles: null, alerts: null };
-export function forgetRt() { for (const k of Object.keys(rtHeld)) rtHeld[k] = null; }
+const rtFailedAt = { trips: 0, vehicles: 0, alerts: 0 };
+export function forgetRt() { for (const k of Object.keys(rtHeld)) { rtHeld[k] = null; rtFailedAt[k] = 0; } }
 async function rtFeed(kind, fetchImpl) {
   const now = Date.now();
   const held = rtHeld[kind];
   if (held && now - held.at < FRESH_MS[kind]) return held.data;
+  if (now - rtFailedAt[kind] < FRESH_MS[kind]) {
+    return held && now - held.at < STALE_OK_MS ? held.data : null;
+  }
   try {
     const res = await fetchImpl(RT_URLS[kind], { signal: AbortSignal.timeout(8_000), headers: { "user-agent": "BadgerSupportsWebsite/1.0" } });
     if (!res.ok) throw new Error(`the ${kind} feed answered ${res.status}`);
     const data = decodeFeed(Buffer.from(await res.arrayBuffer()));
     rtHeld[kind] = { at: now, data };
+    rtFailedAt[kind] = 0;
     return data;
   } catch {
+    rtFailedAt[kind] = now;
     if (held && now - held.at < STALE_OK_MS) return held.data;
     return null;
   }

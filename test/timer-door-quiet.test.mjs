@@ -20,6 +20,8 @@ import { rateLimit, forgetRateSweep } from "../netlify/lib/http.mjs";
 import { memoryStore } from "../netlify/lib/published.mjs";
 import { legalNow, forgetLegal } from "../netlify/lib/legal.mjs";
 import { sha256Hex } from "../netlify/lib/connect.mjs";
+import { useContent } from "../netlify/lib/content.mjs";
+import { forgetRt } from "../netlify/lib/transit-live.mjs";
 import fs from "node:fs";
 
 /* Wrap the fresh database in a statement counter. */
@@ -158,14 +160,71 @@ test("the legal documents' kept copy is rewritten only when the documents change
   } finally { useConnect(null); forgetLegal(); }
 });
 
-test("the three idle-tab pollers stop asking after ten untouched minutes", () => {
-  // Source-level, because these are browser scripts with no harness here: each
-  // poller must carry the idle bound and a touch listener that resumes it.
+test("the form-state poll answers from a stale held copy at zero statements, cold", async () => {
+  /* The hourly draw-state refresh is the page draw's, never the poll's: a note two
+     hours old still answers the poll, because a save would have emptied it. A junk
+     form address is refused before even the store is read. */
+  const seen = await counting();
+  await noteSet("draw-state", {
+    schema: DRAW_STATE_SCHEMA, at: Date.now() - 2 * 60 * 60_000,
+    settings: {}, states: { "workshop-request": "open" }, programsOff: [],
+  });
+  forgetDrawState(); // cold instance: nothing held in memory
+  seen.length = 0;
+  const res = await handle(new Request(`${ORIGIN}/api/forms/workshop-request/state`), { ip: "203.0.113.9" });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).state, "open");
+  const junk = await handle(new Request(`${ORIGIN}/api/forms/no-such-form/state`), { ip: "203.0.113.9" });
+  assert.equal(junk.status, 404);
+  assert.deepEqual(seen, [], "neither poll woke the database");
+});
+
+test("the bus answers a tab polls run zero statements, cold, and the CDN holds them", async () => {
+  const seen = await counting();
+  useContent({ transit: { schedule: {
+    feed: { version: "TEST", from: "2026-11-01", to: "2026-12-31" },
+    stops: ["100", "200"],
+    routes: [{ id: "80", name: "80", long: "Campus Bus", color: "2272B5", text: "FFFFFF" }],
+    headsigns: ["Memorial Union"],
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1], offsets: [0, 300] }],
+    shapes: [],
+    services: [{ start: "2026-11-01", end: "2026-12-31", days: [1, 1, 1, 1, 1, 1, 1] }],
+    exceptions: {},
+    trips: [{ id: "T1", pattern: 0, service: 0, start: 28800 }],
+  } } });
+  forgetRt(); // cold instance: no feed held
+  let upstream = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { upstream++; return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }; };
+  try {
+    seen.length = 0;
+    const deps = await handle(new Request(`${ORIGIN}/api/transit/departures?stops=100`));
+    assert.equal(deps.status, 200);
+    assert.equal(deps.headers.get("cache-control"), "no-store");
+    assert.equal(deps.headers.get("netlify-cdn-cache-control"), "public, s-maxage=20");
+    assert.equal(deps.headers.get("netlify-vary"), "query=stops|route");
+    const veh = await handle(new Request(`${ORIGIN}/api/transit/vehicles?route=80`));
+    assert.equal(veh.status, 200);
+    assert.equal(veh.headers.get("netlify-cdn-cache-control"), "public, s-maxage=20");
+    assert.equal(veh.headers.get("netlify-vary"), "query=route");
+    const asked = upstream;
+    await handle(new Request(`${ORIGIN}/api/transit/departures?stops=100`));
+    assert.equal(upstream, asked, "a repeat inside the freshness window reads no feed again");
+    assert.deepEqual(seen, [], "no database statement behind either answer");
+  } finally { globalThis.fetch = realFetch; forgetRt(); }
+});
+
+test("the three idle-tab pollers share the two-minute idle rhythm", () => {
+  /* The rhythm itself is proved with a fake clock in test/idle-poll.test.mjs; this
+     pins the wiring: every poller asks through it, and none carries its own
+     ten-minute bound any more. */
+  const helper = fs.readFileSync(new URL("../src/client/idle-poll.js", import.meta.url), "utf8");
+  assert.match(helper, /IDLE_STOP_MS = 2 \* 60_000/, "the bound is two untouched minutes");
+  assert.match(helper, /visibilitychange/, "a hidden tab pauses at once");
   for (const file of ["src/client/bus-routes.js", "src/client/form.js", "src/client/schedule.js"]) {
     const src = fs.readFileSync(new URL("../" + file, import.meta.url), "utf8");
-    assert.match(src, /10 \* 60_?000/, `${file} carries the ten-minute idle bound`);
-    assert.match(src, /lastTouch/, `${file} tracks the last touch`);
-    assert.match(src, /pointerdown/, `${file} resumes on touch`);
+    assert.match(src, /createIdlePoll/, `${file} asks through the shared rhythm`);
+    assert.doesNotMatch(src, /10 \* 60/, `${file} carries no ten-minute bound of its own`);
   }
 });
 

@@ -16,6 +16,7 @@ import { useStore, memoryStore, noteGet } from "../netlify/lib/published.mjs";
 import { chicagoOffset } from "../src/render/events.mjs";
 import { chicagoDate } from "../src/render/context.mjs";
 import { handlePage, previewResponse } from "../netlify/lib/pages.mjs";
+import { useAdapter } from "../netlify/lib/db.mjs";
 
 const ORIGIN = "http://site.test";
 const TODAY = chicagoDate();
@@ -429,4 +430,24 @@ test("Craft unavailable visits recover to current actions while private previews
   assert.match(await res.text(), /couldn’t confirm the current event schedule/);
   useConnect(fakeConnect(LATER).cfg);forgetEvents();r = await eventSections("pg-craft-nights", { today: TODAY });
   assert.equal(r.stale, false);assert.match(r.blocks["b-cn-hero"], /Example night added later/);assert.match(r.blocks["b-cn-hero"], /href="\/api\/calendar\/connect-e3.ics"/);
+});
+
+test("the events answer a tab polls runs zero statements, cold, and the CDN holds it", async () => {
+  /* Cold instance, nothing held: the answer is Connect's list (asked once) rendered
+     with the published words from the store — no database statement stands behind
+     it, and the CDN holds it five minutes for every other tab. */
+  const connect = fakeConnect(PUBLISHED);
+  given(connect);
+  const seen = [];
+  useAdapter({
+    kind: "counting",
+    query: async (text) => { seen.push(text); throw new Error("the events poll touched the database"); },
+    transaction: async () => { seen.push("transaction"); throw new Error("the events poll touched the database"); },
+  });
+  const res = await get("/api/events/pg-craft-nights");
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("netlify-cdn-cache-control"), /s-maxage=300/);
+  assert.equal((await res.json()).ok, true);
+  assert.deepEqual(connect.calls, ["publicEvents"], "Connect asked once, cold");
+  assert.deepEqual(seen, [], "zero database statements");
 });

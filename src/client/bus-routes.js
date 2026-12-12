@@ -18,6 +18,7 @@
 
 import { t } from "./text.js";
 import { deadline } from "./fetch-timeout.js";
+import { createIdlePoll } from "./idle-poll.js";
 
 const root = document.querySelector("[data-bus-routes]");
 if (root) {
@@ -109,16 +110,28 @@ if (root) {
      the route view and the address results all wait on this one read, and a hang becomes
      the failure state each caller already has — the load-failed line with its retry —
      instead of the loading line standing forever. */
-  async function fetchDeps(stopIds, routeName) {
+  /* One read in flight per question: a touch that resumes the asking and the click
+     that follows it must not pay for the same answer twice. */
+  const depsInFlight = new Map();
+  function fetchDeps(stopIds, routeName) {
     const q = new URLSearchParams({ stops: stopIds.join(",") });
     if (routeName) q.set("route", routeName);
-    const limit = deadline();
-    try {
-      const res = await fetch(`/api/transit/departures?${q}`, { headers: { accept: "application/json" }, signal: limit.signal });
-      if (!res.ok) throw new Error("departures");
-      return await res.json();
-    } finally { limit.clear(); }
+    const key = String(q);
+    if (!depsInFlight.has(key)) {
+      depsInFlight.set(key, (async () => {
+        const limit = deadline();
+        try {
+          const res = await fetch(`/api/transit/departures?${q}`, { headers: { accept: "application/json" }, signal: limit.signal });
+          if (!res.ok) throw new Error("departures");
+          return await res.json();
+        } finally { limit.clear(); depsInFlight.delete(key); }
+      })());
+    }
+    return depsInFlight.get(key);
   }
+  /* An answer's fingerprint for the idle rhythm (idle-poll.js): everything but the
+     moment it was generated, which moves even when no bus has. */
+  const fingerprint = (body) => JSON.stringify({ ...body, generatedAt: undefined });
   function retryButton(onClick) {
     const p = el("p", "bus-retryline");
     const btn = el("button", "btn btn--quiet", t("explore.bus.retry"));
@@ -173,15 +186,17 @@ if (root) {
       panelBody = await fetchDeps(stopIds);
       statusLine.textContent = panelBody.lapsed ? endedText(panelBody) : panelBody.live ? t("explore.bus.statusLive") : t("explore.bus.statusScheduled");
       renderPanels();
+      return fingerprint(panelBody);
     } catch {
       /* A failed refresh after a success keeps the last times standing, but
          the status line stops calling them live (WF89-48). */
-      if (panelBody) { statusLine.textContent = t("explore.bus.statusScheduled"); renderPanels(); return; }
+      if (panelBody) { statusLine.textContent = t("explore.bus.statusScheduled"); renderPanels(); return "panels-standing"; }
       statusLine.textContent = t("explore.bus.statusDown");
       panelRows.forEach((box) => {
         box.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
         box.append(retryButton(() => { box.replaceChildren(el("p", "bus-loading", t("explore.bus.loading"))); loadPanels(); }));
       });
+      return "panels-down";
     }
   }
 
@@ -259,17 +274,19 @@ if (root) {
   }
   async function loadRouteDeps() {
     const s = data.stops[state.stop];
-    if (!s) return;
+    if (!s) return "route-none";
     try {
       routeBody = await fetchDeps([s.id], data.routes[state.route].name);
       /* The route answer carries this route's service alerts; they stand in
          the route panel, not only above the panels (WF89-47). */
       if (routeAlerts) renderAlerts(routeBody.alerts, routeAlerts);
       renderRouteRows();
+      return fingerprint(routeBody);
     } catch {
-      if (routeBody) { renderRouteRows(); return; }
+      if (routeBody) { renderRouteRows(); return "route-standing"; }
       routeRows.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
       routeRows.append(retryButton(() => { routeBody = null; renderRouteRows(); loadRouteDeps(); }));
+      return "route-down";
     }
   }
   chips.forEach((chip) => chip.addEventListener("click", () => {
@@ -332,18 +349,23 @@ if (root) {
     if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.05));
     loadBuses();
   }
-  async function loadBuses() {
-    if (!map) return;
+  let busesInFlight = null;
+  function loadBuses() {
+    if (!map) return Promise.resolve("buses-no-map");
+    if (!busesInFlight) busesInFlight = readBuses().finally(() => { busesInFlight = null; });
+    return busesInFlight;
+  }
+  async function readBuses() {
     /* The map note says which empty map this is: no buses reporting on the
        route, or the Vehicle Positions feed could not be read (WF89-49). */
     const noteBuses = (text) => { mapNote.textContent = text; mapNote.hidden = false; };
     try {
       const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(data.routes[state.route].name)}`, { headers: { accept: "application/json" } });
-      if (!res.ok) { noteBuses(t("explore.bus.busesUnavailable")); return; }
+      if (!res.ok) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       const body = await res.json();
-      if (!body.live) { noteBuses(t("explore.bus.busesUnavailable")); return; }
+      if (!body.live) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       busLayer.clearLayers();
-      if (!(body.vehicles || []).length) { noteBuses(t("explore.bus.noBusesMap")); return; }
+      if (!(body.vehicles || []).length) { noteBuses(t("explore.bus.noBusesMap")); return fingerprint(body); }
       mapNote.hidden = true;
       for (const veh of body.vehicles || []) {
         /* A bus dot is a sighting, not a control: interactive: false keeps it
@@ -354,7 +376,8 @@ if (root) {
            in words. */
         L.marker([veh.lat, veh.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: "bus-vehwrap", html: '<span class="bus-veh"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(busLayer);
       }
-    } catch { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; }
+      return fingerprint(body);
+    } catch { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; return "buses-down"; }
   }
 
   /* — from your address — */
@@ -538,29 +561,16 @@ if (root) {
   if (state.stop == null) { const v = variant(); if (v) state.stop = defaultStop(v); }
   strip.querySelectorAll("[data-bus-stop]").forEach((btn) => btn.addEventListener("click", () => selectStop(Number(btn.getAttribute("data-bus-stop")))));
   renderFrom();
-  loadPanels();
-  loadRouteDeps();
+  /* The asking rhythm is the shared one (idle-poll.js): thirty seconds while the
+     answer moves, backing off while it stands, paused the moment the tab hides,
+     and stopped outright after two untouched minutes — this page asked three
+     answers every thirty seconds for as long as it stood visible, 8,640 function
+     calls a day from one left-open tab. The first touch, key, wheel or return to
+     the tab asks at once. The countdown interval below is local and stays. */
+  const refreshAll = async () => (await Promise.all([loadPanels(), loadRouteDeps(), loadBuses()])).join("\n");
+  const initial = refreshAll();
   drawRoute();
-  /* An untouched tab stops asking (burn hunt round 2, 11 December 2026): this
-     page asked three no-store answers every thirty seconds for as long as it
-     stood visible — 8,640 function calls a day from one left-open tab, each
-     reaching Metro's feeds again. Ten untouched minutes is nobody reading
-     departure times; the first touch, key or return to the tab asks at once
-     and the rhythm resumes. The countdown interval below is local and stays. */
-  const IDLE_MS = 10 * 60_000;
-  let lastTouch = Date.now(), idleStopped = false;
-  const refreshAll = () => { loadPanels(); loadRouteDeps(); loadBuses(); };
-  const touch = () => {
-    lastTouch = Date.now();
-    if (idleStopped && !document.hidden) { idleStopped = false; refreshAll(); }
-  };
-  for (const name of ["pointerdown", "keydown", "touchstart"]) document.addEventListener(name, touch, { passive: true });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) touch(); });
-  setInterval(() => {
-    if (document.hidden) return;
-    if (Date.now() - lastTouch > IDLE_MS) { idleStopped = true; return; }
-    refreshAll();
-  }, REFRESH_MS);
+  createIdlePoll({ baseMs: REFRESH_MS, poll: refreshAll, initialAnswer: initial });
   /* Countdowns are recomputed from the held answers between fetches, so a
      displayed "5 min" does not stand for the whole refresh window (WF89-48). */
   setInterval(() => {

@@ -77,7 +77,7 @@ test("WF89-6/24/25/40/41: the client carries the queued send, per-field recheck,
   assert.match(client, /pendingSend = true/);
   assert.match(client, /form\.requestSubmit\(\)/);
   assert.match(client, /recheckField/);
-  assert.match(client, /setInterval/);
+  assert.match(client, /createIdlePoll/); // the state timer runs on the shared idle rhythm (idle-poll.js), Q-1297
   assert.match(client, /rankSync/);
   assert.match(client, /opt\.disabled/);
   assert.match(client, /input\[maxlength\]/);

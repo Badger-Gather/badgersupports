@@ -148,13 +148,19 @@ async function clearTags(context, tags) {
 const stateCache = (key) => ({ "netlify-cdn-cache-control": "public, s-maxage=60", "netlify-cache-tag": `form:${key}` });
 async function formState(req, [key]) {
   noQuery(req);
-  /* The state a tab polls every minute is answered from the draw state the page draw uses
-     (draw-state.mjs): the switch and settings rows the published store holds, emptied by
-     every save that writes them and refreshed from the database at most hourly. A scheduled
-     window still opens and closes at its exact minute, computed from the held rows. Only
-     when no draw state can be had does this read the database live, as it always did. */
+  /* A form this site does not ship is refused before anything is read: a junk poll
+     at an invented address costs no store read and no statement. */
+  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
+  /* The state a tab polls is answered from the draw state the page draw uses
+     (draw-state.mjs): the switch and settings rows the published store holds, emptied
+     by every save that writes them. heldOnly: while a copy stands, however old, the
+     poll answers from it at zero statements — the hourly refresh is the page draw's,
+     never the poll's, so a standing tab cannot wake the database to learn nothing
+     changed. A scheduled window still opens and closes at its exact minute, computed
+     from the held rows. Only when no draw state can be had does this read the
+     database live, as it always did. */
   let draw = null;
-  try { draw = await drawStateNow(); } catch { draw = null; }
+  try { draw = await drawStateNow({ heldOnly: true }); } catch { draw = null; }
   const f = await currentForm(key, { draw });
   if (!f) throw new HttpError(404, "form.unknown");
   return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null }, f.settings.opensAt || f.settings.closesAt ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : stateCache(key));
@@ -851,16 +857,24 @@ async function geocodeRoute(req, _m, context) {
 
 /* The bus page's live answers: the static timetable merged with Metro's
  * GTFS-RT feeds inside transit-live.mjs, which holds the one shared read of
- * each feed. no-store on purpose — times are only useful current, and the
- * sharing already happened in the function. */
+ * each feed. The browser keeps none (no-store: times are only useful current),
+ * and the CDN holds each answer twenty seconds — inside the feed's own
+ * twenty-five-second freshness window, so a crowd of tabs asking the same
+ * stops costs one function call, and no answer is older than the sharing the
+ * function already did. No database stands behind either answer. */
+const transitCache = (vary) => ({
+  "cache-control": "no-store",
+  "netlify-cdn-cache-control": "public, s-maxage=20",
+  "netlify-vary": vary,
+});
 async function transitDeparturesRoute(req) {
   const r = await transitDepartures(new URL(req.url).searchParams);
-  return json(200, r, { "cache-control": "no-store" });
+  return json(200, r, transitCache("query=stops|route"));
 }
 
 async function transitVehiclesRoute(req) {
   const r = await transitVehicles(new URL(req.url).searchParams);
-  return json(200, r, { "cache-control": "no-store" });
+  return json(200, r, transitCache("query=route"));
 }
 
 export const ROUTES = [
