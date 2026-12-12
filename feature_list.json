@@ -1,0 +1,26 @@
+{
+  "card": "Q-1269",
+  "features": [
+    {
+      "id": "PC1",
+      "name": "OKLCH token adoption, contrast held",
+      "check": "a11y gate + contrast report, none regressed",
+      "passes": false,
+      "evidence": "contrast report 2026-12-12: held pairings re-measured in-browser, unchanged (ink on cream 11.07, link navy on cream 8.72, white on red 7.03 \u2014 no existing token value changed); ladder measured per step: 100-300 take ink text (5.65-10.25), 400 takes neither (as the kit table warns), 500-700 take cream (4.57-11.69). Full axe a11y gate runs on the assembled set \u2014 not yet run, so this item stays not-passing"
+    },
+    {
+      "id": "PC2",
+      "name": "Concentric radius adopters",
+      "check": "nested panel/menu/card pairs light/dark",
+      "passes": false,
+      "evidence": "nav sub-menu links now compute border-radius 4px (outer 12 - pad 8, kit formula, per-element :where(*) declaration); a11y groups and form fields reviewed: their inset (28-32px) exceeds the 12px radius, so the formula returns 0 \u2014 not applied, arithmetic recorded in the handoff for Nicholas; harness pairs owed (execq congestion)"
+    },
+    {
+      "id": "PC3",
+      "name": "Icon weight + irradiation (preview-gated)",
+      "check": "pairs shown to Nicholas; ships only on his look ruling",
+      "passes": false,
+      "evidence": "irradiation tokens landed (--weight-on-colour 600 / strong 700) but NOT applied to the button family \u2014 ships only on Nicholas's ruling after preview pairs (pairs owed); icon stroke tokenised at the same measured values (.ic reads --icon-stroke-600 = 2)"
+    }
+  ]
+}

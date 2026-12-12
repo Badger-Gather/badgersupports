@@ -16,7 +16,7 @@
  */
 
 /* ---------- icons ---------- */
-.ic { width: 1.15em; height: 1.15em; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic { width: 1.15em; height: 1.15em; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-600); stroke-linecap: round; stroke-linejoin: round; }
 .ic path, .ic circle, .ic rect, .ic g { transform-box: view-box; }
 /* the organisation's hand is the brand file itself, picked by the ground it sits on (Connect's
    rule): bss-hand-red.png, white heart, on cream; bss-hand-cream.png, red heart, on red */

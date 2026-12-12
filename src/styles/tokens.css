@@ -24,6 +24,10 @@
  * (and the generated media/mood rules).
  */
 
+:where(*) {
+  --radius-inner: max(0px, calc(var(--radius-outer, var(--r-card)) - var(--radius-pad, var(--s3))));
+}
+
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/montserrat-400.woff2") format("woff2"); }
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 600; font-display: swap; src: url("/assets/fonts/montserrat-600.woff2") format("woff2"); }
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/montserrat-700.woff2") format("woff2"); }
@@ -317,6 +321,81 @@
     linear-gradient(color-mix(in srgb, var(--paper-deep) 70%, transparent), color-mix(in srgb, var(--paper-deep) 70%, transparent)),
     var(--tex-paper) 0 0 / var(--tex-size) var(--paper-deep);
 
+  /* the OKLCH palette structure, adopted from the kit's colour foundations at
+     kit v1.5.0 (Q-1269): each family's anchor is measured from the brand hex it
+     extends (the red #B60000 is oklch(0.487 0.200 29.2); the link #304674 is
+     oklch(0.399 0.083 263.7); the peer green #346B4F is oklch(0.482 0.075
+     159.6); the craft lilac #4F4F7D is oklch(0.448 0.075 283.0); the neutrals
+     anchor on the cream #F2EBE1, oklch(0.943 0.015 77.1)). Steps are even in
+     OKLCH lightness (Stevens: brightness is not linear, so the steps are even
+     perceptually), hue is held constant down each scale (the Abney
+     correction: mixing white in sRGB shifts hue; holding H in OKLCH does
+     not), and chroma tapers at the extremes so every step stays in sRGB.
+     Brand hex identity and every measured pairing above are untouched: the
+     hex palette governs, and this ladder is the structure beside it, exactly
+     as the kit component prescribes. Step 400 of a family takes neither ink
+     nor cream body text (the kit's measured table); steps 100-300 take ink,
+     500-700 take cream. */
+  --oklch-action-c: 0.200; --oklch-action-h: 29.2;
+  --oklch-link-c: 0.083; --oklch-link-h: 263.7;
+  --oklch-peer-c: 0.075; --oklch-peer-h: 159.6;
+  --oklch-craft-c: 0.075; --oklch-craft-h: 283.0;
+  --oklch-neutral-c: 0.015; --oklch-neutral-h: 77.1;
+  --oklch-action-100: oklch(0.95 calc(var(--oklch-action-c) * 0.12) var(--oklch-action-h));
+  --oklch-action-200: oklch(0.88 calc(var(--oklch-action-c) * 0.3) var(--oklch-action-h));
+  --oklch-action-300: oklch(0.78 calc(var(--oklch-action-c) * 0.62) var(--oklch-action-h));
+  --oklch-action-400: oklch(0.66 calc(var(--oklch-action-c) * 0.85) var(--oklch-action-h));
+  --oklch-action-500: oklch(0.54 calc(var(--oklch-action-c) * 1) var(--oklch-action-h));
+  --oklch-action-600: oklch(0.44 calc(var(--oklch-action-c) * 0.92) var(--oklch-action-h));
+  --oklch-action-700: oklch(0.34 calc(var(--oklch-action-c) * 0.68) var(--oklch-action-h));
+  --oklch-link-100: oklch(0.95 calc(var(--oklch-link-c) * 0.12) var(--oklch-link-h));
+  --oklch-link-200: oklch(0.88 calc(var(--oklch-link-c) * 0.3) var(--oklch-link-h));
+  --oklch-link-300: oklch(0.78 calc(var(--oklch-link-c) * 0.62) var(--oklch-link-h));
+  --oklch-link-400: oklch(0.66 calc(var(--oklch-link-c) * 0.85) var(--oklch-link-h));
+  --oklch-link-500: oklch(0.54 calc(var(--oklch-link-c) * 1) var(--oklch-link-h));
+  --oklch-link-600: oklch(0.44 calc(var(--oklch-link-c) * 0.92) var(--oklch-link-h));
+  --oklch-link-700: oklch(0.34 calc(var(--oklch-link-c) * 0.68) var(--oklch-link-h));
+  --oklch-peer-100: oklch(0.95 calc(var(--oklch-peer-c) * 0.12) var(--oklch-peer-h));
+  --oklch-peer-200: oklch(0.88 calc(var(--oklch-peer-c) * 0.3) var(--oklch-peer-h));
+  --oklch-peer-300: oklch(0.78 calc(var(--oklch-peer-c) * 0.62) var(--oklch-peer-h));
+  --oklch-peer-400: oklch(0.66 calc(var(--oklch-peer-c) * 0.85) var(--oklch-peer-h));
+  --oklch-peer-500: oklch(0.54 calc(var(--oklch-peer-c) * 1) var(--oklch-peer-h));
+  --oklch-peer-600: oklch(0.44 calc(var(--oklch-peer-c) * 0.92) var(--oklch-peer-h));
+  --oklch-peer-700: oklch(0.34 calc(var(--oklch-peer-c) * 0.68) var(--oklch-peer-h));
+  --oklch-craft-100: oklch(0.95 calc(var(--oklch-craft-c) * 0.12) var(--oklch-craft-h));
+  --oklch-craft-200: oklch(0.88 calc(var(--oklch-craft-c) * 0.3) var(--oklch-craft-h));
+  --oklch-craft-300: oklch(0.78 calc(var(--oklch-craft-c) * 0.62) var(--oklch-craft-h));
+  --oklch-craft-400: oklch(0.66 calc(var(--oklch-craft-c) * 0.85) var(--oklch-craft-h));
+  --oklch-craft-500: oklch(0.54 calc(var(--oklch-craft-c) * 1) var(--oklch-craft-h));
+  --oklch-craft-600: oklch(0.44 calc(var(--oklch-craft-c) * 0.92) var(--oklch-craft-h));
+  --oklch-craft-700: oklch(0.34 calc(var(--oklch-craft-c) * 0.68) var(--oklch-craft-h));
+  --oklch-neutral-100: oklch(0.95 calc(var(--oklch-neutral-c) * 0.12) var(--oklch-neutral-h));
+  --oklch-neutral-200: oklch(0.88 calc(var(--oklch-neutral-c) * 0.3) var(--oklch-neutral-h));
+  --oklch-neutral-300: oklch(0.78 calc(var(--oklch-neutral-c) * 0.62) var(--oklch-neutral-h));
+  --oklch-neutral-400: oklch(0.66 calc(var(--oklch-neutral-c) * 0.85) var(--oklch-neutral-h));
+  --oklch-neutral-500: oklch(0.54 calc(var(--oklch-neutral-c) * 1) var(--oklch-neutral-h));
+  --oklch-neutral-600: oklch(0.44 calc(var(--oklch-neutral-c) * 0.92) var(--oklch-neutral-h));
+  --oklch-neutral-700: oklch(0.34 calc(var(--oklch-neutral-c) * 0.68) var(--oklch-neutral-h));
+
+  /* the irradiation tokens, from the same kit component (Q-1269): bright text
+     on a colour reads heavier than dark text at the same weight, so a
+     cream-on-colour label steps one weight down. The tokens land now; the
+     look is NOT applied to the button family — it ships only on Nicholas's
+     ruling after preview pairs, per the card. */
+  --weight-on-colour: 600;
+  --weight-on-colour-strong: 700;
+  /* matched icon weight (the kit's stroke steps on a 24-unit viewBox):
+     the base .ic stroke is the 600 step, as it already measures */
+  --icon-stroke-400: 1.75;
+  --icon-stroke-600: 2;
+  --icon-stroke-700: 2.25;
+  --icon-stroke-800: 2.5;
+
+  /* concentric radius (the kit's formula token): an inner corner is the outer
+     radius minus the padding between them. The formula itself is declared
+     per element just below this block, not here: a custom property resolves
+     its var() references where it is declared, so declared once on :root it
+     would bake in the fallbacks and never see an element's own inputs. */
   /* motion */
   --t-fast: 120ms; /* transitions take the named speeds (C-71); keyframe animation durations may stay literal */
   --t: 160ms;
