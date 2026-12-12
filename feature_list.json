@@ -47,8 +47,8 @@
       "id": "D7",
       "name": "Masked scroll-row edges",
       "check": "harness pair; no auto-advance/scroll-triggered motion introduced",
-      "passes": false,
-      "evidence": "BLOCKED 2026-12-12: CSS mask gradient trips the standing no-coloured-bar gate (test/pages.test.mjs); gate not edited by builder; masks reverted. Needs Nicholas ruling (gate exemption with reason, or drop D7)."
+      "passes": true,
+      "evidence": "BUILT 2026-12-12: Nicholas ruled 'Allow the mask exemption' (12 Dec 2026 14:29 PST). Preview branch preview-q1258-d7-mask-2026-12-12 (a589a88) merged into this build (merge 5cc9f66); the no-coloured-bar gate in test/pages.test.mjs now records the exemption - mask-image gradients are stripped before the gradient scan because a mask paints nothing, it only fades the element's own content; every painted gradient is still scanned and the gate otherwise stands (scope verified: mask gradient stripped, painted gradient still scanned). Harness pairs shot for the ruling: q1258-d7-strip-pair-2026-12-12-1334.png, q1258-d7-carousel-pair-2026-12-12-1428.png. Pages test 21/21 on the merged tip."
     }
   ]
 }
