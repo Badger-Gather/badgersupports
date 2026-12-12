@@ -2386,7 +2386,12 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .res-topic-btn[data-category][aria-pressed="true"] { background: var(--topic-tint, var(--accent)); border-color: var(--topic); color: var(--ink); }
 .res-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .res-card h3, .res-card h2 { font-size: var(--fs-h3); color: var(--accent); margin: 0; font-weight: 700; }
-.res-what, .res-fit { margin: 0; }
+/* the resource cards are the site's narrow prose columns (Q-1265, the kit's
+   hyphenation pattern, scoped narrow as the card directs): their summaries
+   hyphenate rather than stretch word gaps. The page carries lang="en", the
+   dictionary the browser picks; identifiers and addresses are not in these
+   elements and keep their overflow-wrap behaviour */
+.res-what, .res-fit { margin: 0; hyphens: auto; hyphenate-limit-chars: 6 3 2; overflow-wrap: break-word; }
 .res-fit { color: var(--muted); font-size: var(--fs-small); }
 .res-source { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .res-lead { font-weight: 700; color: var(--ink); }
@@ -3189,7 +3194,12 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .res-topic-btn[data-category][aria-pressed="true"] { background: var(--topic-tint, var(--accent)); border-color: var(--topic); color: var(--ink); }
 .res-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); border: var(--hairline); border-radius: var(--r-card); background: var(--paper); }
 .res-card h3, .res-card h2 { font-size: var(--fs-h3); color: var(--accent); margin: 0; font-weight: 700; }
-.res-what, .res-fit { margin: 0; }
+/* the resource cards are the site's narrow prose columns (Q-1265, the kit's
+   hyphenation pattern, scoped narrow as the card directs): their summaries
+   hyphenate rather than stretch word gaps. The page carries lang="en", the
+   dictionary the browser picks; identifiers and addresses are not in these
+   elements and keep their overflow-wrap behaviour */
+.res-what, .res-fit { margin: 0; hyphens: auto; hyphenate-limit-chars: 6 3 2; overflow-wrap: break-word; }
 .res-fit { color: var(--muted); font-size: var(--fs-small); }
 .res-source { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .res-lead { font-weight: 700; color: var(--ink); }

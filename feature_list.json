@@ -1,0 +1,19 @@
+{
+  "card": "Q-1265",
+  "features": [
+    {
+      "id": "PT1",
+      "name": "Text-box trim adopters",
+      "check": "button/label pairs desktop + mobile",
+      "passes": false,
+      "evidence": "rendered part passed 2026-12-12: CSS.supports text-box-trim true, .btn and .res-topic-btn computed text-box-trim trim-both / text-box-edge cap alphabetic, desktop and mobile; harness pairs owed (execq congestion)"
+    },
+    {
+      "id": "PT2",
+      "name": "Hyphenation + token alignment",
+      "check": "rendered narrow-column check; token grep matches kit",
+      "passes": true,
+      "evidence": "rendered check 2026-12-12: .res-what computed hyphens auto, hyphenate-limit-chars 6 3 2, card width 278px at 360px viewport; lang=en; tokens --type-trim trim-both, --type-trim-edge cap alphabetic match kit v1.5.0; --underline-offset .18em is the kit-sanctioned site override and links compute to it; fluid --fs-* clamp tokens untouched"
+    }
+  ]
+}

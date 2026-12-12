@@ -238,6 +238,13 @@
   --fs-note: 1.125rem;
   --lh-body: 1.6;
   --lh-display: .95;
+  /* the kit's type-foundation tokens, adopted at kit v1.5.0 (Q-1265): text-box
+     trim for button and label text, and the underline offset under a name.
+     Public's offset is its live .18em — the kit README names a site holding
+     its live offset as the sanctioned per-site difference, not a flag */
+  --type-trim: trim-both;
+  --type-trim-edge: cap alphabetic;
+  --underline-offset: .18em;
 
   /* space. The top of the scale tightened 23 Nov 2026 (owner: the spacing between elements
      across the site was too large): --s5 to --s8 each step down, so section padding (the
