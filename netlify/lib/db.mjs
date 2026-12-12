@@ -64,6 +64,19 @@ export async function freshPglite(dir) {
   return a;
 }
 
+/* Short pool idle timeouts, adopted 11 December 2026: an idle pooled client closes after
+ * 10 seconds, well inside the database's five-minute suspend window, and does not keep the
+ * process alive on its own. getDatabase accepts only connectionString/debug, so the values
+ * are pinned on the constructed pool; pg-pool reads pool.options when a client is released,
+ * so pinning after construction takes effect for every later release. Live requests are
+ * unchanged: a busy client is never timed out by this, only an idle one is closed sooner. */
+export function pinPoolIdleTimeout(pool) {
+  pool.options ??= {};
+  pool.options.idleTimeoutMillis = 10000;
+  pool.options.allowExitOnIdle = true;
+  return pool;
+}
+
 async function createAdapter() {
   if (process.env.LOCAL_DB === "pglite") return freshPglite(process.env.LOCAL_DB_DIR || undefined);
   if (process.env.NETLIFY_DB_URL || process.env.NETLIFY_DATABASE_URL) {
@@ -75,7 +88,7 @@ async function createAdapter() {
        same variables it reads itself, so on Netlify the pool is built from the same string
        either way. */
     const connectionString = process.env.NETLIFY_DATABASE_URL || process.env.NETLIFY_DB_URL;
-    return pgAdapter(getDatabase({ connectionString }).pool);
+    return pgAdapter(pinPoolIdleTimeout(getDatabase({ connectionString }).pool));
   }
   throw Object.assign(new Error("No database is configured."), { code: "config.missing" });
 }
