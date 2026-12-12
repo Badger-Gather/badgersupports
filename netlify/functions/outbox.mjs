@@ -10,8 +10,10 @@
    next-due note in the published store and returns without waking the database (runOutbox). */
 
 import { runOutbox } from "../lib/deliver.mjs";
+import { recordCaller } from "../lib/caller-log.mjs";
 
 export default async () => {
+  await recordCaller({ action: "outbox.tick", callerId: "netlify-outbox", token: "", userAgent: "" });
   try {
     const out = await runOutbox();
     if (out.woke) console.log(`outbox: ${JSON.stringify(out)}`);

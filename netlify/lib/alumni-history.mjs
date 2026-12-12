@@ -20,6 +20,12 @@ const settled = record => {
   return { value, state: value.groups.some(g => g.people.length) ? "ready" : "empty", stale: false, unavailable: false };
 };
 
+/* The history is still asked of Connect on every draw — a removal shows on the next
+   request, as built — and the page's CDN holding bounds a scan's reach. The kept copy
+   below is rewritten only when the record changed. */
+let held = null;
+export function forgetAlumni() { held = null; }
+
 export async function alumniNow(config) {
   if (config?.enabled !== true) return { value: emptyHistory(), state: "disabled", stale: false, unavailable: false };
   const cfg = serviceConfigNow();
@@ -27,7 +33,9 @@ export async function alumniNow(config) {
     const record = cfg ? await fromConnect(cfg) : await noteGet("public-alumni-history");
     if (!record) return { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
     // Storage failure must not turn a successful public read into an unavailable service.
-    if (cfg) await noteSet("public-alumni-history", record).catch(() => {});
+    // The kept copy is rewritten only when it changed.
+    if (cfg && JSON.stringify(record) !== held?.recordJson) await noteSet("public-alumni-history", record).catch(() => {});
+    held = { recordJson: JSON.stringify(record) };
     return settled(record);
   } catch (e) {
     console.error(`public content: alumni history could not be read (${e.code || "error"})`);

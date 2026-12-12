@@ -27,13 +27,20 @@ import { withRoomPlaces } from "../../src/render/places.mjs";
 import { siteNow } from "./pages.mjs";
 import { noteGet, noteSet } from "./published.mjs";
 
-const FRESH_MS = 60_000;
+const FRESH_MS = 5 * 60_000; // the CDN answer and the page's own poll are both five minutes; a shorter window reached Connect on every turn
 const FAILED_MS = 30_000;
 
 let held = null;
+let persistedJson = null; // the last-good copy this instance wrote; rewritten only on change
 
 /* This copy forgets the list it holds. Tests start each case with nothing held. */
-export function forgetEvents() { held = null; }
+export function forgetEvents() { held = null; persistedJson = null; goneCalendar.clear(); }
+
+/* A calendar id naming no upcoming event, remembered five minutes (burn hunt round 3):
+   the 404 is no-store, so made-up ids each paid the refresh-token store read and the
+   list search. Bounded; a cold instance still pays once. An event created under an id
+   asked for in the last five minutes appears when the memory lapses. */
+const goneCalendar = new Map();
 
 /* Refresh now, in whichever running copy took it, writes a new token beside the revision. A copy whose held list was
    asked for under another token asks Connect again, so no copy draws a list held from before the refresh into the
@@ -67,7 +74,13 @@ export async function eventsNow(ev, now = Date.now()) {
   if (held && held.until > now && (token === undefined || token === held.token)) return held.promise;
   const promise = readEvents(ev).then(
     async (events) => {
-      await noteSet("events-last-good", { source: serviceConfigNow()?.url || "", events }).catch(() => {});
+      // Change-only (burn hunt round 2, 11 December 2026): the five-minute refresh
+      // rewrote the whole last-good list whether it had moved or not.
+      const json = JSON.stringify(events);
+      if (json !== persistedJson) {
+        await noteSet("events-last-good", { source: serviceConfigNow()?.url || "", events }).catch(() => {});
+        persistedJson = json;
+      }
       return { events, stale: false };
     },
     async (e) => {
@@ -119,10 +132,15 @@ export async function eventSections(pageId, { today = chicagoDate(), now = Date.
 export async function calendarFile(eventId, { today = chicagoDate(), now = Date.now() } = {}) {
   const c = serverContent();
   if (!c.events) return null;
+  if ((goneCalendar.get(eventId) || 0) > now) return null;
   const { events, stale } = await eventsNow(c.events, now);
   const r = nextDated(events, today, Infinity, null, now).find((x) => x.event === eventId)
     || rowsBetween(events, today, 7).find((x) => x.event === eventId && x.recurring);
-  if (!r || !hasCalendarTimes(r)) return null;
+  if (!r || !hasCalendarTimes(r)) {
+    if (goneCalendar.size >= 512) goneCalendar.clear();
+    goneCalendar.set(eventId, now + 5 * 60_000);
+    return null;
+  }
   const places = (await published(c))?.places || c.events.places;
   const place = places[r.placeId] || (r.place ? { name: r.place.name } : null);
   return { stale, text: eventIcs(r, { place, origin: c.site.origin, stamp: `${today.replace(/-/g, "")}T000000Z` }) };

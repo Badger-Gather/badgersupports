@@ -15,10 +15,15 @@ import { mapResources, mapWall, WALL_EXPORT } from '../../ops/connect-feed.mjs';
 import { wallWithDefaults } from '../../ops/wall-defaults.mjs';
 import { serverContent } from './content.mjs';
 import { teamNow, teamPhoto, refreshTeamPhoto, dropTeamPhoto, PHOTO_ID } from "./live-team.mjs";
-import { alumniNow } from "./alumni-history.mjs";
+import { alumniNow, forgetAlumni } from "./alumni-history.mjs";
 import { legalNow } from "./legal.mjs";
+import { recordCaller } from "./caller-log.mjs";
 
-export const SHARED_FRESH_MS = 60_000;
+/* Five minutes, not one: the pages these catalogues draw are held by the CDN for twenty
+   minutes and the answers that carry them for five, so a one-minute in-process window only
+   meant a checker or a bot scan at a five-minute cadence reached Connect — and its database
+   limiter — on every turn. Refresh now still forgets at once, by token. */
+export const SHARED_FRESH_MS = 5 * 60_000;
 export const WALL_FALLBACK_MS = 30 * 60_000;
 /* The resources fallback's own, longer expiry (workflow audit PF-11): the catalogue changes
    slowly and an outage emptying it would be worse than a stale list, so it is held for days,
@@ -27,6 +32,12 @@ export const WALL_FALLBACK_MS = 30 * 60_000;
    unavailable and the Resources page says the list could not be refreshed. */
 export const RESOURCES_FALLBACK_MS = 3 * 24 * 60 * 60_000;
 const held = new Map();
+/* What this instance last wrote as each catalogue's kept copy, and when: the copy is
+   rewritten only when the catalogue changed, or when its stamp is half the fallback
+   span old so the fallback's expiry still measures from a recent successful read
+   (burn hunt round 2, 11 December 2026 — every five-minute refresh used to rewrite
+   the whole note, unchanged or not). */
+const persisted = new Map();
 const FORGET = 'public-content-forgotten';
 const hash = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const SPECS = {
@@ -34,7 +45,7 @@ const SPECS = {
   wall: { action: 'publicWallNotes', schema: WALL_EXPORT, field: 'notes', map: r => mapWall(r).wall },
 };
 
-export function forgetShared() { held.clear(); }
+export function forgetShared() { held.clear(); teamHeld = null; forgetAlumni(); }
 export async function forgetSharedEverywhere() {
   forgetShared();
   await noteSet(FORGET, { token: crypto.randomUUID() });
@@ -69,8 +80,14 @@ async function oneCatalogue(snap, kind, now, token) {
       const mapped = spec.map(reply);
       const value = kind === 'wall' ? wallWithDefaults(mapped) : mapped;
       const record = { source, at: now, value };
-      // Storage failure must not turn a successful public read into an unavailable service.
-      await noteSet(storeKey, record).catch(() => {});
+      const span = kind === 'resources' ? RESOURCES_FALLBACK_MS : WALL_FALLBACK_MS;
+      const was = persisted.get(storeKey);
+      const json = JSON.stringify(value);
+      if (!was || was.json !== json || now - was.at > span / 2) {
+        // Storage failure must not turn a successful public read into an unavailable service.
+        await noteSet(storeKey, record).catch(() => {});
+        persisted.set(storeKey, { json, at: now });
+      }
       return { value, stale: false, unavailable: false };
     } catch (e) {
       console.error(`public content: ${kind} could not be refreshed (${e.code || 'error'})`);
@@ -107,7 +124,12 @@ export const TEAM_FUSE_MS = 2_000;
    out-of-date notice, and a removal in Connect takes effect on the next successful read. Only
    the mapped public roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is
    not a published public field before teamNow returns it. */
+let teamHeld = null;
 async function teamCatalogue(now) {
+  /* The roster is still asked of Connect on every draw — a removal shows at once, the
+     owner's direction of 3 December 2026, and the CDN holding the team pages for twenty
+     minutes is what bounds a scan's reach. What does not repeat is the kept copy's write:
+     it is rewritten only when the roster changed. */
   const cfg = serviceConfigNow();
   const source = cfg?.url || '';
   const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
@@ -119,7 +141,8 @@ async function teamCatalogue(now) {
       attempt,
       new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
     ]);
-    await persist(value);
+    if (JSON.stringify(value) !== teamHeld?.valueJson) await persist(value);
+    teamHeld = { valueJson: JSON.stringify(value) };
     return { value, stale: false, unavailable: false };
   } catch (e) {
     /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
@@ -212,7 +235,14 @@ export async function teamPhotoRefreshResponse(req) {
   if (!cfg) return refreshReply(503, { ok: false, error: "refresh.unavailable" });
   const raw = await req.text();
   if (Buffer.byteLength(raw) > REFRESH_MAX_BODY) return refreshReply(413, { ok: false, error: "refresh.too-large" });
-  if (!refreshSigned(req, raw, cfg)) return refreshRefused();
+  const signed = refreshSigned(req, raw, cfg);
+  // Caller identification (lib/caller-log.mjs), signed or not: Blobs only, no database.
+  let presented = "";
+  try { presented = JSON.parse(raw || "{}")?.callerId || ""; } catch { /* the refusal below names it */ }
+  await recordCaller({ action: "team-photo-refresh",
+    callerId: req.headers.get("x-badger-caller-id") || presented || (signed ? "connect" : "unknown"),
+    token: req.headers.get("x-public-key-id") || "", userAgent: req.headers.get("user-agent") || "", verified: signed });
+  if (!signed) return refreshRefused();
   let body;
   try { body = JSON.parse(raw || "{}"); } catch { return refreshReply(400, { ok: false, error: "refresh.invalid" }); }
   if (!body || typeof body !== "object" || Array.isArray(body) || !PHOTO_ID.test(body.id || "")

@@ -16,7 +16,7 @@ import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 
 export const FORM_WORDING_SCHEMA = "bss.form-wording/1";
-const FRESH_MS = 60_000;
+const FRESH_MS = 5 * 60_000; // a form tab polls its state every minute; the words behind it need not be re-asked of Connect each time
 const RETRY_MS = 60_000;
 const TIMEOUT_MS = 4000;
 const sent = new Map();          // form key -> { sig, until } : the base this instance last sent, or a failed send's wait

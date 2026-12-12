@@ -90,12 +90,21 @@ export function connectionHash(req, context) {
   return crypto.createHmac("sha256", salt).update(ip).digest("hex").slice(0, 32);
 }
 
+/* The day-old counters are swept at most once an hour per instance: the sweep is a
+   statement of its own, and running it inside every limited call doubled what a junk post
+   cost the database. The counters themselves are still written per call — that is the
+   limit working — but only for calls that passed the cheap checks in front of it. */
+let lastSweep = 0;
+export function forgetRateSweep() { lastSweep = 0; }
+
 /* Fixed window: at most `limit` in `windowSeconds` per bucket. Throws 429 past it. */
 export async function rateLimit(bucket, limit, windowSeconds) {
   const now = Date.now();
   const start = new Date(Math.floor(now / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const sweep = now - lastSweep >= 60 * 60_000;
+  if (sweep) lastSweep = now;
   const n = await tx(async (t) => {
-    await t.query("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'");
+    if (sweep) await t.query("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'");
     const r = await t.one(
       `INSERT INTO rate_limits (bucket, window_start, n) VALUES ($1, $2, 1)
        ON CONFLICT (bucket, window_start) DO UPDATE SET n = rate_limits.n + 1 RETURNING n`,

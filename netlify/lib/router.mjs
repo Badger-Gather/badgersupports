@@ -26,7 +26,7 @@ import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
 import { startRequest, exchange, sessionFor, fileRequest, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
-import { startSignIn, finishSignIn, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
+import { startSignIn, finishSignIn, refuseJunkCallback, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
 import { listNotes, saveNote, removeNote, clearNotes, markCopied } from "./notes.mjs";
@@ -39,6 +39,7 @@ import { geocodeAddress } from "./transit.mjs";
 import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
+import { drawStateNow } from "./draw-state.mjs";
 import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
@@ -47,7 +48,7 @@ import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
 import { html } from "../../src/render/html.mjs";
-import { readRaw, allQuestions, QUESTION_TYPES, proseText } from "../../src/shared/forms.mjs";
+import { readRaw, allQuestions, QUESTION_TYPES, proseText, questionById } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
 import { staffClientFile } from "./staff-client.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
@@ -55,6 +56,7 @@ import { composeSite } from "../../src/render/site.mjs";
 import { saveFormSettings, SWITCH_FIELDS } from "./form-settings.mjs";
 import { saveStaffWords, WORD_FIELDS } from "./form-wording.mjs";
 import { programsForStaff, setProgramState } from "./programs.mjs";
+import { recordCaller, callerRows } from "./caller-log.mjs";
 import { programByKey } from "../../src/shared/programs.mjs";
 
 export const TIERS = new Set(["public", "director"]);
@@ -146,7 +148,14 @@ async function clearTags(context, tags) {
 const stateCache = (key) => ({ "netlify-cdn-cache-control": "public, s-maxage=60", "netlify-cache-tag": `form:${key}` });
 async function formState(req, [key]) {
   noQuery(req);
-  const f = await currentForm(key);
+  /* The state a tab polls every minute is answered from the draw state the page draw uses
+     (draw-state.mjs): the switch and settings rows the published store holds, emptied by
+     every save that writes them and refreshed from the database at most hourly. A scheduled
+     window still opens and closes at its exact minute, computed from the held rows. Only
+     when no draw state can be had does this read the database live, as it always did. */
+  let draw = null;
+  try { draw = await drawStateNow(); } catch { draw = null; }
+  const f = await currentForm(key, { draw });
   if (!f) throw new HttpError(404, "form.unknown");
   return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null }, f.settings.opensAt || f.settings.closesAt ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : stateCache(key));
 }
@@ -154,6 +163,9 @@ async function formState(req, [key]) {
 async function formSubmit(req, [key], context) {
   const asJson = wantsJson(req);
   const body = await readBody(req);
+  // A form this site does not ship is refused before the limiter writes anything: junk
+  // posts to invented addresses must not cost a database statement each.
+  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
   try {
     // 40 an hour per form per address: a class behind one campus address can all send it (cloud run §6)
     await rateLimit(`form:${key}:${connectionHash(req, context)}`, FORM_PER_HOUR, 3600);
@@ -191,11 +203,19 @@ async function formSubmit(req, [key], context) {
    only: the page that uploads is the one with JavaScript, and without it the page says a file
    needs it. The checks cost nothing before the bytes are read. There is no route back out. */
 async function formFile(req, [key], context) {
+  // The checks that cost nothing run before the limiter writes: a file that is not a PDF,
+  // or a form this site does not ship, is refused with no database statement.
+  if (!isPdfType(req.headers.get("content-type"))) throw new HttpError(415, "file.notPdf");
+  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
+  /* A question that is not a file question on the shipped form is refused here too, before
+     the limiter writes and currentForm reads: question ids and types are the shipped
+     definition's, whatever words Connect has changed. The open check stays in fileQuestion. */
+  const asked = questionById(serverContent().forms[key], new URL(req.url).searchParams.get("q") || "");
+  if (!asked || asked.type !== "file") throw new HttpError(404, "file.question");
   await rateLimit(`file:${key}:${connectionHash(req, context)}`, 20, 3600);
   const form = await currentForm(key);
   if (!form) throw new HttpError(404, "form.unknown");
   const qn = fileQuestion(form, new URL(req.url).searchParams.get("q"));
-  if (!isPdfType(req.headers.get("content-type"))) throw new HttpError(415, "file.notPdf");
   const bytes = await readBytes(req, QUESTION_TYPES.file.maxBytes);
   const fileId = await storeFile(form, qn, { name: fileName(req.headers.get("x-file-name")), bytes });
   return json(200, { ok: true, fileId });
@@ -204,8 +224,9 @@ async function formFile(req, [key], context) {
 /* Connect GOOGLE-SIGNIN, WORK item 20 — the staff page's optional quote, from Connect's one shared list (connect.mjs,
    signinQuotes). Public, read-only, names nobody; [] when Connect is not set up, the list is switched off or empty, or
    Connect does not answer. Never cached at the edge: a switch in Connect reaches the page within five minutes. */
-async function signinQuotesRoute() {
-  return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store" });
+async function signinQuotesRoute(req) {
+  noQuery(req);
+  return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store", "netlify-cdn-cache-control": "public, s-maxage=60" });
 }
 
 /* The check-in's set as published now: the build's, with a publisher's saved feelings laid over
@@ -215,16 +236,23 @@ async function moodCfg() {
   return layMood(serverContent().mood, await settingsNow());
 }
 
-async function moodRead() {
-  return json(200, { ok: true, ...(await moodCounts(chicagoDate(), await moodCfg())) });
+async function moodRead(req) {
+  noQuery(req);
+  /* The counts are the same for everyone and a tap answers with its own fresh counts, so
+     the CDN holds this answer a minute: a checker asking every minute does not reach the
+     database on every turn. */
+  return json(200, { ok: true, ...(await moodCounts(chicagoDate(), await moodCfg())) }, { "netlify-cdn-cache-control": "public, s-maxage=60" });
 }
 
 async function moodTap(req, _m, context) {
   const asJson = wantsJson(req);
   const body = await readBody(req);
-  await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
   const id = typeof body.get === "function" ? body.get("mood") : body.mood;
-  const r = await recordMood(String(id || ""), new Date(), await moodCfg());
+  const cfg = await moodCfg();
+  // A feeling this site does not offer is refused before the limiter writes anything.
+  if (!cfg.moods.some((m) => m.id === String(id || ""))) throw new HttpError(400, "mood.unknown");
+  await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
+  const r = await recordMood(String(id || ""), new Date(), cfg);
   if (asJson) return json(200, r);
   return page(200, { id: "pg-mood", path: "/", titleKey: "mood.pageTitle" }, (ctx) => html`<section class="mood mood--page band" aria-labelledby="mood-h"><div class="wrap">
   <h1 id="mood-h">${ctx.t("mood.pageTitle")}</h1>
@@ -241,11 +269,19 @@ async function authLimit(req, context) {
 }
 
 async function authStart(req, _m, context) {
+  /* Signing in not set up on this copy is refused before the limiter writes (startSignIn
+     refuses the same way); a set-up copy still pays the limiter and the start row — that
+     row is the sign-in's own state, and the residual is named in the round-3 record. */
+  if (!connectConfig()) throw new HttpError(503, "auth.unavailable");
   await authLimit(req, context);
   return startSignIn(req);
 }
 
 async function authCallback(req, _m, context) {
+  /* A return with no state, no code, or a state that is not the cookie's is refused with
+     the same words finishSignIn uses, before the limiter writes anything (burn hunt
+     round 3): junk callbacks must not cost a database statement each. */
+  await refuseJunkCallback(req);
   await authLimit(req, context);
   return finishSignIn(req);
 }
@@ -315,14 +351,20 @@ function rightsCookieValue(req) {
 }
 async function rightsStart(req, _m, context) {
   const body = await readBody(req);
-  await rateLimit(`rights:${connectionHash(req, context)}`, 10, 3600);
   const email = rightsField(body, "email");
+  // An address that is not shaped like one gets the same answer as any other, with no
+  // limiter write behind it.
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || "").trim())) return json(200, { ok: true });
+  await rateLimit(`rights:${connectionHash(req, context)}`, 10, 3600);
   const origin = new URL(req.url).origin;
   afterReply(context, () => startRequest(email, { origin }));
   return json(200, { ok: true });
 }
 async function rightsExchange(req, _m, context) {
   const body = await readBody(req);
+  /* A token not shaped like one this site mints (24 bytes, base64url) gets the same
+     refusal as a spent one, before the limiter writes (burn hunt round 3). */
+  if (!/^[A-Za-z0-9_-]{32}$/.test(String(rightsField(body, "token") || ""))) return json(400, { ok: false, error: "rights.session" });
   await rateLimit(`rights:${connectionHash(req, context)}`, 30, 3600);
   const out = await exchange(rightsField(body, "token"), { origin: new URL(req.url).origin });
   if (!out) return json(400, { ok: false, error: "rights.session" });
@@ -335,6 +377,9 @@ async function rightsSession(req) {
 }
 async function rightsFile(req, _m, context) {
   const body = await readBody(req);
+  /* A kind this site does not file is refused before the session is looked up: the same
+     422 fileRequest answers, at no statement (burn hunt round 3). */
+  if (!["access", "correction", "deletion"].includes(rightsField(body, "kind"))) throw new HttpError(422, "rights.kind");
   const filed = await fileRequest(rightsCookieValue(req), { kind: rightsField(body, "kind"), details: rightsField(body, "details") });
   const origin = new URL(req.url).origin;
   afterReply(context, () => processRequest(filed.id, { origin }));
@@ -652,6 +697,13 @@ async function previewRoute(req, [pageId], _c, who) {
 }
 
 /* The published versions, newest first, and the token a restore must send back. */
+/* Who has been calling the timer and service doors (lib/caller-log.mjs). Publishers only —
+ * the highest scope this site has; reads Blobs, no database. */
+async function callersRoute(req, _m, _c, who) {
+  need(who, "site.publish");
+  return json(200, { ok: true, callers: await callerRows() }, { "cache-control": "no-store" });
+}
+
 async function versionsRoute(req, _m, _c, who) {
   editsPages(who);
   let versions = [], publishError = null;
@@ -778,7 +830,8 @@ async function campusEventsRoute(req) {
    the same held-back data the build writes beside the page, drawn at request time from the
    current catalogue, so the full list and the page's first screen cannot disagree. The
    client's fallback is the build's file, as before. */
-async function resourcesDataRoute() {
+async function resourcesDataRoute(req) {
+  noQuery(req);
   const r = await resourcesDataNow();
   if (!r) return json(404, { ok: false, error: "not.found" });
   return json(200, r, { ...LIVE_CACHE, "netlify-cache-tag": "resources-data" });
@@ -789,8 +842,9 @@ async function geocodeRoute(req, _m, context) {
   /* Per-connection, like every other public route (workflow audit PF-7): the Census geocoder
      behind this is a shared public service, and an unthrottled door let one connection spend it
      — and this site's function budget — without limit. Thirty an hour fits an address lookup. */
-  await rateLimit(`geocode:${connectionHash(req, context)}`, 30, 3600);
   const q = new URL(req.url).searchParams.get("q") || "";
+  if (!q.trim() || q.length > 200) return json(200, { ok: true, results: { ok: false, error: "no-match" } }, { "cache-control": "no-store" });
+  await rateLimit(`geocode:${connectionHash(req, context)}`, 30, 3600);
   const results = await geocodeAddress(q);
   return json(200, { ok: true, results }, { "cache-control": "no-store" });
 }
@@ -812,7 +866,12 @@ async function transitVehiclesRoute(req) {
 export const ROUTES = [
   ...["GET", "HEAD"].map(method => ({ name: "teamPhoto", method, pattern: /^\/api\/team-photo\/([A-Za-z0-9_-]{1,100})$/, tier: "public", run: (req, [id]) => teamPhotoResponse(req, id) })),
   { name: "teamPhotoRefresh", method: "POST", pattern: /^\/api\/team-photo-refresh$/, tier: "public", run: (req) => teamPhotoRefreshResponse(req) },
-  { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async () => json(200, { ok: true }) },
+  { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async (req) => {
+      // Who is checking, by caller ID when they send one (lib/caller-log.mjs): Blobs only.
+      await recordCaller({ action: "health", callerId: req.headers.get("x-badger-caller-id") || "unknown",
+        token: req.headers.get("authorization") || "", userAgent: req.headers.get("user-agent") || "", verified: false });
+      return json(200, { ok: true });
+    } },
   { name: "formState", method: "GET", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/state$/, tier: "public", run: formState },
   { name: "formSubmit", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/submit$/, tier: "public", run: formSubmit },
   { name: "formFile", method: "POST", pattern: /^\/api\/forms\/([a-z0-9-]{2,40})\/files$/, tier: "public", run: formFile },
@@ -868,6 +927,7 @@ export const ROUTES = [
   { name: "rooms", method: "GET", pattern: /^\/api\/staff\/rooms$/, tier: "director", run: roomsRoute },
   { name: "staffEvents", method: "GET", pattern: /^\/api\/staff\/events$/, tier: "director", run: eventsRoute },
   { name: "versions", method: "GET", pattern: /^\/api\/staff\/versions$/, tier: "director", run: versionsRoute },
+  { name: "callers", method: "GET", pattern: /^\/api\/staff\/callers$/, tier: "director", run: callersRoute },
   { name: "restore", method: "POST", pattern: /^\/api\/staff\/versions\/([1-9][0-9]{0,8})\/restore$/, tier: "director", run: restoreRoute },
   { name: "staffAny", method: "*", pattern: /^\/api\/staff(\/.*)?$/, tier: "director", run: async () => { throw new HttpError(404, "not.found"); } },
 ];
@@ -879,7 +939,14 @@ const AUTH_WHY = { "auth.unavailable": "unavailable", "auth.state": "state", "au
 
 async function errorReply(req, status, code, extra = {}, headers = {}) {
   const { pathname } = new URL(req.url);
-  if (wantsJson(req) || pathname.startsWith("/api/staff") || pathname.startsWith("/api/events/") || /^\/api\/forms\/[^/]+\/files$/.test(pathname)) return json(status, { ok: false, error: code, ...extra }, headers);
+  /* Script doors answer JSON whatever the caller asked for (burn hunt round 3): a junk
+     hit on a known API address used to draw a whole page — a published-store read and a
+     full render — where the JSON refusal costs neither. The person-landing flows keep
+     their pages: sign-in returns, calendar files, and the no-JavaScript form and mood
+     posts. */
+  const personLanding = pathname.startsWith("/api/auth/") || pathname.startsWith("/api/calendar/")
+    || (req.method === "POST" && (/^\/api\/forms\/[^/]+\/submit$/.test(pathname) || pathname === "/api/mood"));
+  if (wantsJson(req) || (pathname.startsWith("/api/") && !personLanding)) return json(status, { ok: false, error: code, ...extra }, headers);
   if (pathname.startsWith("/api/calendar/") && status === 404) {
     return page(status, { id: "pg-calendar-gone", path: "/", titleKey: "calendar.gone.title" }, (ctx) => html`<section class="band" aria-labelledby="cal-h"><div class="wrap">
   <h1 id="cal-h">${ctx.t("calendar.gone.title")}</h1>

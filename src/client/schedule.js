@@ -175,13 +175,23 @@ window.addEventListener("pageshow", (e) => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
+  lastTouch = Date.now(); // returning to the tab is a touch (see below)
   mark();
   if (refreshing && Date.now() - askedAt > AGAIN_MS) ask();
 });
 
 // A visible page keeps its time labels current without requiring another navigation.
+// The asking stops after ten untouched minutes (burn hunt round 2, 11 December 2026):
+// a page left open asked for its event blocks every five minutes for ever. The labels
+// still turn locally; the first touch, key or return to the tab asks at once if due.
+let lastTouch = Date.now();
+const touch = () => {
+  lastTouch = Date.now();
+  if (refreshing && document.visibilityState === "visible" && Date.now() - askedAt >= AGAIN_MS) ask();
+};
+for (const name of ["pointerdown", "keydown", "touchstart"]) document.addEventListener(name, touch, { passive: true });
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
   mark();
-  if (refreshing && Date.now() - askedAt >= AGAIN_MS) ask();
+  if (refreshing && Date.now() - lastTouch <= 10 * 60_000 && Date.now() - askedAt >= AGAIN_MS) ask();
 }, 30_000);

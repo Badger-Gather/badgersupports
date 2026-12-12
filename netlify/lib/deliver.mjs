@@ -33,7 +33,8 @@ import crypto from "node:crypto";
 import { q, many, one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
-import { noteGet, noteSet } from "./published.mjs";
+import { noteGet, noteSet, spoilOutboxNote } from "./published.mjs";
+export { spoilOutboxNote };
 import { backupConfig, writeBackup } from "./backup.mjs";
 import { processPendingRights, deliverRightsMail } from "./rights.mjs";
 import { answerColumns, answerWords, questionById, rankOrder, OTHER, QUESTION_TYPES } from "../../src/shared/forms.mjs";
@@ -162,8 +163,9 @@ async function ingest(cfg, opts) {
       await failed(row, token, e?.reply?.outOfDate === true ? { code: "agreement.out-of-date" } : e); bad++;
     }
   }
-  // Work not started within this invocation's budget remains due for the next run.
-  await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  // Work not started within this invocation's budget remains due for the next run. With no
+  // rows claimed there is nothing to release, and the statement is not run at all.
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad };
 }
 
@@ -254,9 +256,14 @@ async function run({ limit, force, forms }) {
       AND EXISTS (SELECT 1 FROM uploads u WHERE u.submission_id = o.submission_id AND u.delivered_at IS NULL)
       AND ($1::jsonb IS NULL OR o.submission_id IN (SELECT id FROM submissions WHERE form_key IN (SELECT jsonb_array_elements_text($1::jsonb))))`,
     [forms ? JSON.stringify(forms) : null]);
-  const r = await ingest(cfg, { limit, force, forms });
-  await noteNextDue();
-  return { ...r, configured: true };
+  try {
+    const r = await ingest(cfg, { limit, force, forms });
+    return { ...r, configured: true };
+  } finally {
+    // Even a failed run rewrites when work is next due, so the scheduled run's note never
+    // says "nothing due" over rows this run left waiting.
+    await noteNextDue().catch(() => {});
+  }
 }
 
 /* One delivery run at a time in this process: a second caller waits for the first. Another instance may run
@@ -279,11 +286,13 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
   const same = note && JSON.stringify(note.kinds || []) === JSON.stringify(activeKinds());
   if (same && (note.at === null || Date.parse(note.at) > now)) return { woke: false };
-  await processPendingRights().catch(() => {});
-  const cfg = connectConfig();
-  const out = { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, rightsMail: cfg && receiptSender() ? await deliverRightsMail({ limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
-  await noteNextDue();
-  return out;
+  try {
+    await processPendingRights().catch(() => {});
+    const cfg = connectConfig();
+    return { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, rightsMail: cfg && receiptSender() ? await deliverRightsMail({ limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
+  } finally {
+    await noteNextDue().catch(() => {});
+  }
 }
 
 /* Tests wait for the run a submission kicked off. */

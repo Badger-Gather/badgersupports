@@ -163,6 +163,13 @@ async function servePhoto(req, id, version, width, { type, body }) {
    as before, and what it validates is kept under the version asked for. A stale copy whose
    re-read fails is served rather than lost, the site's last-good habit; a re-read that says
    the photo is gone drops the copy and answers 404. */
+/* A photo Connect says is gone, remembered five minutes (burn hunt round 3): the 404 is
+   no-store, so a made-up upload id asked again reached Connect — and its database — on
+   every ask. Bounded; a cold instance still asks once. An upload id names one upload, so
+   a photo added later arrives under a new id and is not held back by this. */
+const gonePhotos = new Map();
+export function forgetGonePhotos() { gonePhotos.clear(); }
+
 export async function teamPhoto(req, id) {
   const u = new URL(req.url), versions = u.searchParams.getAll("v"), widths = u.searchParams.getAll("w");
   if (!PHOTO_ID.test(id) || versions.length > 1 || widths.length > 1 || [...u.searchParams.keys()].some((k) => k !== "v" && k !== "w") || (versions.length && !VERSION.test(versions[0])) || (widths.length && !PHOTO_WIDTHS.has(widths[0]))) return photoFailure(400);
@@ -171,12 +178,19 @@ export async function teamPhoto(req, id) {
   const kept = version ? await cachedPhoto(id) : null;
   const usable = kept && kept.version === version ? kept : null;
   if (usable && Date.now() - usable.at < PHOTO_CACHE_FRESH_MS) return servePhoto(req, id, version, width, usable);
+  if (!usable && (gonePhotos.get(id) || 0) > Date.now()) return photoFailure(404);
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
+    gonePhotos.delete(id);
     if (version) await cachePhoto(id, { version, type: got.type, body: got.body, at: Date.now() });
     return servePhoto(req, id, version, width, got);
   }
-  if (got.outcome === "gone") { if (kept) await dropCachedPhoto(id); return photoFailure(404); }
+  if (got.outcome === "gone") {
+    if (kept) await dropCachedPhoto(id);
+    if (gonePhotos.size >= 512) gonePhotos.clear();
+    gonePhotos.set(id, Date.now() + 5 * 60_000);
+    return photoFailure(404);
+  }
   if (usable) { console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`); return servePhoto(req, id, version, width, usable); }
   return photoFailure(got.outcome === "unavailable" ? 503 : 502);
 }

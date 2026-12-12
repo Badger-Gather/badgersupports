@@ -660,9 +660,21 @@ function enhance(form, { started = false } = {}) {
     });
     // The same check runs on a timer while the tab stays visible, so a form that closes, or
     // whose questions change, reaches a person actively typing instead of only at Send.
+    // An untouched tab stops asking after ten minutes (burn hunt round 2, 11 December
+    // 2026): a form left open was asking every minute for ever — 1,440 calls a day from
+    // one tab, past the CDN on a scheduled form. Typing, touching or returning to the
+    // tab asks at once and the rhythm resumes; a person actively typing never idles.
+    let lastTouch = Date.now(), idleStopped = false;
+    const touch = () => {
+      lastTouch = Date.now();
+      if (idleStopped && form.isConnected && document.visibilityState === "visible") { idleStopped = false; checkState(); }
+    };
+    for (const name of ["pointerdown", "keydown", "input", "touchstart"]) document.addEventListener(name, touch, { passive: true });
     const stateTimer = setInterval(() => {
       if (!form.isConnected) { clearInterval(stateTimer); return; }
-      if (document.visibilityState === "visible") checkState();
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastTouch > 10 * 60_000) { idleStopped = true; return; }
+      checkState();
     }, 60 * 1000);
   }
 

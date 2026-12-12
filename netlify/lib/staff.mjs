@@ -107,13 +107,22 @@ function redirect(location, cookies, status = 302) {
   return new Response(null, { status, headers });
 }
 
+let lastAuthSweep = 0;
+export function forgetAuthSweep() { lastAuthSweep = 0; }
+
 export async function startSignIn(req) {
   const cfg = connectConfig();
   if (!cfg) throw new HttpError(503, "auth.unavailable");
   const state = randomB64u(24), verifier = randomB64u(48), nonce = randomB64u(16);
   const back = returnPath(new URL(req.url).searchParams.get("return"));
-  await q("DELETE FROM auth_starts WHERE expires_at < now() - interval '1 day'");
-  await q("DELETE FROM staff_sessions WHERE expires_at < now()");
+  /* The dead-row sweeps run at most once an hour per instance (burn hunt round 3, the
+     rate limiter's own shape): every start used to pay both DELETEs, junk starts included.
+     Rows a sweep leaves wait for the next hour's; nothing reads them meanwhile. */
+  if (Date.now() - lastAuthSweep >= 60 * 60_000) {
+    lastAuthSweep = Date.now();
+    await q("DELETE FROM auth_starts WHERE expires_at < now() - interval '1 day'");
+    await q("DELETE FROM staff_sessions WHERE expires_at < now()");
+  }
   await q(`INSERT INTO auth_starts (state_hash, verifier, nonce, return_to, expires_at)
            VALUES ($1, $2, $3, $4, now() + ($5::int * interval '1 minute'))`,
     [sha256Hex(state), verifier, nonce, back, START_MINUTES]);
@@ -125,6 +134,27 @@ export async function startSignIn(req) {
      it: a path on this site and nothing else. Connect's door reads its request from the fragment and
      takes no direction from the query; the stored return_to above is what the callback lands on. */
   return redirect(`${cfg.url}/public-sso.html?return=${encodeURIComponent(back)}#${fragment}`, [authCookie(req, names(req).auth, state, { maxAge: START_MINUTES * 60 })]);
+}
+
+/* The callback's cheap refusals, run by the router before the rate limiter writes
+   (burn hunt round 3): not set up, a body that is not the form return, and a state that
+   is missing or is not the cookie's — each refused with finishSignIn's own words at no
+   statement. The body is read from a clone, so finishSignIn reads the original. A return
+   that passes here is checked again there; this only settles who pays for junk. */
+export async function refuseJunkCallback(req) {
+  if (!connectConfig()) throw new HttpError(503, "auth.unavailable");
+  let state = "", code = "";
+  if (req.method === "POST") {
+    const form = await readBody(req.clone());
+    if (!(form instanceof URLSearchParams)) throw new HttpError(415, "body.type");
+    state = form.get("state") || "";
+    code = form.get("code") || "";
+  } else {
+    const u = new URL(req.url);
+    state = u.searchParams.get("state") || "";
+    code = u.searchParams.get("code") || "";
+  }
+  if (!state || !code || !safeEqual(readCookies(req)[names(req).auth] || "", state)) throw new HttpError(400, "auth.state");
 }
 
 export async function finishSignIn(req) {
@@ -183,20 +213,35 @@ export async function finishSignIn(req) {
 
 /* The signed-in person, or null. With the status check off, an hour on, reading answers moves to
    `lapsed`: the router answers auth.again for it, and the staff page offers a fresh sign-in. */
+/* A well-shaped cookie naming no session used to cost a SELECT on every ask, on every
+   director door and the status door alike — a made-up cookie at a five-minute cadence
+   holds the database awake (burn hunt round 3). This instance remembers a dead hash for
+   ten minutes and answers repeats at no statement. A session id is minted here at
+   random, so a dead hash does not become a live one; the memory is bounded and holds
+   hashes only. A cold instance still pays the one SELECT — named in the record. */
+const deadSessions = new Map();
+export function forgetDeadSessions() { deadSessions.clear(); }
+function rememberDead(hash) {
+  if (deadSessions.size >= 512) deadSessions.clear();
+  deadSessions.set(hash, Date.now() + 10 * 60_000);
+}
+
 export async function sessionFrom(req) {
   const id = readCookies(req)[names(req).session];
   if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
   const hash = sha256Hex(id);
+  if ((deadSessions.get(hash) || 0) > Date.now()) return null;
   const row = await one(`SELECT sub, name, scopes, method, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
                            extract(epoch FROM now() - coalesce(seen_at, created_at))::float8 / 60 AS idle_age,
                            extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
                          FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]);
-  if (!row) return null;
+  if (!row) { rememberDead(hash); return null; }
   /* Idle (H-P1): a session unused for IDLE_MINUTES is over, however much of its twelve hours
      is left. Any staff call is a use, this one included; a use inside the last minute is not
      written again, so reading a page does not become a write per request. */
   if (row.idle_age > IDLE_MINUTES) {
     await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
+    rememberDead(hash);
     return null;
   }
   if (row.idle_age >= 1) await q("UPDATE staff_sessions SET seen_at = now() WHERE id_hash = $1", [hash]).catch(() => {});

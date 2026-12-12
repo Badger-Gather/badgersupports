@@ -1955,6 +1955,32 @@ function versionsSection(me) {
   return section;
 }
 
+/* ---------- who is calling ---------- */
+
+function callersSection() {
+  const body = el("div", {}, el("p", { textContent: t("staff.pages.loading") }));
+  const section = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-callers-h", textContent: t("staff.callers.title") }), el("p", { textContent: t("staff.callers.how") }), body);
+  section.setAttribute("aria-labelledby", "staff-callers-h");
+  async function load() {
+    const r = await call("/api/staff/callers").catch(offline);
+    if (!section.isConnected) return;
+    if (r.status !== 200) { body.replaceChildren(el("p", { textContent: t("staff.callers.failed") })); return; }
+    const callers = r.body.callers || [];
+    if (!callers.length) { body.replaceChildren(el("p", { textContent: t("staff.callers.none") })); return; }
+    const items = callers.map((c) => {
+      const line = el("p", { textContent: t("staff.callers.item", { caller: c.callerId, action: c.action, n: c.count || 0, when: when(c.lastAt) }) });
+      line.append(" ", el("span", { className: `staff-chip ${c.known ? "is-open" : "is-closed"}`, textContent: t(c.known ? "staff.callers.known" : "staff.callers.unknown") }));
+      const kids = [line];
+      if (c.expectedCadenceMinutes) kids.push(el("p", { className: "staff-note", textContent: t("staff.callers.cadence", { n: c.expectedCadenceMinutes }) }));
+      return el("li", { className: "staff-form" }, ...kids);
+    });
+    body.replaceChildren(el("ul", { className: "staff-forms" }, ...items));
+  }
+  load();
+  return section;
+}
+
 /* ---------- who ---------- */
 
 function whoBar(me) {
@@ -1984,9 +2010,9 @@ export function mount(me, shell) {
    at all gets the standing note instead, where it stood before. */
 function overviewSection(me, go, offered, bare) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
-    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title" };
+    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title" };
   const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
-    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights") };
+    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers") };
   const found = { deliveries: null, drafts: null };
   const needs = el("div", { className: "staff-needs" });
   const draw = () => {
@@ -2127,6 +2153,7 @@ function showTools(me) {
   add("versions", pages && versionsSection(me), "staff.versions.title");
   add("settings", me.canPublish && settingsSection(me), "staff.settings.title");
   add("rights", me.canPublish && rightsSection(me), "staff.rights.title");
+  add("callers", me.canPublish && callersSection(), "staff.callers.title");
   /* Find a setting: one box over every view's own words — the labels of its fields, its folds
      named by the card they sit on, and its headings — that takes the editor to the one they
      named: its view opens, a fold holding it opens, and the place is ringed and focused. The

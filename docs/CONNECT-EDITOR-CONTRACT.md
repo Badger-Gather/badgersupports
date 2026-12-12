@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1315 keys. Keys are permanent. Required text cannot be published empty; a
+1324 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1082,7 +1082,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (717)
+### Staff page and edit button (726)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1562,6 +1562,15 @@ the site adds the markup.
 | `staff.versions.yes` | Yes, Bring It Back | Staff page, button that brings a version back. |  |
 | `staff.versions.done` | Version {{n}} is back on the site as version {{m}}. | Staff page, said after a version comes back. | `{{n}}` `{{m}}` |
 | `staff.versions.conflict` | Something changed since this list was read. The list is fresh now; try again. | Staff page, when a restore is refused as stale. |  |
+| `staff.callers.title` | Who Is Calling | Staff page, heading of the caller list. |  |
+| `staff.callers.how` | Every timer and service call of the last 30 days, by caller ID. Unknown callers are flagged. | Staff page, what the caller list shows. |  |
+| `staff.callers.none` | No timer or service call has been recorded yet. | Staff page, when no caller has been recorded. |  |
+| `staff.callers.failed` | The caller list could not be read. Try again later. | Staff page, when the caller list cannot be read. |  |
+| `staff.callers.known` | Known | Staff page, chip on a caller in the registry. |  |
+| `staff.callers.unknown` | Unknown | Staff page, chip on a caller not in the registry. |  |
+| `staff.callers.item` | {{caller}} · {{action}} · {{n}} calls · last {{when}} | Staff page, one caller and action. | `{{caller}}` `{{action}}` `{{n}}` `{{when}}` |
+| `staff.callers.cadence` | expected every {{n}} minutes | Staff page, under a caller: its expected cadence. | `{{n}}` |
+| `staff.overview.tool.callers` | Who has been calling the site's timers and service doors. | Staff page, the Overview: the Who Is Calling card. |  |
 | `edit.button` | Edit Text | The edit button, bottom corner of every page, for staff who may change words. |  |
 | `edit.buttonWaiting` | Edit Text ({{n}} waiting) | The edit button, when saved changes wait for a publish. | `{{n}}` |
 | `edit.done` | Done Editing | The edit button while words are outlined. |  |

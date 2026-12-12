@@ -49,6 +49,7 @@ import { receiptSender, definitionFor } from "./deliver.mjs";
 import { answersForPerson } from "./intake.mjs";
 import { makeT } from "../../src/shared/text.mjs";
 import { allQuestions } from "../../src/shared/forms.mjs";
+import { spoilOutboxNote } from "./published.mjs";
 
 /* The page's address. Unguessable on purpose: it is a link to hand to one person, and it is in
  * no menu, footer, sitemap or index (rights-page.mjs draws it; a test holds the line). */
@@ -134,6 +135,7 @@ async function queueMail({ template, to, subject, text, dedupe, requestRef = nul
      VALUES ('mail.rights', NULL, $1, $2, $3, $4::jsonb) ON CONFLICT (dedupe_key) DO NOTHING`,
     [dedupe, held ? "held" : "pending", held ? "sender-unverified" : null,
      JSON.stringify({ template, to, subject, text, sender: sender || null, requestRef })]);
+  await spoilOutboxNote();
 }
 
 const mailText = (heading, paragraphs, link = null, button = null) => {
@@ -219,7 +221,7 @@ export async function deliverRightsMail({ limit = 5 } = {}) {
         [row.id, token, String(e?.code || "send.failed").slice(0, 60), wait, MAX_ATTEMPTS]);
     }
   }
-  await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
   return { sent, failed, configured: true };
 }
 
@@ -288,10 +290,22 @@ export async function exchange(rawToken, { origin } = {}) {
 /* The session a cookie names, or null: spent, expired and unknown are one answer. A session
  * that has filed is spent for every purpose, the page's own check included (tier-2 review,
  * finding L6). */
+/* As the staff session's dead-hash memory (staff.mjs, burn hunt round 3): a made-up
+   rights cookie cost a SELECT on every ask. Bounded, hashes only, ten minutes; a cold
+   instance still pays the one SELECT. */
+const deadRightsSessions = new Map();
+export function forgetDeadRightsSessions() { deadRightsSessions.clear(); }
+
 export async function sessionFor(cookieValue) {
   if (!cookieValue) return null;
-  const s = await one("SELECT * FROM rights_sessions WHERE id_hash = $1", [sha256(cookieValue)]);
-  if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) return null;
+  const hash = sha256(cookieValue);
+  if ((deadRightsSessions.get(hash) || 0) > Date.now()) return null;
+  const s = await one("SELECT * FROM rights_sessions WHERE id_hash = $1", [hash]);
+  if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) {
+    if (deadRightsSessions.size >= 512) deadRightsSessions.clear();
+    deadRightsSessions.set(hash, Date.now() + 10 * 60_000);
+    return null;
+  }
   return s;
 }
 
@@ -314,6 +328,10 @@ export async function fileRequest(cookieValue, { kind, details } = {}) {
     if (!spent) throw new HttpError(401, "rights.session");
     return row.id;
   });
+  // A request waiting in 'processing' is the scheduled run's work too (processPendingRights
+  // rides it): empty its next-due note so a dead after-reply pass is picked up within fifteen
+  // minutes instead of waiting behind a note that says nothing is due.
+  await spoilOutboxNote();
   return { id, ref };
 }
 
@@ -453,9 +471,12 @@ async function applySwap(tokenRow) {
  * sent (deliver.mjs), and when a director opens the staff view — so a pass that died with its
  * function is picked up by the next ordinary event rather than waiting for a person to notice. */
 export async function processPendingRights({ origin } = {}) {
-  await q("DELETE FROM rights_sessions WHERE expires_at <= now()");
-  await q("DELETE FROM rights_tokens WHERE expires_at <= now() - interval '7 days'");
-  const rows = await many("SELECT id FROM rights_requests WHERE state = 'processing' ORDER BY created_at LIMIT 20");
+  // One statement, not three: this pass rides every delivery run, including the ones that
+  // find no rights work at all.
+  const rows = await many(
+    `WITH dead_sessions AS (DELETE FROM rights_sessions WHERE expires_at <= now()),
+          dead_tokens AS (DELETE FROM rights_tokens WHERE expires_at <= now() - interval '7 days')
+     SELECT id FROM rights_requests WHERE state = 'processing' ORDER BY created_at LIMIT 20`);
   for (const row of rows) await processRequest(row.id, { origin }).catch((e) => console.error(`rights: request ${row.id} waits (${e.code || e.message})`));
   return { processed: rows.length };
 }

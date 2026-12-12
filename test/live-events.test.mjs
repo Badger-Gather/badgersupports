@@ -155,7 +155,7 @@ test("an event on the page it would link to is named, not linked: the page never
   assert.match(main(read(OUT, "directions/sac-mhh/index.html")), /<a href="\/join\/peer-support-groups\/">Peer support group<\/a>/, "the room's own page still links to the group");
 });
 
-test("an event added and one taken off in Connect show without a publish, and Connect is asked once a minute", async () => {
+test("an event added and one taken off in Connect show without a publish, and Connect is asked once in five minutes", async () => {
   const connect = fakeConnect(LATER);
   given(connect);
   const res = await get("/api/events/pg-craft-nights");
@@ -174,7 +174,9 @@ test("an event added and one taken off in Connect show without a publish, and Co
   await get("/api/events/pg-home");
   assert.deepEqual(connect.calls, ["publicEvents"], "a second page in the same minute is not a second call");
   await eventSections("pg-home", { now: Date.now() + 61_000 });
-  assert.deepEqual(connect.calls, ["publicEvents", "publicEvents"], "a minute later it asks again");
+  assert.deepEqual(connect.calls, ["publicEvents"], "a minute later it still stands on the held list");
+  await eventSections("pg-home", { now: Date.now() + 5 * 60_000 + 1_000 });
+  assert.deepEqual(connect.calls, ["publicEvents", "publicEvents"], "five minutes later it asks again");
 });
 
 test("when Connect cannot be read attendance is unavailable and the fallback is held half a minute", async () => {

@@ -203,6 +203,12 @@ export async function transitDepartures(searchParams, { fetchImpl = fetch, now =
   const wanted = stopList(searchParams.get("stops"));
   const idxs = wanted.map((id) => index.stopIdToIdx.get(id)).filter((i) => i != null);
   const routeName = searchParams.get("route") || null;
+  /* No stop this timetable knows: nothing to merge, so Metro's feeds are not read for it
+     (burn hunt round 3). The answer keeps the shape, with live off and no stops. */
+  if (!idxs.length) {
+    const feedEnd = timetableEnd(schedule);
+    return { ok: true, live: false, generatedAt: new Date(now).toISOString(), feed: schedule.feed, lapsed: !!feedEnd && chicagoDayOf(now) > feedEnd, feedEnd, updated: schedule.downloaded || null, stops: {}, alerts: [] };
+  }
   const [tu, al] = await Promise.all([rtFeed("trips", fetchImpl), rtFeed("alerts", fetchImpl)]);
   const merged = mergedDepartures(index, idxs, { now, rt: tu, routeName });
   const stops = {};
@@ -227,6 +233,13 @@ export async function transitDepartures(searchParams, { fetchImpl = fetch, now =
 /* GET /api/transit/vehicles?route=<name> */
 export async function transitVehicles(searchParams, { fetchImpl = fetch } = {}) {
   const routeName = searchParams.get("route") || null;
+  /* A route this timetable does not carry has no vehicles to show; the feed is not read
+     for it (burn hunt round 3). With no timetable the check cannot be made and the feed
+     answers as before. */
+  const schedule = serverContent().transit?.schedule;
+  if (routeName && schedule?.routes?.length && !schedule.routes.some((r) => r.name === routeName || r.id === routeName)) {
+    return { ok: true, live: false, generatedAt: new Date().toISOString(), vehicles: [] };
+  }
   const veh = await rtFeed("vehicles", fetchImpl);
   const vehicles = (veh?.vehicles || [])
     .filter((v) => v.lat != null && v.lon != null && (!routeName || v.routeId === routeName))
