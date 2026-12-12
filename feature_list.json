@@ -1,0 +1,26 @@
+{
+  "card": "Q-1271",
+  "features": [
+    {
+      "id": "L1",
+      "name": "Chunk the 16 resource topics (PREVIEW ONLY - ships on Nicholas's ruling)",
+      "check": "preview pairs desktop + mobile approved by Nicholas before publish",
+      "passes": false,
+      "evidence": "NOT built, per the card and the parent brief: grouping scheme prepared for Nicholas's ruling (4 groups over the 16 topics, listed in the handoff); preview pairs prepared on a scratch preview worktree, harness capture owed under execq congestion; chunking ships only on his ruling after the pairs"
+    },
+    {
+      "id": "L2",
+      "name": "Doherty: measurement record, 400ms budget, skeleton/status where the gap is",
+      "check": "measurement record + budget stated; skeleton present where measured gap exists",
+      "passes": true,
+      "evidence": "measurement record 2026-12-12 (production, curl from the build VM via its egress path): /api/resources TTFB 4.99s, total 5.51s, 874,824 bytes \u2014 far over the 400ms budget stated in resources.js; resources page HTML TTFB 4.87s, home 1.99s on the same path. Skeleton built on the site's bus-routes wait pattern: appears at 300ms of waiting (inside the budget), removed on land or failure; rendered check with the API delayed 1.2s: skeleton present during, absent after failure; the count line's spoken loading status is unchanged"
+    },
+    {
+      "id": "L3",
+      "name": "Peak-end: success pulse on .done-panel (kit Q-1255 pulse)",
+      "check": "done-panel pulse timing 250-300ms rendered; reduced-motion still",
+      "passes": true,
+      "evidence": "rendered check 2026-12-12: a .done-panel computes animation pulse-success at 0.28s (kit Q-1255 token --motion-pulse 280ms, inside the card's 250-300ms band); under emulated reduced motion the animation is none/0s (still)"
+    }
+  ]
+}
