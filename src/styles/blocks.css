@@ -367,8 +367,8 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   list-style: none; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
 }
 .carousel-track::-webkit-scrollbar { display: none; }
 .carousel-slide { scroll-snap-align: start; }
@@ -479,8 +479,8 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   padding: var(--s0) var(--s0) var(--s3); list-style: none; scrollbar-color: var(--accent) transparent;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
 }
 .strip-track > * { scroll-snap-align: start; }
 .strip-track .photo { aspect-ratio: 1; }
@@ -678,8 +678,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   /* A phone is too narrow for the whole row at reading size: the strip scrolls sideways instead,
      each photo most of the screen wide and the next one peeking in — still one row, never a stack. */
   .cards--craft-row .card-list { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s2);
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent); }
   .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
 }
 .card-words { display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
