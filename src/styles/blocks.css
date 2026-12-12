@@ -3862,3 +3862,8 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .res-skel-card span:nth-child(1) { width: 55%; }
 .res-skel-card span:nth-child(2) { width: 88%; }
 .res-skel-card span:nth-child(3) { width: 40%; }
+/* The 16 topics in four labelled groups inside the same tools card
+   (Q-1271 chunking, approved by Nicholas 12 Dec 2026). */
+.res-tgroup { display: grid; gap: var(--s1); }
+.res-tgroup-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
+.res-tgroup-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
