@@ -85,13 +85,16 @@ export function createIdlePoll({
 
   /* A person is here: the idle clock and the backoff both start again, and an ask
      that is due — or that the idle stop held back — goes now. */
-  function touch() {
+  function touch(force) {
     if (dead) return;
     if (!alive()) return stop();
     lastTouch = now();
     interval = baseMs;
     if (!visible()) return;
-    if (stopped || now() - lastPoll >= baseMs) { stopped = false; run(); }
+    /* force === true only from a caller that names it (a page restored from the
+       browser's keeping asks at once, due or not — the events page's standing
+       contract); event listeners pass an event object, never true. */
+    if (force === true || stopped || now() - lastPoll >= baseMs) { stopped = false; run(); }
     else schedule();
   }
 
