@@ -322,6 +322,18 @@
   --t: 160ms;
   --t-slow: 200ms;
   --ease-out: cubic-bezier(.2, .7, .3, 1);
+  /* the kit's motion tokens, adopted at kit v1.5.0 (Q-1259): the same values the
+     kit's motion-overlay and motion-feedback primitives run on, so Public and the
+     kit agree on what an entrance, an exit and a trail take */
+  --motion-enter: 200ms; /* menu/popover/dialog entrance */
+  --motion-exit: 160ms; /* the exit, about 20% shorter */
+  --motion-dropdown: 180ms; /* dropdown entrance */
+  --motion-dropdown-exit: 144ms; /* dropdown exit, about 20% shorter */
+  --motion-popover-scale: .95; /* a pop surface starts here, never at 0 */
+  --motion-dialog-scale: .95; /* the kit token's held default; Nicholas's ruling changes this one value */
+  --motion-stagger: 30ms; /* per row, list entrances */
+  --motion-badge-trail: 50ms; /* a badge or tag settles after its card */
+  --motion-height: 250ms; /* height: auto disclosure, via interpolate-size */
 }
 
 /* A program's colour, wherever data-program names it: a page's <main>, a section, a timetable row, a

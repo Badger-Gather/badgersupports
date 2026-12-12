@@ -1,0 +1,24 @@
+{
+  "card": "Q-1259",
+  "features": [
+    {
+      "id": "PA1",
+      "name": "Primitive on nav/dialogs/panels/phone nav",
+      "check": "harness pairs nav sub-menu + one dialog, desktop + mobile",
+      "passes": false
+    },
+    {
+      "id": "PA2",
+      "name": "Badge trail + stagger token",
+      "check": "rendered timing checks 50ms trail, 30ms stagger",
+      "passes": true,
+      "evidence": "rendered timing checks 2026-12-12: words tag animation-delay 0.05s, word-cloud item --i=2 delay 0.06s (2x30ms), tokens --motion-stagger 30ms / --motion-badge-trail 50ms read from computed style"
+    },
+    {
+      "id": "PA3",
+      "name": "Theme-switch suppression + height:auto disclosure",
+      "check": "rendered theme-switch check; accordion pair with reduced-motion still",
+      "passes": false
+    }
+  ]
+}
