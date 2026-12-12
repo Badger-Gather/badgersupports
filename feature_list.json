@@ -1,12 +1,54 @@
 {
   "card": "Q-1258",
   "features": [
-    {"id": "D1", "name": "Press feedback .btn/.go + .word-pill transition", "check": "harness pair pressed state desktop/mobile; preview approved by Nicholas before publish", "passes": false},
-    {"id": "D2", "name": "Click-triggered pause/play crossfade+blur", "check": "rendered check: swap crossfades on click only, no hover/scroll trigger; reduced-motion still", "passes": false},
-    {"id": "D3", "name": "Stale motion.css comment corrected", "check": "comment text matches site.js trigger code (read side by side)", "passes": false},
-    {"id": "D4", "name": "dvh remainder + progress scaleX", "check": "grep zero 60vh; step-progress animates transform only", "passes": false},
-    {"id": "D5", "name": "Reserved bold width (nav current state)", "check": "rendered check: current-state bold causes no row shift", "passes": false},
-    {"id": "D6", "name": "Curly quotes content pass", "check": "scan report of user-visible copy; every change declared in handoff", "passes": false},
-    {"id": "D7", "name": "Masked scroll-row edges", "check": "harness pair; no auto-advance/scroll-triggered motion introduced", "passes": false}
+    {
+      "id": "D1",
+      "name": "Press feedback .btn/.go + .word-pill transition",
+      "check": "harness pair pressed state desktop/mobile; preview approved by Nicholas before publish",
+      "passes": false,
+      "evidence": "rendered part passed 2026-12-12 (.btn :active computed scale 0.97 while held); harness pair + Nicholas preview still owed - execq congestion, pair run left queued on the Mac"
+    },
+    {
+      "id": "D2",
+      "name": "Click-triggered pause/play crossfade+blur",
+      "check": "rendered check: swap crossfades on click only, no hover/scroll trigger; reduced-motion still",
+      "passes": true,
+      "evidence": "rendered check 2026-12-12: .still pause/play opacity swaps on click only (1/0 to 0/1), transition opacity+filter; under reduced motion duration 0s and swap complete; carousel pause marks crossfade by aria-pressed in CSS"
+    },
+    {
+      "id": "D3",
+      "name": "Stale motion.css comment corrected",
+      "check": "comment text matches site.js trigger code (read side by side)",
+      "passes": true,
+      "evidence": "motion.css header rewritten and read side by side against site.js click-only icon code 2026-12-12"
+    },
+    {
+      "id": "D4",
+      "name": "dvh remainder + progress scaleX",
+      "check": "grep zero 60vh; step-progress animates transform only",
+      "passes": true,
+      "evidence": "grep zero 60vh in src (both .edit-more copies now 60dvh); step-progress computed transition-property transform only, scaleX(0.0714) at step 1 of 14 rendered"
+    },
+    {
+      "id": "D5",
+      "name": "Reserved bold width (nav current state)",
+      "check": "rendered check: current-state bold causes no row shift",
+      "passes": true,
+      "evidence": "rendered check 2026-12-12: Resources nav link width 105.14px on home (not current) and on /resources/ (current, weight 700) - no shift"
+    },
+    {
+      "id": "D6",
+      "name": "Curly quotes content pass",
+      "check": "scan report of user-visible copy; every change declared in handoff",
+      "passes": true,
+      "evidence": "scan report in handoff PUBLIC-Q1258-BUILD-HANDOFF-2026-12-12.md: 18 prose conversions in pages/forms + 25 text.json keys; 3 declared remainders (privacy-policy fallback legal text, Bursars Office x2 official name)"
+    },
+    {
+      "id": "D7",
+      "name": "Masked scroll-row edges",
+      "check": "harness pair; no auto-advance/scroll-triggered motion introduced",
+      "passes": false,
+      "evidence": "BLOCKED 2026-12-12: CSS mask gradient trips the standing no-coloured-bar gate (test/pages.test.mjs); gate not edited by builder; masks reverted. Needs Nicholas ruling (gate exemption with reason, or drop D7)."
+    }
   ]
 }
