@@ -174,3 +174,16 @@ test("with no database configured, the adapter still fails closed", { timeout: 3
   const db = await import("../netlify/lib/db.mjs?case=none");
   await assert.rejects(db.getAdapter(), (e) => !!e && e.code === "config.missing");
 });
+
+test("pinPoolIdleTimeout pins short idle timeouts on the pool", async () => {
+  const db = await import("../netlify/lib/db.mjs?case=pool-timeouts");
+  const pool = { options: { idleTimeoutMillis: 30000, allowExitOnIdle: false, max: 4 } };
+  assert.equal(db.pinPoolIdleTimeout(pool), pool, "the same pool is returned for pgAdapter");
+  assert.equal(pool.options.idleTimeoutMillis, 10000);
+  assert.equal(pool.options.allowExitOnIdle, true);
+  assert.equal(pool.options.max, 4, "other pool options are left alone");
+
+  const bare = {};
+  db.pinPoolIdleTimeout(bare);
+  assert.deepEqual(bare.options, { idleTimeoutMillis: 10000, allowExitOnIdle: true });
+});
