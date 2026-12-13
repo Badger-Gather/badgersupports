@@ -191,45 +191,41 @@ function footer(ctx) {
   return html`<footer class="site-footer"><div class="wrap">
   <div class="footer-top">
     <div class="footer-brand">
+      <div class="footer-brand-mark">
       <img class="footer-lockup" src="/assets/brand/bss-lockup-white-redheart.png" width="700" height="415" alt="${ctx.site.name}">
+      ${/* Scheme A (owner, 7 Dec 2026): the social circles stand under the lockup, in the
+           brand column they belong to; their "Badger Supports elsewhere" heading is
+           dropped — the circles keep their own titles and screen-reader labels, and
+           the heading's text key (footer.socialLabel) is retained in the registry. */
+      html`<ul class="social">${f.social.map((l) => html`<li>${link(ctx, l.href, html`${icon(l.icon || "out", "social-ic")}<span class="sr-only">${l.label}</span>`, { class: "social-link", attrs: { title: l.label } })}</li>`)}</ul>`}
+      </div>
       <div class="footer-brand-text">
       ${f.email ? html`<p class="footer-mail">${icon("mail", "footer-mail-ic")}<a href="${f.email.href}">${f.email.label}</a></p>` : ""}
       ${f.address ? html`<p class="footer-address">${link(ctx, "/directions/sac-mhh/", f.address)}</p>` : ""}
-      <p>${fundingLine(ctx)}</p>
+      <p class="footer-funding">${fundingLine(ctx)}</p>
       </div>
     </div>
-    ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></div>`)}
+    ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A (owner, 7 Dec 2026): the Contact column is the one Contact group — the
+           accessibility line and the SPILL chip stand in it, under its links, so the
+           footer's two Contact headings merge into this column's one heading. The
+           chip's words, link and styling are unchanged (owner, 28 Nov 2026). */
+      f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "4.5rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}` : ""}</div>`)}
   </div>
-  <div class="footer-bottom">
-    <div class="footer-group">
-      <h2>${ctx.t("footer.contactLabel")}</h2>
-      <p>${accessibility(ctx)}</p>
-      ${/* The SPILL chip stands under the Contact group's line, in the source where it renders
-           (owner, 28 Nov 2026); its words, link and styling are unchanged. */
-      f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "4.5rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}
-    </div>
-    <div class="footer-group">
-      <h2>${ctx.t("footer.socialLabel")}</h2>
-      <ul class="social">${f.social.map((l) => html`<li>${link(ctx, l.href, html`${icon(l.icon || "out", "social-ic")}<span class="sr-only">${l.label}</span>`, { class: "social-link", attrs: { title: l.label } })}</li>`)}</ul>
-    </div>
-    <div class="footer-group">
-      <h2>${ctx.t("footer.legalLabel")}</h2>
-      <ul class="legal-list">${f.legal.map((l) => html`<li>${l.href.replace(/\/?$/, "") === "/operations/accessibility" ? link(ctx, l.href, l.label, { attrs: { "data-a11y-open": "" } }) : link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
-      ${/* The strip's closing block: the build's own line and the copyright line stand
-           together in the Legal and Staff group, under its list. They stood in a row of
-           their own under the groups until the owner had them moved here to make the
-           footer more compact (owner, 7 Dec 2026). The version stands open (versioning
-           convention, 28 Nov 2026) and the commit it was built from folds under it on the
-           site's native <details> pattern (owner, 7 Dec 2026): the version is the click
-           target, and opening it shows the commit, so anyone can still tell what is live.
-           The words are the footer.version and footer.commit text keys, like every word
-           on the site; the build fills their values from its stamp (ops/build-info.mjs).
-           A render with no build behind it, or no version to show, draws no version
-           line. The copyright line, the footer's last word, stands in Badger Gather's
-           name (owner, 4 Dec 2026); its words are the footer.copyright text key. */
-      html`<div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<p class="footer-copy">${ctx.t("footer.copyright")}</p></div>`}
-    </div>
-  </div>
+  ${/* Scheme A (owner, 7 Dec 2026): one slim bar beneath the columns carries the legal
+       list, the Staff sign-in, and the closing block — the Legal and Staff box and its
+       heading are gone (the footer.legalLabel key is retained in the registry). The
+       closing block keeps its one-line form (owner, 7 Dec 2026): the version stands
+       first as a <details> disclosure on the site's native pattern (versioning
+       convention, 28 Nov 2026; the commit shows only inside it), and the copyright
+       line stands beside it on the same line, in Badger Gather's name (owner,
+       4 Dec 2026). The words are the footer.version, footer.commit and
+       footer.copyright text keys; the build fills their values from its stamp
+       (ops/build-info.mjs). A render with no build behind it, or no version to
+       show, draws no version line. */
+  html`<div class="footer-bar">
+    <ul class="legal-list">${f.legal.map((l) => html`<li>${l.href.replace(/\/?$/, "") === "/operations/accessibility" ? link(ctx, l.href, l.label, { attrs: { "data-a11y-open": "" } }) : link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
+    <div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<p class="footer-copy">${ctx.t("footer.copyright")}</p></div>
+  </div>`}
 </div></footer>`;
 }
 
