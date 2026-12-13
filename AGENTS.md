@@ -69,3 +69,14 @@ These contextual choices supersede older generic style formulas on wording. Exis
 ## Version history
 
 At release-candidate handoff, update [the software changelog](docs/VERSION-HISTORY.md) using the [version-history runbook](.version-history/RUNBOOK.md) and [Public source guide](.version-history/PROJECT.md). Account for each meaningful change since the last review, including operations and administration. A full retrospective starts with the earliest available record. Run `npm run history:check` and include `--version-history` in the candidate gate. If the history check fails, keep the candidate open and record what still needs verification. The existing publication and privacy rules apply.
+
+## Code Review Rules
+
+What a reviewer checks on a diff in this repository. The full standing rules live in `~/AGENTS.md` and `~/workspace/queue/README.md` on Nicholas's machines; this section is the repo-side summary and does not replace them.
+
+- **The four building-rule checks.** The change uses the standard kit (a fault in a shared building block is fixed in the kit first, never patched piecemeal into this repo); it builds nothing on the NOT-build list (sign-in/identity, payments, email delivery, search, analytics, comments, form backends); it changes no slug, URL, record ID or content schema without a migration plan and a redirect/compat plan in the brief; every new direct dependency carries its three-line justification (what it does, why the standard kit does not cover it, its exit cost) in the handoff.
+- **Must-not-change discipline.** The diff touches only what its brief covers, and the handoff reports the brief's must-not-change list checked item by item. A change outside the brief is a fault, however small.
+- **Tier-2 triggers.** A diff touching sign-in, sessions, permissions, email sends, or migrations takes the fresh-context review by a reviewer from a different model family than the builder, plus one line in the handoff naming what breaks if the change is wrong.
+- **No justification comments.** Code carries no comments defending a shortcut; a workaround is listed as an open item with no defence attached.
+- **Editability.** Every user-visible text the diff adds or changes is editable through the site's own text editor; new text that ships uneditable is a fault.
+- **Containers and photos.** Everything on a page sits in a real container (a visible boundary — panel edge, border, or raised surface — not a background colour), and a photo is used only once across the site, directions/wayfinding photos of a destination excepted.
