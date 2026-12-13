@@ -34,6 +34,7 @@ import { q, many, one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
 import { noteGet, noteSet, spoilOutboxNote } from "./published.mjs";
+import { guardEpisode } from "./db-awake-guard.mjs";
 export { spoilOutboxNote };
 import { backupConfig, writeBackup } from "./backup.mjs";
 import { processPendingRights, deliverRightsMail } from "./rights.mjs";
@@ -286,6 +287,12 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
   const same = note && JSON.stringify(note.kinds || []) === JSON.stringify(activeKinds());
   if (same && (note.at === null || Date.parse(note.at) > now)) return { woke: false };
+  /* The database-awake guard (lib/db-awake-guard.mjs): this point is where the run
+     would wake the database, and the guard is consulted before any statement runs.
+     A refused episode answers exactly as a quiet run does. Only the scheduled
+     caller passes here — a signed-in person's own retry calls deliver() directly. */
+  const guard = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick", now });
+  if (!guard.allowed) return { woke: false, guardRefused: true, episodes: guard.episodes };
   try {
     await processPendingRights().catch(() => {});
     const cfg = connectConfig();

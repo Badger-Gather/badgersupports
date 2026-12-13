@@ -18,6 +18,7 @@ import { teamNow, teamPhoto, refreshTeamPhoto, dropTeamPhoto, PHOTO_ID } from ".
 import { alumniNow, forgetAlumni } from "./alumni-history.mjs";
 import { legalNow } from "./legal.mjs";
 import { recordCaller } from "./caller-log.mjs";
+import { guardEpisode } from "./db-awake-guard.mjs";
 
 /* Five minutes, not one: the pages these catalogues draw are held by the CDN for twenty
    minutes and the answers that carry them for five, so a one-minute in-process window only
@@ -243,6 +244,11 @@ export async function teamPhotoRefreshResponse(req) {
     callerId: req.headers.get("x-badger-caller-id") || presented || (signed ? "connect" : "unknown"),
     token: req.headers.get("x-public-key-id") || "", userAgent: req.headers.get("user-agent") || "", verified: signed });
   if (!signed) return refreshRefused();
+  /* The database-awake guard (lib/db-awake-guard.mjs), after the signature check so
+     unsigned junk cannot spend Connect's budget: a refused episode answers quiet —
+     the refresh simply does not happen this time — before any work runs. */
+  const guard = await guardEpisode({ callerId: "connect", action: "team-photo-refresh" });
+  if (!guard.allowed) return refreshReply(200, { ok: true, guardRefused: true });
   let body;
   try { body = JSON.parse(raw || "{}"); } catch { return refreshReply(400, { ok: false, error: "refresh.invalid" }); }
   if (!body || typeof body !== "object" || Array.isArray(body) || !PHOTO_ID.test(body.id || "")
