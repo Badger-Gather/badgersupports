@@ -694,13 +694,32 @@ function enhance(form, { started = false } = {}) {
     // The unchanged answer backs the minute off; typing, touching or returning
     // to the tab asks at once, and a person actively typing never idles. A form
     // the server swapped in replaces this one, and the old rhythm removes itself.
-    createIdlePoll({
-      baseMs: 60 * 1000,
-      poll: checkState,
-      initialAnswer: checkState(),
-      touches: ["input", "change"],
-      alive: () => form.isConnected,
-    });
+    // The watch starts at the visitor's first keystroke, not as the form loads
+    // (WORK #23 tail; the owner's yes, 14 Dec 2026): the state answer wakes the
+    // database, so a page view alone never asks for it. A person who only reads
+    // the page costs no wake; a person who starts answering is asked at once,
+    // on that first input, and the rhythm then runs as it always has. A form
+    // the server swapped in is mid-visit, not a fresh page view, so its watch
+    // starts at once, as before.
+    const startStateWatch = () => {
+      createIdlePoll({
+        baseMs: 60 * 1000,
+        poll: checkState,
+        initialAnswer: checkState(),
+        touches: ["input", "change"],
+        alive: () => form.isConnected,
+      });
+    };
+    if (started) startStateWatch();
+    else {
+      const arm = () => {
+        form.removeEventListener("input", arm);
+        form.removeEventListener("change", arm);
+        if (form.isConnected) startStateWatch();
+      };
+      form.addEventListener("input", arm);
+      form.addEventListener("change", arm);
+    }
   }
 
   /* Once a field has been shown an error, that one question is checked again when it loses
