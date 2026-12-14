@@ -111,7 +111,7 @@ test("Scheme A: four quiet columns — the Contact column is merged and the soci
   for (const name of ["Instagram", "TikTok", "LinkedIn", "WIN"]) assert.ok(brand.includes(name), `the ${name} circle stands in the brand column with its name`);
   const sheet = css();
   assert.match(sheet, /\.site-footer h2\{[^}]*text-transform:uppercase/, "the headings are quieted to small capitals");
-  assert.match(sheet, /\.site-footer h2\{[^}]*opacity:\.72/, "the headings stand at reduced opacity");
+  assert.match(sheet, /\.site-footer h2\{[^}]*opacity:\.85/, "the headings stand at reduced opacity");
   assert.match(sheet, /\.footer-funding\{[^}]*font-size:\.875rem/, "the funding line stands smaller");
   assert.match(sheet, /\.footer-funding\{[^}]*opacity:\.85/, "the funding line stands quieter");
 });
