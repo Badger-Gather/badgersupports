@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1328 keys. Keys are permanent. Required text cannot be published empty; a
+1347 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1075,14 +1075,19 @@ the site adds the markup.
 | `team.connect` | Contact This Person | Contact action for a public profile whose name is not supplied. |  |
 | `team.tryAgain` | Try Again | Reload action when current team profiles cannot be read. |  |
 
-### Problems (2)
+### Problems (7)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
+| `error.reference` | Reference: {{id}} | The last line of an error, after the message and anything it offers to do. {{id}} is the error's two-part reference, which the site makes fresh for each error; it is never typed here. | `{{id}}` |
+| `maintenance.title` | Down for maintenance | Maintenance page: the heading, when the whole site is down for maintenance. |  |
+| `maintenance.body` | This site is down for maintenance. Please check back soon. | Maintenance page: the line under the heading. |  |
+| `maintenance.contact` | You can reach us at {{email}} | Maintenance page: the contact line under the message. {{email}} is where the hello@badgersupports.org link goes. | `{{email}}` |
+| `maintenance.signIn` | Admin sign in | Maintenance page: the name of the brand link an admin uses to sign in. It is read by screen readers only; nothing on the page shows it. |  |
 
-### Staff page and edit button (726)
+### Staff page and edit button (740)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1107,6 +1112,20 @@ the site adds the markup.
 | `staff.find.label` | Find a setting | Staff page, the find box above the tools: jumps to the named setting or section. |  |
 | `staff.find.none` | No setting matches that. | Staff page, under the find box when nothing matches. |  |
 | `staff.forms.title` | Website Forms | Staff page, heading above the list of forms. |  |
+| `staff.maintenance.title` | Maintenance | Staff page, heading above the maintenance switch. |  |
+| `staff.maintenance.how` | While maintenance is on, every visitor is answered with the Down for maintenance page and the site uses no database time. Anyone who can publish can turn standard maintenance on and off. Locked maintenance can be turned off only by the site's owner. | Staff page, under the Maintenance heading. |  |
+| `staff.maintenance.loading` | Loading… | Staff page, in place of the maintenance state while it loads. |  |
+| `staff.maintenance.now.off` | Maintenance is off. The site is open as normal. | Staff page, the maintenance state when the site is open. |  |
+| `staff.maintenance.now.standard` | Maintenance is on (standard), set by {{by}}. | Staff page, the maintenance state while a standard hold stands. {{by}} is who set it. | `{{by}}` |
+| `staff.maintenance.now.locked` | Maintenance is on (locked), set by {{by}}. Only the site's owner can turn it off. | Staff page, the maintenance state while a locked hold stands. {{by}} is who set it. | `{{by}}` |
+| `staff.maintenance.on` | Turn On Maintenance | Staff page, button that turns standard maintenance on. |  |
+| `staff.maintenance.onLocked` | Turn On Locked Maintenance | Staff page, button that turns locked maintenance on. |  |
+| `staff.maintenance.off` | Turn Off Maintenance | Staff page, button that turns maintenance off. |  |
+| `staff.maintenance.saving` | Saving… | Staff page, on a maintenance button while the change is saved. |  |
+| `staff.maintenance.done` | Maintenance updated. | Staff page, the note after a maintenance change is saved. |  |
+| `staff.maintenance.failed` | That change could not be saved. Try again. | Staff page, in the Maintenance section when a change is refused or fails. |  |
+| `staff.maintenance.locked` | This hold is locked. Only the site's owner can turn it off. | Staff page, in the Maintenance section when someone who is not the owner tries to lift a locked hold. |  |
+| `staff.overview.tool.maintenance` | Take the whole site down for maintenance, or bring it back. | Staff page, the Maintenance card on the overview. |  |
 | `staff.programs.title` | Program Requesting | Staff page, heading above the list of programs and their requesting switches. |  |
 | `staff.programs.state.on` | Requesting On | Staff page, label beside a program that takes requests. |  |
 | `staff.programs.state.off` | Requesting Off | Staff page, label beside a program whose requesting is turned off. |  |
