@@ -92,7 +92,24 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
    is never reused. An error the browser meets with no answer from the server shows the
    E-number alone, and there is no log line for it. A notice that is part of the normal flow
    (a sign-in that has ended) is not an error and carries no reference.
-6. **Handing over.** A departing operator updates this section and the open items in
+6. **Maintenance mode.** The whole site can be held behind a Down for maintenance page
+   (`netlify/lib/maintenance.mjs`). The state is one record — `{ level, setBy, setAt }`, level
+   `off`, `standard` or `locked` — in the site's Netlify Blobs store (`published`, key
+   `notes/maintenance`), never in the database, so reading it costs no database time. While a
+   hold stands, the page function answers every visitor with that page (HTTP 503), the public
+   API answers 503 before any handler runs, and the outbox timer returns at once — a held
+   request makes no database statements at all, except the one session lookup for a request
+   that presents a staff cookie (that lookup is the bypass being checked). A stored value
+   that is not a record reads as held, never as off; a store outage reads as off, under the
+   site's standing rule that an outage never takes the site down. Sign-in and the health
+   check stay open, and a
+   live staff session bypasses the page; the brand row on the page is the door to sign-in.
+   Anyone who can publish (`site.publish`) switches a standard hold on and off in the staff
+   console's Maintenance section; a locked hold is lifted only by the owner — the person the
+   Netlify environment setting `PUBLIC_OWNER_SUB` names (a Connect person id), and with that
+   setting unset nobody can lift one. The shared control script
+   (`~/workspace/scripts/maintenance.mjs`) reads and writes the same record for agents.
+7. **Handing over.** A departing operator updates this section and the open items in
    [WORK.md](WORK.md), and records any decision they settled in
    [docs/DECISIONS.md](docs/DECISIONS.md), before they leave. A handover does not count as
    complete while the check suite's instruction-drift report is warning that this section is

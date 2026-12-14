@@ -2021,9 +2021,9 @@ export function mount(me, shell) {
    at all gets the standing note instead, where it stood before. */
 function overviewSection(me, go, offered, bare) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
-    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title" };
+    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title", maintenance: "staff.maintenance.title" };
   const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
-    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers") };
+    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers"), maintenance: t("staff.overview.tool.maintenance") };
   const found = { deliveries: null, drafts: null };
   const needs = el("div", { className: "staff-needs" });
   const draw = () => {
@@ -2141,6 +2141,59 @@ function rightsSection(me) {
   return section;
 }
 
+/* Maintenance mode (netlify/lib/maintenance.mjs): the whole site held behind the
+   Down for maintenance page. The state is read from the API on every open, so what
+   stands here is what stands on the site; the buttons offered are the ones the API
+   will accept from this account — anyone who can publish for a standard hold, and
+   only the owner for lifting a locked one — and a refusal is said in place. */
+function maintenanceSection(me) {
+  const body = el("div", {}, el("p", { textContent: t("staff.maintenance.loading") }));
+  const section = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-maintenance-h", textContent: t("staff.maintenance.title") }),
+    el("p", { textContent: t("staff.maintenance.how") }), body);
+  section.setAttribute("aria-labelledby", "staff-maintenance-h");
+  async function load() {
+    const r = await call("/api/staff/maintenance").catch(offline);
+    if (!section.isConnected) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    draw(r.body);
+  }
+  function draw(data) {
+    const m = data.maintenance;
+    const problem = el("div", { hidden: true });
+    const kids = [];
+    if (m.level === "off") kids.push(el("p", { textContent: t("staff.maintenance.now.off") }));
+    else kids.push(el("p", { textContent: t(m.level === "locked" ? "staff.maintenance.now.locked" : "staff.maintenance.now.standard", { by: m.setByName || m.setBy || "" }) }));
+    const actions = [];
+    const act = (label, level) => {
+      const b = el("button", { type: "button", className: "btn", textContent: label });
+      b.addEventListener("click", async () => {
+        if (isBusy(b)) return;
+        const undo = busy(b, t("staff.maintenance.saving"));
+        const r = await call("/api/staff/maintenance", { method: "POST", body: { level } }).catch(offline);
+        undo();
+        if (!section.isConnected) return;
+        if (r.status !== 200) {
+          problem.replaceChildren(noteBox(r.body?.error === "maintenance.locked" ? t("staff.maintenance.locked") : t("staff.maintenance.failed")));
+          problem.hidden = false;
+          return;
+        }
+        say(t("staff.maintenance.done"));
+        draw(r.body);
+      });
+      return b;
+    };
+    if (data.canControl && m.level !== "standard") actions.push(act(t("staff.maintenance.on"), "standard"));
+    if (data.canControl && m.level !== "locked") actions.push(act(t("staff.maintenance.onLocked"), "locked"));
+    if (m.level !== "off" && (m.level === "locked" ? data.isOwner : data.canControl)) actions.push(act(t("staff.maintenance.off"), "off"));
+    if (actions.length) kids.push(el("div", { className: "staff-actions" }, ...actions));
+    kids.push(problem);
+    body.replaceChildren(...kids);
+  }
+  load();
+  return section;
+}
+
 function showTools(me) {
   shellApi.enter();
   /* One view at a time under the section menu, the shape Connect's app uses: the tools open on the
@@ -2165,6 +2218,7 @@ function showTools(me) {
   add("settings", me.canPublish && settingsSection(me), "staff.settings.title");
   add("rights", me.canPublish && rightsSection(me), "staff.rights.title");
   add("callers", me.canPublish && callersSection(), "staff.callers.title");
+  add("maintenance", me.canMaintain && maintenanceSection(me), "staff.maintenance.title");
   /* Find a setting: one box over every view's own words — the labels of its fields, its folds
      named by the card they sit on, and its headings — that takes the editor to the one they
      named: its view opens, a fold holding it opens, and the place is ringed and focused. The
