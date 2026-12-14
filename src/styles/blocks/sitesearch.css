@@ -24,7 +24,7 @@
 .srch-card h3 { font-size: var(--fs-h3); line-height: 1.2; margin: 0; color: var(--accent); }
 .srch-card h3 a { color: var(--accent); }
 .srch-card .go { margin-top: auto; align-self: flex-start; }
-.srch-excerpt { margin: 0; color: var(--muted); }
+.srch-excerpt { margin: 0; color: var(--muted); hyphens: auto; hyphenate-limit-chars: 6 3 2; overflow-wrap: break-word; }
 .srch-none { padding: var(--s4); background: var(--accent-tint); border-radius: var(--r-card); max-width: var(--measure); }
 .srch-none h3 { font-size: var(--fs-h3); margin: 0 0 var(--s1); }
 .srch-none p { margin: 0 0 var(--s2); }
