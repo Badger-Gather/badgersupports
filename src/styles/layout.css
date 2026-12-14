@@ -58,6 +58,11 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--menu-shadow);
 }
 .nav .sub a { display: flex; width: 100%; font-weight: 600; }
+/* the sub-menu's links are concentric with the menu (Q-1269): the menu's
+   corner is --r-card and the links sit --s1 inside it, so a link's corner is
+   the outer radius minus that padding (4px), not another flat 12px */
+.nav .sub { --radius-outer: var(--r-card); --radius-pad: var(--s1); }
+.nav .sub a, .site-header .nav .sub a[aria-current="page"] { border-radius: var(--radius-inner); }
 /* Search in the header is its magnifier, not its word (owner, 16 Nov 2026): a square target
    at the nav links' height, the icon in the link's own colour, so it reads as one of the
    menu's own. The word stands in the link still: the phone menu below is a list of words,
