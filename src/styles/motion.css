@@ -146,9 +146,9 @@ dialog[data-motion-pop][data-motion-state="entering"]::backdrop { animation: mot
 dialog[data-motion-pop][data-motion-state="exiting"]::backdrop { animation: motion-pop-out var(--motion-exit) var(--ease-out) both; }
 @keyframes motion-pop-in { from { opacity: 0; scale: var(--_pop-scale, .95); } to { opacity: 1; scale: 1; } }
 @keyframes motion-pop-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: var(--_pop-scale, .95); } }
-/* the nav sub-menu drops from its summary, and leaves the same way */
+/* the nav sub-menu drops from its summary as it opens; a close lands at
+   once, with no exit hold (Q-1259 fix, 13 Dec 2026 — see site.js closeMenu) */
 .nav details[open] .sub { animation: motion-pop-in var(--motion-dropdown) var(--ease-out) both; transform-origin: 0 0; }
-.nav details.sub-exiting .sub { animation: motion-pop-out var(--motion-dropdown-exit) var(--ease-out) both; transform-origin: 0 0; }
 /* the badge inside a go pill trails the press by the trail token: the pill is
    pressed, and its badge's own move follows a beat later */
 .go .go-ic [data-i].i-press, .door-go .go-ic [data-i].i-press { animation-delay: var(--motion-badge-trail); }

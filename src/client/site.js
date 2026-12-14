@@ -58,22 +58,17 @@ const menuOpen = () => !!toggle && toggle.getAttribute("aria-expanded") === "tru
 /* Motion stands down for a visitor who asks for less of it, by system or by the
    Accessibility panel: entrances and exits alike land at once (Q-1259). */
 const motionOff = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("a11y-motion");
-let navExitTimer = null;
 function setMenu(open, refocus) {
   if (!toggle || !nav) return;
   toggle.setAttribute("aria-expanded", String(open));
-  if (open) {
-    if (navExitTimer !== null) { clearTimeout(navExitTimer); navExitTimer = null; }
-    nav.classList.remove("nav-exiting");
-    nav.classList.add("is-open");
-  } else if (nav.classList.contains("is-open") && phone.matches && !motionOff()) {
-    /* the phone menu exits through the kit primitive (Q-1259): it stays painted
-       under .nav-exiting for the exit's 144ms, then both classes come off */
-    nav.classList.add("nav-exiting");
-    navExitTimer = setTimeout(() => { nav.classList.remove("is-open", "nav-exiting"); navExitTimer = null; }, 144);
-  } else {
-    nav.classList.remove("is-open", "nav-exiting");
-  }
+  /* A close lands when it is requested (Q-1259 fix, 13 Dec 2026): the class
+     comes off in the same task, so the menu is closed — not painted, not
+     open — from that moment. An earlier build held .is-open for the exit's
+     144ms under a .nav-exiting state; that hold kept the menu shown against
+     Escape and outside-click closes and failed the menu contract. The kit
+     exit motion still runs on the pop dialogs (data-motion-pop), whose
+     drivers read their own state; menus enter with motion and close at once. */
+  nav.classList.toggle("is-open", open);
   if (!open && refocus) toggle.focus();
 }
 if (toggle && nav) {
@@ -83,26 +78,28 @@ if (toggle && nav) {
 }
 
 const menus = [...document.querySelectorAll("details[data-nav]")];
-/* A sub-menu leaves through the kit primitive (Q-1259): it stays open under
-   .sub-exiting for the exit's 144ms, then closes. Reduced motion closes at
-   once. Reopening inside the exit cancels it. */
+/* A sub-menu closes when the close is requested (Q-1259 fix, 13 Dec 2026):
+   open comes off in the same task on every close path — summary press,
+   Escape, focus-out, outside click, another menu opening. An earlier build
+   held the menu open for the exit's 144ms under a .sub-exiting state; that
+   hold broke the standing menu contract (Escape closes, focus returns) and
+   swallowed the next Escape, which found this menu still open. The entrance
+   still plays the kit dropdown motion; the exit motion runs on the pop
+   dialogs, whose drivers read their own state. */
 function closeMenu(d) {
-  if (!d.open || d.classList.contains("sub-exiting")) return;
-  if (motionOff()) { d.open = false; return; }
-  d.classList.add("sub-exiting");
-  setTimeout(() => { d.classList.remove("sub-exiting"); d.open = false; }, 144);
+  if (!d.open) return;
+  d.open = false;
 }
 for (const d of menus) {
   d.addEventListener("toggle", () => {
     if (d.open) {
-      d.classList.remove("sub-exiting");
       for (const other of menus) if (other !== d) closeMenu(other);
     }
   });
-  /* a press on an open summary is a close: hold the native toggle so the exit
-     can play, then close through closeMenu */
+  /* a press on an open summary is a close: hold the native toggle so every
+     close goes through closeMenu, the one door */
   d.querySelector("summary")?.addEventListener("click", (e) => {
-    if (d.open && !d.classList.contains("sub-exiting")) { e.preventDefault(); closeMenu(d); }
+    if (d.open) { e.preventDefault(); closeMenu(d); }
   });
 }
 document.addEventListener("keydown", (e) => {
