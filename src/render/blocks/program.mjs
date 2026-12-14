@@ -40,7 +40,7 @@ function firstVisit(b, ctx) {
       return html`<div data-live="visit"><p class="visit-notice">${ctx.t("schedule.cancelled")}: ${cp.dowLong}, ${cp.monLong} ${cp.dom}</p><p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p></div>`;
     }
     const prog = programForEvents(b.upcoming.program, null);
-    if (prog?.comingSoon) return html`<div data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p><div class="visit-actions">${prog.requestHref ? go(ctx, prog.requestHref, ctx.t(prog.requestLabel)) : ""}${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div></div>`;
+    if (prog?.comingSoon) return html`<div data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p><div class="visit-actions cl-action-row">${prog.requestHref ? go(ctx, prog.requestHref, ctx.t(prog.requestLabel)) : ""}${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div></div>`;
     return html`<div data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
   }
   const p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
@@ -48,7 +48,7 @@ function firstVisit(b, ctx) {
     <p class="visit-label">${b.upcoming.label || ctx.t("program.nextGroup")}${next.date === ctx.today ? html`<span class="sr-only visit-sep">, </span>` : ""}<span class="visit-tags">${next.date === ctx.today ? html`<span class="today-tag">${ctx.t("schedule.today")}</span>` : ""}</span></p>
     <p class="ev-time"><strong>${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}</strong> · ${timeRange(next.start, next.end, ctx.t)}</p>
     ${next.place ? html`<p class="visit-room">${next.place.name}${next.place.detail ? ` · ${next.place.detail}` : ""}</p>` : ""}
-    <div class="visit-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? link(ctx, next.place.href, ctx.t("schedule.directions"), { class: "btn visit-action", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>
+    <div class="visit-actions cl-action-row">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? link(ctx, next.place.href, ctx.t("schedule.directions"), { class: "btn visit-action", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>
   </article></div>`;
 }
 
@@ -64,7 +64,7 @@ function feature(b, ctx) {
   const media = b.embed ? html`<div class="program-reel">${reel(ctx, b.embed)}</div>` : html`<div class="photo">${picture(ctx, b.photos[0], { sizes: "(max-width: 860px) calc(100vw - 2rem), 40rem", eager: b.heading === "h1" })}</div>`;
   return html`<div class="wrap">
   ${b.embed ? "" : media}
-  <div>
+  <div class="cl-section">
     ${heading(b)}
     ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
     ${firstVisit(b, ctx)}
@@ -72,7 +72,7 @@ function feature(b, ctx) {
     ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
     ${featureList(b, ctx)}
     ${b.note ? html`<p class="not-therapy">${b.note}</p>` : ""}
-    ${b.primary || b.links?.length ? html`<div class="feature-foot">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : ""}
+    ${b.primary || b.links?.length ? html`<div class="feature-foot cl-action-row">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : ""}
   </div>
   ${b.embed ? media : ""}
 </div>`;

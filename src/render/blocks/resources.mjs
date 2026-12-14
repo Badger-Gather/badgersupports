@@ -199,7 +199,7 @@ export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } 
   /* The card's other topics, after its primary one: quiet tags, so a card that sits in
      several topics says so without shouting in several colours. */
   const extraTopics = (r.categories || []).filter((c) => c !== r.primaryCategory && topicOf.get(c));
-  return html`<li${attrs(float ? { class: "res-card" } : { class: "res-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null, "data-audience": v.audience.join(" ") || null })}>
+  return html`<li${attrs(float ? { class: "res-card cl-card" } : { class: "res-card cl-card", "data-res": r.id, "data-cat": r.primaryCategory || null, "data-cats": (r.categories || []).join(" "), "data-aka": r.aka || null, "data-cost": v.cost.join(" ") || null, "data-where": v.where.join(" ") || null, "data-how": v.how.join(" ") || null, "data-audience": v.audience.join(" ") || null })}>
     ${r.photo && ctx.media.has(r.photo) ? html`<div class="photo res-photo">${picture(ctx, r.photo, { sizes: "(max-width: 560px) calc(100vw - 2rem), 23rem" })}</div>` : ""}
     <${heading}>${r.name}</${heading}>
     ${r.summary ? html`<p class="res-what">${r.summary}</p>` : ""}
