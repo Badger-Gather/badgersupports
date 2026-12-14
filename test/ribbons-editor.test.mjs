@@ -37,6 +37,7 @@ test("a saved seed laid back over the block changes nothing", () => {
   assert.ok(sameJson(laid.meanings, b.meanings), "the meanings stand as they were");
   const names = cardNames(String(renderBlock(laid, context())));
   assert.deepEqual(names, cardNames(String(renderBlock(b, context()))), "the cards draw in the same order");
+  assert.equal(String(renderBlock(laid, context())), String(renderBlock(b, context())), "the gallery draws byte for byte as authored, paint IDs included");
   assert.deepEqual(ribbonProblems(laid), []);
 });
 

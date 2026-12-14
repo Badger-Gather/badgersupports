@@ -603,6 +603,12 @@ export function ribbonFields(block) {
     : { tone: null, title: d.text, local: "", causes: [], references: [] }));
 }
 
+/* Canonical JSON for a plain-data value: object keys sorted, so two values compare equal
+   when they hold the same data in any key order. */
+const canonJson = (v) => Array.isArray(v) ? `[${v.map(canonJson).join(",")}]`
+  : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonJson(v[k])}`).join(",")}}`
+  : JSON.stringify(v);
+
 /* A ribbons block with a saved set laid over it: the items and meanings rebuilt from the set,
    in the set's order (the block is marked ordered, so the drawing keeps that order rather than
    the colour order), each item keeping the size the build's item of its colour had. A set that
@@ -612,6 +618,11 @@ export function layRibbons(block, saved) {
   if (!block || !saved) return block;
   let list;
   try { list = cleanRibbons(saved); } catch { return block; }
+  /* A set that is the block's own, saved back unchanged, lays nothing over it: the authored
+     block stands exactly as written. The drawing numbers each card's artwork by its item's
+     place in the file, so a rebuilt block would renumber every card's paint IDs — the gallery
+     would no longer be the authored gallery, though nothing was changed. */
+  if (canonJson(list) === canonJson(ribbonFields(block))) return block;
   const sizes = new Map();
   for (const w of block.items || []) {
     const d = ribbonItem(w, block.meanings);
