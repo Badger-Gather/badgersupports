@@ -15,13 +15,13 @@
  * the bundle is made by netlify/lib/structure.mjs (recordsFile).
  */
 
-import { ROOM_LIMITS, SETTINGS_KEYS, SETTING_CHECKS, cleanHubEvent } from "./structure.mjs";
+import { ROOM_LIMITS, SETTINGS_KEYS, SETTING_CHECKS, cleanHubEvent, cleanRibbons, layRibbons } from "./structure.mjs";
 
 export const RECORDS_SCHEMA = "bss.records/1";
 
 const ROOM_FIELDS = new Set([...Object.keys(ROOM_LIMITS), "steps"]);
 const STEP_FIELDS = new Set(["text", "photo"]);
-const TOP_FIELDS = new Set(["schema", "version", "settings", "mood", "rooms", "events"]);
+const TOP_FIELDS = new Set(["schema", "version", "settings", "mood", "rooms", "events", "ribbons"]);
 
 /* Two JSON values, equal when they say the same thing: object keys in any order, lists in order. */
 export function sameJson(a, b) {
@@ -49,6 +49,7 @@ export function recordsShapeProblems(bundle) {
   if (bundle.mood !== undefined && (!isRecord(bundle.mood) || !Array.isArray(bundle.mood.moods) || !bundle.mood.moods.length)) problems.push("the records file's mood does not hold its set of feelings");
   if (bundle.rooms !== undefined && !isRecord(bundle.rooms)) problems.push("the records file's rooms are not an object");
   if (bundle.events !== undefined && !isRecord(bundle.events)) problems.push("the records file's events are not an object");
+  if (bundle.ribbons !== undefined && !Array.isArray(bundle.ribbons)) problems.push("the records file's ribbons are not a list");
   return problems;
 }
 
@@ -110,14 +111,25 @@ export function hubWithEvents(hub, events) {
   return out;
 }
 
+/* The ribbons page (content/pages/ribbons.json) with the saved set laid over its gallery
+   block: the block's items and meanings rebuilt from the set, in the set's order; every other
+   block and word of the page stands as it was. */
+export function pageWithRibbons(page, saved) {
+  const out = structuredClone(page);
+  const block = (out.blocks || []).find((b) => b.type === "ribbons");
+  if (block) Object.assign(block, layRibbons(block, saved));
+  return out;
+}
+
 /* The files as a tree of records: { site, mood, hub, places: { "<room id>": record } }.
    applyRecords returns the same shape with the bundle's records written in. */
 export function applyRecords(files, bundle) {
-  const out = { site: files.site, mood: files.mood, hub: files.hub, places: { ...files.places } };
+  const out = { site: files.site, mood: files.mood, hub: files.hub, places: { ...files.places }, ribbonPage: files.ribbonPage };
   if (bundle.settings) out.site = siteWithSettings(files.site, bundle.settings);
   if (bundle.mood) out.mood = moodWithSet(files.mood, bundle.mood);
   if (bundle.rooms) for (const [id, saved] of Object.entries(bundle.rooms)) if (out.places[id]) out.places[id] = placeWithRoom(out.places[id], saved);
   if (bundle.events) out.hub = hubWithEvents(files.hub, bundle.events);
+  if (bundle.ribbons && files.ribbonPage) out.ribbonPage = pageWithRibbons(files.ribbonPage, bundle.ribbons);
   return out;
 }
 
@@ -152,6 +164,10 @@ export function writeBackProblems(files, bundle, { media = null, places = null }
     try { cleanHubEvent(rec, { media, places }); }
     catch (e) { problems.push(`event "${id}": the saved record no longer passes its check (${e.code || e.message}), so it cannot be written into content/hub-events.json`); }
   }
+  if (bundle.ribbons !== undefined) {
+    if (!files.ribbonPage || !(files.ribbonPage.blocks || []).some((b) => b.type === "ribbons")) problems.push("the ribbons: there is no ribbons block in content/pages/ribbons.json, so the saved set has nowhere to be written");
+    else { try { cleanRibbons(bundle.ribbons); } catch (e) { problems.push(`the ribbons: the saved set no longer passes its check (${e.code || e.message}), so it cannot be written into content/pages/ribbons.json`); } }
+  }
   return problems;
 }
 
@@ -176,6 +192,9 @@ export function staleRecords(files, bundle, { media = null, places = null } = {}
       catch { same = false; }
     }
     if (!same) stale.push({ kind: "event", id, label: `event "${id}" (content/hub-events.json)` });
+  }
+  if (bundle.ribbons) {
+    if (!files.ribbonPage || !sameJson(pageWithRibbons(files.ribbonPage, bundle.ribbons), files.ribbonPage)) stale.push({ kind: "ribbons", label: "the ribbons (content/pages/ribbons.json)" });
   }
   return stale;
 }

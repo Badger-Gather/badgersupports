@@ -13,10 +13,11 @@ import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { editableFor, revisionEdits, original, problemFor } from "./edits.mjs";
 import { redirectFor } from "./pages.mjs";
-import { emptyStructure, applyChange, isProblem, menuOutline, stateOf, backTo, siteLinks, sectionName, isOpening, copyable, bareTitle, laySettings, layMood, layRooms, roomFields, ROOM_LIMITS, STEP_TEXT_MAX, layHubEvents, hubEventFields, cleanHubEvent, checkedMood, SETTINGS_KEYS, FIXED_PAGES, SECTION_FIXED } from "../../src/shared/structure.mjs";
+import { emptyStructure, applyChange, isProblem, menuOutline, stateOf, backTo, siteLinks, sectionName, isOpening, copyable, bareTitle, laySettings, layMood, layRooms, roomFields, ROOM_LIMITS, STEP_TEXT_MAX, layHubEvents, hubEventFields, cleanHubEvent, cleanRibbons, ribbonFields, layRibbons, RIBBON_LIMITS, checkedMood, SETTINGS_KEYS, FIXED_PAGES, SECTION_FIXED } from "../../src/shared/structure.mjs";
 import { RECORDS_SCHEMA, sameJson } from "../../src/shared/records.mjs";
 import { variantName, variantWidths } from "../../src/render/media.mjs";
 import { EVENT_LIMITS } from "../../src/render/hubevents.mjs";
+import { RIBBON_ORDER } from "../../src/render/blocks/ribbons.mjs";
 import { ICONS } from "../../src/render/icons.mjs";
 import { composeSite } from "../../src/render/site.mjs";
 
@@ -103,6 +104,28 @@ export async function eventsList() {
   return { version, events, photos, places, icons: ICONS, limits: EVENT_LIMITS };
 }
 
+/* The build's ribbons gallery block: the seed every saved set is laid over. */
+function ribbonsSeedBlock(c = serverContent()) {
+  return (c.render?.floor?.pages || []).find((p) => p.id === "pg-ribbons")?.blocks?.find((b) => b.type === "ribbons") || null;
+}
+
+/* The ribbon set as drawn at structure `doc`: the build's (content/pages/ribbons.json), with
+   that version's saved set laid over it. */
+function ribbonsAt(doc) {
+  const block = ribbonsSeedBlock();
+  if (!block) return [];
+  return ribbonFields(doc.ribbons ? layRibbons(block, doc.ribbons) : block);
+}
+
+/* The Ribbons part of the staff page: every ribbon as drawn now, the version the list belongs
+   to, the tones the artwork can be drawn in, and each word's limit. */
+export async function ribbonsList() {
+  const { version, doc } = await structureNow();
+  const c = serverContent();
+  if (!c.render) throw new HttpError(503, "pages.unavailable");
+  return { version, ribbons: ribbonsAt(doc), tones: RIBBON_ORDER, limits: RIBBON_LIMITS };
+}
+
 /* A page's title as the staff page lists it: without the site's name, the build's or the current one. */
 const listedTitle = (p, site) => bareTitle(p.title, [site.built?.name, site.name], { first: p.id === "pg-home" });
 
@@ -154,6 +177,7 @@ export function scopeFor(change, doc) {
     case "settings": return "site.publish";
     case "room": return "site.publish";
     case "event": return "site.publish";
+    case "ribbons": return "site.publish";
     default: return "site.publish";
   }
 }
@@ -167,7 +191,8 @@ export async function changeStructure(who, change, allow) {
   allow(scopeFor(change, before.doc));
   const roomNow = (doc) => { const p = change.action === "room" && typeof change.room === "string" ? roomsAt(doc)[change.room] : null; return p ? { room: roomFields(p) } : {}; };
   const eventsNow = (doc) => (change.action === "event" ? { events: eventsAt(doc).map(hubEventFields) } : {});
-  const stale = (now) => new HttpError(409, "pages.conflict", { current: now.version, ...(change.action === "settings" ? { site: settingsAt(now.doc) } : {}), ...roomNow(now.doc), ...eventsNow(now.doc) });
+  const ribbonsNow = (doc) => (change.action === "ribbons" ? { ribbons: ribbonsAt(doc) } : {});
+  const stale = (now) => new HttpError(409, "pages.conflict", { current: now.version, ...(change.action === "settings" ? { site: settingsAt(now.doc) } : {}), ...roomNow(now.doc), ...eventsNow(now.doc), ...ribbonsNow(now.doc) });
   if (String(change.expected) !== before.version) throw stale(before);
   const c = serverContent();
   const site = await siteAsSaved(before.doc);
@@ -320,6 +345,12 @@ export async function recordsFile() {
     }
     out.events = events;
   }
+  if (doc.ribbons) {
+    /* The set travels as it is drawn here, field for field — never the saved list verbatim. */
+    let drawn;
+    try { drawn = cleanRibbons(ribbonsAt(doc)); } catch { throw new HttpError(422, "records.ribbons"); }
+    out.ribbons = drawn;
+  }
   return out;
 }
 
@@ -360,6 +391,10 @@ export async function recordsWaiting() {
       }
       if (!same) n++;
     }
+  }
+  if (doc.ribbons) {
+    const block = ribbonsSeedBlock(c);
+    if (!block || !sameJson(ribbonsAt(doc), ribbonFields(block))) n++;
   }
   return n;
 }
