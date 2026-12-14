@@ -1607,12 +1607,14 @@ html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-
    7 December 2026). The row's percentages below are of the panel's width. */
 .pagehead-ribbons { left: 50%; right: auto; width: min(var(--page), 100%); transform: translateX(-50%); }
 .ph-ribbon { position: absolute; display: block; z-index: 0; transform: rotate(var(--r, 0deg)); animation: ph-rise .7s cubic-bezier(.22, .7, .3, 1) both; }
-/* the rise is staggered 70ms a ribbon; the row holds at most five (pageheadProblems), so the
-   delays are written out rather than counted by a custom property the page would carry inline */
-.ph-ribbon:nth-child(2) { animation-delay: 70ms; }
-.ph-ribbon:nth-child(3) { animation-delay: 140ms; }
-.ph-ribbon:nth-child(4) { animation-delay: 210ms; }
-.ph-ribbon:nth-child(5) { animation-delay: 280ms; }
+/* the rise is staggered a --motion-stagger step a ribbon (the kit's 30ms stagger
+   token, adopted Q-1259; it was 70ms a ribbon before); the row holds at most five
+   (pageheadProblems), so the delays are written out rather than counted by a
+   custom property the page would carry inline */
+.ph-ribbon:nth-child(2) { animation-delay: var(--motion-stagger); }
+.ph-ribbon:nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+.ph-ribbon:nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+.ph-ribbon:nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
 .ph-ribbon .ribbon-art { display: block; width: 100%; height: auto; }
 @keyframes ph-rise { from { opacity: 0; transform: rotate(var(--r, 0deg)) translateY(18px) scale(.92); } to { opacity: 1; transform: rotate(var(--r, 0deg)) translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
@@ -2347,8 +2349,8 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
   .res-filter-toggle { padding-inline: .8rem; }
   .res-filter-toggle > span:not(.res-fcount) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.res-filter-panel { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding-top: var(--s3); border-top: var(--hairline); }
-.res-filter-panel:not(.is-open) { display: none; }
+.res-filter-panel { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding-top: var(--s3); border-top: var(--hairline); height: auto; overflow: hidden; transition: height var(--motion-height) var(--ease-out), padding-top var(--motion-height) var(--ease-out); }
+.res-filter-panel:not(.is-open) { height: 0; padding-top: 0; border-top: 0; visibility: hidden; }
 .res-fgroup { display: grid; gap: var(--s1); }
 .res-flabel { margin: 0; font-size: .875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .res-fopts { display: flex; flex-wrap: wrap; gap: var(--s1); }
@@ -3155,8 +3157,8 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .res-filter-toggle { padding-inline: .8rem; }
   .res-filter-toggle > span:not(.res-fcount) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.res-filter-panel { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding-top: var(--s3); border-top: var(--hairline); }
-.res-filter-panel:not(.is-open) { display: none; }
+.res-filter-panel { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding-top: var(--s3); border-top: var(--hairline); height: auto; overflow: hidden; transition: height var(--motion-height) var(--ease-out), padding-top var(--motion-height) var(--ease-out); }
+.res-filter-panel:not(.is-open) { height: 0; padding-top: 0; border-top: 0; visibility: hidden; }
 .res-fgroup { display: grid; gap: var(--s1); }
 .res-flabel { margin: 0; font-size: .875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .res-fopts { display: flex; flex-wrap: wrap; gap: var(--s1); }

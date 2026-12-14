@@ -238,7 +238,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
      (consistency S-14, 3 Dec 2026) */
   .js .menu-toggle { border: 0; border-radius: var(--r-card); }
   .js .nav { display: none; }
-  .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); }
+  .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); animation: motion-pop-in var(--motion-dropdown) var(--ease-out) both; transform-origin: 50% 0; }
   .js .nav.is-open > ul { flex-direction: column; align-items: stretch; padding-block: var(--s2) var(--s4); }
   .js .nav.is-open a, .js .nav.is-open summary { width: 100%; font-size: 1.0625rem; }
   /* the header action stands as its own item in the open phone menu (WF89-65); without
