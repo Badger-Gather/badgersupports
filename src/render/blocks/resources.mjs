@@ -231,6 +231,16 @@ export default {
       <p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("resources.contact"))}</p>
     </div></section>`;
     const topics = (b.topics || []).filter((tp) => all.some((r) => (r.categories || []).includes(tp.category)));
+    /* Q-1271 chunking (approved by Nicholas 12 Dec 2026): the 16 topics in
+       four labelled groups; labels are editor text keys. Any topic not in a
+       group renders ungrouped after the groups, so a future topic stays
+       visible. */
+    const TOPIC_GROUPS = [
+      { label: ctx.t("resources.topics.group.essentials"), topics: ["basic-needs", "housing", "financial", "transportation"] },
+      { label: ctx.t("resources.topics.group.health"), topics: ["mental-health", "physical-health", "safety", "disability"] },
+      { label: ctx.t("resources.topics.group.study"), topics: ["academic", "career", "community", "research", "technology"] },
+      { label: ctx.t("resources.topics.group.help"), topics: ["student-assistance", "legal", "family-care"] },
+    ];
     const topicOf = new Map(topics.map((tp) => [tp.category, tp.label]));
     const rank = (r) => { const i = CAMPUS.indexOf(r.location?.campus); return i < 0 ? CAMPUS.length : i; };
     const list = all.slice().sort((a, z) => rank(a) - rank(z) || a.name.localeCompare(z.name, "en"));
@@ -268,7 +278,8 @@ export default {
     </div>
     <div class="res-topics" role="group" aria-label="${ctx.t("resources.topics.label")}">
       <button type="button" class="res-topic-btn" aria-pressed="true" data-topic="">${ctx.t("resources.topics.all")}</button>
-      ${topics.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}
+      ${TOPIC_GROUPS.map((g) => { const gt = topics.filter((tp) => g.topics.includes(tp.id)); return gt.length ? html`<div class="res-tgroup"><p class="res-tgroup-label">${g.label}</p><div class="res-tgroup-btns">${gt.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}</div></div>` : ""; })}
+      ${topics.filter((tp) => !TOPIC_GROUPS.some((g) => g.topics.includes(tp.id))).map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}
     </div>
     ${groups.length ? html`<div class="res-filters">
       <div class="res-filter-panel" id="${b.id}-filters" data-res-fpanel>${groups.map((g) => html`<div class="res-fgroup" role="group" aria-labelledby="${b.id}-f-${g.id}"><p class="res-flabel" id="${b.id}-f-${g.id}">${ctx.t(g.label)}</p><div class="res-fopts">${g.options.map((o) => html`<button type="button" class="res-topic-btn res-fopt" aria-pressed="false" data-fgroup="${g.id}" data-fopt="${o}">${ctx.t(g.key(o))}</button>`)}</div></div>`)}</div>

@@ -3874,3 +3874,19 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 @media (max-width: 760px) {
   [data-page="pg-home"] .frame.frame--panel, [data-page="pg-home"] .frame.frame--quiet, [data-page="pg-home"] .frame.frame--dotted { padding-top: var(--s7); }
 }
+
+/* The wait's skeleton for the full resource list (Q-1271, the bus-routes
+   pattern): card-shaped bars below the standing first set while the list is
+   on its way. Static bars, no shimmer — the site's motion is click-driven,
+   and the spoken status is the count line's, so this is aria-hidden. */
+.res-skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--s4); margin-top: var(--s4); }
+.res-skel-card { border: var(--hairline); border-radius: var(--r-card); background: var(--paper); padding: var(--s4); display: grid; gap: var(--s2); }
+.res-skel-card span { display: block; height: .9rem; border-radius: var(--r-input); background: var(--cream-soft); }
+.res-skel-card span:nth-child(1) { width: 55%; }
+.res-skel-card span:nth-child(2) { width: 88%; }
+.res-skel-card span:nth-child(3) { width: 40%; }
+/* The 16 topics in four labelled groups inside the same tools card
+   (Q-1271 chunking, approved by Nicholas 12 Dec 2026). */
+.res-tgroup { display: grid; gap: var(--s1); }
+.res-tgroup-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
+.res-tgroup-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }

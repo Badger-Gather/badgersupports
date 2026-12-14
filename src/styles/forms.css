@@ -233,6 +233,9 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 
 /* A closed form's panel and the confirmation sit inside the sheet, under its head. */
 .closed-panel, .done-panel { margin: var(--s5); padding: var(--s5); border-radius: var(--r-card); background: var(--accent-tint); }
+/* the completion pulse plays once as the panel is inserted (peak-end,
+   Q-1271); under reduced motion the site's motion rules still it */
+.done-panel { animation: pulse-success var(--motion-pulse) ease-out; transform-origin: center; }
 @media (max-width: 480px) {
   .closed-panel, .done-panel { margin: var(--s3); }
 }

@@ -404,6 +404,7 @@
      its var() references where it is declared, so declared once on :root it
      would bake in the fallbacks and never see an element's own inputs. */
   /* motion */
+  --motion-pulse: 280ms;   /* the completion pulse (kit Q-1255, adopted Q-1271) */
   --t-fast: 120ms; /* transitions take the named speeds (C-71); keyframe animation durations may stay literal */
   --t: 160ms;
   --t-slow: 200ms;

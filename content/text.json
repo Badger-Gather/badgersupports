@@ -4682,6 +4682,26 @@
       "text": "Topics",
       "where": "On the resource list: the name of the group of topic buttons, read by screen readers."
     },
+    "resources.topics.group.essentials": {
+      "group": "resources",
+      "text": "Essentials",
+      "where": "On the resource list: the heading over the first group of topic buttons (basic needs, housing, financial support, transportation)."
+    },
+    "resources.topics.group.health": {
+      "group": "resources",
+      "text": "Health & Safety",
+      "where": "On the resource list: the heading over the second group of topic buttons (mental health, physical health, safety, disability)."
+    },
+    "resources.topics.group.study": {
+      "group": "resources",
+      "text": "Study & Campus Life",
+      "where": "On the resource list: the heading over the third group of topic buttons (academic, career, community, research, technology)."
+    },
+    "resources.topics.group.help": {
+      "group": "resources",
+      "text": "Help & Rights",
+      "where": "On the resource list: the heading over the fourth group of topic buttons (student assistance, legal services, child and family care)."
+    },
     "resources.count.all": {
       "group": "resources",
       "text": "{{n}} Resources",

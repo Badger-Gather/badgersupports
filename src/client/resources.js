@@ -299,6 +299,27 @@ for (const box of document.querySelectorAll("[data-resources]")) {
   const load = async () => {
     if (again) again.hidden = true;
     count.textContent = t("resources.loading");
+    /* Doherty budget (Q-1271): feedback inside 400ms of the ask. The count
+       line speaks at once; if the list is still on its way at 300ms,
+       skeleton cards stand below the first set until it lands — the
+       bus-routes wait pattern, in the list's own shapes. Measured
+       12 Dec 2026 against production: /api/resources took about 5.5s
+       end to end (875 KB), so this wait is real, not theoretical. The
+       skeleton is decoration over a spoken status, so it is hidden from
+       assistive tech, which already hears the count line. */
+    let skel = null;
+    const skelTimer = setTimeout(() => {
+      skel = document.createElement("div");
+      skel.className = "res-skeleton";
+      skel.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 3; i++) {
+        const card = document.createElement("div");
+        card.className = "res-skel-card";
+        card.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+        skel.append(card);
+      }
+      list.after(skel);
+    }, 300);
     try {
       /* The list as it stands now, from /api/resources (PF-4); the build's file beside the
          page (data-res-file) is the fallback, as it was the only source before. */
@@ -326,7 +347,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       if (!items) { try { buildItems(); partial = true; apply(); } catch { /* the first set stays as drawn */ } }
       count.textContent = t("resources.failed");
       if (again) again.hidden = false;
-    } finally { asking = null; }
+    } finally { clearTimeout(skelTimer); skel?.remove(); asking = null; }
   };
   const poke = () => { if ((!items || partial) && !asking) asking = load(); };
 

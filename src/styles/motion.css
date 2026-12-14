@@ -15,6 +15,12 @@
  * switch every animation and transition off.
  */
 
+/* ---------- completion pulse (peak-end, Q-1271) ----------
+   The kit's success pulse (motion-feedback, Q-1255): one gentle swell as a
+   form's done panel lands, so the interaction ends on its confirmation.
+   Transform only, once; the reduced-motion rules below still it. */
+@keyframes pulse-success { 0% { transform: scale(1); } 35% { transform: scale(1.025); } 100% { transform: scale(1); } }
+
 /* ---------- icons ---------- */
 .ic { width: 1.15em; height: 1.15em; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-600); stroke-linecap: round; stroke-linejoin: round; }
 .ic path, .ic circle, .ic rect, .ic g { transform-box: view-box; }
