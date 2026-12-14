@@ -1,11 +1,14 @@
-/* Public profiles are read on a page draw: every draw asks Connect first, so an edit or a
-   removal shows at once while Connect answers. The mapped roster from the last successful read
+/* Public profiles are read on a page draw: teamNow asks Connect, and live-content.mjs
+   calls it at most once inside the five-minute held window (owner's ruling,
+   14 December 2026), so an edit or a removal shows on the first draw after the window
+   while Connect answers. The mapped roster from the last successful read
    is kept in the publication store and shown when a read fails or is slow (live-content.mjs,
    owner's direction 3 December 2026); Connect stays the only source of profiles, and production
    HTML and media contain no built-in people of their own.
    Uploaded photos use a fixed Connect path; visitor input can never choose a fetch origin.
    The photos themselves are kept on this site once validated (team-photo-cache.mjs): a page
-   draw still reads the roster live, so it only ever links a photo's current version, and a
+   draw reads the roster live or from the held window's last read, so it only ever links
+   a photo's current version, and a
    version the site holds a fresh copy of is answered from that copy instead of fetching the
    original from Connect again. */
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
@@ -158,7 +161,8 @@ async function servePhoto(req, id, version, width, { type, body }) {
 
 /* A photo ask. A versioned ask the site holds a fresh copy of is answered from that copy —
    no Connect round trip, no original crossing the wire again — because the roster that linked
-   it was itself read from Connect on this page draw and names the photo's current version
+   it was itself read from Connect on this page draw, or held from a read inside the
+   five-minute window, and names the photo's current version
    (team-photo-cache.mjs sets out the whole arrangement). Any other ask is read from Connect
    as before, and what it validates is kept under the version asked for. A stale copy whose
    re-read fails is served rather than lost, the site's last-good habit; a re-read that says
