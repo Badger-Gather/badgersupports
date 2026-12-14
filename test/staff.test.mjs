@@ -1574,7 +1574,7 @@ test("item 16: a new page is a draft only staff can preview; its words save like
   const live = await visit("/programs/spring-retreat/");
   assert.equal(live.status, 200);
   assert.match(await live.text(), /Spring Retreat 2027/);
-  assert.match(menuOf(await (await visit("/")).text()), /<a [^>]*href="\/programs\/spring-retreat\/"[^>]*>\s*Spring Retreat\s*</, "in the menu, linked here");
+  assert.match(menuOf(await (await visit("/")).text()), /<a [^>]*href="\/programs\/spring-retreat\/"[^>]*>\s*(?:<span class="nav-word"[^>]*>)?Spring Retreat(?:<\/span>)?\s*</, "in the menu, linked here");
   assert.equal((await pagesNow(editor)).pages.find((p) => p.id === id).state, "live");
 });
 
