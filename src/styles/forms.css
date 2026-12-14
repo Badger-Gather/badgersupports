@@ -119,7 +119,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
    A control for a short value (a number, a phone number, a date, an Other) keeps its compact
    width; paragraphs keep the measure. The card is scoped to the form: the staff pages use
    .field for their own plainer fields, and this stylesheet is sent with every page. */
-.bss-form .field { display: grid; gap: var(--s1); margin-bottom: var(--s3); padding: var(--s4); min-width: 0; background: var(--cream-soft); border: 2px solid var(--line); border-radius: var(--r-card); }
+.bss-form .field { display: grid; gap: var(--s1); margin-bottom: var(--s3); padding: var(--s4); min-width: 0; background: var(--cream-soft); border: 2px solid var(--line); --radius-outer: var(--r-panel); --radius-pad: var(--form-pad); border-radius: max(var(--radius-floor), var(--radius-inner)); }
 .field[hidden] { display: none; }
 .field > label, .field > .q-label, .field legend.q-label { font-weight: 700; font-size: 1.0625rem; line-height: 1.4; }
 .optional { font-weight: 400; color: var(--muted); }

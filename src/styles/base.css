@@ -91,7 +91,7 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
   min-height: 44px; padding: var(--s2) var(--s4);
   border: 2px solid var(--accent-fill); border-radius: var(--r-chip);
   background: var(--accent-fill); color: var(--cream);
-  font: 700 1rem/1.2 var(--font-body); text-decoration: none; cursor: pointer;
+  font: var(--weight-on-colour) 1rem/1.2 var(--font-body); text-decoration: none; cursor: pointer;
   transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out), color var(--t) var(--ease-out), scale var(--t) var(--ease-out);
 }
 /* a press answers at once: the pill settles a step smaller while it is held (Q-1258;
@@ -103,7 +103,7 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
    untouched, and the horizontal padding keeps the tokenised value in the rule above) */
 .btn { padding-block: .6875rem; }
 .btn:hover { color: var(--cream); background: var(--accent-fill-deep); border-color: var(--accent-fill-deep); text-decoration: none; }
-.btn--big { min-height: 60px; padding: var(--s3) var(--s6); font-size: 1.25rem; }
+.btn--big { min-height: 60px; padding: var(--s3) var(--s6); font-size: 1.25rem; font-weight: var(--weight-on-colour-strong); }
 /* the quiet button is the cream pill with a border, for a form's second action */
 .btn--quiet { background: var(--cream); color: var(--accent); }
 .btn--quiet:hover { background: var(--cream); color: var(--accent-deep); }

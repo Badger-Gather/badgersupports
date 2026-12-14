@@ -26,6 +26,12 @@
 
 :where(*) {
   --radius-inner: max(0px, calc(var(--radius-outer, var(--r-card)) - var(--radius-pad, var(--s3))));
+  /* the floor for the formula on form surfaces (Q-1269 application, ruling of
+     12 Dec 2026): where a form card's inset exceeds its parent's radius the
+     raw formula returns 0 and squares the card; form surfaces floor the
+     result here instead. The accessibility panel's groups are not form
+     surfaces under that ruling and keep their flat radius. */
+  --radius-floor: 4px;
 }
 
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/montserrat-400.woff2") format("woff2"); }
@@ -386,9 +392,9 @@
 
   /* the irradiation tokens, from the same kit component (Q-1269): bright text
      on a colour reads heavier than dark text at the same weight, so a
-     cream-on-colour label steps one weight down. The tokens land now; the
-     look is NOT applied to the button family — it ships only on Nicholas's
-     ruling after preview pairs, per the card. */
+     cream-on-colour label steps one weight down. Applied to the button
+     family in the public set 8 assembly under the ruling of 12 Dec 2026
+     (the standard .btn reads the 600 token; .btn--big the strong token). */
   --weight-on-colour: 600;
   --weight-on-colour-strong: 700;
   /* matched icon weight (the kit's stroke steps on a 24-unit viewBox):
