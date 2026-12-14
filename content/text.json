@@ -1952,6 +1952,21 @@
       "text": "Why",
       "where": "Staff page, in the delivery pop-up, the label for why an answer stopped."
     },
+    "staff.delivery.detail.label.cycle": {
+      "group": "staff",
+      "text": "Cycle link",
+      "where": "Staff page, in the delivery pop-up, the label for the recommendation-cycle link a recommendation letter arrived by."
+    },
+    "staff.delivery.detail.cycle.empty": {
+      "group": "staff",
+      "text": "Empty or unreadable, so Connect files it Unassigned",
+      "where": "Staff page, in the delivery pop-up, for a recommendation letter whose cycle link carried an empty or unreadable cycle."
+    },
+    "staff.delivery.detail.cycle.none": {
+      "group": "staff",
+      "text": "No cycle link, so Connect files it by its period",
+      "where": "Staff page, in the delivery pop-up, for a recommendation letter that arrived with no cycle link."
+    },
     "staff.delivery.detail.kind.ingest": {
       "group": "staff",
       "text": "Sending",
