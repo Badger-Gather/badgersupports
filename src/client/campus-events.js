@@ -23,6 +23,7 @@
  * unpressed — and Clear Filters brings Tonight back. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 import { deadline } from "./fetch-timeout.js";
 
 const TZ = "America/Chicago";
@@ -295,16 +296,17 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       refresh();
     } catch {
       retryRow.hidden = false;
-      count.textContent = t("explore.events.failed");
+      count.textContent = `${t("explore.events.failed")} ${t("error.reference", { id: CLIENT_TYPES.load })}`;
     } finally { asking = null; limit.clear(); }
   }
   const poke = () => { if (!loaded && !asking) asking = load(); };
 
   async function refresh() {
     const limit = deadline();
+    let reference = null;
     try {
       const res = await fetch("/api/campus-events", { headers: { accept: "application/json" }, signal: limit.signal });
-      if (!res.ok) throw new Error("bad answer");
+      if (!res.ok) { reference = (await res.json().catch(() => null))?.reference || null; throw new Error("bad answer"); }
       const got = await res.json();
       if (!got.ok || !Array.isArray(got.events)) throw new Error("bad answer");
       data = { events: got.events, interests: got.interests || data.interests, updated: got.updated || null, stale: !!got.stale, today: got.today || data.today };
@@ -312,7 +314,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       render();
     } catch {
       retryRow.hidden = false;
-      if (!data.events.length) count.textContent = t("explore.events.failed");
+      if (!data.events.length) count.textContent = `${t("explore.events.failed")} ${t("error.reference", { id: reference || CLIENT_TYPES.load })}`;
     } finally { limit.clear(); }
   }
 

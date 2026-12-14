@@ -28,6 +28,14 @@
  */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
+
+/* An error carries its reference after its words (shared/error-reference.mjs): the server
+   reference from its answer, or the browser type alone when no answer came. */
+const withReference = (words, r) => {
+  const id = r?.body?.reference || (r?.status ? null : CLIENT_TYPES.network);
+  return id ? `${words} ${t("error.reference", { id })}` : words;
+};
 
 const app = document.querySelector("[data-staff-app]");
 const WHEN = { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" };
@@ -75,11 +83,12 @@ const isFresh = (r) => r.status === 403 && r.body.error === "auth.fresh";
 /* What stands in place of something the server would not give, with its words for saying aloud:
    a fresh sign-in, the reason, or that it failed. */
 function refused(r) {
-  if (isAgain(r)) return [readAgain(), t("staff.readAgain")];
-  if (isFresh(r)) return [publishAgain(), t("staff.publishAgain")];
+  if (isAgain(r)) { const w = withReference(t("staff.readAgain"), r); return [noteBox(w, signInAgain()), w]; }
+  if (isFresh(r)) { const w = withReference(t("staff.publishAgain"), r); return [noteBox(w, signInAgain()), w]; }
   if (r.status === 401) return [noteBox(t("staff.ended"), signInAgain()), t("staff.ended")];
-  if (r.status === 403) return [noteBox(t("staff.forbidden")), t("staff.forbidden")];
-  return [noteBox(t("staff.loadError")), t("staff.loadError")];
+  if (r.status === 403) { const w = withReference(t("staff.forbidden"), r); return [noteBox(w), w]; }
+  const w = withReference(t("staff.loadError"), r);
+  return [noteBox(w), w];
 }
 
 const status = el("p", { className: "sr-only" });
@@ -268,7 +277,7 @@ function formSettingsControl(f, connect, saved) {
     const r = await call("/api/staff/forms").catch(offline); done();
     if (!form.isConnected) return;
     const fresh = r.status === 200 && r.body.forms?.find(x => x.key === f.key);
-    if (!fresh?.settings) { error.textContent = t("staff.loadError"); say(error.textContent); return; }
+    if (!fresh?.settings) { error.textContent = withReference(t("staff.loadError"), r); say(error.textContent); return; }
     for (const [k, input] of Object.entries(inputs)) {
       const switched = ["opensAt", "closesAt", "deadline", "googleFormUrl"].includes(k);
       const freshValue = (switched ? fresh.settings[k] : fresh.settings[k] ?? fresh.defaults?.[k]) || "";
@@ -290,7 +299,7 @@ function formSettingsControl(f, connect, saved) {
       error.hidden = false;
       const code = r.body.error || "";
       const fieldKey = (FIELD_FOR[code] || []).find(k => inputs[k]);
-      error.textContent = t(code === "settings.conflict" ? "staff.formSettings.conflict" : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
+      error.textContent = withReference(t(code === "settings.conflict" ? "staff.formSettings.conflict" : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError"), r);
       reloadBox.hidden = code !== "settings.conflict";
       if (code === "settings.conflict") {
         const rb = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.formSettings.reload") });
@@ -1047,9 +1056,10 @@ function pagesSection(me, onData) {
   /* `where`: the box a refusal is shown in, the part's own or the one at the top of the pages. */
   const show = (box, words, where = problem) => { where.replaceChildren(box); where.hidden = false; say(words); };
   function failed(r, where) {
-    if (r.status === 409) return show(noteBox(t("staff.pages.conflict")), t("staff.pages.conflict"), where);
-    if (r.status === 422 || r.status === 400) { const w = t(`staff.pages.error.${PAGE_ERRORS[r.body.error] || "failed"}`); return show(noteBox(w), w, where); }
-    const [box, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r);
+    if (r.status === 409) { const w = withReference(t("staff.pages.conflict"), r); return show(noteBox(w), w, where); }
+    if (r.status === 422 || r.status === 400) { const w = withReference(t(`staff.pages.error.${PAGE_ERRORS[r.body.error] || "failed"}`), r); return show(noteBox(w), w, where); }
+    if (r.status === 0) { const w = withReference(t("staff.pages.error.failed"), r); return show(noteBox(w), w, where); }
+    const [box, words] = refused(r);
     return show(box, words, where);
   }
   async function load() {
@@ -1213,9 +1223,10 @@ function settingsSection(me) {
   /* `where`: the box a refusal is shown in. */
   const show = (box, words, where) => { where.replaceChildren(box); where.hidden = false; say(words); };
   function failed(r, where) {
-    if (r.status === 409) return show(noteBox(t("staff.pages.conflict")), t("staff.pages.conflict"), where);
-    if (r.status === 422 || r.status === 400) { const w = t(`staff.pages.error.${PAGE_ERRORS[r.body.error] || "failed"}`); return show(noteBox(w), w, where); }
-    const [box, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r);
+    if (r.status === 409) { const w = withReference(t("staff.pages.conflict"), r); return show(noteBox(w), w, where); }
+    if (r.status === 422 || r.status === 400) { const w = withReference(t(`staff.pages.error.${PAGE_ERRORS[r.body.error] || "failed"}`), r); return show(noteBox(w), w, where); }
+    if (r.status === 0) { const w = withReference(t("staff.pages.error.failed"), r); return show(noteBox(w), w, where); }
+    const [box, words] = refused(r);
     return show(box, words, where);
   }
   async function load() {
