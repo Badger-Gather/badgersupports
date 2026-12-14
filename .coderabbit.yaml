@@ -1,0 +1,65 @@
+# CodeRabbit trial configuration (14 December 2026).
+# The review rules for this repository live in AGENTS.md. The path
+# instructions below carry those rules to each area; AGENTS.md governs
+# where the two differ.
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_instructions:
+    - path: "**"
+      instructions: >-
+        Review against AGENTS.md, which governs this repository. Flag any
+        secret, credential, token or real person's identifier; any change
+        outside the pull request's one queue item (no drive-by fixes, no
+        refactoring outside the item, no new features); and any new external
+        dependency, service or network call the queue item does not call
+        for. A code comment states a rule, an invariant, a side effect,
+        failure behaviour or a compatibility constraint — never a date, a
+        ruling, a quotation, a run ID, a line number in another file, or a
+        count (AGENTS.md Rule 4). A TODO names its queue item, as in
+        TODO(Q-0000): what remains.
+    - path: "src/**"
+      instructions: >-
+        Site source (client, render, shared, styles). Every user-visible
+        text must stay editable through the site's own text editor, and
+        site wording follows WORDING-RULES.md. A placeholder in editable
+        text is optional and must never block saving.
+    - path: "netlify/**"
+      instructions: >-
+        Server code (functions, lib, database, plugins). Nothing fires on a
+        timer or while the site is idle: work is use- or event-driven, and
+        a call that can happen while nobody is using the site answers
+        before any database statement. Every service caller identifies
+        itself.
+    - path: "ops/**"
+      instructions: >-
+        Check and build tooling. Never weaken a check to make it pass: a
+        failing check is reported, not fixed by editing the checker, the
+        tests, or the known-failures list.
+    - path: "test/**"
+      instructions: >-
+        Tests pin behaviour. A test may change only where the pull
+        request's queue item changes the behaviour it pins, and the pull
+        request must say so; never edit a test to turn a red report green.
+    - path: ".github/**"
+      instructions: >-
+        Guardrails. Changes here — and to AGENTS.md, CLAUDE.md,
+        CONTRIBUTING.md, the publish files, or migration numbering — are
+        rules changes: flag any pull request that touches them without
+        stating that purpose.
+    - path: "docs/**"
+      instructions: >-
+        Documentation. A change that alters how the site is run, published,
+        checked or handed over updates "Running this site" in README.md in
+        the same branch.
+    - path: "content/**"
+      instructions: >-
+        Site content. Wording follows WORDING-RULES.md, and every text
+        stays editable through the site's own text editor.
