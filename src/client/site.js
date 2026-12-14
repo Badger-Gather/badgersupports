@@ -292,17 +292,18 @@ if (asmLink && asmPopEl && typeof asmPopEl.showModal === "function") {
   window.addEventListener("pageshow", (e) => { if (e.persisted && asmPopEl.open) asmPopEl.close(); });
 }
 
-/* Pop surfaces: the kit's entrance+exit primitive on the site's dialogs
+/* Pop surfaces: the kit's entrance primitive on the site's dialogs
    (Q-1259, kit v1.5.0 motion-overlay adopted). Every dialog the site opens —
    the Accessibility panel, the sign-in, Alumni and Students pop-ups, the
    email pop-up, the resource and ribbon dialogs — grows from the control
-   that opened it and exits back toward it about 20% shorter, driven by the
-   data-motion-state rules in motion.css. The shim wraps the native methods
-   once, here, so no dialog's own driver changes: an entrance is marked when
-   the dialog opens, a close first plays the exit and then really closes,
-   and Escape (the dialog's cancel event) is routed through the same exit.
-   Reopening inside an exit cancels it. Reduced motion — the system's or the
-   panel's — skips every delay and lands at once, as it does today. */
+   that opened it, driven by the data-motion-state rules in motion.css. The
+   shim wraps the native methods once, here, so no dialog's own driver
+   changes: an entrance is marked when the dialog opens, and a close lands
+   at once — the native close runs in the same task, with no exit hold
+   (Q-1314, 14 Dec 2026: the land-at-once rule the menus take, applied to
+   the dialogs on Nicholas's ruling). Escape (the dialog's cancel event)
+   is routed through the same close. Reduced motion — the system's or the
+   panel's — skips the entrance state, as it does today. */
 const POP_CLASSES = ["a11y-panel", "signin-pop", "alumni-pop", "asm-pop", "email-pop", "res-dialog", "ribbon-dialog"];
 const isPop = (d) => d instanceof HTMLDialogElement && POP_CLASSES.some((c) => d.classList.contains(c));
 const motionMs = (d, name, fallback) => {
@@ -313,7 +314,6 @@ const rawShowModal = HTMLDialogElement.prototype.showModal;
 const rawShow = HTMLDialogElement.prototype.show;
 const rawClose = HTMLDialogElement.prototype.close;
 function popEnter(d) {
-  if (d._popExitTimer) { clearTimeout(d._popExitTimer); d._popExitTimer = null; }
   const trigger = document.activeElement;
   d.setAttribute("data-motion-pop", "");
   try {
@@ -343,15 +343,9 @@ HTMLDialogElement.prototype.show = function (...args) {
   return r;
 };
 HTMLDialogElement.prototype.close = function (...args) {
-  if (!isPop(this) || !this.open || this.dataset.motionState === "exiting") return rawClose.apply(this, args);
-  const exit = motionOff() ? 0 : motionMs(this, "--motion-exit", 160);
-  if (!exit) { this.removeAttribute("data-motion-state"); return rawClose.apply(this, args); }
-  if (this._popEnterTimer) { clearTimeout(this._popEnterTimer); this._popEnterTimer = null; }
-  this.dataset.motionState = "exiting";
-  const d = this;
-  d._popExitTimer = setTimeout(() => {
-    d._popExitTimer = null;
-    d.removeAttribute("data-motion-state");
-    rawClose.apply(d, args);
-  }, exit);
+  if (isPop(this)) {
+    if (this._popEnterTimer) { clearTimeout(this._popEnterTimer); this._popEnterTimer = null; }
+    this.removeAttribute("data-motion-state");
+  }
+  return rawClose.apply(this, args);
 };

@@ -130,22 +130,20 @@ html.a11y-dark .go--light { color: var(--accent-fill-deep); }
 details > summary [data-i="plus"] path:first-child { transform-origin: 12px 12px; transition: transform var(--t-slow) var(--ease-out); }
 details[open] > summary [data-i="plus"] path:first-child { transform: rotate(90deg); }
 
-/* ---------- pop surfaces: the kit entrance+exit primitive, adopted (Q-1259) ----------
+/* ---------- pop surfaces: the kit entrance primitive, adopted (Q-1259) ----------
    Kit v1.5.0's motion-overlay, in Public's own tokens: a menu, popover or dialog
    grows from its trigger (scale from the token, never from 0, with a fade,
-   ease-out) and exits back toward it about 20% shorter. site.js drives the
-   states: it sets data-motion-state and --motion-origin (the trigger's centre)
-   on the site's dialogs, and closes the nav sub-menus through the same states.
-   Transform and opacity only. The reduced-motion rules in base.css still every
-   one of these, and site.js skips the exit delay entirely for reduced motion. */
+   ease-out). A close lands at once, with no exit hold — the nav sub-menus
+   since the Q-1259 fix (13 Dec 2026), the dialogs since Q-1314 (14 Dec 2026).
+   site.js drives the states: it sets data-motion-state and --motion-origin
+   (the trigger's centre) on the site's dialogs as they open. Transform and
+   opacity only. The reduced-motion rules in base.css still every one of
+   these, and site.js skips the entrance state entirely for reduced motion. */
 [data-motion-pop] { --_pop-scale: var(--motion-popover-scale); transform-origin: var(--motion-origin, 50% 50%); }
 dialog[data-motion-pop] { --_pop-scale: var(--motion-dialog-scale); }
 [data-motion-pop][data-motion-state="entering"] { animation: motion-pop-in var(--motion-enter) var(--ease-out) both; }
-[data-motion-pop][data-motion-state="exiting"] { animation: motion-pop-out var(--motion-exit) var(--ease-out) both; pointer-events: none; }
 dialog[data-motion-pop][data-motion-state="entering"]::backdrop { animation: motion-pop-in var(--motion-enter) var(--ease-out) both; }
-dialog[data-motion-pop][data-motion-state="exiting"]::backdrop { animation: motion-pop-out var(--motion-exit) var(--ease-out) both; }
 @keyframes motion-pop-in { from { opacity: 0; scale: var(--_pop-scale, .95); } to { opacity: 1; scale: 1; } }
-@keyframes motion-pop-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: var(--_pop-scale, .95); } }
 /* the nav sub-menu drops from its summary as it opens; a close lands at
    once, with no exit hold (Q-1259 fix, 13 Dec 2026 — see site.js closeMenu) */
 .nav details[open] .sub { animation: motion-pop-in var(--motion-dropdown) var(--ease-out) both; transform-origin: 0 0; }
