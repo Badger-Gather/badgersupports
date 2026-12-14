@@ -1,7 +1,7 @@
 # CodeRabbit trial configuration (14 December 2026).
-# The review rules for this repository live in AGENTS.md. The path
-# instructions below carry those rules to each area; AGENTS.md governs
-# where the two differ.
+# The review rules for this repository live in AGENTS.md, including its
+# Code Review Rules section. The path instructions below carry those rules
+# to each area; AGENTS.md governs where the two differ.
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 language: "en-US"
 reviews:
@@ -15,22 +15,42 @@ reviews:
   path_instructions:
     - path: "**"
       instructions: >-
-        Review against AGENTS.md, which governs this repository. Flag any
-        secret, credential, token or real person's identifier; any change
-        outside the pull request's one queue item (no drive-by fixes, no
-        refactoring outside the item, no new features); and any new external
-        dependency, service or network call the queue item does not call
-        for. A code comment states a rule, an invariant, a side effect,
-        failure behaviour or a compatibility constraint — never a date, a
-        ruling, a quotation, a run ID, a line number in another file, or a
-        count (AGENTS.md Rule 4). A TODO names its queue item, as in
-        TODO(Q-0000): what remains.
+        Review against the Code Review Rules in AGENTS.md. (1) Building
+        rules: the change uses the standard kit — a fault in a shared
+        building block is fixed in the kit first, never patched piecemeal
+        into this repo; it builds nothing on the NOT-build list (sign-in
+        and identity, payments, email delivery, search, analytics,
+        comments, form backends); it changes no slug, URL, record ID or
+        content schema without a migration plan and a redirect/compat plan
+        in the brief; every new direct dependency carries a three-line
+        justification (what it does, why the standard kit does not cover
+        it, its exit cost) in the handoff. (2) Must-not-change discipline:
+        flag any change outside what the pull request's brief covers,
+        however small. (3) Tier-2: a diff touching sign-in, sessions,
+        permissions, email sends or migrations takes a fresh-context
+        review by a reviewer from a different model family than the
+        builder, plus one line in the handoff naming what breaks if the
+        change is wrong — flag it if the pull request shows neither.
+        (4) No justification comments: flag comments that defend a
+        shortcut; a workaround belongs in an open-items list with no
+        defence attached. Also flag any secret, credential, token or real
+        person's identifier, and any new external service or network call
+        the brief does not call for. A code comment states a rule, an
+        invariant, a side effect, failure behaviour or a compatibility
+        constraint — never a date, a ruling, a quotation, a run ID, a line
+        number in another file, or a count (AGENTS.md Rule 4). A TODO
+        names its queue item, as in TODO(Q-0000): what remains.
     - path: "src/**"
       instructions: >-
-        Site source (client, render, shared, styles). Every user-visible
-        text must stay editable through the site's own text editor, and
-        site wording follows WORDING-RULES.md. A placeholder in editable
-        text is optional and must never block saving.
+        Site source (client, render, shared, styles). Editability: every
+        user-visible text the diff adds or changes must be editable through
+        the site's own text editor — new text that ships uneditable is a
+        fault. Containers and photos: everything on a page sits in a real
+        container (a visible boundary — panel edge, border, or raised
+        surface — not a background colour), and a photo is used only once
+        across the site, directions/wayfinding photos of a destination
+        excepted. Site wording follows WORDING-RULES.md, and a placeholder
+        in editable text is optional and must never block saving.
     - path: "netlify/**"
       instructions: >-
         Server code (functions, lib, database, plugins). Nothing fires on a
@@ -61,5 +81,7 @@ reviews:
         the same branch.
     - path: "content/**"
       instructions: >-
-        Site content. Wording follows WORDING-RULES.md, and every text
-        stays editable through the site's own text editor.
+        Site content. Wording follows WORDING-RULES.md; every text stays
+        editable through the site's own text editor; a photo is used only
+        once across the site, directions/wayfinding photos of a destination
+        excepted.
