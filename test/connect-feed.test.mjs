@@ -388,7 +388,7 @@ test("the published site shows Connect's events, each page its own, and no sampl
   assert.match(read("sitemap.xml"), /<loc>[^<]+\/crawlers\/<\/loc>/);
   assert.match(read("crawlers/index.html"), /HTTP From header/);
   // The page speaks for this site only: badgerspill.org asks every crawler to stay off (Exchange SPILL-CRAWLER-CONTACT).
-  assert.match(read("crawlers/index.html"), /Crawlers may read this site(?:'|&#39;|&#x27;|&apos;)s public pages\./);
+  assert.match(read("crawlers/index.html"), /Crawlers may read this site(?:'|’|&#39;|&#x27;|&apos;)s public pages\./);
 });
 
 /* Connect sends each event's endDate (Exchange PUBLIC-EVENTS-RECENT-2026-10-23; run log §6). An event that runs over
