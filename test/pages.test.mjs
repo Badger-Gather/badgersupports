@@ -277,8 +277,12 @@ test("no coloured bar on any edge of anything: an edge is the neutral rule, a ro
     // a strip: a pseudo-element painted in a colour, thinner than a dot is wide
     if (/::?(before|after)/.test(sel) && /background(-color)?\s*:\s*var\(--(accent|red|peer|craft|ws|ink|cream)[^)]*\)/.test(body) && !/border-radius\s*:\s*50%/.test(body)
       && /(?:^|[;\s])(height|width|block-size|inline-size)\s*:\s*(?:[0-9]px|1[0-2]px|0?\.\d+rem)/.test(body)) bars.push(`${sel}: a thin painted pseudo-element`);
-    // a strip: a gradient with a hard stop, or one that changes colour, painted on an element
-    for (const d of body.matchAll(/linear-gradient\(((?:[^()]|\([^()]*\))*)\)/g)) {
+    // a strip: a gradient with a hard stop, or one that changes colour, painted on an element.
+    // Exemption (owner, 12 Dec 2026, Q-1258 D7): a gradient serving as a mask-image paints nothing -
+    // it only fades the element's own content at its edges (the scroll-row edge fades). Mask gradients
+    // are stripped before this scan; every painted gradient is still scanned, and the gate otherwise stands.
+    const painted = body.replace(/(?:-webkit-)?mask(?:-image)?\s*:[^;}]+/gi, "");
+    for (const d of painted.matchAll(/linear-gradient\(((?:[^()]|\([^()]*\))*)\)/g)) {
       const stops = d[1].split(/,(?![^(]*\))/).map((s) => s.trim());
       const colours = new Set(stops.filter((s) => !/^(to |\d+deg)/.test(s)).map((s) => s.replace(/\s+[\d.]+(%|px|rem)$/, "")));
       if (colours.size > 1 && !(sel === ".person-title > span")) bars.push(`${sel}: linear-gradient(${d[1]})`);

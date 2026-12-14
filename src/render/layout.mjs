@@ -49,7 +49,7 @@ function navItem(ctx, item, currentPath) {
        header shows the visitor's section while the menu is closed. The leaf keeps the
        only aria-current; the parent's mark is a class, never a second current page. */
     const childCurrent = item.children.some((c) => { const r = ctx.link(c.href); return !r.pending && !r.external && r.href === currentPath; });
-    return html`<li><details data-nav${childCurrent ? html` class="has-current"` : ""}><summary${childCurrent ? html` class="has-current"` : ""}>${item.label}</summary><ul class="sub">${item.children.map((c) => html`<li>${navLink(ctx, c, currentPath)}</li>`)}</ul></details></li>`;
+    return html`<li><details data-nav${childCurrent ? html` class="has-current"` : ""}><summary${childCurrent ? html` class="has-current"` : ""}><span class="nav-word" data-text="${item.label}">${item.label}</span></summary><ul class="sub">${item.children.map((c) => html`<li>${navLink(ctx, c, currentPath)}</li>`)}</ul></details></li>`;
   }
   return html`<li>${navLink(ctx, item, currentPath)}</li>`;
 }
@@ -63,7 +63,7 @@ function navLink(ctx, item, currentPath) {
   if (item.id === "nav-search") {
     return html`<a${attrs({ class: "nav-search", href: r.href, "aria-label": item.label, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${icon("search", "nav-search-ic")}<span class="nav-search-word">${item.label}</span></a>`;
   }
-  return html`<a${attrs({ href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${item.label}</a>`;
+  return html`<a${attrs({ href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}><span class="nav-word" data-text="${item.label}">${item.label}</span></a>`;
 }
 
 function header(ctx, path) {

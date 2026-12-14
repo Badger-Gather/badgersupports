@@ -113,7 +113,11 @@
 .still:hover { background: var(--paper); scale: 1.08; }
 .still:focus-visible { outline: 3px solid var(--focus-on-red); outline-offset: 2px; }
 .still .ic { width: 1.25rem; height: 1.25rem; stroke-width: 2.6; }
-.network:not(.is-moving) .still-pause, .network.is-moving .still-play { display: none; }
+/* the pause/play swap crossfades on the button's own click only (Q-1258): both marks
+   share the button's one grid cell, and the mark that is not in use fades and blurs
+   away; the reduced-motion rules in base.css make the swap instant */
+.still .ic { grid-area: 1 / 1; transition: opacity var(--t) var(--ease-out), filter var(--t) var(--ease-out); }
+.network:not(.is-moving) .still-pause, .network.is-moving .still-play { opacity: 0; filter: blur(3px); }
 @keyframes hub-in { from { scale: .82; } }
 @keyframes drift-a { 0%, 100% { translate: 0 0; } 33% { translate: 3px -5px; } 66% { translate: -2px -3px; } }
 @keyframes drift-b { 0%, 100% { translate: 0 0; } 40% { translate: -4px 3px; } 75% { translate: 2px 5px; } }
@@ -363,6 +367,8 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   list-style: none; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
 }
 .carousel-track::-webkit-scrollbar { display: none; }
 .carousel-slide { scroll-snap-align: start; }
@@ -380,9 +386,12 @@
    over the last dot and left only a strip of that dot to tap, at every width (accessibility
    gate, 6 Dec 2026). The dots keep the foot to themselves, centred as drawn. */
 .carousel-controls > [data-carousel-pause] { top: var(--s1); right: var(--s2); transform: none; }
-.carousel-controls > [data-carousel-pause] .ic-play { display: none; }
-.carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-play { display: block; }
-.carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-pause { display: none; }
+/* the carousel's pause/play marks crossfade on the button's own click only (Q-1258);
+   the reduced-motion rules in base.css make the swap instant */
+.carousel-controls > [data-carousel-pause] .ic-play, .carousel-controls > [data-carousel-pause] .ic-pause { transition: opacity var(--t) var(--ease-out), filter var(--t) var(--ease-out); }
+.carousel-controls > [data-carousel-pause] .ic-play { opacity: 0; filter: blur(2px); }
+.carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-play { opacity: 1; filter: none; }
+.carousel-controls > [data-carousel-pause][aria-pressed="true"] .ic-pause { opacity: 0; filter: blur(2px); }
 .carousel-controls > button svg { width: 16px; height: 16px; }
 .carousel-dots { position: absolute; left: 50%; bottom: var(--s1); transform: translateX(-50%); display: flex; gap: var(--s1); pointer-events: auto; }
 .carousel-dots button {
@@ -470,6 +479,8 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   padding: var(--s0) var(--s0) var(--s3); list-style: none; scrollbar-color: var(--accent) transparent;
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
 }
 .strip-track > * { scroll-snap-align: start; }
 .strip-track .photo { aspect-ratio: 1; }
@@ -666,7 +677,9 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 @media (max-width: 560px) {
   /* A phone is too narrow for the whole row at reading size: the strip scrolls sideways instead,
      each photo most of the screen wide and the next one peeking in — still one row, never a stack. */
-  .cards--craft-row .card-list { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s2); }
+  .cards--craft-row .card-list { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s2);
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent); }
   .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
 }
 .card-words { display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
@@ -2224,7 +2237,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-copy-notes .ic { width: 18px; height: 18px; }
 .edit-live { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-card); background: var(--ink); color: var(--cream); font-size: var(--fs-small); max-width: 26rem; }
 .edit-live:empty { display: none; }
-.edit-more { width: min(26rem, calc(100vw - 2 * var(--s4))); max-height: min(60vh, 32rem); overflow-y: auto; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--menu-shadow); }
+.edit-more { width: min(26rem, calc(100vw - 2 * var(--s4))); max-height: min(60dvh, 32rem); overflow-y: auto; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--menu-shadow); }
 .edit-more h2 { font-size: var(--fs-h3); margin-bottom: var(--s3); }
 .edit-more h3 { font-size: var(--fs-body); margin: var(--s4) 0 var(--s2); color: var(--accent); }
 .edit-more label { display: block; font-weight: 600; margin-bottom: var(--s1); }
@@ -3032,7 +3045,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-copy-notes .ic { width: 18px; height: 18px; }
 .edit-live { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-card); background: var(--ink); color: var(--cream); font-size: var(--fs-small); max-width: 26rem; }
 .edit-live:empty { display: none; }
-.edit-more { width: min(26rem, calc(100vw - 2 * var(--s4))); max-height: min(60vh, 32rem); overflow-y: auto; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--menu-shadow); }
+.edit-more { width: min(26rem, calc(100vw - 2 * var(--s4))); max-height: min(60dvh, 32rem); overflow-y: auto; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--menu-shadow); }
 .edit-more h2 { font-size: var(--fs-h3); margin-bottom: var(--s3); }
 .edit-more h3 { font-size: var(--fs-body); margin: var(--s4) 0 var(--s2); color: var(--accent); }
 .edit-more label { display: block; font-weight: 600; margin-bottom: var(--s1); }

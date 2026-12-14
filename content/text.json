@@ -311,7 +311,7 @@
     },
     "proto.body": {
       "group": "page",
-      "text": "Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team's real inbox.",
+      "text": "Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team’s real inbox.",
       "where": "Second sentence of the prototype strip.",
       "optional": true
     },
@@ -1619,7 +1619,7 @@
     },
     "staff.programs.how": {
       "group": "staff",
-      "text": "Each program's requesting switch stands here. Under it stands the form people request the program through, with that form's own state and dates, so whether a program can be requested now can be checked in this one place. A form's switch and dates are changed under Website Forms.",
+      "text": "Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Website Forms.",
       "where": "Staff page, under Program Requesting, above the list of programs."
     },
     "staff.programs.now.off": {
@@ -1649,7 +1649,7 @@
     },
     "staff.programs.formsHidden": {
       "group": "staff",
-      "text": "This program is requested through a form your account does not include, so that form's state is not shown here.",
+      "text": "This program is requested through a form your account does not include, so that form’s state is not shown here.",
       "where": "Staff page, under a program whose request forms the reader's account does not include."
     },
     "staff.forms.how": {
@@ -1664,7 +1664,7 @@
     },
     "staff.forms.guideStep1": {
       "group": "staff",
-      "text": "On the form's card below, open Form Settings.",
+      "text": "On the form’s card below, open Form Settings.",
       "where": "Staff page, above Website Forms: the first-time setup guide."
     },
     "staff.forms.guideStep2": {
@@ -2099,7 +2099,7 @@
     },
     "staff.delivery.detail.fixAgreement": {
       "group": "staff",
-      "text": "A director must review this answer's agreements in Connect.",
+      "text": "A director must review this answer’s agreements in Connect.",
       "where": "Staff page, in the delivery pop-up, when Connect refused an answer because an agreement in it was published again after it was sent."
     },
     "staff.delivery.detail.fixBackup": {
@@ -2284,7 +2284,7 @@
     },
     "backup.start.what": {
       "group": "staff",
-      "text": "A copy of every answer sent through the website's forms. Answers are worked through in Connect, not here.",
+      "text": "A copy of every answer sent through the website’s forms. Answers are worked through in Connect, not here.",
       "where": "Backup workbook, Start Here: what the file is."
     },
     "backup.start.who": {
@@ -2654,7 +2654,7 @@
     },
     "staff.pages.error.reserved": {
       "group": "staff",
-      "text": "That address belongs to the site's own workings. Choose another.",
+      "text": "That address belongs to the site’s own workings. Choose another.",
       "where": "Staff page, an address in a reserved folder."
     },
     "staff.pages.error.taken": {
@@ -2839,7 +2839,7 @@
     },
     "staff.settings.help.craftLayout": {
       "group": "staff",
-      "text": "One Row: the gallery's photos in a single row of smaller pictures; on a phone the row scrolls sideways. Grid: the photos in rows of two, each at its own shape. A change takes effect on the next publish.",
+      "text": "One Row: the gallery’s photos in a single row of smaller pictures; on a phone the row scrolls sideways. Grid: the photos in rows of two, each at its own shape. A change takes effect on the next publish.",
       "where": "Under the Craft Nights Gallery Layout label: what each layout looks like, and when a change applies."
     },
     "staff.settings.layout.row": {
@@ -2884,7 +2884,7 @@
     },
     "staff.mood.help": {
       "group": "staff",
-      "text": "The feelings on the home page check-in, in the order they show. A tap adds one to that feeling's count for the day and answers with one of its reply lines, picked at random. Saving publishes with the site; the day's counts belong to each feeling itself, so renaming a feeling keeps its counts.",
+      "text": "The feelings on the home page check-in, in the order they show. A tap adds one to that feeling’s count for the day and answers with one of its reply lines, picked at random. Saving publishes with the site; the day’s counts belong to each feeling itself, so renaming a feeling keeps its counts.",
       "where": "Under the Feeling Check-In heading: what the feelings do and what saving changes."
     },
     "staff.mood.field.emoji": {
@@ -2939,7 +2939,7 @@
     },
     "hubevent.ctaTitle": {
       "group": "hubevent",
-      "text": "Find What's Happening Now",
+      "text": "Find What’s Happening Now",
       "where": "Heading of the last section of every Hub event page."
     },
     "hubevent.ctaBody": {
@@ -2999,7 +2999,7 @@
     },
     "staff.rooms.help.name": {
       "group": "staff",
-      "text": "On the room's page and the list of rooms.",
+      "text": "On the room’s page and the list of rooms.",
       "where": "Under the Room Name label: where the name shows."
     },
     "staff.rooms.field.short": {
@@ -3144,7 +3144,7 @@
     },
     "staff.events.help.path": {
       "group": "staff",
-      "text": "The page's address on the site. A new event's address comes from its title; leave it as it is unless the event needs another.",
+      "text": "The page’s address on the site. A new event’s address comes from its title; leave it as it is unless the event needs another.",
       "where": "Under the Address label under Hub Events."
     },
     "staff.events.field.label": {
@@ -3154,7 +3154,7 @@
     },
     "staff.events.help.label": {
       "group": "staff",
-      "text": "Over the title: the event's date, and whether it is coming or a look back.",
+      "text": "Over the title: the event’s date, and whether it is coming or a look back.",
       "where": "Under the Status Line label under Hub Events."
     },
     "staff.events.field.lead": {
@@ -3184,7 +3184,7 @@
     },
     "staff.events.help.details": {
       "group": "staff",
-      "text": "One line each: the event's hours, then where it is held.",
+      "text": "One line each: the event’s hours, then where it is held.",
       "where": "Under the Detail Lines label under Hub Events."
     },
     "staff.events.field.photos": {
@@ -3644,7 +3644,7 @@
     },
     "staff.sections.error.head": {
       "group": "staff",
-      "text": "The page's opening stays where it is.",
+      "text": "The page’s opening stays where it is.",
       "where": "Staff page, a section that cannot move, be copied or retired."
     },
     "staff.sections.error.kind": {
@@ -5194,7 +5194,7 @@
     },
     "search.hint": {
       "group": "search",
-      "text": "Search by a word on the page, such as craft, housing, or a room's name.",
+      "text": "Search by a word on the page, such as craft, housing, or a room’s name.",
       "where": "On the search page: the line under the search label."
     },
     "search.clear": {
@@ -5284,7 +5284,7 @@
     },
     "search.scope": {
       "group": "search",
-      "text": "This searches the words on this website's pages and its resources. Resources also have their own search, Resource Search, on the Resources page.",
+      "text": "This searches the words on this website’s pages and its resources. Resources also have their own search, Resource Search, on the Resources page.",
       "where": "On the search page: the note under the results."
     },
     "explore.events.search": {
@@ -6082,7 +6082,7 @@
     },
     "staff.overview.tool.forms": {
       "group": "staff",
-      "text": "Answers to the site's forms, and opening and closing each one.",
+      "text": "Answers to the site’s forms, and opening and closing each one.",
       "where": "Staff page, the Overview: the Website Forms card."
     },
     "staff.overview.tool.words": {
@@ -6092,17 +6092,17 @@
     },
     "staff.overview.tool.pages": {
       "group": "staff",
-      "text": "The site's pages and drafts, their sections, and the menu.",
+      "text": "The site’s pages and drafts, their sections, and the menu.",
       "where": "Staff page, the Overview: the Pages on the Site card."
     },
     "staff.overview.tool.rooms": {
       "group": "staff",
-      "text": "Each room's words, its steps and their photos.",
+      "text": "Each room’s words, its steps and their photos.",
       "where": "Staff page, the Overview: the Rooms card."
     },
     "staff.overview.tool.events": {
       "group": "staff",
-      "text": "Hub Events — each event's own page: its words, photos, people and programme.",
+      "text": "Hub Events — each event’s own page: its words, photos, people and programme.",
       "where": "Staff page, the Overview: the Hub Events card."
     },
     "staff.overview.tool.versions": {
@@ -6112,7 +6112,7 @@
     },
     "staff.overview.tool.settings": {
       "group": "staff",
-      "text": "The site's name, its search description and its accessibility email.",
+      "text": "The site’s name, its search description and its accessibility email.",
       "where": "Staff page, the Overview: the Site Settings card."
     },
     "explore.bus.loading": {
@@ -6127,7 +6127,7 @@
     },
     "explore.bus.statusScheduled": {
       "group": "explore",
-      "text": "Scheduled times from Metro's published timetable. Live times are not answering right now.",
+      "text": "Scheduled times from Metro’s published timetable. Live times are not answering right now.",
       "where": "On the Bus Routes page: the status line when the live feed did not answer and the timetable stands alone."
     },
     "explore.bus.statusDown": {
@@ -6482,7 +6482,7 @@
     },
     "rights.mail.note": {
       "group": "forms",
-      "text": "This link works for {{hours}} hours and can be used once. Please keep it private. If you didn't ask for it, you can ignore this email.",
+      "text": "This link works for {{hours}} hours and can be used once. Please keep it private. If you didn’t ask for it, you can ignore this email.",
       "where": "Under the button in the verification and the address-confirmation emails."
     },
     "rights.mail.swap.subject": {
@@ -6612,7 +6612,7 @@
     },
     "staff.rights.reason.correction": {
       "group": "staff",
-      "text": "This correction is written in the visitor's own words, so a person makes the change. Make it, then finish this request.",
+      "text": "This correction is written in the visitor’s own words, so a person makes the change. Make it, then finish this request.",
       "where": "Staff page, Records Requests, why a correction is waiting."
     },
     "staff.rights.reason.swapExpired": {

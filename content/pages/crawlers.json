@@ -11,7 +11,7 @@
       "frame": "panel",
       "type": "pagehead",
       "title": "Crawlers and Automated Tools",
-      "lead": "Crawlers may read this site's public pages. Please follow robots.txt, keep to a few requests a minute, and send a working email address in the HTTP From header of each request, so we can reach you if something goes wrong."
+      "lead": "Crawlers may read this site’s public pages. Please follow robots.txt, keep to a few requests a minute, and send a working email address in the HTTP From header of each request, so we can reach you if something goes wrong."
     },
     {
       "id": "b-crawlers-more",

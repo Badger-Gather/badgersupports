@@ -8,7 +8,7 @@
   "state": "open",
   "closedMessage": "Feedback is paused right now. You can still email hello@badgersupports.org.",
   "intro": [
-    "Thank you for coming to Badger Supports programming. Your feedback helps us grow, improve and support our team. Your name is optional, and we don't ask for an email."
+    "Thank you for coming to Badger Supports programming. Your feedback helps us grow, improve and support our team. Your name is optional, and we don’t ask for an email."
   ],
   "sections": [
     {
@@ -67,7 +67,7 @@
           { "id": "tuesday", "label": "Tuesday" },
           { "id": "drop_in", "label": "Drop-in hours" }
         ] },
-        { "id": "peer_stood_out", "type": "long", "label": "What stood out to you? Anything you'd like to see in the future?", "required": true, "maxLength": 2000 },
+        { "id": "peer_stood_out", "type": "long", "label": "What stood out to you? Anything you’d like to see in the future?", "required": true, "maxLength": 2000 },
         { "id": "peer_comments", "type": "long", "label": "Other comments", "required": false, "maxLength": 2000 }
       ]
     },
