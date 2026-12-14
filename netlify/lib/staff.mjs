@@ -192,15 +192,26 @@ export async function finishSignIn(req) {
     throw new HttpError(403, "auth.refused");
   }
   if (!who.scopes.length) throw new HttpError(403, "auth.refused");
-  if (jar[n.session]) await q("DELETE FROM staff_sessions WHERE id_hash = $1", [sha256Hex(jar[n.session])]);
   const id = randomB64u(32);
   /* `method` (Connect GOOGLE-SIGNIN): kept so the status check can ask about the route this session came by.
      `auth_at` is when the person proved themselves to Connect (the note's authTime, connect.mjs),
      kept apart from the session's own start: the publish step-up measures from it (publishCheck).
      `seen_at` is the session's last use, for the idle limit. */
-  await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
-           VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
-    [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime]);
+  const newSession = [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime];
+  /* Q-1052 fix 3 (13 December 2026): the old session's end and the new session's start
+     are one statement when the browser brought an old session cookie — the delete rides
+     the insert's WITH, so the callback pays one trip for the pair instead of two. With
+     no old cookie there is nothing to delete and the insert stands alone, as before. */
+  if (jar[n.session]) {
+    await q(`WITH gone AS (DELETE FROM staff_sessions WHERE id_hash = $8)
+             INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
+             VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
+      [...newSession, sha256Hex(jar[n.session])]);
+  } else {
+    await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
+             VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
+      newSession);
+  }
   const age = SESSION_HOURS * 3600;
   /* A POST is answered 303, so the browser follows with a plain GET of the landing page and
      the code sits in no address, history or Referer. */
