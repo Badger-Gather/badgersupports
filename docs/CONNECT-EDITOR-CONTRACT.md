@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1363 keys. Keys are permanent. Required text cannot be published empty; a
+1366 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -1099,7 +1099,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (752)
+### Staff page and edit button (755)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1199,6 +1199,9 @@ the site adds the markup.
 | `staff.delivery.detail.label.mail` | Connect mail | Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer. |  |
 | `staff.delivery.detail.label.files` | Files | Staff page, in the delivery pop-up, the label for an answer's files in Connect. |  |
 | `staff.delivery.detail.label.why` | Why | Staff page, in the delivery pop-up, the label for why an answer stopped. |  |
+| `staff.delivery.detail.label.cycle` | Cycle link | Staff page, in the delivery pop-up, the label for the recommendation-cycle link a recommendation letter arrived by. |  |
+| `staff.delivery.detail.cycle.empty` | Empty or unreadable, so Connect files it Unassigned | Staff page, in the delivery pop-up, for a recommendation letter whose cycle link carried an empty or unreadable cycle. |  |
+| `staff.delivery.detail.cycle.none` | No cycle link, so Connect files it by its period | Staff page, in the delivery pop-up, for a recommendation letter that arrived with no cycle link. |  |
 | `staff.delivery.detail.kind.ingest` | Sending | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
 | `staff.delivery.detail.kind.receipt` | Receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
 | `staff.delivery.detail.kind.notice` | Team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |

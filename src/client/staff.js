@@ -396,7 +396,8 @@ async function loadDeliveryDetail(f, body) {
 
 /* The pop-up's insides: the form's name, then one block per stopped answer. Each block is
    the answer's reference over a facts list — short labelled rows in the site's label-and-value
-   pattern: when it arrived, where it stands here, where it stands in Connect, its files and
+   pattern: when it arrived, the cycle link it arrived by (recommendation letters), where it
+   stands here, where it stands in Connect, its files and
    Connect's mail where there are any, and why it stopped where a reason is recorded (this
    site's reason in plain words; Connect's recorded reason word for word). A row with no fact
    behind it is not shown. At the foot, what would fix it, one line per fix. The view also
@@ -426,6 +427,8 @@ function deliveryDetailView(d, f) {
     const rows = [];
     const fact = (label, ...value) => rows.push(el("dt", { textContent: label }), el("dd", {}, ...value));
     fact(t("staff.delivery.detail.received"), when(a.receivedAt));
+    if (a.cycle) fact(t("staff.delivery.detail.label.cycle"),
+      a.cycle.state === "cycle" ? a.cycle.id : t(`staff.delivery.detail.cycle.${a.cycle.state}`));
     if (here.length) fact(t("staff.delivery.detail.label.here"), ...stack(here));
     const c = d.connect?.[a.ref];
     if (d.connect) {

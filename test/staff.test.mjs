@@ -2801,3 +2801,35 @@ test("Q-1486 (T14-8): a save whose page purge fails names purgeError in the repl
 });
 
 
+
+/* Q-1046 (WORK #31): the pop-up's cycle fact is this site's own stored link context —
+   intake's three shapes read back — and it stands for recommendation letters only. */
+test("the delivery detail shows a recommendation letter's stored cycle link context, and no other form's", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  const { cookie } = await signIn(fake);
+  const CYCLE = "hc-0123456789ab";
+  const stopped = async (ref, formKey, context) => {
+    const row = await one(
+      `INSERT INTO submissions (ref, form_key, form_version, version_seen, idem_key, answers, anonymous, context)
+       VALUES ($1, $2, 1, 1, $3, '{}'::jsonb, false, $4::jsonb) RETURNING id`,
+      [ref, formKey, `idem-${ref}`, JSON.stringify(context)]);
+    await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state, hold_reason) VALUES ('mail.receipt', $1, $2, 'held', 'sender-unverified')", [row.id, `mail.receipt:${ref}:cycle-test`]);
+  };
+  await stopped("RL-CYCL-0001", "recommendation-letter", { hiringCycleId: CYCLE });
+  await stopped("RL-CYCL-0002", "recommendation-letter", { hiringCycleId: "" });
+  await stopped("RL-CYCL-0003", "recommendation-letter", {});
+  const res = await handle(get("/api/staff/forms/recommendation-letter/delivery", { cookie }), ip());
+  assert.equal(res.status, 200);
+  const detail = await res.json();
+  const byRef = Object.fromEntries(detail.answers.map((a) => [a.ref, a]));
+  assert.deepEqual(byRef["RL-CYCL-0001"].cycle, { state: "cycle", id: CYCLE }, "a letter that arrived by a cycle link shows the cycle it carried");
+  assert.deepEqual(byRef["RL-CYCL-0002"].cycle, { state: "empty" }, "a letter whose link context was explicitly empty reads as empty, not as none");
+  assert.deepEqual(byRef["RL-CYCL-0003"].cycle, { state: "none" }, "a letter with no link context reads as none: the two must not read the same");
+  await stopped("WR-CYCL-0001", "workshop-request", {});
+  const wDetail = await (await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())).json();
+  const wa = wDetail.answers.find((a) => a.ref === "WR-CYCL-0001");
+  assert.ok(wa, "the workshop answer stands in its own form's detail");
+  assert.equal(Object.hasOwn(wa, "cycle"), false, "cycle context is shown for recommendation letters only");
+});
