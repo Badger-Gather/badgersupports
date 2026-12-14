@@ -96,6 +96,19 @@ test("pages built from Connect's list ask for it again, and their calendar butto
   assert.ok(!JSON.stringify(LIVE.events).includes("test-key"), "no key in what the API reads");
 });
 
+test("a page the server draws stamps the draw's time into it; a page with no event block carries no stamp", async () => {
+  const connect = fakeConnect(PUBLISHED);
+  given(connect);
+  const NOW = Date.parse(`${TODAY}T12:00:00Z`);
+  const res = await handlePage(new Request(ORIGIN + "/join/craft-nights/"), { today: TODAY, now: NOW });
+  assert.equal(res.status, 200);
+  const body = await res.text();
+  assert.match(body, /<body[^>]* data-refresh="events"/);
+  assert.match(body, new RegExp(`<body[^>]* data-drawn="${NOW}"`), "the draw stamps its own time, so the page need not ask again at load");
+  const plain = await (await handlePage(new Request(ORIGIN + "/about/what-we-do/"), { today: TODAY, now: NOW })).text();
+  assert.doesNotMatch(plain, /data-drawn/, "a page that never asks carries no stamp");
+});
+
 test("with nothing changed in Connect, each block is what the publish wrote, byte for byte", async () => {
   // A static build has no live clock; refresh parity must use the same clock state.
   const connect = fakeConnect(PUBLISHED);

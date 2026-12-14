@@ -516,7 +516,7 @@ export function checkEventDays() {
 /* The home page as built, served as a page built from Connect's events, so schedule.js asks
    /api/events/pg-home; each answer is the week section as built, with `data-harness` saying which
    answer it is, sent after `delays[n]` ms. */
-export async function openEvents(delays) {
+export async function openEvents(delays, { drawn = false } = {}) {
   if (!DAY) throw new Error("no two days in a row in the week drawn for TODAY");
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
@@ -525,7 +525,13 @@ export async function openEvents(delays) {
   await page.clock.setFixedTime(at(DAY));
   await page.route((u) => u.pathname === "/", async (route) => {
     const res = await route.fetch();
-    route.fulfill({ response: res, body: (await res.text()).replace('<body data-page="pg-home"', '<body data-refresh="events" data-page="pg-home"') });
+    /* The draw stamp (data-drawn) is normalised to the rig's own clock, never left at the
+       server's wall time: stripped, the page asks at load as a long-held one does; with
+       drawn set, it carries the page clock's own moment, so the draw reads as just made. */
+    let body = (await res.text()).replace(/ data-drawn="\d+"/g, "");
+    body = body.replace('<body data-page="pg-home"', '<body data-refresh="events" data-page="pg-home"');
+    if (drawn) body = body.replace('<body data-refresh="events"', `<body data-drawn="${at(DAY).getTime()}" data-refresh="events"`);
+    route.fulfill({ response: res, body });
   });
   const built = await (await fetch(BASE + "/")).text();
   let n = 0;
