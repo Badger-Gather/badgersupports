@@ -11,7 +11,12 @@
    follow-on, owner, 7 Dec 2026). The legal group's rows stand tight — no gap
    between them, their 44px targets directly on each other — and the closing
    block's set-off from the list is the band's --s2 step (the legal-spacing
-   follow-on, owner, 7 Dec 2026). */
+   follow-on, owner, 7 Dec 2026). Scheme A (owner, 7 Dec 2026): the lower band is
+   gone — four quiet columns stand in the top band (the Contact column merged:
+   the accessibility line and the SPILL chip stand in it, under its links; the
+   social circles stand under the brand lockup, their heading dropped) and one
+   slim bar beneath carries the legal list, the Staff sign-in and the closing
+   block in its one-line form. Removes nothing, folds nothing. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -56,15 +61,19 @@ test("the version is a closed disclosure; the commit shows only inside it, and t
   assert.ok(close >= 0 && close < footer.indexOf("footer-version") && footer.indexOf("footer-version") < footer.indexOf("footer-copy"), "version and copyright stand together in the closing block");
 });
 
-test("the closing block stands in the legal group under its list, not in a row of its own", () => {
+test("the closing block stands in the slim bar, after the legal list, on the bar's own row", () => {
   const footer = footerOf(read("index.html"));
-  const legalHeading = footer.indexOf("Legal and staff");
+  const bar = footer.indexOf("footer-bar");
   const legalList = footer.indexOf("legal-list");
   const close = footer.indexOf("footer-close");
-  assert.ok(legalHeading >= 0 && legalList > legalHeading && close > legalList, "the closing block stands in the legal group, under its list");
+  assert.ok(bar >= 0 && legalList > bar && close > legalList, "the closing block stands in the slim bar, after the legal list");
   assert.ok(footer.indexOf("footer-copy") > close, "the copyright stands in the closing block");
+  assert.ok(!footer.includes("Legal and staff"), "the Legal and Staff heading is gone — the bar carries no heading");
+  assert.ok(!footer.includes("footer-bottom"), "the lower band is gone");
   const sheet = css();
   assert.ok(!/\.footer-close\{[^}]*grid-column/.test(sheet), "the closing block spans no grid row of its own");
+  assert.match(sheet, /\.footer-bar\{[^}]*display:flex/, "the bar lays its contents out as one row");
+  assert.match(sheet, /\.footer-bar\{[^}]*flex-wrap:wrap/, "the bar wraps as a whole at narrow widths");
 });
 
 test("the closing block stands on one line: the version and the copyright side by side", () => {
@@ -82,10 +91,27 @@ test("the link columns take a 32px target; the band's shared list rule keeps 44p
   assert.match(sheet, /\.footer-top ul a\{[^}]*min-height:32px/, "the top band's columns take the tighter target");
 });
 
-test("the legal group's rows stand tight and the closing block's set-off is the band's --s2 step", () => {
+test("the bar's legal rows stand tight and the closing block carries no set-off of its own", () => {
   const sheet = css();
   assert.match(sheet, /\.legal-list\{[^}]*gap:0 var\(--s4\)/, "the legal rows stand directly on each other, the column gap kept");
   assert.ok(!/\.legal-list\{[^}]*gap:var\(--s1\)/.test(sheet), "no --s1 row gap stands in the legal list");
-  assert.match(sheet, /\.footer-close\{[^}]*margin-top:var\(--s2\)/, "the closing block's set-off is --s2");
-  assert.ok(!/\.footer-close\{[^}]*margin-top:var\(--s3\)/.test(sheet), "the closing block's set-off is no longer --s3");
+  assert.ok(!/\.footer-close\{[^}]*margin-top/.test(sheet), "the closing block stands on the bar's row — no top margin sets it off");
+});
+
+test("Scheme A: four quiet columns — the Contact column is merged and the social circles stand under the lockup", () => {
+  const footer = footerOf(read("index.html"));
+  const at = (n) => footer.indexOf(n);
+  assert.ok(at("<h2>Organization</h2>") >= 0 && at("<h2>Organization</h2>") < at("<h2>Community</h2>") && at("<h2>Community</h2>") < at("<h2>Contact</h2>"), "the columns stand in order: Organization, Community, Contact");
+  assert.equal(footer.split("<h2>Contact</h2>").length - 1, 1, "Contact is headed once");
+  assert.ok(at("<h2>Contact</h2>") < at("mailto:hello@badgersupports.org") && at("mailto:hello@badgersupports.org") < at("Feedback, questions or accessibility issues:"), "the accessibility line stands in the Contact column, under its links");
+  assert.ok(at("Feedback, questions or accessibility issues:") < at('class="footer-spill"') && at('class="footer-spill"') < at('class="footer-bar"'), "the SPILL chip stands in the Contact column, under the accessibility line");
+  assert.ok(!footer.includes("Badger Supports elsewhere"), "the Elsewhere heading is dropped");
+  const brand = footer.slice(at('class="footer-brand"'), at("<h2>Organization</h2>"));
+  assert.ok(brand.indexOf('class="social"') > brand.indexOf("footer-lockup"), "the social circles stand under the lockup");
+  for (const name of ["Instagram", "TikTok", "LinkedIn", "WIN"]) assert.ok(brand.includes(name), `the ${name} circle stands in the brand column with its name`);
+  const sheet = css();
+  assert.match(sheet, /\.site-footer h2\{[^}]*text-transform:uppercase/, "the headings are quieted to small capitals");
+  assert.match(sheet, /\.site-footer h2\{[^}]*opacity:\.72/, "the headings stand at reduced opacity");
+  assert.match(sheet, /\.footer-funding\{[^}]*font-size:\.875rem/, "the funding line stands smaller");
+  assert.match(sheet, /\.footer-funding\{[^}]*opacity:\.85/, "the funding line stands quieter");
 });
