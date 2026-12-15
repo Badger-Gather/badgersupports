@@ -210,7 +210,7 @@ test("the 404 page carries a reference minted for the visit, and is never held",
   assert.equal(res.status, 404);
   assert.equal(res.headers.get("cache-control"), "no-store", "a held copy would hand this visit's code to the next visitor");
   const page = await res.text();
-  assert.match(page, /We couldn&#39;t find that page/);
+  assert.match(page, /We couldn’t find that page/);
   const m = page.match(REF_IN_TEXT);
   assert.ok(m, "the 404 page closes with its reference");
   assert.equal(m[1], "E301");
