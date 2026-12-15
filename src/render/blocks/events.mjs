@@ -61,10 +61,10 @@ function card(ctx, r, { past = false } = {}) {
       ${r.tagline ? html`<p class="evcard-tag">${r.tagline}</p>` : ""}
       ${r.place && !past ? html`<p class="evcard-where">${icon("pin")}<span><strong>${r.place.name}</strong>${r.place.detail ? ` · ${r.place.detail}` : ""}</span></p>` : ""}
       ${r.note && !past ? html`<p class="evcard-note">${r.note}</p>` : ""}
-      ${past ? "" : html`<div class="evcard-row">
+      ${past ? "" : html`<div class="evcard-row cl-action-row">
         ${hasCalendarTimes(r) ? html`<a class="evcard-cal" href="${calendarHref(ctx, r.event)}">${icon("calendar")}<span class="sr-only">${ctx.t("events.calendar")}: ${r.short}</span></a>` : ""}
         ${timeUnconfirmed(r) ? timeContact(ctx) : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}
-        ${eventTags(ctx, r)}
+        ${eventTags(ctx, r, { pill: true })}
       </div>`}
     </div>
   </li>`;
