@@ -3868,6 +3868,9 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 @media (max-width: 860px) { .hub-tag.cl-pill { padding-inline-start: .7rem; } }
 .cl-action-row { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; max-width: 100%; }
 .cl-action-row > * { min-width: 0; }
+/* The visit row keeps its wrap: an ended visit's tag takes a line of its own inside
+   this row at phone widths, which the shared row's nowrap would refuse. */
+.visit-actions.cl-action-row { flex-wrap: wrap; }
 .cl-section { max-width: var(--measure); }
 .cl-section > :first-child { margin-top: 0; }
 .cl-section > :last-child { margin-bottom: 0; }
