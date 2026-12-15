@@ -22,6 +22,15 @@
  * for words inside a link offers the link's address, and lists the section's other values.
  */
 
+import { CLIENT_TYPES } from "./error-reference.mjs";
+
+/* An error carries its reference after its words (shared/error-reference.mjs): the server
+   reference from its answer, or the browser type alone when no answer came. */
+const withReference = (words, r) => {
+  const id = r?.body?.reference || (r?.status ? null : CLIENT_TYPES.network);
+  return id ? `${words} ${t("error.reference", { id })}` : words;
+};
+
 let table = {};
 const t = (key, vars = {}) => String(table[key] ?? "").replace(/\{\{(\w+)\}\}/g, (m, v) => (v in vars ? String(vars[v]) : m));
 
@@ -156,9 +165,11 @@ function markAll(on) {
   }
 }
 
+let loadAnswer = null;
 async function load() {
   const page = document.body.dataset.page;
   const r = await call(`/api/staff/edit/source?page=${encodeURIComponent(page)}`).catch(() => ({ status: 0, body: {} }));
+  loadAnswer = r;
   if (r.status !== 200) return r.status;
   entries = new Map(r.body.entries.map((e) => [e.target, e]));
   library = Array.isArray(r.body.media) ? r.body.media : [];
@@ -172,7 +183,7 @@ async function enter() {
     const got = await load();
     ui.toggle.disabled = false;
     if (got === 401) { say(t("edit.error.ended"), " ", signInAgain(false)); return; }
-    if (got !== 200) { say(t("edit.error.failed")); return; }
+    if (got !== 200) { say(withReference(t("edit.error.failed"), loadAnswer)); return; }
   }
   editing = true;
   document.documentElement.classList.add("is-editing");
@@ -364,7 +375,7 @@ async function versions() {
   const r = await call(`/api/staff/edit/history?target=${encodeURIComponent(mine.entry.target)}`).catch(() => ({ status: 0, body: {} }));
   if (ask !== historyAsked || opened !== mine || !d.box.open) return;
   if (r.status === 401) { d.versions.replaceChildren(el("p", {}, t("edit.error.ended"), " ", signInAgain(true))); return; }
-  if (r.status !== 200 || !Array.isArray(r.body.versions)) { d.versions.replaceChildren(el("p", { textContent: t("edit.history.failed") })); return; }
+  if (r.status !== 200 || !Array.isArray(r.body.versions)) { d.versions.replaceChildren(el("p", { textContent: withReference(t("edit.history.failed"), r) })); return; }
   const seen = new Set([mine.entry.current]);
   const list = r.body.versions.filter((v) => !seen.has(v.value) && seen.add(v.value));
   if (!list.length) { d.versions.replaceChildren(el("p", { className: "edit-by", textContent: t("edit.history.none") })); return; }
@@ -411,7 +422,7 @@ async function save(value) {
   if (r.status === 409 && typeof r.body.current === "string") entries.set(entry.target, { ...entry, current: r.body.current });
   if (!here) {
     if (r.status === 401) say(t("edit.error.ended"), " ", signInAgain(false));
-    else say(t("edit.error.failed"));
+    else say(withReference(t("edit.error.failed"), r));
     return;
   }
   if (r.status === 409 && typeof r.body.current === "string") {
@@ -422,13 +433,13 @@ async function save(value) {
     opened.initial = r.body.current;
     d.currentLine.textContent = t("edit.currentNow", { words: r.body.current });
     d.currentLine.hidden = false;
-    d.status.textContent = t("edit.conflict");
+    d.status.textContent = withReference(t("edit.conflict"), r);
     versions();
     return;
   }
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
   const why = String(r.body.error || "").split(".")[1] || "";
-  d.status.textContent = (why && t(`edit.error.${why}`)) || t("edit.error.failed");
+  d.status.textContent = withReference((why && t(`edit.error.${why}`)) || t("edit.error.failed"), r);
 }
 
 /* ---------- more words ---------- */
@@ -600,7 +611,7 @@ async function fingerprintOf(elm) {
 async function loadNotes() {
   const r = await call("/api/staff/notes").catch(() => ({ status: 0, body: {} }));
   if (r.status === 401) { say(t("edit.error.ended"), " ", signInAgain(false)); return false; }
-  if (r.status !== 200 || !r.body.ok) { say(t("edit.error.failed")); return false; }
+  if (r.status !== 200 || !r.body.ok) { say(withReference(t("edit.error.failed"), r)); return false; }
   notesDoc = { version: r.body.version, notes: r.body.notes };
   notesCopied = r.body.copied && typeof r.body.copied === "object" ? r.body.copied : {};
   return true;
@@ -802,7 +813,7 @@ async function saveNote() {
   }
   d.save.disabled = false;
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
-  d.status.textContent = t("edit.error.failed");
+  d.status.textContent = withReference(t("edit.error.failed"), r);
 }
 
 async function removeNote() {
@@ -820,7 +831,7 @@ async function removeNote() {
     return;
   }
   d.save.disabled = false;
-  d.status.textContent = r.status === 401 ? t("edit.error.ended") : t("edit.error.failed");
+  d.status.textContent = r.status === 401 ? t("edit.error.ended") : withReference(t("edit.error.failed"), r);
 }
 
 /* ---------- the notes list and Copy notes ---------- */
@@ -1109,11 +1120,11 @@ function build() {
       /* Worded from the answer (WF89-86): a refresh by another editor at a named time already
          covers everything saved before it; the per-person cap names itself. */
       if (r.body.lastRefreshedAt) { say(t("edit.refreshDone", { when: when(r.body.lastRefreshedAt) })); return; }
-      if (r.body.scope === "person") { say(t("edit.refreshPerson")); return; }
-      say(t("edit.refreshSoon")); return;
+      if (r.body.scope === "person") { say(withReference(t("edit.refreshPerson"), r)); return; }
+      say(withReference(t("edit.refreshSoon"), r)); return;
     }
     if (r.status === 401) { say(t("edit.error.ended"), " ", signInAgain(false)); return; }
-    say(t("edit.error.failed"));
+    say(withReference(t("edit.error.failed"), r));
   });
 
   const bar = el("div", { className: "edit-bar" }, liveLine, moreButton, notesPill, notesCopy, notesListButton, refresh, toggle);

@@ -7,6 +7,14 @@
  * answered by email, never on this page. */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
+
+/* An error carries its reference after its words (shared/error-reference.mjs): the server
+   reference from its answer, or the browser type alone when no answer came. */
+const withReference = (words, r) => {
+  const id = r?.body?.reference || (r?.status ? null : CLIENT_TYPES.network);
+  return id ? `${words} ${t("error.reference", { id })}` : words;
+};
 
 const form = document.querySelector("[data-rights-form]");
 if (form) {
@@ -54,14 +62,14 @@ if (form) {
       const email = form.querySelector("#rights-email").value.trim();
       if (!email) { fail([t("rights.error.email")]); return; }
       const r = await send(startButton, () => post("/api/rights/start", { email })).catch(() => null);
-      if (!r || r.status !== 200) { fail([t("rights.error.failed")]); return; }
+      if (!r || r.status !== 200) { fail([withReference(t("rights.error.failed"), r)]); return; }
       show("started");
     } else if (state === "form") {
       const kind = form.querySelector("input[name=kind]:checked")?.value || "";
       if (!kind) { fail([t("rights.error.kind")]); return; }
       const details = form.querySelector("#rights-details").value;
       const r = await send(fileButton, () => post("/api/rights/file", { kind, details })).catch(() => null);
-      if (!r || r.status !== 200) { fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]); return; }
+      if (!r || r.status !== 200) { fail([withReference(t(r?.status === 401 ? "rights.error.session" : "rights.error.failed"), r)]); return; }
       const ref = states.sent.querySelector("[data-rights-ref]");
       if (ref) ref.textContent = r.body.ref ? t("rights.form.ref", { ref: r.body.ref }) : "";
       show("sent");
@@ -77,7 +85,15 @@ if (form) {
     const r = await post("/api/rights/exchange", { token: match[1] }).catch(() => null);
     if (r && r.status === 200 && r.body.state === "form") show("form");
     else if (r && r.status === 200 && r.body.state === "swapped") show("swapped");
-    else show("expired");
+    else {
+      show("expired");
+      /* The expired panel also stands for a failed trade, so it carries the reference like
+         every other error: the server reference, or the browser type when no answer came. */
+      const line = document.createElement("p");
+      line.className = "error-reference";
+      line.textContent = t("error.reference", { id: r?.body?.reference || CLIENT_TYPES.network });
+      states.expired?.append(line);
+    }
   } else {
     const r = await fetch("/api/rights/session", { headers: { accept: "application/json" } }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};

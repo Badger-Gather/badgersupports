@@ -20,7 +20,15 @@
  */
 
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
 import { deadline } from "./fetch-timeout.js";
+
+/* An error carries its reference after its words (shared/error-reference.mjs): the server
+   reference from its answer, or the browser type alone when no answer came. */
+const withReference = (words, r) => {
+  const id = r?.body?.reference || (r?.status ? null : CLIENT_TYPES.network);
+  return id ? `${words} ${t("error.reference", { id })}` : words;
+};
 
 const app = document.querySelector("[data-staff-app]");
 const signIn = document.querySelector("[data-staff-signin]");
@@ -126,7 +134,7 @@ async function mountConsole(me, fresh) {
   let console_ = null;
   try { console_ = await import("/api/staff/client/staff.js"); } catch { console_ = null; }
   if (!fresh()) return;
-  if (!console_) { before("signIn"); note(t("staff.loadError"), true); say(t("staff.loadError")); return; }
+  if (!console_) { before("signIn"); const words = `${t("staff.loadError")} ${t("error.reference", { id: CLIENT_TYPES.load })}`; note(words, true); say(words); return; }
   console_.mount(me, { back, enter });
 }
 
@@ -136,7 +144,7 @@ async function check(hinted, fresh) {
   if (!hinted) {
     const s = await call("/api/auth/status").catch(offline);
     if (!fresh()) return;
-    if (s.status !== 200) { note(t("staff.loadError"), true); say(t("staff.loadError")); return; }
+    if (s.status !== 200) { const words = withReference(t("staff.loadError"), s); note(words, true); say(words); return; }
     if (!s.body.signedIn) {
       if (s.body.configured === false) { before("none"); note(t("staff.notConfigured")); }
       else before("signIn");
@@ -156,8 +164,9 @@ async function check(hinted, fresh) {
     return;
   }
   before(hinted ? "none" : "signIn");
-  note(t("staff.loadError"), true);
-  say(t("staff.loadError"));
+  const words = withReference(t("staff.loadError"), r);
+  note(words, true);
+  say(words);
 }
 
 /* Connect GOOGLE-SIGNIN: one quote from Connect's one shared list, picked once per page load and kept while the page

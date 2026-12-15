@@ -176,7 +176,7 @@ function section(def, s, values, errors, t, ctx, inner = 2) {
    while another drawing's identical answers are a second submission (workflow audit PF-8).
    ctx: the render context, for links inside the form's words. preview: the form
    shown for review while it is closed (prototype builds only); the browser sends nothing. */
-export function renderForm(def, { t, values = {}, errors = {}, notice = null, idemKey = "", nonce = null, ctx = null, preview = false, submissionContext = {}, level = 1 }) {
+export function renderForm(def, { t, values = {}, errors = {}, notice = null, errorReference = null, idemKey = "", nonce = null, ctx = null, preview = false, submissionContext = {}, level = 1 }) {
   const formNonce = nonce ?? randomUUID();
   const stepped = steppedForm(def);
   const inner = level + 1;
@@ -205,6 +205,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
     ${inner === 3 ? html`<h3>${t("form.errors.title")}</h3>` : html`<h2>${t("form.errors.title")}</h2>`}
     <p>${ordered.length === 1 ? t("form.errors.one") : t("form.errors.many", { n: ordered.length })}</p>
     <ul data-error-list>${ordered.map(({ q }) => html`<li><a href="#${fid(q)}">${errorText(errors[q.id], q, t)}</a></li>`)}</ul>
+    ${errorReference ? html`<p class="error-reference">${t("error.reference", { id: errorReference })}</p>` : ""}
   </div>
   <div${attrs({ class: "form-notice", "data-form-notice": "", hidden: !shown })}>${shown ? html`${inner === 3 ? html`<h3>${shown.title}</h3>` : html`<h2>${shown.title}</h2>`}<p>${shown.text}</p>${shown.kept?.length ? html`<p>${shown.keptText}</p><dl class="kept-answers">${shown.kept.map((a) => html`<dt>${a.label}</dt><dd>${a.value}</dd>`)}</dl>` : ""}` : ""}</div>
   ${stepNav}
@@ -221,7 +222,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
 export function renderClosed(def, t, { title = null, answers = null, elsewhere = def.elsewhere, note = null, level = 1 } = {}) {
   const away = elsewhere ? html`<p><a class="btn btn--big" href="${elsewhere}" data-form-elsewhere><span class="go-label">${t("form.elsewhere.go")}</span>${icon("out", "go-ic")}</a></p>` : "";
   if (away && !answers) return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${note}</div>`;
-  return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${answers ? html`<p>${t("form.closedNow.copy")}</p><dl class="kept-answers">${answers.map((a) => html`<dt>${a.label}</dt><dd>${a.value}</dd>`)}</dl>` : ""}</div>`;
+  return html`<div class="closed-panel" data-form-closed="${def.key}">${level === 2 ? html`<h3>${title || t("form.closed.title")}</h3>` : html`<h2>${title || t("form.closed.title")}</h2>`}<p>${breakAtSign(def.closedMessage)}</p>${away}${answers ? html`<p>${t("form.closedNow.copy")}</p><dl class="kept-answers">${answers.map((a) => html`<dt>${a.label}</dt><dd>${a.value}</dd>`)}</dl>` : ""}${note || ""}</div>`;
 }
 
 /* "Your reference is {{ref}}" with the reference in its own span, wherever the editor puts it. */
