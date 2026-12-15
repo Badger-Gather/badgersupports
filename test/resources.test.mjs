@@ -31,10 +31,10 @@ test.before(async () => {
 });
 
 test("every record in the source is a card, on campus first, and the list works without a script", () => {
-  const ids = [...cards.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
+  const ids = [...cards.matchAll(/<li class="res-card cl-card" data-res="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, fixture.resources.length);
   assert.deepEqual([...ids].sort(), fixture.resources.map((r) => r.id).sort());
-  const onPage = [...page.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
+  const onPage = [...page.matchAll(/<li class="res-card cl-card" data-res="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(onPage.length < ids.length, "the page itself carries a first set, not the whole list");
   assert.deepEqual(onPage, ids.filter((id) => onPage.includes(id)), "the page's cards are the file's first set, in the list's order");
   /* PF-4: the full list is fetched from the site's own answer, drawn from the catalogue as it
