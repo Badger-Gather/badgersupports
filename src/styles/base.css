@@ -137,7 +137,11 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 .proto strong { color: var(--cream); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  /* the two pseudos are named because *::before / *::after do not reach them: Q-1259's
+     motion adoption put a height transition on ::details-content and entrance/exit
+     animations on dialog ::backdrop, and unnamed they kept running for exactly the
+     visitors this switch exists for (public-set-13 fix pass, 14 Dec 2026) */
+  *, *::before, *::after, ::backdrop, ::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
 /* ---------- the Accessibility panel's choices (src/render/layout.mjs, src/client/accessibility.js) ----------
