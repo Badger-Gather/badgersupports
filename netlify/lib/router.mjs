@@ -13,6 +13,10 @@
  *             change the site's name, search description and accessibility email, change a room's words and
  *             step photos, and bring back an earlier version. Which roles hold which is a super admin's setting in Connect
  *             (Website Forms), not this site's.
+ *             Maintenance (maintenance.mjs): any director may read the state; site.publish
+ *             sets or lifts a standard hold, and only the owner the PUBLIC_OWNER_SUB setting
+ *             names lifts a locked one. While a hold stands, the public routes below answer
+ *             503 before any handler runs — sign-in and the health check excepted.
  *
  * Sign-in itself (/api/auth/*) is public: it is how a session starts. Its failures are pages,
  * since a person lands on them, not a script.
@@ -28,6 +32,8 @@ import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
 import { startRequest, exchange, sessionFor, fileRequest, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
 import { startSignIn, finishSignIn, refuseJunkCallback, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
+import { maintenanceNow, setMaintenance, isOwner, maySet, RETRY_AFTER_SECONDS } from "./maintenance.mjs";
+import { one } from "./db.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
 import { listNotes, saveNote, removeNote, clearNotes, markCopied } from "./notes.mjs";
@@ -316,7 +322,7 @@ async function staffMe(req, _m, _c, who) {
   const canEdit = can(who, "site.edit");
   const canPublish = can(who, "site.publish");
   return json(200, {
-    ok: true, name: who.name, canEdit, canPublish, canPrograms: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
+    ok: true, name: who.name, canEdit, canPublish, canPrograms: canPublish, canMaintain: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
     /* A publisher whose authentication is older than the step-up allows (staff.mjs, H-P1): the
        staff page says so by the publish actions, as it does for readAgain, rather than letting
        the first publish fail. */
@@ -331,6 +337,47 @@ async function staffMe(req, _m, _c, who) {
        lays them into the page's words island before it loads the console (staff-signin.js). */
     staffText: clientTable(serverContent().text, ["staff.js"]),
   });
+}
+
+/* Maintenance mode (maintenance.mjs). Reading the state takes any staff session, so
+   anyone signed in can see that the site is held, at which level, and who set it.
+   Changing it is gated in maintenance.mjs (maySet): site.publish for standard, and
+   only the owner — the person PUBLIC_OWNER_SUB names — lifts a locked hold. A change
+   clears the "page" cache tag, so a page the CDN was holding cannot outlive the
+   switch in either direction; a failed clear is reported, never hidden. */
+async function maintenanceView(state) {
+  let setByName = "";
+  if (state.setBy) {
+    try {
+      const row = await one("SELECT name FROM staff_sessions WHERE sub = $1 AND name <> '' ORDER BY created_at DESC LIMIT 1", [state.setBy]);
+      setByName = row?.name || "";
+    } catch { /* the id alone still names who set it */ }
+  }
+  return { level: state.level, setBy: state.setBy, setByName, setAt: state.setAt };
+}
+
+async function staffMaintenance(req, _m, _c, who) {
+  const state = await maintenanceNow();
+  return json(200, { ok: true, maintenance: await maintenanceView(state), canControl: can(who, "site.publish"), isOwner: isOwner(who) });
+}
+
+async function maintenanceSetRoute(req, _m, _c, who) {
+  const body = await readBody(req);
+  const level = typeof body?.get === "function" ? body.get("level") : body?.level;
+  if (!["off", "standard", "locked"].includes(level)) throw new HttpError(400, "maintenance.level");
+  const current = await maintenanceNow();
+  if (current.level === level) return json(200, { ok: true, maintenance: await maintenanceView(current), canControl: can(who, "site.publish"), isOwner: isOwner(who) });
+  if (!maySet(who, current, level)) throw new HttpError(403, current.level === "locked" && !isOwner(who) ? "maintenance.locked" : "staff.forbidden");
+  /* The store has no compare-and-swap, so the permission is checked again against a
+     fresh read taken immediately before the write: a hold set by someone else in
+     between — a locked one above all — is judged as it stands now, not as it stood
+     when this request began. */
+  const fresh = await maintenanceNow();
+  if (fresh.level !== current.level && !maySet(who, fresh, level)) throw new HttpError(403, fresh.level === "locked" && !isOwner(who) ? "maintenance.locked" : "staff.forbidden");
+  const next = await setMaintenance(level, who.sub);
+  let purgeError = null;
+  try { await purgeTags(["page"]); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  return json(200, { ok: true, maintenance: await maintenanceView(next), canControl: can(who, "site.publish"), isOwner: isOwner(who), ...(purgeError ? { purgeError } : {}) });
 }
 
 /* The console's own code, served only behind this tier (source-exposure audit, F-1): the build
@@ -916,6 +963,8 @@ export const ROUTES = [
   { name: "rightsSession", method: "GET", pattern: /^\/api\/rights\/session$/, tier: "public", run: rightsSession },
   { name: "rightsFile", method: "POST", pattern: /^\/api\/rights\/file$/, tier: "public", run: rightsFile },
   { name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },
+  { name: "staffMaintenance", method: "GET", pattern: /^\/api\/staff\/maintenance$/, tier: "director", run: staffMaintenance },
+  { name: "maintenanceSet", method: "POST", pattern: /^\/api\/staff\/maintenance$/, tier: "director", run: maintenanceSetRoute },
   { name: "staffRights", method: "GET", pattern: /^\/api\/staff\/rights$/, tier: "director", run: staffRights },
   { name: "staffRightsComplete", method: "POST", pattern: /^\/api\/staff\/rights\/complete$/, tier: "director", run: staffRightsComplete },
   { name: "staffClient", method: "GET", pattern: /^\/api\/staff\/client\/([a-z-]+)\.(js|mjs)$/, tier: "director", run: staffClient },
@@ -961,7 +1010,7 @@ async function errorReply(req, status, code, extra = {}, headers = {}, reference
      hit on a known API address used to draw a whole page — a published-store read and a
      full render — where the JSON refusal costs neither. The person-landing flows keep
      their pages: sign-in returns, calendar files, and the no-JavaScript form and mood
-     posts. */
+     posts. The error reference (Q-1092) rides the JSON body whenever the caller supplied one. */
   const personLanding = pathname.startsWith("/api/auth/") || pathname.startsWith("/api/calendar/")
     || (req.method === "POST" && (/^\/api\/forms\/[^/]+\/submit$/.test(pathname) || pathname === "/api/mood"));
   if (wantsJson(req) || (pathname.startsWith("/api/") && !personLanding)) return json(status, { ok: false, error: code, ...extra, reference }, headers);
@@ -1003,6 +1052,15 @@ export async function handle(req, context) {
   }
   try {
     if (route.method === "POST" && !route.formReturn && !sameOrigin(req)) throw new HttpError(403, "origin.refused");
+    /* Maintenance (maintenance.mjs): while it stands, public routes answer 503 before
+       any handler runs — no database statement is made. Sign-in stays open, because it
+       is how an admin gets in to lift the hold, and the health check keeps answering,
+       as it never touches the database either. Director routes run as normal: a live
+       staff session is the bypass, and the switch itself lives there. */
+    if (route.tier === "public" && !["authStart", "authCallback", "authSignOut", "authStatus", "health"].includes(route.name)
+      && (await maintenanceNow()).level !== "off") {
+      return json(503, { ok: false, error: "maintenance" }, { "retry-after": String(RETRY_AFTER_SECONDS) });
+    }
     const who = route.tier === "director" ? await requireDirector(req) : null;
     return await route.run(req, pathname.match(route.pattern).slice(1), context, who);
   } catch (e) {
