@@ -1312,6 +1312,26 @@
       "text": "Reference: {{id}}",
       "where": "The last line of an error, after the message and anything it offers to do. {{id}} is the error's two-part reference, which the site makes fresh for each error; it is never typed here."
     },
+    "maintenance.title": {
+      "group": "system",
+      "text": "Down for maintenance",
+      "where": "Maintenance page: the heading, when the whole site is down for maintenance."
+    },
+    "maintenance.body": {
+      "group": "system",
+      "text": "This site is down for maintenance. Please check back soon.",
+      "where": "Maintenance page: the line under the heading."
+    },
+    "maintenance.contact": {
+      "group": "system",
+      "text": "You can reach us at {{email}}",
+      "where": "Maintenance page: the contact line under the message. {{email}} is where the hello@badgersupports.org link goes."
+    },
+    "maintenance.signIn": {
+      "group": "system",
+      "text": "Admin sign in",
+      "where": "Maintenance page: the name of the brand link an admin uses to sign in. It is read by screen readers only; nothing on the page shows it."
+    },
     "directions.all": {
       "group": "rooms",
       "text": "All Rooms",
@@ -1561,6 +1581,76 @@
       "group": "staff",
       "text": "Website Forms",
       "where": "Staff page, heading above the list of forms."
+    },
+    "staff.maintenance.title": {
+      "group": "staff",
+      "text": "Maintenance",
+      "where": "Staff page, heading above the maintenance switch."
+    },
+    "staff.maintenance.how": {
+      "group": "staff",
+      "text": "While maintenance is on, every visitor is answered with the Down for maintenance page and the site uses no database time. Anyone who can publish can turn standard maintenance on and off. Locked maintenance can be turned off only by the site's owner.",
+      "where": "Staff page, under the Maintenance heading."
+    },
+    "staff.maintenance.loading": {
+      "group": "staff",
+      "text": "Loading…",
+      "where": "Staff page, in place of the maintenance state while it loads."
+    },
+    "staff.maintenance.now.off": {
+      "group": "staff",
+      "text": "Maintenance is off. The site is open as normal.",
+      "where": "Staff page, the maintenance state when the site is open."
+    },
+    "staff.maintenance.now.standard": {
+      "group": "staff",
+      "text": "Maintenance is on (standard), set by {{by}}.",
+      "where": "Staff page, the maintenance state while a standard hold stands. {{by}} is who set it."
+    },
+    "staff.maintenance.now.locked": {
+      "group": "staff",
+      "text": "Maintenance is on (locked), set by {{by}}. Only the site's owner can turn it off.",
+      "where": "Staff page, the maintenance state while a locked hold stands. {{by}} is who set it."
+    },
+    "staff.maintenance.on": {
+      "group": "staff",
+      "text": "Turn On Maintenance",
+      "where": "Staff page, button that turns standard maintenance on."
+    },
+    "staff.maintenance.onLocked": {
+      "group": "staff",
+      "text": "Turn On Locked Maintenance",
+      "where": "Staff page, button that turns locked maintenance on."
+    },
+    "staff.maintenance.off": {
+      "group": "staff",
+      "text": "Turn Off Maintenance",
+      "where": "Staff page, button that turns maintenance off."
+    },
+    "staff.maintenance.saving": {
+      "group": "staff",
+      "text": "Saving…",
+      "where": "Staff page, on a maintenance button while the change is saved."
+    },
+    "staff.maintenance.done": {
+      "group": "staff",
+      "text": "Maintenance updated.",
+      "where": "Staff page, the note after a maintenance change is saved."
+    },
+    "staff.maintenance.failed": {
+      "group": "staff",
+      "text": "That change could not be saved. Try again.",
+      "where": "Staff page, in the Maintenance section when a change is refused or fails."
+    },
+    "staff.maintenance.locked": {
+      "group": "staff",
+      "text": "This hold is locked. Only the site's owner can turn it off.",
+      "where": "Staff page, in the Maintenance section when someone who is not the owner tries to lift a locked hold."
+    },
+    "staff.overview.tool.maintenance": {
+      "group": "staff",
+      "text": "Take the whole site down for maintenance, or bring it back.",
+      "where": "Staff page, the Maintenance card on the overview."
     },
     "staff.programs.title": {
       "group": "staff",
