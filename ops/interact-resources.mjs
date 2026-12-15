@@ -293,6 +293,17 @@ await part("staff page: Site Settings", async () => {
   const since = () => form.evaluate((f) => [...f.querySelectorAll(".field")].map((d) => { const l = d.querySelector(".staff-since"); return l && !l.hidden ? l.textContent : ""; }));
   const note = () => form.evaluate((f) => { const n = f.querySelector(".staff-note"); return n && !n.closest("[hidden]") ? n.textContent : ""; });
   const noteIs = (key) => page.waitForFunction((w) => document.querySelector("form.staff-settings .staff-note")?.textContent === w, words(key), { timeout: 5000 }).then(() => true, () => false);
+  /* An error carries its reference after its words (Q-1092, src/shared/error-reference.mjs):
+     the wording, then the reference line holding the error's type and a fresh incident code.
+     This waits for exactly that shape; the code itself is minted per error, so only its form
+     is pinned, never its value. */
+  const noteIsWithReference = (key, type) => {
+    const head = `${words(key)} ${words("error.reference").replace("{{id}}", `${type} · `)}`;
+    return page.waitForFunction((h) => {
+      const text = document.querySelector("form.staff-settings .staff-note")?.textContent || "";
+      return text.startsWith(h) && /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/.test(text.slice(h.length));
+    }, head, { timeout: 5000 }).then(() => true, () => false);
+  };
   const save = () => page.getByRole("button", { name: words("staff.settings.save") }).click();
 
   await page.getByLabel(label.name, { exact: true }).focus();
@@ -309,7 +320,7 @@ await part("staff page: Site Settings", async () => {
   await page.getByLabel(label.description, { exact: true }).fill(typed[1]);
   await page.getByLabel(label.email, { exact: true }).fill(typed[2]);
   await save();
-  const refused = await noteIs("staff.pages.error.email");
+  const refused = await noteIsWithReference("staff.pages.error.email", "E400");
   const keptAfter422 = await values();
   check(refused && keptAfter422.join("|") === [...typed, "https://www.google.com/", "6"].join("|"), `settings: a refused address says why and keeps every typed value (${JSON.stringify({ note: await note(), kept: keptAfter422 })})`);
 
