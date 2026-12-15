@@ -127,6 +127,7 @@ export const ERROR_TYPES = {
   "refresh.too-large": "E453", // the refresh ask is too large
   "rights.kind": "E454", // a records request names a kind the site does not take
   "rights.state": "E455", // a records request is not in the state the ask needs
+  "maintenance.level": "E456", // the maintenance level named is not one the site takes
   // E5xx — wait and retry
   "rate.limited": "E501", // too many asks in the hour; wait, then send again
   "refresh.soon": "E502", // a refresh ran a moment ago; wait, then ask again
