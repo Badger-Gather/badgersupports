@@ -211,9 +211,11 @@ test("answers sent under version 1 stay as they were sent once version 2 is publ
 
 test("an anonymous form keeps no connection data, and answers from a hidden branch are dropped", async () => {
   await freshServer();
+  // craft_activity's choices are generated at build time from the craft nights list
+  // (ops/craft-options.mjs); in the fixture build its newest choice is painting_night.
   const res = await handle(post("/api/forms/programming-feedback/submit", {
     _form: "programming-feedback", _version: "1", _key: "k-0005-eeee",
-    category: "craft", craft_activity: "bracelets_f26", craft_enjoyed: "Calm room.", ws_learned: "not shown to them",
+    category: "craft", craft_activity: "painting_night", craft_enjoyed: "Calm room.", ws_learned: "not shown to them",
   }), ip());
   assert.equal(res.status, 200);
   const sub = await one("SELECT anonymous, answers FROM submissions");

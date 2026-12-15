@@ -219,7 +219,7 @@ function makeStepper(form, def) {
     current = id;
     const ids = steps();
     const at = ids.indexOf(id);
-    const total = sections.length + 1;
+    const total = ids.length;
     for (const s of sections) {
       s.el.classList.toggle("is-current", s.id === id);
       const i = ids.indexOf(s.id);
@@ -243,6 +243,10 @@ function makeStepper(form, def) {
       link.classList.toggle("is-todo", !done && mine !== id);
       if (mine === id) link.setAttribute("aria-current", "step");
       else link.removeAttribute("aria-current");
+    }
+    for (const [i, sid] of ids.entries()) {
+      const dot = nav.querySelector(`[data-step-item="${sid}"] .step-dot`);
+      if (dot) dot.textContent = String(i + 1);
     }
     nowCount.textContent = t("form.step.of", { n: at + 1, m: total });
     nowName.textContent = names.get(id) || "";
