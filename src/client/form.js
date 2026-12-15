@@ -21,6 +21,11 @@
 
 import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
+import { CLIENT_TYPES } from "./error-reference.mjs";
+
+/* An error's reference closes its line (shared/error-reference.mjs): the server's own, from
+   its answer, or the browser's type alone when no answer came. */
+const withReference = (text, reference) => (reference ? `${text} ${t("error.reference", { id: reference })}` : text);
 import { deadline } from "./fetch-timeout.js";
 import { createIdlePoll } from "./idle-poll.js";
 
@@ -431,10 +436,10 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
       if (body.error === "form.closed") { fail(""); onClosed(body.closedMessage || ""); return; }
       if (body.error === "file.notPdf") fail(t("form.upload.notPdf"), "upload-not-pdf");
       else if (body.error === "file.tooBig") fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big");
-      else if (body.error === "rate.limited") fail(t("form.status.rateLimited"), "upload-rate");
-      else fail(t("form.upload.failed"), "upload-failed");
+      else if (body.error === "rate.limited") fail(withReference(t("form.status.rateLimited"), body.reference), "upload-rate");
+      else fail(withReference(t("form.upload.failed"), body.reference), "upload-failed");
     } catch {
-      if (mine === turn) fail(t("form.upload.failed"), "upload-failed");
+      if (mine === turn) fail(withReference(t("form.upload.failed"), CLIENT_TYPES.network), "upload-failed");
     } finally {
       if (mine === turn) { going = null; uploads.delete(q); onSettled(ok); }
     }
@@ -612,10 +617,10 @@ function enhance(form, { started = false } = {}) {
   let closed = false;
   const uploads = new Set(); // file questions with an upload in progress
 
-  const close = (message) => {
+  const close = (message, reference = null) => {
     closed = true;
     submit.disabled = true;
-    notice(form, t("form.closedNow.title"), message, t("form.closedNow.body"));
+    notice(form, t("form.closedNow.title"), reference ? `${message} ${t("error.reference", { id: reference })}` : message, t("form.closedNow.body"));
   };
 
   /* The answer's fingerprint rides back to the idle rhythm (idle-poll.js): the
@@ -716,7 +721,7 @@ function enhance(form, { started = false } = {}) {
       res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
       body = await res.json();
     } catch {
-      sayStatus(t("form.status.network"), true);
+      sayStatus(withReference(t("form.status.network"), CLIENT_TYPES.network), true);
       sending = false; submit.disabled = false;
       return;
     } finally { limit.clear(); }
@@ -729,7 +734,7 @@ function enhance(form, { started = false } = {}) {
     }
     submit.disabled = false;
     sayStatus("");
-    if (body.error === "form.closed") { close(body.closedMessage || ""); return; }
+    if (body.error === "form.closed") { close(body.closedMessage || "", body.reference); return; }
     if (body.error === "answers.invalid") {
       if (body.form && swapForm(form, body.form)) return;
       if (body.version && body.version !== def.version) notice(form, t("form.updated.title"), t("form.updated.body"));
@@ -739,10 +744,11 @@ function enhance(form, { started = false } = {}) {
         if (box) { box.querySelector("[data-file-id]").value = ""; box.querySelector("[data-file]").value = ""; box.querySelector("[data-upload-status]").textContent = ""; }
       }
       showErrors(form, def, body.errors || {});
+      if (body.reference) sayStatus(t("error.reference", { id: body.reference }), true);
       return;
     }
-    if (body.error === "rate.limited") { sayStatus(t("form.status.rateLimited"), true); return; }
-    sayStatus(t("form.status.serverError"), true);
+    if (body.error === "rate.limited") { sayStatus(withReference(t("form.status.rateLimited"), body.reference), true); return; }
+    sayStatus(withReference(t("form.status.serverError"), body.reference), true);
   });
 }
 

@@ -133,7 +133,7 @@ test('photo proxy preserves version syntax and serves the copy it keeps, without
   /* The refresh door refuses anything not signed as Connect signs: a wrong key, a wrong secret,
      and a stale timestamp all get the one refusal, and none of them reads a photo. */
   for (const bad of [signedRefresh({ id: ID, v: VERSION }, { keyId: 'another-key' }), signedRefresh({ id: ID, v: VERSION }, { secret: 'y'.repeat(40) }), signedRefresh({ id: ID, v: VERSION }, { ts: String(Math.floor(clock / 1000) - 3600) })]) {
-    const refused = await teamPhotoRefreshResponse(bad); assert.equal(refused.status, 403); assert.deepEqual(await refused.json(), { ok: false, error: 'refresh.refused' });
+    const refused = await teamPhotoRefreshResponse(bad); assert.equal(refused.status, 403); const { reference: refusedRef, ...refusedRest } = await refused.json(); assert.match(refusedRef, /^E451 \u00b7 [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/, "the refusal carries its error reference"); assert.deepEqual(refusedRest, { ok: false, error: 'refresh.refused' });
   }
   assert.equal(calls.length, keptCalls, 'a refused refresh reads nothing');
   /* Signed, the refresh replaces the kept copy with the producer's current bytes at once. */

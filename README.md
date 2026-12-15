@@ -83,7 +83,16 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
    volunteer roles go to hiring@badgersupports.org. Credentials live only in the owner's
    GitHub and Netlify accounts and on the owner's laptop — this section names where things
    live, never their values.
-5. **Handing over.** A departing operator updates this section and the open items in
+5. **When something goes wrong.** Every error the site shows carries a two-part reference —
+   an E-number naming the kind and an incident code naming the one occurrence (for example
+   `Reference: E301 · 21KQ-PG14`) — after its message and anything it offers to do. The same
+   reference is in the function's log line for that error, so a reference a person quotes can
+   be found in the Netlify function logs. The kinds live in `src/shared/error-reference.mjs`,
+   an append-only registry: a new kind takes the next free number in its class, and a number
+   is never reused. An error the browser meets with no answer from the server shows the
+   E-number alone, and there is no log line for it. A notice that is part of the normal flow
+   (a sign-in that has ended) is not an error and carries no reference.
+6. **Handing over.** A departing operator updates this section and the open items in
    [WORK.md](WORK.md), and records any decision they settled in
    [docs/DECISIONS.md](docs/DECISIONS.md), before they leave. A handover does not count as
    complete while the check suite's instruction-drift report is warning that this section is
