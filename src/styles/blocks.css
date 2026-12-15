@@ -3895,3 +3895,33 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .res-tgroup { display: grid; gap: var(--s1); }
 .res-tgroup-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
 .res-tgroup-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* ============ shared component primitives — adopted 2026-12-10 (Q-1183–Q-1187) ============
+   Copied from the shared reference (component-library/reference/primitives.css, SPEC v1.0)
+   with Public's token mapping, recorded per card in
+   ~/workspace/SHARED-PRIMITIVE-MIGRATIONS-PUBLIC-2026-12-10.md. Flag watch: none — no
+   per-site flags or variant switches on any primitive. */
+.cl-card { position: relative; margin: 0; padding: var(--s4); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); min-width: 0; }
+.cl-card > * { min-width: 0; }
+.cl-card img { max-width: 100%; }
+.cl-pill { --cl-pill-inset: .75rem; display: inline-flex; align-items: center; gap: var(--s1); border-radius: 999px; padding-block: var(--s1); padding-inline-start: var(--cl-pill-inset); padding-inline-end: var(--cl-pill-inset); max-width: 100%; min-width: 0; }
+.cl-pill > .cl-pill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-pill-icon { flex: none; border-radius: 50%; display: inline-grid; place-items: center; }
+/* The hub tag's icon sits at its end: the start keeps the label side's own inset and
+   the 860px tightening; the end takes the shared 12px target (SPEC C8). */
+.hub-tag.cl-pill { padding-inline-start: 1.05rem; }
+@media (max-width: 860px) { .hub-tag.cl-pill { padding-inline-start: .7rem; } }
+.cl-action-row { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; max-width: 100%; }
+.cl-action-row > * { min-width: 0; }
+/* The visit row keeps its wrap: an ended visit's tag takes a line of its own inside
+   this row at phone widths, which the shared row's nowrap would refuse. */
+.visit-actions.cl-action-row { flex-wrap: wrap; }
+.cl-section { max-width: var(--measure); }
+.cl-section > :first-child { margin-top: 0; }
+.cl-section > :last-child { margin-bottom: 0; }
+/* An event card's status tags wear the pill shape inside its action row. Which tag
+   shows stays with the state-class rules above — the status logic is unchanged. */
+.evcard-row .cl-pill { padding-block: .15rem; }
+.evcard.is-happening .ongoing-tag.cl-pill { display: inline-flex; background: var(--accent-fill); color: var(--cream); }
+.evcard.is-past .ended-tag.cl-pill { display: inline-flex; background: var(--paper-deep); }
+.evcard-row .cancelled-tag.cl-pill { background: var(--paper-deep); }
+>>>>>>> public-shared-primitive-migrations-2026-12-10
