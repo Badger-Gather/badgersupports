@@ -330,7 +330,8 @@ test("a form's switch that cannot be read: the page keeps its published words, d
 test("the privacy page stands on the legal block's stored copy while Connect has published nothing", async () => {
   await given();
   const body = await (await get("/operations/privacy-policy/")).text();
-  assert.match(body, /<h2>6\. Confidentiality and Peer Support<\/h2>/, "the stored copy draws, headings and all");
-  assert.match(body, /Peer support depends on trust/);
+  assert.match(body, /<h2>Peer support, not a crisis service<\/h2>/, "the stored copy draws, headings and all");
+  assert.match(body, /The site loads no analytics tag/);
+  assert.match(body, /We keep the information we hold indefinitely/);
   assert.doesNotMatch(body, /Effective date \/ last updated/, "the retired site version's date line does not stand over it");
 });
