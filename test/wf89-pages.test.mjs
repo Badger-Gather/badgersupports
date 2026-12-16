@@ -77,11 +77,23 @@ test("WF89-45/46: the no-matches block offers Suggest a Resource, and a noscript
   assert.match(out, /<noscript><p class="res-noscript">Without JavaScript, only the first resources are shown\./);
 });
 
-test("WF89-16/17: a failed resource load indexes the cards on the page, and a landed load merges by id", () => {
+test("WF89-16/17: a failed resource load indexes the cards on the page, and a landed load replaces by id, carrying open details across", () => {
   const src = read("src/client/resources.js");
   assert.match(src, /buildItems\(\); partial = true; apply\(\);/);
-  assert.match(src, /existing\.get\(node\.dataset\.res\)/);
+  /* Q-1401 superseded WF89-17's merge: the fetched card replaces the standing one,
+     so an updated card shows its new content; the open-details state is carried. */
+  assert.doesNotMatch(src, /existing\.get\(node\.dataset\.res\)/);
+  assert.match(src, /list\.replaceChildren\(\.\.\.\[\.\.\.doc\.body\.children\]\);/);
+  assert.match(src, /openIds\.has\(li\.dataset\.res\)/);
   assert.match(src, /summary\.dataset\.resWired/);
+});
+
+test("Q-1401: both catalogue reads run under the shared deadline, so the fallback and the retry can run", () => {
+  const src = read("src/client/resources.js");
+  assert.match(src, /import \{ deadline \} from "\.\/fetch-timeout\.js";/);
+  const fetchList = src.slice(src.indexOf("const fetchList"), src.indexOf("const load ="));
+  assert.match(fetchList, /signal: limit\.signal/);
+  assert.match(fetchList, /finally \{ limit\.clear\(\); \}/);
 });
 
 test("WF89-53: an address-only room's stub says Address & Map; a room with steps keeps Directions", () => {
