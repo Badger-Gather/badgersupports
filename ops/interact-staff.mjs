@@ -246,7 +246,7 @@ await part("edit button: the sign-in ends while words are in the box", async () 
   await page.locator("[data-block] [data-edit-target]").first().click({ timeout: 3000 });
   await q("DELETE FROM staff_sessions");
   await page.fill(".edit-dialog textarea", "Words typed before the sign-in ended");
-  await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+  await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
   await page.waitForFunction(() => document.querySelector(".edit-status a"), null, { timeout: 3000 }).catch(() => {});
   const box = await page.evaluate(() => {
     const a = document.querySelector(".edit-status a");
@@ -273,7 +273,7 @@ await part("edit button: a conflict answered after other words are opened", asyn
   const { ctx, page, first, second, box } = await editTwoPlaces({ conflict: true });
   check(box.open && box.value === "Words still being typed for the second place",
     `edit button, conflict for the first place: the second words stay in the box (${JSON.stringify(box.value)})`);
-  await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+  await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
   await sleep(1600);
   const rows = Object.fromEntries((await many("SELECT target, value FROM content_edits")).map((r) => [r.target, r.value]));
   check(rows[second] === "Words still being typed for the second place" && rows[first] === "Made-up words someone else saved",
@@ -387,7 +387,7 @@ await part("edit button: the key, earlier versions and Restore", async () => {
   for (const v of ["Made-up first version", "Made-up second version"]) {
     await mark(first).click({ timeout: 3000 });
     await page.fill(".edit-dialog textarea", v);
-    await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+    await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
     await closed();
   }
   await mark(first).click({ timeout: 3000 });

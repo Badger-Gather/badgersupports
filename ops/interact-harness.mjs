@@ -468,7 +468,7 @@ export async function editTwoPlaces({ conflict }) {
   const mark = (target) => page.locator(`[data-edit-target="${target}"]`).first();
   await mark(first).click({ timeout: 3000 });
   await page.fill(".edit-dialog textarea", "Made-up words for the first place");
-  await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+  await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await mark(second).click({ timeout: 3000 });
   await page.fill(".edit-dialog textarea", "Words still being typed for the second place");
