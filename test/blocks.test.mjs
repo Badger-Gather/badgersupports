@@ -85,3 +85,21 @@ test("the shipped block stylesheets all belong to a block, and go in after block
   assert.deepEqual(files, Object.values(BLOCKS).filter((b) => b.styles).map((b) => `blocks/${b.styles}`));
   assert.ok(files.length >= 4, files.join());
 });
+
+test("Q-1426: blocks.css carries no duplicated section, and the merged rules keep every declaration that applied", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const css = fs.readFileSync(path.join(root, "src/styles/blocks.css"), "utf8");
+  const lines = css.split("\n");
+  const W = 25;
+  const seen = new Map();
+  for (let i = 0; i + W <= lines.length; i++) {
+    const h = lines.slice(i, i + W).join("\n");
+    assert.ok(!seen.has(h), `a ${W}-line window repeats at lines ${seen.get(h) + 1} and ${i + 1}`);
+    seen.set(h, i);
+  }
+  assert.match(css, /\.res-hint \{ margin: var\(--s1\) 0 var\(--s2\); max-width: none; color: var\(--muted\); font-size: var\(--fs-small\); \}/, "the hint keeps the first copy's max-width: none, which the second copy never contested");
+  assert.match(css, /\.res-scope \{ margin: var\(--s5\) 0 0; max-width: var\(--measure\); color: var\(--muted\); font-size: var\(--fs-small\); \}/, "the scope line keeps the second copy's winning max-width");
+  assert.match(css, /\.res-closing p \{ margin: 0; max-width: none; \}/, "the closing words keep the first copy's max-width: none");
+  assert.equal(css.match(/\.res-scope \{/g).length, 1, "each merged rule exists once");
+  assert.equal(css.match(/\.res-closing p \{/g).length, 1, "each merged rule exists once");
+});
