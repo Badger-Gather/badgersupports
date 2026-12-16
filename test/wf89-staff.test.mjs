@@ -102,3 +102,16 @@ test("WF89-88: the versions list says how much each version carries", async () =
   assert.equal(typeof list[0].words, "number");
   assert.equal(typeof list[0].structure, "boolean");
 });
+
+test("Q-1408: a pages conflict refreshes only the version, the mood save posts its own token, and an event save carries fields the form does not edit", () => {
+  const src = read("src/client/staff.js");
+  const pages = src.slice(src.indexOf("function pagesSection"), src.indexOf("function siteSection"));
+  assert.match(pages, /if \(r\.status === 409\) await refreshVersion\(\);/, "the pages send refreshes the version on a conflict instead of redrawing the list");
+  assert.match(pages, /async function refreshVersion\(\)/, "the version-only refresh exists");
+  assert.match(src, /let moodSeen = null;/, "the mood part tracks its own token");
+  assert.match(src, /moodSeen = \{ version: now\.version, values: JSON\.stringify\(now\.moodCheckin\?\.moods \|\| \[\]\) \};/, "filling the mood rows records the token against the set they were filled from");
+  assert.match(src, /expected: moodSeen \? moodSeen\.version : seen\.version/, "the mood save posts the mood token, not the settings token");
+  assert.match(src, /ev\?\.primary\?\.icon \? \{ icon: ev\.primary\.icon \} : \{\}/, "the primary link's icon is carried through an event save");
+  assert.match(src, /ev\?\.highlights\?\.photos\?\.\[2\]/, "a third highlights photo is carried through an event save");
+  assert.match(src, /ev\?\.programme\?\.photos\?\.\[2\]/, "a third programme photo is carried through an event save");
+});
