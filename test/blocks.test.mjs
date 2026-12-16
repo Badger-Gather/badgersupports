@@ -9,6 +9,7 @@ import path from "node:path";
 import { blockStyles } from "../ops/build.mjs";
 import { BLOCKS, blockProblems, liveBlocks, renderBlock } from "../src/render/registry.mjs";
 import { makeContext } from "../src/render/context.mjs";
+import { resolveText } from "../src/shared/text.mjs";
 
 const context = (data) => makeContext({ site: {}, media: { items: [] }, data, text: {}, today: "2026-10-20" });
 
@@ -78,6 +79,23 @@ test("a block's own stylesheet is one it names: a missing file or an orphaned on
   delete blocks.mood;
   fs.writeFileSync(path.join(dir, "stray.css"), ".stray {}");
   assert.throws(() => blockStyles(dir, blocks), /src\/styles\/blocks\/stray\.css belongs to no block/);
+});
+
+test("spill, staff, wall and words sections carry their anchor as their id, like the other blocks (Q-1382)", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = makeContext({ site: {}, media: { items: [] }, data: {}, text: resolveText(registry), today: "2026-10-20" });
+  const cases = [
+    { id: "b-spill", type: "spill", title: "SPILL", anchor: "spill-here", primary: { label: "Go", href: "https://badgerspill.org/" } },
+    { id: "b-staff", type: "staff", title: "Staff", anchor: "staff-here", body: ["Words."], signIn: "Sign in" },
+    { id: "b-wall", type: "wall", title: "Wall", anchor: "wall-here", source: "x", contribute: { label: "Add", href: "https://example.org/" } },
+    { id: "b-words", type: "words", title: "Words", anchor: "words-here", items: ["Hope"] },
+  ];
+  for (const b of cases) {
+    const out = String(renderBlock(b, ctx));
+    assert.match(out, new RegExp(`<section[^>]*id="${b.anchor}"`), `${b.type}: the section id is the block's anchor`);
+    const bare = String(renderBlock({ ...b, anchor: undefined }, ctx));
+    assert.match(bare, new RegExp(`<section[^>]*id="${b.id}"`), `${b.type}: without an anchor the section id falls back to the block id`);
+  }
 });
 
 test("the shipped block stylesheets all belong to a block, and go in after blocks.css in the library's order", () => {

@@ -35,7 +35,7 @@ export default {
       : html`<div class="word-cloud" role="tablist" aria-labelledby="${b.id}-h">${items.map((w, i) => w.quote
         ? html`<button type="button" role="tab" class="word-pill ${chip(w, i)}" id="${b.id}-tab-${i}" aria-selected="${i === first ? "true" : "false"}" aria-controls="${b.id}-panel" tabindex="${i === first ? 0 : -1}" data-words-tab data-words-topic="${w.text}" data-words-quote="${w.quote}">${w.text}</button>`
         : html`<span class="${chip(w, i)}">${w.text}</span>`)}</div>`;
-    return html`<section class="words band" aria-labelledby="${b.id}-h" data-block="${b.id}" data-words><div class="wrap">
+    return html`<section class="words band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-words><div class="wrap">
   <h2 id="${b.id}-h">${b.title}</h2>
   ${b.invite ? html`<p class="words-invite">${b.invite}</p>` : ""}
   ${cloud}
