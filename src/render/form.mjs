@@ -91,7 +91,7 @@ function control(q, value, otherValue, aria, t) {
         const now = rankOf(value, o.id);
         return html`<div class="rank-row"><label for="${id}">${o.label}</label><select${attrs({
           id, name: `${q.id}.${o.id}`, required: q.required || null, "aria-label": t("form.rankLabel", { option: o.label }),
-          "aria-describedby": i === 0 ? aria.describedBy : null, "aria-invalid": i === 0 && aria.invalid ? "true" : null,
+          "aria-describedby": aria.describedBy, "aria-invalid": aria.invalid ? "true" : null,
         })}><option value="">${t("form.choose")}</option>${places.map((n) => html`<option${attrs({ value: n, selected: now === n })}>${n}</option>`)}</select></div>`;
       })}</div>`;
     }
@@ -103,9 +103,9 @@ function control(q, value, otherValue, aria, t) {
       return html`<div class="choices">${opts.map((o, i) => html`<label class="choice"><input${attrs({
         type: multi ? "checkbox" : "radio", name: q.id, value: o.id, id: i === 0 ? fid(q) : `${fid(q)}-${o.id}`,
         checked: picked(o.id), required: !multi && q.required ? true : null,
-        "aria-describedby": i === 0 ? aria.describedBy : null, "aria-invalid": i === 0 && aria.invalid ? "true" : null,
+        "aria-describedby": aria.describedBy, "aria-invalid": aria.invalid ? "true" : null,
         "data-other": o.id === OTHER ? "" : null,
-      })}><span>${o.label}</span></label>`)}${q.allowOther ? html`<input${attrs({ type: "text", class: "other-text", name: `${q.id}${OTHER}`, id: `${fid(q)}-other-text`, value: otherValue || "", maxlength: 200, "aria-label": t("form.otherLabel", { label: q.label }) })}>` : ""}</div>`;
+      })}><span>${o.label}</span></label>`)}${q.allowOther ? html`<input${attrs({ type: "text", class: "other-text", name: `${q.id}${OTHER}`, id: `${fid(q)}-other-text`, value: otherValue || "", maxlength: 200, "aria-label": t("form.otherLabel", { label: q.label }), "aria-describedby": aria.describedBy, "aria-invalid": aria.invalid ? "true" : null })}>` : ""}</div>`;
     }
     case "confirm":
       return html`<label class="choice"><input${attrs({ ...common, type: "checkbox", value: "yes", checked: value === "yes" })}><span>${q.confirmText || q.label}</span></label>`;
@@ -146,7 +146,7 @@ function field(def, q, values, errors, t, ctx) {
   const cls = code ? "field has-error" : "field";
   const common = { class: cls, "data-q": q.id, "data-show-if": q.showIf ? JSON.stringify(q.showIf) : null };
   const input = control(q, values[q.id], values[`${q.id}${OTHER}`], aria, t);
-  if (group) return html`<fieldset${attrs(common)}><legend class="q-label">${label}</legend>${help}${err}${input}</fieldset>`;
+  if (group) return html`<fieldset${attrs({ ...common, "aria-describedby": aria.describedBy })}><legend class="q-label">${label}</legend>${help}${err}${input}</fieldset>`;
   // A confirmation's label is its checkbox's words; a heading-like label above it says what it is about.
   if (q.type === "agree") return html`<div${attrs(common)}>${help}${err}${input}</div>`;
   if (q.type === "confirm") return html`<div${attrs(common)}>${q.confirmText ? html`<p class="q-label">${label}</p>` : ""}${help}${err}${input}</div>`;
