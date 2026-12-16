@@ -3957,6 +3957,16 @@
       "text": "Words",
       "where": "Label above the box you type in."
     },
+    "edit.dialog.done": {
+      "group": "staff",
+      "text": "Done",
+      "where": "Edit box: the button that closes a view of the box."
+    },
+    "edit.now": {
+      "group": "staff",
+      "text": "Now:",
+      "where": "Edit box, photo picker: the line naming the photo in place now."
+    },
     "edit.save": {
       "group": "staff",
       "text": "Save",
@@ -4141,6 +4151,11 @@
       "group": "staff",
       "text": "Choose a Photo",
       "where": "Edit box, button that opens the photo library for a photo value."
+    },
+    "edit.photo.now": {
+      "group": "staff",
+      "text": "Now",
+      "where": "Edit box, photo picker: the tag on the photo in place now."
     },
     "edit.error.empty": {
       "group": "staff",

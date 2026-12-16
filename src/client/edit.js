@@ -212,40 +212,70 @@ const when = (at) => new Date(at).toLocaleString("en-US", { timeZone: "America/C
 /* The control for an entry: the words' box, or one that fits a value of its kind. Same id, so the label
    and the form read it the same way. */
 /* A photo value's control (WF89-83): the photo now in place, shown at reading size, and the
-   library as a grid of pictures with captions — the staff console's photo picker, in the edit
+   library behind the Choose a Photo button — the staff console's photo picker, in the edit
    box. The wrapper reads and writes like the input it replaces: `.value` is the photo's id.
-   With no library in the answer, the plain text input below stands in, as before. */
+   With no library in the answer, the plain text input below stands in, as before.
+   The picker is its own view of the box (Q-1436): pictures only — a photo's description is
+   its tile's name for a screen reader and its tooltip, said in words once, in the Now line —
+   the photo in place ringed and tagged, and one Done back to the photo box. Picking a tile
+   moves the ring; Done is what leaves, and the box's own Save still saves the pick. */
 function photoControl(entry) {
   if (!library.length) return el("input", { id: "edit-d-v", type: "text", maxLength: 500, spellcheck: false });
   const pick = el("div", { className: "photo-pick", id: "edit-d-v", tabIndex: -1 });
   let current = entry.current || "";
   const img = el("img", { className: "photo-pick-img", alt: "", width: 192, height: 144 });
   const cap = el("p", { className: "photo-pick-cap" });
-  const grid = el("div", { className: "photo-pick-grid", hidden: true });
+  const chosen = el("div", { className: "photo-pick-chosen" }, img, cap);
+  const nowImg = el("img", { className: "photo-pick-now-img", alt: "", width: 48, height: 36 });
+  const nowCap = el("span", { className: "photo-pick-now-cap" });
+  const nowLine = el("p", { className: "photo-pick-now" }, el("strong", { textContent: t("edit.now") }), " ", nowImg, nowCap);
+  const grid = el("div", { className: "photo-pick-grid" });
   grid.setAttribute("role", "radiogroup");
+  grid.setAttribute("aria-label", t("edit.photo.choose"));
   const tiles = [];
   const draw = () => {
     const p = library.find((x) => x.id === current);
     img.hidden = !p;
     if (p) img.src = p.src;
     cap.textContent = p ? (p.alt || p.id) : current;
+    nowImg.hidden = !p;
+    if (p) nowImg.src = p.src;
+    nowCap.textContent = p ? (p.alt || p.id) : current;
     for (const [id, tile] of tiles) { tile.classList.toggle("is-chosen", id === current); tile.setAttribute("aria-checked", String(id === current)); }
   };
+  const pickerDone = el("button", { type: "button", className: "btn", textContent: t("edit.dialog.done") });
+  const picker = el("div", { className: "photo-picker", hidden: true }, nowLine, grid,
+    el("div", { className: "photo-picker-actions" }, pickerDone));
   const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.photo.choose") });
   toggle.setAttribute("aria-expanded", "false");
-  toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
+  const toggleRow = el("div", {}, toggle);
+  const setPicker = (on) => {
+    picker.hidden = !on;
+    chosen.hidden = on;
+    toggleRow.hidden = on;
+    toggle.setAttribute("aria-expanded", String(on));
+    const d = ui.dialog;
+    if (d) {
+      d.box.classList.toggle("edit-dialog--picker", on);
+      d.heading.textContent = on ? t("edit.photo.choose") : t("edit.dialog.title");
+    }
+    (on ? (tiles.find(([, tile]) => tile.classList.contains("is-chosen"))?.[1] || pickerDone) : toggle).focus();
+  };
+  toggle.addEventListener("click", () => setPicker(true));
+  pickerDone.addEventListener("click", () => setPicker(false));
   for (const p of library) {
     const tile = el("button", { type: "button", className: "photo-tile" },
       el("img", { src: p.src, alt: "", width: 144, height: 108, loading: "lazy" }),
-      el("span", { className: "photo-tile-cap", textContent: p.alt || p.id }));
+      el("span", { className: "photo-tile-now", textContent: t("edit.photo.now") }));
     tile.setAttribute("role", "radio");
     tile.setAttribute("aria-checked", "false");
+    tile.setAttribute("aria-label", p.alt || p.id);
     tile.title = p.alt || p.id;
-    tile.addEventListener("click", () => { current = p.id; draw(); grid.hidden = true; toggle.setAttribute("aria-expanded", "false"); });
+    tile.addEventListener("click", () => { current = p.id; draw(); });
     tiles.push([p.id, tile]);
     grid.append(tile);
   }
-  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", {}, toggle), grid);
+  pick.append(chosen, toggleRow, picker);
   Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
   draw();
   return pick;
@@ -333,6 +363,10 @@ function open(entry, from) {
   d.section.open = false;
   d.sectionTitle.textContent = t("edit.section.title", { n: others.length });
   d.sectionList.replaceChildren(el("ul", {}, ...others.map((e) => el("li", {}, pickButton(e, from)))));
+  /* A box closed while its photo picker was up (Q-1436) reopens on the photo, under
+     the box's own title: the picker view never carries into the next open. */
+  d.box.classList.remove("edit-dialog--picker");
+  d.heading.textContent = t("edit.dialog.title");
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
   d.original.textContent = t("edit.original", { words: entry.original });
@@ -1148,8 +1182,9 @@ function build() {
   const sectionTitle = el("summary");
   const sectionList = el("div", { className: "edit-section-list" });
   const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
+  const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
   const form = el("form", { className: "edit-form" },
-    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, strip, key,
+    heading, where, strip, key,
     el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
     el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
@@ -1173,7 +1208,7 @@ function build() {
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, heading, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
   drawBar();
 }
 

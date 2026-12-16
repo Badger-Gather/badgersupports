@@ -3895,3 +3895,18 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .res-tgroup { display: grid; gap: var(--s1); }
 .res-tgroup-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
 .res-tgroup-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+/* Q-1436: the photo library picker as its own view of the box. The box widens a
+   little while the picker is up; the tiles are pictures only, the one in place
+   ringed (the .photo-tile.is-chosen ring above) and tagged NOW, its description
+   said once in the Now line, and the view's Done is the filled pill. */
+.edit-dialog--picker { width: min(38rem, calc(100vw - (2 * var(--s4)))) }
+.photo-picker[hidden] { display: none }
+.photo-pick-chosen[hidden] { display: none }
+.photo-pick-now { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3) }
+.photo-pick-now-img { width: 3rem; height: 2.25rem; object-fit: cover; border-radius: var(--r2) }
+.photo-tile { position: relative }
+.photo-tile-now { display: none; position: absolute; top: var(--s2); left: var(--s2); padding: 0 var(--s2); border-radius: 999px; background: var(--accent); color: var(--cream); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.7 }
+.photo-tile.is-chosen .photo-tile-now { display: block }
+.photo-picker-actions { display: flex; justify-content: flex-end; margin-top: var(--s4) }
+.photo-picker-actions .btn { border-radius: 999px; padding-inline: var(--s5) }
