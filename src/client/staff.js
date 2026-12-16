@@ -919,15 +919,13 @@ function previewBox() {
 const SECTION_ERRORS = { "section.head": "head", "section.kind": "kind", "section.linked": "linked", "section.words": "words", "section.title": "title" };
 function sectionsBox(me, changed) {
   const heading = el("h3", { id: "staff-sections-h", tabIndex: -1 });
-  const pageBar = el("div", { className: "staff-actions" });
-  const pageSlot = el("div");
   const problem = el("div", { hidden: true });
   const list = el("ol", { className: "staff-menu staff-sections" });
   const save = el("button", { type: "button", className: "btn", textContent: t("staff.sections.save") });
   const confirm = el("div", { className: "staff-drawer", hidden: true });
   const retired = el("div");
   const addWrap = el("div");
-  const box = el("div", { className: "staff-form staff-sections-box", hidden: true }, heading, pageBar, pageSlot, problem, list, el("div", { className: "staff-actions" }, save), confirm, retired, addWrap);
+  const box = el("div", { className: "staff-form staff-sections-box", hidden: true }, heading, problem, list, el("div", { className: "staff-actions" }, save), confirm, retired, addWrap);
   box.setAttribute("role", "region");
   box.setAttribute("aria-labelledby", "staff-sections-h");
   let page = null, now = null, order = [];
@@ -1018,7 +1016,6 @@ function sectionsBox(me, changed) {
   save.addEventListener("click", () => send(save, { action: "sectionOrder", order: order.map((x) => x.id) }, t("staff.sections.done.order")));
   return {
     box,
-    attach(nodes, drawer) { pageBar.replaceChildren(...nodes); pageSlot.replaceChildren(drawer); },
     async show(p) {
       page = p;
       problem.hidden = true;
@@ -1101,7 +1098,7 @@ function pagesSection(me, onData) {
     const button = (words, onclick) => actions.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick }));
     const sideButton = (words, onclick) => side.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick }));
     if (p.state !== "retired") button(t("staff.pages.preview"), () => preview.show(p));
-    if (p.state !== "retired" && p.sections && me.canEdit) button(t("staff.sections.open"), () => { sections.show(p); sections.attach(side, drawer); });
+    if (p.state !== "retired" && p.sections && me.canEdit) button(t("staff.sections.open"), () => sections.show(p));
     if (!p.fixed && me.canEdit) sideButton(t("staff.pages.copy"), () => {
       const title = textInput(p.title), where = textInput(p.path, { spellcheck: false });
       open(form([field(t("staff.pages.field.title"), title), field(t("staff.pages.field.path"), where)], t("staff.pages.copy.button"),
@@ -1133,7 +1130,11 @@ function pagesSection(me, onData) {
     });
     return el("li", { className: "staff-form" },
       el("h3", {}, p.title, el("span", { className: `staff-chip ${STATE_CHIP[p.state]}`, textContent: t(`staff.pages.state.${p.state}`) })),
-      el("p", { textContent: p.path }), actions.length && el("div", { className: "staff-actions" }, ...actions), drawer);
+      el("p", { textContent: p.path }), actions.length && el("div", { className: "staff-actions" }, ...actions),
+      /* The page's own actions stand on the card itself (Q-1409): they were
+         inserted into the sections box's bar only when Sections was opened,
+         so a card never opened that way carried none of them in the DOM. */
+      side.length && el("div", { className: "staff-actions" }, ...side), drawer);
   }
 
   /* The menu, reordered here and saved once. Up and Down move an entry within its level; an entry taken off is listed
@@ -1361,7 +1362,15 @@ function settingsSection(me) {
     remove.addEventListener("click", () => { row.remove(); moodSync(); });
     return row;
   }
-  const moodSlug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "feeling";
+  const moodSlug = (s) => {
+    const slug = s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!slug) return "feeling";
+    /* The server's own check wants an id that starts with a letter and runs to
+       at most 40 characters (MOOD_ID_RE and MOOD_LIMITS in
+       src/shared/structure.mjs): a numeric label would otherwise be given an
+       id its own save rejects (Q-1409). */
+    return (/^[a-z]/.test(slug) ? slug : `feeling_${slug}`).slice(0, 40);
+  };
   function collectMood() {
     const used = new Set();
     return [...moodRowsBox.children].map((row) => {
