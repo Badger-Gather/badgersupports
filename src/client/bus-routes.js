@@ -146,13 +146,21 @@ if (root) {
   const alertsBox = root.querySelector("[data-bus-alerts]");
   const panelRows = [...root.querySelectorAll("[data-bus-panel-rows]")];
   let panelBody = null;
+  /* An alert's address comes from the transit feed, so it is used as a link only
+     when it is a web address: anything else the feed carries — a javascript:
+     address above all — is not a link at all, and the header stands as text
+     (Q-1398). */
+  const webAddress = (u) => {
+    try { const p = new URL(u); return p.protocol === "http:" || p.protocol === "https:" ? u : null; } catch { return null; }
+  };
   function renderAlerts(alerts, box = alertsBox) {
     box.replaceChildren();
     if (!alerts || !alerts.length) { box.hidden = true; return; }
     for (const a of alerts) {
       const boxEl = el("div", "bus-alert");
       const head = el("p", "bus-alert-head");
-      if (a.url) { const link = el("a", "", a.header || ""); link.href = a.url; head.append(link); }
+      const url = a.url ? webAddress(a.url) : null;
+      if (url) { const link = el("a", "", a.header || ""); link.href = url; head.append(link); }
       else head.textContent = a.header || "";
       boxEl.append(head);
       if (a.description) boxEl.append(el("p", "bus-alert-body", a.description));
@@ -343,8 +351,11 @@ if (root) {
       const s = data.stops[si];
       if (!s) continue;
       const sel = si === state.stop;
+      /* The stop's name reaches the tooltip as a text node, never as a string:
+         Leaflet reads string content as markup, and a stop name comes from the
+         feed, so markup in a name would be drawn as markup (Q-1398). */
       L.circleMarker([s.lat, s.lon], { radius: sel ? 8 : 5, color: `#${route.color}`, weight: 3, fillColor: sel ? `#${route.color}` : "#FFFFFF", fillOpacity: 1 })
-        .addTo(routeLayer).bindTooltip(s.name);
+        .addTo(routeLayer).bindTooltip(document.createTextNode(s.name));
     }
     if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.05));
     loadBuses();

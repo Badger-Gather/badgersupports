@@ -185,3 +185,12 @@ test("round 3: junk stops and routes do not read Metro's feeds", async () => {
   assert.deepEqual(veh.vehicles, []);
   assert.equal(reads, 0, "neither junk ask read a feed");
 });
+
+test("Q-1398: alert addresses are scheme-checked before they become links, and stop names reach tooltips as text", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  assert.match(src, /const webAddress = \(u\) => \{\s*\n\s*try \{ const p = new URL\(u\); return p\.protocol === "http:" \|\| p\.protocol === "https:" \? u : null; \} catch \{ return null; \}\s*\n\s*\};/, "the feed address is checked against the web schemes");
+  assert.match(src, /const url = a\.url \? webAddress\(a\.url\) : null;\s*\n\s*if \(url\) \{ const link = el\("a", "", a\.header \|\| ""\); link\.href = url;/, "only a checked address becomes an href");
+  assert.doesNotMatch(src, /link\.href = a\.url/, "the raw feed address is never assigned");
+  assert.match(src, /bindTooltip\(document\.createTextNode\(s\.name\)\)/, "the stop name is bound as a text node");
+  assert.doesNotMatch(src, /bindTooltip\(s\.name\)/, "never as a string Leaflet would read as markup");
+});
