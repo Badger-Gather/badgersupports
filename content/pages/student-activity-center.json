@@ -1,0 +1,257 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-student-activity-center",
+  "path": "/initiatives/student-activity-center/",
+  "title": "Student Activity Center",
+  "description": "Find the Student Activity Center on floors 3–4 and student services at 333 East Campus Mall, with office locations and directions.",
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-sac-head",
+      "frame": "panel",
+      "type": "pagehead",
+      "title": "333 East Campus Mall",
+      "label": "University Square",
+      "links": [
+        {
+          "label": "Directions to the Student Mental Health Hub",
+          "href": "/directions/sac-mhh/"
+        },
+        {
+          "label": "University Square Directory",
+          "href": "/initiatives/university-square/"
+        },
+        {
+          "label": "Rooms and Directions",
+          "href": "/directions/"
+        }
+      ]
+    },
+    {
+      "id": "b-sac-find",
+      "type": "text",
+      "title": "Find a Service",
+      "body": [
+        "The Student Activity Center occupies floors 3–4 of 333 East Campus Mall. Other student services are on the upper floors. Choose a service below, then open its website for current hours, appointments and arrival information."
+      ],
+      "linksStyle": "cards",
+      "links": [
+        {
+          "label": "The Hub, Food Pantry and Printing",
+          "href": "#floor-3"
+        },
+        {
+          "label": "Student Organizations and Radio",
+          "href": "#floor-4"
+        },
+        {
+          "label": "Medical Services",
+          "href": "#floor-5"
+        },
+        {
+          "label": "Mental Health Services",
+          "href": "#floor-7"
+        },
+        {
+          "label": "Health Information Management",
+          "href": "#floor-8"
+        },
+        {
+          "label": "Office of Student Financial Aid",
+          "href": "#floor-9"
+        },
+        {
+          "label": "Tuition Payment Options",
+          "href": "#floor-10"
+        },
+        {
+          "label": "Enrollment, Transcripts and Student Records",
+          "href": "#floor-11"
+        }
+      ],
+      "frame": "quiet"
+    },
+    {
+      "id": "b-sac-floors",
+      "frame": "quiet",
+      "type": "directory",
+      "title": "Student Services Tower Directory",
+      "groups": [
+        {
+          "id": "floor-3",
+          "title": "Floor 3",
+          "label": "Student Activity Center",
+          "items": [
+            {
+              "name": "Student Mental Health Hub",
+              "href": "/directions/sac-mhh/",
+              "address": "Third floor; see the Hub directions for arrival information"
+            },
+            {
+              "name": "The Open Seat Food Pantry",
+              "href": "https://basicneeds.students.wisc.edu/the-open-seat/",
+              "address": "Room 3136; appointments through The Open Seat"
+            },
+            {
+              "name": "SOLI Student Organization Support",
+              "href": "https://soli.wisc.edu/about-us/",
+              "address": "Third floor"
+            },
+            {
+              "name": "Print & Resource Center",
+              "href": "https://soli.wisc.edu/about-print-resource-center/",
+              "address": "Room 3303"
+            }
+          ]
+        },
+        {
+          "id": "floor-4",
+          "title": "Floor 4",
+          "label": "Student Activity Center",
+          "items": [
+            {
+              "name": "Associated Students of Madison",
+              "href": "https://asm.wisc.edu/",
+              "address": "Fourth floor"
+            },
+            {
+              "name": "WSUM 91.7 FM",
+              "href": "https://wsum.org/contact/",
+              "address": "Suite 4100"
+            },
+            {
+              "name": "SAC Rooms and Student Organization Spaces",
+              "address": "See the SAC page for room and office information",
+              "href": "https://soli.wisc.edu/student-activity-center-sac/"
+            }
+          ]
+        },
+        {
+          "id": "floor-5",
+          "title": "Floors 5–6",
+          "label": "UHS Medical Services",
+          "items": [
+            {
+              "name": "UHS Medical Care",
+              "address": "333 East Campus Mall, floors 5–6; check your appointment for the clinic and room",
+              "href": "https://www.uhs.wisc.edu/medical/"
+            }
+          ]
+        },
+        {
+          "id": "floor-6",
+          "title": "UHS Visit Information",
+          "label": "For appointments on floors 5–6",
+          "items": [
+            {
+              "name": "UHS Appointments",
+              "href": "https://www.uhs.wisc.edu/make-an-appointment/"
+            },
+            {
+              "name": "UHS Hours and Locations",
+              "href": "https://www.uhs.wisc.edu/about/hours-locations/"
+            }
+          ]
+        },
+        {
+          "id": "floor-7",
+          "title": "Floor 7",
+          "label": "UHS Mental Health Services",
+          "items": [
+            {
+              "name": "UHS Mental Health and Counseling",
+              "address": "Seventh floor; check your appointment for the room",
+              "href": "https://www.uhs.wisc.edu/mental-health/"
+            }
+          ]
+        },
+        {
+          "id": "floor-8",
+          "title": "Floor 8",
+          "label": "UHS Billing, Health Records and Insurance",
+          "items": [
+            {
+              "name": "UHS Costs and Billing",
+              "address": "Room 8801",
+              "href": "https://www.uhs.wisc.edu/about/costs/"
+            },
+            {
+              "name": "Health Information Management",
+              "address": "Eighth floor",
+              "href": "https://www.uhs.wisc.edu/health-information-management/"
+            },
+            {
+              "name": "Student Health Insurance Plan (SHIP)",
+              "address": "Eighth floor",
+              "href": "https://www.uhs.wisc.edu/ship/"
+            }
+          ]
+        },
+        {
+          "id": "floor-9",
+          "title": "Floor 9",
+          "label": "Office of Student Financial Aid",
+          "items": [
+            {
+              "name": "Office of Student Financial Aid",
+              "address": "Suite 9701",
+              "href": "https://financialaid.wisc.edu/"
+            }
+          ]
+        },
+        {
+          "id": "floor-10",
+          "title": "Floor 10",
+          "label": "Bursar's Office",
+          "items": [
+            {
+              "name": "Bursar's Office",
+              "address": "Suite 10501; see the office website for service options",
+              "href": "https://bursar.wisc.edu/about"
+            },
+            {
+              "name": "Tuition Payment Options",
+              "address": "Online and drop-box instructions",
+              "href": "https://bursar.wisc.edu/student-tuition-account/payment-methods"
+            }
+          ]
+        },
+        {
+          "id": "floor-11",
+          "title": "Floor 11",
+          "label": "Office of the Registrar",
+          "items": [
+            {
+              "name": "Office of the Registrar",
+              "address": "Suite 11101; see contact information before visiting",
+              "href": "https://registrar.wisc.edu/contact/"
+            },
+            {
+              "name": "Enrollment, Transcripts and Student Records",
+              "href": "https://registrar.wisc.edu/"
+            }
+          ]
+        }
+      ],
+      "lead": "Office and service locations are listed below. Follow your appointment instructions for the room you should visit.",
+      "links": [
+        {
+          "label": "UHS Survivor Services",
+          "href": "https://www.uhs.wisc.edu/survivor-services/"
+        },
+        {
+          "label": "UHS Prevention and Campus Health",
+          "href": "https://www.uhs.wisc.edu/prevention/"
+        },
+        {
+          "label": "SOLI Leadership and Programming — 353 East Campus Mall",
+          "href": "https://soli.wisc.edu/about-us/"
+        },
+        {
+          "label": "Back to Find a Service",
+          "href": "#b-sac-find-h"
+        }
+      ]
+    }
+  ]
+}
