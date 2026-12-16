@@ -3906,7 +3906,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .photo-pick-now { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3) }
 .photo-pick-now-img { width: 3rem; height: 2.25rem; object-fit: cover; border-radius: var(--r2) }
 .photo-tile { position: relative }
-.photo-tile-now { display: none; position: absolute; top: var(--s2); left: var(--s2); padding: 0 var(--s2); border-radius: 999px; background: var(--accent); color: var(--cream); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.7 }
+.photo-tile-now { display: none; position: absolute; top: var(--s2); left: var(--s2); padding: 0 var(--s2); border-radius: 999px; background: var(--accent); color: var(--cream); font-size: .875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.7 }
 .photo-tile.is-chosen .photo-tile-now { display: block }
 .photo-picker-actions { display: flex; justify-content: flex-end; margin-top: var(--s4) }
 .photo-picker-actions .btn { border-radius: 999px; padding-inline: var(--s5) }
