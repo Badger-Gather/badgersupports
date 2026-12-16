@@ -292,7 +292,9 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     const r = await fetch(url, { headers: { accept: "application/json" } });
     if (!r.ok) throw new Error(String(r.status));
     const got = await r.json();
-    const doc = new DOMParser().parseFromString((got.cards || []).join(""), "text/html");
+    /* The live answer carries its cards as one joined string (Q-1330); the build file
+       carries the same cards as a list of strings. Either shape parses the same. */
+    const doc = new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html");
     if (!doc.body.querySelector("[data-res]")) throw new Error("empty");
     return doc;
   };
