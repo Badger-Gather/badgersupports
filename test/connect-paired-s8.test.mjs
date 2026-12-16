@@ -65,7 +65,7 @@ test.describe("published pages read Connect", { skip }, () => {
     site.render.alumniSource.enabled = true;
     useContent(site); useConnect(c.cfg); pages.useDist(out); useStore(memoryStore());
   });
-  // Each read is a fresh minute: the legal reader keeps an answer for one (netlify/lib/legal.mjs).
+  // Each page draw forgets the held legal answer first: the legal reader otherwise keeps an answer for five minutes (netlify/lib/legal.mjs).
   const page = async (p) => { (await import("../netlify/lib/legal.mjs")).forgetLegal(); return (await pages.handlePage(new Request(`https://site.test${p}`), { today: "2026-11-09" })).text(); };
 
   test("alumni history: Connect's saved list shows, and the next save shows without a publish", async () => {
