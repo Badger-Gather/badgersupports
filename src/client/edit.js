@@ -346,7 +346,7 @@ function open(entry, from) {
   /* The minimal box for words (Q-1433): titled with the name of the place being edited
      (a words entry's section, its `where` — words carry no field label of their own), the
      round close instead of Cancel, Put Back the Original as the action row's pill beside
-     one filled Done, and the original line, the saved-by line, the section settings and
+     one filled Done, and the original line, the key line, the saved-by line, the section settings and
      Earlier Versions folded under More options. Nothing is dropped, only re-shelved, and
      the save is the same save. Any other kind gets the box exactly as it was: the
      shelving is undone here on every open that is not words. */
@@ -358,13 +358,13 @@ function open(entry, from) {
   d.more.open = false;
   d.cancel.hidden = words;
   d.label.hidden = words;
-  d.key.hidden = words;
   if (words) {
     d.where.hidden = true;
-    d.more.append(d.original, d.by, d.section, d.history);
+    d.more.append(d.original, d.key, d.by, d.section, d.history);
     d.save.textContent = t("edit.dialog.done");
   } else {
     d.form.insertBefore(d.original, d.currentLine);
+    d.form.insertBefore(d.key, d.label);
     d.form.insertBefore(d.by, d.status);
     d.form.insertBefore(d.section, d.more);
     d.form.insertBefore(d.history, d.more);
@@ -1201,7 +1201,7 @@ function build() {
      pieces on every open. */
   const closeX = el("button", { type: "button", className: "edit-x", hidden: true }, xIcon());
   closeX.setAttribute("aria-label", t("edit.close"));
-  const moreFold = el("details", { className: "edit-more", hidden: true }, el("summary", { textContent: t("edit.dialog.more") }));
+  const moreFold = el("details", { className: "edit-fold", hidden: true }, el("summary", { textContent: t("edit.dialog.more") }));
   const form = el("form", { className: "edit-form" },
     heading, where, strip, key,
     label, value, original, currentLine, by, status,

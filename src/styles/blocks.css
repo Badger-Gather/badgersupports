@@ -3911,6 +3911,6 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-dialog--minimal .edit-actions .btn--quiet { background: var(--accent-tint); border: 2px solid var(--accent); color: var(--accent); border-radius: 999px; padding: var(--s2) var(--s4); font-weight: 700; }
 .edit-dialog--minimal .edit-actions .btn[type="submit"] { border-radius: 999px; padding-inline: var(--s5); }
 .edit-dialog--minimal .edit-status:empty { display: none; }
-.edit-dialog--minimal .edit-more { border-top: var(--hairline); padding-top: var(--s3); }
-.edit-dialog--minimal .edit-more > summary { color: var(--muted); font-weight: 600; cursor: pointer; }
-.edit-dialog--minimal .edit-more > :not(summary) { margin-top: var(--s3); }
+.edit-dialog--minimal .edit-fold { border-top: var(--hairline); padding-top: var(--s3); }
+.edit-dialog--minimal .edit-fold > summary { color: var(--muted); font-weight: 600; cursor: pointer; }
+.edit-dialog--minimal .edit-fold > :not(summary) { margin-top: var(--s3); }
