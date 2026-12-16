@@ -25,6 +25,7 @@
 import { t } from "./text.js";
 import { eventState } from "./event-state.mjs";
 import { createIdlePoll } from "./idle-poll.js";
+import { deadline } from "./fetch-timeout.js";
 
 const waitingMarks = new WeakSet();
 function markEvent(ev, now) {
@@ -115,6 +116,11 @@ const keys = (parts) => parts.map((p) => p.dataset.live).join(" ");
    block's own words and photos, which change only with a publish, and other scripts (strip.js) may
    have touched it. */
 function put(id, markup) {
+  /* An answer applied directly retires any older answer still held for the section:
+     the held one's watcher would otherwise put the stale markup over this newer
+     one the next time focus leaves (Q-1399). The watcher's own call here finds
+     nothing held — it takes its answer out before it calls. */
+  held.delete(id);
   const was = sections.get(id);
   if (!was || !was.el.isConnected) return;
   if (!markup) { was.el.hidden = true; was.html = ""; was.live = []; return; }
@@ -164,7 +170,11 @@ let asked = 0;   // the newest ask; an answer to an older one is dropped
    (idle-poll.js): an unchanged page backs the asking off. */
 function ask() {
   const mine = ++asked;
-  return fetch(`/api/events/${encodeURIComponent(document.body.dataset.page)}`, { headers: { accept: "application/json" }, credentials: "omit" })
+  /* The ask runs under the shared deadline: the idle rhythm waits for the poll's
+     answer before it schedules the next one, so a refresh that hangs without a
+     limit would block every later poll behind it (Q-1399). */
+  const limit = deadline();
+  return fetch(`/api/events/${encodeURIComponent(document.body.dataset.page)}`, { headers: { accept: "application/json" }, credentials: "omit", signal: limit.signal })
     .then((r) => (r.ok ? r.json() : null))
     .then((reply) => {
       if (mine !== asked || !reply?.ok || !reply.blocks || typeof reply.blocks !== "object") return null;
@@ -172,7 +182,8 @@ function ask() {
       mark();
       return JSON.stringify(reply.blocks);
     })
-    .catch(() => null);
+    .catch(() => null)
+    .finally(() => limit.clear());
 }
 
 /* The page's own blocks as the rhythm's first answer, fingerprinted the way ask()
