@@ -9,6 +9,7 @@ import path from "node:path";
 import { blockStyles } from "../ops/build.mjs";
 import { BLOCKS, blockProblems, liveBlocks, renderBlock } from "../src/render/registry.mjs";
 import { makeContext } from "../src/render/context.mjs";
+import { resolveText } from "../src/shared/text.mjs";
 
 const context = (data) => makeContext({ site: {}, media: { items: [] }, data, text: {}, today: "2026-10-20" });
 
@@ -78,6 +79,18 @@ test("a block's own stylesheet is one it names: a missing file or an orphaned on
   delete blocks.mood;
   fs.writeFileSync(path.join(dir, "stray.css"), ".stray {}");
   assert.throws(() => blockStyles(dir, blocks), /src\/styles\/blocks\/stray\.css belongs to no block/);
+});
+
+test("the courses block shows its empty state when no interest gathers a course (Q-1374)", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const block = { id: "b-courses", type: "courses", title: "Discover Classes" };
+  const course = { id: "c1", subject: "ART", number: "100", title: "Drawing", credits: "3", open: "Fall 2026", interests: ["nature"] };
+  const emptyRender = String(renderBlock(block, ctx({ courses: [], courseInterests: [] })));
+  assert.equal(String(renderBlock(block, ctx({ courses: [course], courseInterests: [] }))), emptyRender, "an empty interest list renders the empty state, not a throw");
+  assert.equal(String(renderBlock(block, ctx({ courses: [course], courseInterests: [{ id: "music", label: "Music" }] }))), emptyRender, "an interest no course names renders the empty state, not a throw");
+  const live = String(renderBlock(block, ctx({ courses: [course], courseInterests: [{ id: "nature", label: "Nature" }] })));
+  assert.match(live, /data-cls-group="nature"/, "a matching interest still renders its group");
 });
 
 test("the shipped block stylesheets all belong to a block, and go in after blocks.css in the library's order", () => {
