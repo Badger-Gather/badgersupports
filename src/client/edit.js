@@ -316,6 +316,24 @@ function pickButton(e, from) {
 
 function open(entry, from) {
   if (!entry) return;
+  /* Switching targets with unsaved words in the box asks first (Q-1412): the
+     discard guard stood only on Cancel and Escape, so the box's own pick
+     buttons replaced the entry and silently threw the typed words away. The
+     ask is the close guard's own — keep editing, or discard and switch. */
+  if (opened && ui?.dialog.box.open && entry.target !== opened.entry.target && ui.dialog.value.value !== opened.initial) {
+    const d = ui.dialog;
+    const keep = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.keep") });
+    const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
+    keep.addEventListener("click", () => { d.status.textContent = ""; d.value.focus(); });
+    drop.addEventListener("click", () => showEntry(entry, from));
+    d.status.replaceChildren(t("edit.discard.ask"), " ", keep, " ", drop);
+    keep.focus();
+    return;
+  }
+  showEntry(entry, from);
+}
+
+function showEntry(entry, from) {
   opened = { entry, from, initial: entry.current };
   const d = ui.dialog;
   const fresh = control(entry);
@@ -636,10 +654,14 @@ async function checkNotes() {
 async function toggleNotes() {
   if (notesOn) { notesOff(); drawBar(); return; }
   if (!await loadNotes()) return;
+  /* Editing may have ended while the notes loaded (Q-1412): the activation
+     does not land on a session that is over. */
+  if (!editing) return;
   notesOn = true;
   drawPins();
   drawBar();
   await checkNotes();
+  if (!editing) return;
   drawPins();
   drawBar();
 }
@@ -922,9 +944,14 @@ async function copyNotes() {
      answers through the bar's status line, with the count of open notes, on either path that
      can succeed; a copy that did not work says that instead. The words copied do not change
      by a character. */
-  const count = openNotes().length;
+  /* The versions that reached the clipboard are the notes as the copied words
+     read them, snapshotted before any await (Q-1412): the marker is written
+     from this list, never from the notes as they stand when the write lands. */
+  const snapshot = openNotes().map((n) => [n.id, textHash(n.text)]);
+  const count = snapshot.length;
   const said = () => say(t(count === 1 ? "edit.notes.copiedOne" : "edit.notes.copiedMany", { n: count }));
-  try { await navigator.clipboard.writeText(text); said(); }
+  let reached = false;
+  try { await navigator.clipboard.writeText(text); reached = true; said(); }
   catch {
     const area = el("textarea", { value: text });
     document.body.append(area);
@@ -932,20 +959,20 @@ async function copyNotes() {
     let okCopy = false;
     try { okCopy = document.execCommand("copy"); } catch { okCopy = false; }
     area.remove();
-    if (okCopy) said(); else say(t("edit.notes.copyFailed"));
+    if (okCopy) { reached = true; said(); } else say(t("edit.notes.copyFailed"));
   }
-  await markCopied();
-  clearedUnseen = 0;
+  /* Only a copy that worked acknowledges the notes (Q-1412): a failed write
+     leaves them reading new, and the cleared count standing. */
+  if (reached) { await markCopied(snapshot); clearedUnseen = 0; }
   drawBar();
 }
 
-/* After a copy, the marker is written: the open notes' ids with a hash of each one's words,
-   kept on the server per editor, so another editor's note — or a note whose words changed —
+/* After a copy, the marker is written: the copied notes' ids with a hash of each one's words
+   as copied, kept on the server per editor, so another editor's note — or a note whose words changed —
    reads as new on the next load, on any device. A failed write leaves the notes reading
    new; it never blocks the copy. Copying from the open list clears its marks at once. */
-async function markCopied() {
-  const copied = {};
-  for (const note of openNotes()) copied[note.id] = textHash(note.text);
+async function markCopied(snapshot) {
+  const copied = Object.fromEntries(snapshot);
   const r = await call("/api/staff/notes/copied", { copied }).catch(() => ({ status: 0, body: {} }));
   if (r.status === 200 && r.body.ok) {
     notesCopied = r.body.copied && typeof r.body.copied === "object" ? r.body.copied : copied;
@@ -1104,7 +1131,13 @@ function build() {
     const r = await call("/api/staff/refresh", {}).catch(() => ({ status: 0, body: {} }));
     refresh.removeAttribute("aria-busy");
     refresh.textContent = label;
-    if (r.status === 200) { me.waiting = 0; drawBar(); say(t("edit.refreshed")); return; }
+    if (r.status === 200) {
+      /* A 200 can carry a failed publish or purge inside it (Q-1412): the
+         refresh did not take, so the waiting count stands and the bar says
+         the update did not reach the site instead of reporting success. */
+      if (r.body.publishError || r.body.purgeError) { say(t("edit.savedFailed")); return; }
+      me.waiting = 0; drawBar(); say(t("edit.refreshed")); return;
+    }
     if (r.status === 429) {
       /* Worded from the answer (WF89-86): a refresh by another editor at a named time already
          covers everything saved before it; the per-person cap names itself. */

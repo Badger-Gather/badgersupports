@@ -241,3 +241,18 @@ test("a marker names only notes the document holds, and a later copy replaces it
   assert.equal(again.status, 200);
   assert.deepEqual((await again.json()).copied, {}, "copying with no open notes leaves an empty marker");
 });
+
+test("Q-1412: copies acknowledge only on success and mark the clipboard snapshot, target switches ask before discarding, a pending Notes activation dies with editing, and refresh reports a failed publish or purge", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/edit.js"), "utf8");
+  const copy = src.slice(src.indexOf("async function copyNotes"), src.indexOf("async function markCopied"));
+  assert.match(copy, /const snapshot = openNotes\(\)\.map\(\(n\) => \[n\.id, textHash\(n\.text\)\]\)/, "the copied versions are snapshotted before the clipboard awaits");
+  assert.match(copy, /if \(reached\) \{ await markCopied\(snapshot\); clearedUnseen = 0; \}/, "the marker and the cleared count move only when the copy reached the clipboard");
+  const mark = src.slice(src.indexOf("async function markCopied"), src.indexOf("/* ---------- the bar"));
+  assert.match(mark, /const copied = Object\.fromEntries\(snapshot\);/, "the marker is written from the snapshot, not the live notes");
+  const open = src.slice(src.indexOf("function open(entry, from)"), src.indexOf("function showEntry"));
+  assert.match(open, /ui\.dialog\.value\.value !== opened\.initial/, "switching targets checks the box for unsaved words");
+  assert.match(open, /edit\.discard\.ask/, "the switch asks with the close guard's own words");
+  const toggle = src.slice(src.indexOf("async function toggleNotes"), src.indexOf("function notesOff"));
+  assert.match(toggle, /if \(!await loadNotes\(\)\) return;\n  \/\* Editing may have ended[\s\S]*?if \(!editing\) return;/, "the activation is cancelled when editing ended during the load");
+  assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError\) \{ say\(t\("edit\.savedFailed"\)\); return; \}/, "a refresh whose publish or purge failed says so instead of reporting success");
+});
