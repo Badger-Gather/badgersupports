@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1328 keys. Keys are permanent. Required text cannot be published empty; a
+1332 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1082,7 +1082,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (726)
+### Staff page and edit button (730)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1577,7 +1577,10 @@ the site adds the markup.
 | `edit.hint` | Choose any outlined words to change them. | Read aloud and shown when the edit button is pressed. |  |
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
+| `edit.dialog.photoTitle` | Photo | Heading of the edit box when the field is a photo. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
+| `edit.dialog.done` | Done | Photo edit box, button that saves the chosen photo. |  |
+| `edit.dialog.more` | More options | Photo edit box, the fold holding the section settings and earlier versions. |  |
 | `edit.save` | Save | Edit box, save button. |  |
 | `edit.cancel` | Cancel | Edit box, cancel button. |  |
 | `edit.revert` | Put Back the Original | Edit box, button that restores the words the site shipped with. |  |
@@ -1615,6 +1618,7 @@ the site adds the markup.
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
 | `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
+| `edit.photo.replace` | Replace photo | Photo edit box, button that opens the photo library to trade the photo in place for another. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
