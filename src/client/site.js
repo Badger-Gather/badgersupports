@@ -59,6 +59,10 @@ function setMenu(open, refocus) {
   if (!toggle || !nav) return;
   toggle.setAttribute("aria-expanded", String(open));
   nav.classList.toggle("is-open", open);
+  /* A closed menu leaves no submenu hanging open inside it (Q-1422): the
+     reset paths — breakpoint change, a restored page, Escape, an outside
+     press — all land here, so the submenus close here too. */
+  if (!open) for (const d of menus) d.open = false;
   if (!open && refocus) toggle.focus();
 }
 if (toggle && nav) {

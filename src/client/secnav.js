@@ -22,10 +22,17 @@ for (const nav of document.querySelectorAll("[data-secnav]")) {
   };
   const fromScroll = () => {
     const mid = window.scrollY + window.innerHeight * 0.4;
+    /* The nearest target above the line is current (Q-1422): the greatest top
+       still over it, compared across every segment — the last passing segment
+       in the bar's own order is not the nearest when the bar's order differs
+       from the page's. */
     let current = null;
+    let nearest = -Infinity;
     for (const a of links) {
       const el = document.querySelector(a.getAttribute("href"));
-      if (el && el.getBoundingClientRect().top + window.scrollY <= mid) current = a;
+      if (!el) continue;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      if (top <= mid && top > nearest) { nearest = top; current = a; }
     }
     mark(current || links[0]);
   };

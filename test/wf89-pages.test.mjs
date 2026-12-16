@@ -159,3 +159,14 @@ test("WF89-80/81: alumni history opens with a jump list over its sections, and i
   assert.match(down, /Alumni history could not be loaded/);
   assert.match(down, />Try Again<\/a>/);
 });
+
+test("Q-1422: the section marker picks the section nearest the scroll threshold", () => {
+  const src = read("src/client/secnav.js");
+  assert.match(src, /let nearest = -Infinity;/, "the marker compares distances, not bar order");
+  assert.match(src, /if \(top <= mid && top > nearest\) \{ nearest = top; current = a; \}/, "the greatest top still over the line wins");
+});
+
+test("Q-1422: accessibility Reset restores the system theme", () => {
+  const src = read("src/client/accessibility.js");
+  assert.match(src, /const DEFAULTS = \{ text: 100, theme: "system",/, "the defaults follow the system, as the file's header promises");
+});
