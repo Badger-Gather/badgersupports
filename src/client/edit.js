@@ -332,7 +332,7 @@ function showSettings() {
     const row = el("button", { type: "button", className: "edit-set-row" },
       el("span", { className: "edit-set-name", textContent: fieldName(e) }), val,
       el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
-    row.addEventListener("click", () => open(e, row));
+    row.addEventListener("click", () => { const back = opened?.from || row; open(e, back); });
     return row;
   });
   d.settingsRows.replaceChildren(...rows);
