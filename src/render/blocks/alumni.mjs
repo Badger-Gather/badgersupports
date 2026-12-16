@@ -50,7 +50,7 @@ export default {
         <h3 class="alumni-group-title" id="${b.id}-g${pi}">${part.title ?? ctx.t(part.org === "BSN" ? "alumni.bsn" : "alumni.bss")}</h3>
         ${part.list.map((entry, ei) => html`<details${attrs({ open: pi === 0 && ei === 0 })}>
         <summary><span>${entry.group.heading}</span><span class="sr-only">, </span><span class="alumni-origin">${ctx.t(entry.group.organization === "BSN" ? "alumni.bsn" : "alumni.bss")}</span></summary>
-        <ul class="alumni-people">${entry.group.people.map(person => html`<li><h3>${person.name}</h3><p>${person.years}</p>${person.titles.length ? html`<ul class="alumni-titles">${person.titles.map(title => html`<li>${title}</li>`)}</ul>` : ""}</li>`)}</ul>
+        <ul class="alumni-people">${entry.group.people.map(person => html`<li><h4>${person.name}</h4><p>${person.years}</p>${person.titles.length ? html`<ul class="alumni-titles">${person.titles.map(title => html`<li>${title}</li>`)}</ul>` : ""}</li>`)}</ul>
       </details>`)}
       </div>`)}</div>` : html`<p>${ctx.t(state === "unavailable" ? "alumni.unavailable" : state === "empty" ? "alumni.empty" : "alumni.disabled")}</p>${state === "unavailable" ? html`<p><a class="btn btn--quiet" href="${ctx.path || "/join/alumni/"}">${ctx.t("team.tryAgain")}</a></p>` : ""}`}
       <p class="alumni-contact">${go(ctx, b.contact.href, b.contact.label, "mail")}</p>
