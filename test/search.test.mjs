@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { build, loadContent, searchIndex, ROOT } from "../ops/build.mjs";
+import { searchIndex as searchIndexDirect } from "../src/render/search-index.mjs";
 
 const TODAY = "2026-10-20";
 const content = loadContent({ edits: {} });
@@ -118,4 +119,23 @@ test("the header carries no help link and no Explore entry (owner rulings, 16 No
   assert.ok(!header.includes("header-help"), "no help link stands in the header");
   assert.ok(!header.includes("Need help now?"), "the help link's words are gone from the header");
   assert.ok(!header.includes(">Explore<"), "Explore is not in the header menu");
+});
+
+test("Q-1390: resource results land on an indexable page with a live resources block", () => {
+  const resBlock = (id, extra = {}) => ({ id, type: "resources", title: "Resources", source: "x", topics: [], ...extra });
+  const synthetic = {
+    site: { name: "Badger Supports" },
+    places: {},
+    team: null,
+    resources: { resources: [{ id: "r1", name: "Example Resource", summary: "Words.", categories: ["mental_emotional_health"] }] },
+    pages: [
+      { id: "pg-hidden", path: "/hidden/", title: "Hidden", noindex: true, blocks: [resBlock("b-h")] },
+      { id: "pg-off", path: "/off/", title: "Off", blocks: [resBlock("b-o", { enabled: false })] },
+      { id: "pg-resources", path: "/resources/", title: "Resources", blocks: [resBlock("b-r")] },
+    ],
+  };
+  const idx = searchIndexDirect(synthetic, { today: TODAY });
+  const found = idx.filter((p) => p.kind === "resource");
+  assert.equal(found.length, 1, "the resource is indexed once");
+  assert.ok(found[0].path.startsWith("/resources/?q="), `it lands on the live, indexable Resources page (got ${found[0].path})`);
 });
