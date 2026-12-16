@@ -246,7 +246,7 @@ await part("edit button: the sign-in ends while words are in the box", async () 
   await page.locator("[data-block] [data-edit-target]").first().click({ timeout: 3000 });
   await q("DELETE FROM staff_sessions");
   await page.fill(".edit-dialog textarea", "Words typed before the sign-in ended");
-  await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
+  await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
   await page.waitForFunction(() => document.querySelector(".edit-status a"), null, { timeout: 3000 }).catch(() => {});
   const box = await page.evaluate(() => {
     const a = document.querySelector(".edit-status a");
@@ -273,7 +273,7 @@ await part("edit button: a conflict answered after other words are opened", asyn
   const { ctx, page, first, second, box } = await editTwoPlaces({ conflict: true });
   check(box.open && box.value === "Words still being typed for the second place",
     `edit button, conflict for the first place: the second words stay in the box (${JSON.stringify(box.value)})`);
-  await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
+  await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
   await sleep(1600);
   const rows = Object.fromEntries((await many("SELECT target, value FROM content_edits")).map((r) => [r.target, r.value]));
   check(rows[second] === "Words still being typed for the second place" && rows[first] === "Made-up words someone else saved",
@@ -384,13 +384,17 @@ await part("edit button: the key, earlier versions and Restore", async () => {
   const [first, second] = await page.evaluate(() => [...new Set([...document.querySelectorAll("main [data-block] [data-edit-target]")].map((n) => n.getAttribute("data-edit-target")))].slice(0, 2));
   const mark = (target) => page.locator(`[data-edit-target="${target}"]`).first();
   const closed = () => page.waitForFunction(() => !document.querySelector(".edit-dialog").open, null, { timeout: 3000 });
+  /* On the minimal words box (Q-1433) Earlier Versions sits inside the More options
+     fold: open the fold before driving the history fold inside it. */
+  const openFold = async () => { const sum = page.locator(".edit-fold > summary"); if (await sum.count()) { const isOpen = await page.evaluate(() => document.querySelector(".edit-fold")?.open); if (!isOpen) await sum.click({ timeout: 3000 }); } };
   for (const v of ["Made-up first version", "Made-up second version"]) {
     await mark(first).click({ timeout: 3000 });
     await page.fill(".edit-dialog textarea", v);
-    await page.locator(".edit-dialog button[type=submit]").click({ timeout: 3000 });
+    await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
     await closed();
   }
   await mark(first).click({ timeout: 3000 });
+  await openFold();
   const key = await page.evaluate(() => document.querySelector(".edit-key code")?.textContent);
   check(key === first, `edit box: shows the words' permanent key (${key})`);
   await page.locator(".edit-history summary").focus();
@@ -411,9 +415,11 @@ await part("edit button: the key, earlier versions and Restore", async () => {
     `edit box: Restore saves the earlier words as the newest version, shows them, and gives focus back to them (${JSON.stringify({ rows, back })})`);
 
   await mark(first).click({ timeout: 3000 });
+  await openFold();
   await page.locator(".edit-history summary").click({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await mark(second).click({ timeout: 3000 });
+  await openFold();
   await page.locator(".edit-history summary").click({ timeout: 3000 });
   await sleep(1600);
   const between = await page.evaluate(() => ({ key: document.querySelector(".edit-key code")?.textContent, items: document.querySelectorAll(".edit-versions li").length, line: document.querySelector(".edit-versions-list")?.textContent }));
