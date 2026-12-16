@@ -62,8 +62,8 @@ function card(ctx, r, { past = false } = {}) {
       ${r.place && !past ? html`<p class="evcard-where">${icon("pin")}<span><strong>${r.place.name}</strong>${r.place.detail ? ` · ${r.place.detail}` : ""}</span></p>` : ""}
       ${r.note && !past ? html`<p class="evcard-note">${r.note}</p>` : ""}
       ${past ? "" : html`<div class="evcard-row">
-        ${hasCalendarTimes(r) ? html`<a class="evcard-cal" href="${calendarHref(ctx, r.event)}">${icon("calendar")}<span class="sr-only">${ctx.t("events.calendar")}: ${r.short}</span></a>` : ""}
-        ${timeUnconfirmed(r) ? timeContact(ctx) : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}
+        ${!r.cancelled && hasCalendarTimes(r) ? html`<a class="evcard-cal" href="${calendarHref(ctx, r.event)}">${icon("calendar")}<span class="sr-only">${ctx.t("events.calendar")}: ${r.short}</span></a>` : ""}
+        ${r.cancelled ? "" : timeUnconfirmed(r) ? timeContact(ctx) : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}
         ${eventTags(ctx, r)}
       </div>`}
     </div>

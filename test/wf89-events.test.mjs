@@ -8,7 +8,7 @@ import { makeContext } from "../src/render/context.mjs";
 import { renderBlock } from "../src/render/registry.mjs";
 import { eventCard } from "../src/render/blocks/exploreevents.mjs";
 import { resolveText } from "../src/shared/text.mjs";
-import { rowsBetween } from "../src/render/events.mjs";
+import { rowsBetween, nextDated } from "../src/render/events.mjs";
 import { eventIcs } from "../src/render/ics.mjs";
 import { mapEvents } from "../ops/connect-feed.mjs";
 
@@ -152,4 +152,21 @@ test("WF89-79: the timetable carousel carries a pause button, and the script wir
   const js = fs.readFileSync(new URL("../src/client/carousel.js", import.meta.url), "utf8");
   assert.match(js, /data-carousel-pause/, "the script finds the toggle");
   assert.match(js, /carousel\.play/, "the toggle's label states its current action");
+});
+
+test("Q-1385: a feed-cancelled dated event offers no sign-up or calendar action, and is never the hero's next event", () => {
+  const places = { "x-room": { name: "Example Room", detail: "Example Hall", href: "/directions/x-room/" } };
+  const dead = { id: "dead-1", program: "peer", title: "Cancelled Group", date: "2026-10-21", start: "17:00", end: "18:00", place: "x-room", status: "cancelled", signup: "connect", signupUrl: "https://connect.example.org/signup" };
+  const live = { id: "live-1", program: "peer", title: "Later Group", date: "2026-10-23", start: "17:00", end: "18:00", place: "x-room" };
+  const src = { places, dated: [dead, live], recurring: [] };
+  const week = String(renderBlock(scheduleBlock, ctx({ events: src, eventsState: {} })));
+  assert.match(week, /is-cancelled/, "the timetable row carries the cancelled styling");
+  assert.doesNotMatch(week, /Sign Up on Connect/, "no sign-up for a cancelled event");
+  assert.doesNotMatch(week, /connect\.example\.org\/signup/, "the sign-up link is gone too");
+  assert.deepEqual(nextDated(src, "2026-10-20", 5, null, NOW).map((r) => r.event), ["dead-1", "live-1"], "the lists still carry the cancelled event, marked as cancelled (WF89-32)");
+  const hero = String(renderBlock({ id: "b-h2", type: "eventhero", title: "Peer Support", source: "events", program: "peer" }, ctx({ events: src, eventsState: {} })));
+  assert.match(hero, /Later Group/, "the hero's next event is the one that is happening");
+  assert.doesNotMatch(hero, /Cancelled Group/, "a cancelled event is never the hero's next event");
+  const cards = String(renderBlock({ id: "b-e2", type: "events", title: "Nights", source: "events", program: "peer" }, ctx({ events: src, eventsState: {} })));
+  assert.equal([...cards.matchAll(/evcard-cal/g)].length, 1, "only the live event's card offers a calendar link; the cancelled event's does not");
 });
