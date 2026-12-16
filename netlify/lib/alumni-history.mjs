@@ -1,5 +1,6 @@
-/* Alumni history on a page draw. With Connect set up, its signed publicAlumniHistory is the source, asked on every draw
-   so a removal in Connect shows on the next request, and every successful read also replaces the record this site keeps
+/* Alumni history on a page draw. With Connect set up, its signed publicAlumniHistory is the source, asked at most
+   once inside the five-minute held window below, so a removal in Connect shows on the first draw after the window,
+   and every successful read also replaces the record this site keeps
    in the publication store (owner's direction, 3 December 2026: the Connect-fed lists keep a copy to fall back on). A
    failed or invalid read serves that kept record as the history, with no unavailable message; only when no copy has
    ever been kept does a failed read show the unavailable state. Without Connect (the local rig, the tests), the kept
@@ -20,22 +21,29 @@ const settled = record => {
   return { value, state: value.groups.some(g => g.people.length) ? "ready" : "empty", stale: false, unavailable: false };
 };
 
-/* The history is still asked of Connect on every draw — a removal shows on the next
-   request, as built — and the page's CDN holding bounds a scan's reach. The kept copy
-   below is rewritten only when the record changed. */
+/* The held window (owner's ruling, 14 December 2026): five minutes, the window the
+   other catalogues keep (SHARED_FRESH_MS in live-content.mjs). Inside it a successful
+   Connect read is answered from the copy held here, so a draw no longer asks Connect —
+   or wakes its database — on every turn; a removal shows on the first draw after the
+   window, and the page's CDN holding bounds a scan's reach as it always did. The
+   window covers Connect reads only: without Connect the kept record is read from the
+   store on every call, exactly as before. The kept copy below is rewritten only when
+   the record changed. */
+const FRESH_MS = 5 * 60_000;
 let held = null;
 export function forgetAlumni() { held = null; }
 
 export async function alumniNow(config) {
   if (config?.enabled !== true) return { value: emptyHistory(), state: "disabled", stale: false, unavailable: false };
   const cfg = serviceConfigNow();
+  if (cfg && held?.record && Date.now() - held.at < FRESH_MS) return settled(held.record);
   try {
     const record = cfg ? await fromConnect(cfg) : await noteGet("public-alumni-history");
     if (!record) return { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
     // Storage failure must not turn a successful public read into an unavailable service.
     // The kept copy is rewritten only when it changed.
     if (cfg && JSON.stringify(record) !== held?.recordJson) await noteSet("public-alumni-history", record).catch(() => {});
-    held = { recordJson: JSON.stringify(record) };
+    held = cfg ? { recordJson: JSON.stringify(record), record, at: Date.now() } : { recordJson: JSON.stringify(record) };
     return settled(record);
   } catch (e) {
     console.error(`public content: alumni history could not be read (${e.code || "error"})`);

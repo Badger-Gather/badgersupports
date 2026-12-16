@@ -117,20 +117,28 @@ async function oneCatalogue(snap, kind, now, token) {
    answer that lands after the fuse still replaces the kept copy for the next draw. */
 export const TEAM_FUSE_MS = 2_000;
 
-/* The team roster's kept copy (owner's direction, 3 December 2026). Every draw asks Connect
-   first, so an edit or a removal in Connect shows at once while Connect answers; a read that
-   fails — or does not answer within the fuse — serves the roster from the last successful read.
-   Unlike resources and the wall, the kept roster never expires and is never labelled stale or
-   unavailable: the team sections show it as the roster, with no unavailable message and no
-   out-of-date notice, and a removal in Connect takes effect on the next successful read. Only
-   the mapped public roster is kept — mapTeam (ops/connect-feed.mjs) drops everything that is
-   not a published public field before teamNow returns it. */
+/* The team roster's kept copy (owner's direction, 3 December 2026). A draw asks Connect
+   first — but, since the owner's ruling of 14 December 2026, at most once inside the
+   five-minute held window every other catalogue keeps (SHARED_FRESH_MS): inside the
+   window the draw is answered from the last successful read, held in this instance, so
+   a page draw no longer wakes Connect's database on every turn. An edit or a removal in
+   Connect shows on the first draw after the window — the team pages are themselves held
+   by the CDN for twenty-five minutes, so the window costs no real removal latency. A
+   read that fails — or does not answer within the fuse — serves the roster from the last
+   successful read. Unlike resources and the wall, the kept roster never expires and is
+   never labelled stale or unavailable: the team sections show it as the roster, with no
+   unavailable message and no out-of-date notice, and a removal in Connect takes effect
+   on the next successful read. Only the mapped public roster is kept — mapTeam
+   (ops/connect-feed.mjs) drops everything that is not a published public field before
+   teamNow returns it. */
 let teamHeld = null;
 async function teamCatalogue(now) {
-  /* The roster is still asked of Connect on every draw — a removal shows at once, the
-     owner's direction of 3 December 2026, and the CDN holding the team pages for twenty
-     minutes is what bounds a scan's reach. What does not repeat is the kept copy's write:
-     it is rewritten only when the roster changed. */
+  /* Inside the held window the last successful read answers and Connect is not asked
+     again (owner's ruling, 14 December 2026; the window is SHARED_FRESH_MS, the one
+     resources and the wall keep). forgetShared() clears teamHeld, so a refresh still
+     reaches this instance at once. What does not repeat either is the kept copy's
+     write: it is rewritten only when the roster changed. */
+  if (teamHeld && teamHeld.until > now) return { value: teamHeld.value, stale: false, unavailable: false };
   const cfg = serviceConfigNow();
   const source = cfg?.url || '';
   const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
@@ -143,7 +151,7 @@ async function teamCatalogue(now) {
       new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
     ]);
     if (JSON.stringify(value) !== teamHeld?.valueJson) await persist(value);
-    teamHeld = { valueJson: JSON.stringify(value) };
+    teamHeld = { valueJson: JSON.stringify(value), value, until: now + SHARED_FRESH_MS };
     return { value, stale: false, unavailable: false };
   } catch (e) {
     /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
@@ -180,7 +188,8 @@ export async function sharedNow(snap, { now = Date.now(), kinds = ['team', 'reso
 
 /* The reader is production-only; the image handler accepts only the fixed upload identity/version.
    Eligibility is settled by Connect on every read that fills or refreshes a kept copy, and the
-   roster that links a photo is read live on every page draw. No roster is needed to answer an image. */
+   roster that links a photo is read live on a page draw or answered from the held window's
+   last read. No roster is needed to answer an image. */
 export async function teamPhotoResponse(req, id) {
   const snap = serverContent().render;
   if (snap?.prototype || !snap?.shared?.exports?.team) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store', 'netlify-cdn-cache-control': 'no-store' } });

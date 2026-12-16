@@ -29,8 +29,8 @@ test('production keeps public people out of immutable HTML, sitemap, person path
  }
  assert.ok(!fs.existsSync(path.join(OUT,'about/our-team',PERSON.slug,'index.html')));
 });
-test('a successful read settles eligibility at once, including an empty roster',async()=>{
- await get('/about/our-team/');people=[];
+test('a fresh read settles eligibility at once, including an empty roster',async()=>{
+ await get('/about/our-team/');people=[];forgetShared();
  assert.equal((await get('/about/our-team/fixture-profile/')).status,404);
  assert.ok(!(await(await get('/about/our-team/')).text()).includes(PERSON.name));
 });

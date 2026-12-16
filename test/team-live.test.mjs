@@ -13,6 +13,7 @@ import { useConnect, sha256Hex } from "../netlify/lib/connect.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { useDist, handlePage, previewResponse, PAGE_CACHE } from "../netlify/lib/pages.mjs";
 import { teamPhoto, publicUpload, refreshTeamPhoto } from "../netlify/lib/live-team.mjs";
+import { forgetShared } from "../netlify/lib/live-content.mjs";
 import { usePhotoStore, memoryPhotoStore } from "../netlify/lib/team-photo-cache.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { freshPglite, useAdapter, q } from "../netlify/lib/db.mjs";
@@ -70,6 +71,9 @@ const db = await freshPglite();
 useAdapter(db);
 after(async () => { useConnect(null); usePurger(null); await db.end(); });
 function reset() {
+  /* The held roster is live-content module state, not part of the stores replaced
+     below: forget it, so each case starts with no held read (the window's terms). */
+  forgetShared();
   reply = structuredClone(BASE); down = false; photoKind = "ok"; photoBytes = PNG; calls = []; photoCalls = [];
   useConnect(cfg); useContent(SERVER); useDist(OUT); useStore(memoryStore()); usePhotoStore(memoryPhotoStore());
 }
@@ -106,31 +110,40 @@ test("production artifacts contain no baked names, individual routes, aliases or
   assert.deepEqual(SERVER.render.data.team.people, []);
 });
 
-test("after-build edits, new profiles, missing details, opt-outs and removal change routes and links without a rebuild", async () => {
+test("after-build edits, new profiles, missing details, opt-outs and removal change routes and links without a rebuild — each on the first draw after the held roster is forgotten", async () => {
   reset();
   const p = reply.people.find((p) => p.name), url = `/about/our-team/${p.slug}/`;
   assert.match(await (await visit(url)).text(), new RegExp(p.name));
   p.name = "Changed Fictional Name"; delete p.title; delete p.role; p.bio = [];
+  /* Inside the held window the edit is not served yet: the draw answers from the
+     last read and Connect is not asked again (owner's ruling, 14 December 2026). */
   let body = await (await visit(url)).text();
+  assert.doesNotMatch(body, /Changed Fictional Name/);
+  forgetShared();
+  body = await (await visit(url)).text();
   assert.match(body, /Changed Fictional Name/);
   assert.doesNotMatch(body, /class="person-title"|undefined| is  at/);
   reply.people.push({ id: ID, slug: "added-after-build", group: "staff", bio: [], published: true });
+  forgetShared();
   body = await (await visit("/about/our-team/")).text();
   assert.match(body, /href="\/about\/our-team\/added-after-build\/"/);
   assert.equal((await visit("/about/our-team/added-after-build/")).status, 200);
   assert.match(await (await visit("/about/our-team/added-after-build/")).text(), /<h1[^>]*>Team Member<\/h1>/);
   p.aliases = [["/about", "our-team", "directors", "old-fictional-address"].join("/")];
+  forgetShared();
   const alias = await visit(p.aliases[0]);
   assert.equal(alias.status, 301);
   assert.equal(alias.headers.get("location"), url);
   assert.doesNotMatch(fs.readFileSync(path.join(OUT, "_redirects"), "utf8"), /\/about\/our-team\/directors\/\*/,
     "Netlify cannot intercept a live alias before the page function checks it");
   p.published = false;
+  forgetShared();
   assert.equal((await visit(url)).status, 404);
   assert.doesNotMatch(await (await visit("/about/our-team/")).text(), /Changed Fictional Name/);
   reply.people = reply.people.filter((p) => p.slug !== "added-after-build");
+  forgetShared();
   assert.equal((await visit("/about/our-team/added-after-build/")).status, 404);
-  assert.ok(calls.filter((x) => x === "publicTeam").length >= 8, "each origin draw reads current eligibility; no warm team cache");
+  assert.equal(calls.filter((x) => x === "publicTeam").length, 6, "one Connect read for each forgotten held roster; the draws inside the window asked nothing");
 });
 
 test("malformed individual data and unsafe optional fields do not break another eligible person", async () => {
@@ -177,6 +190,7 @@ test("a Connect failure serves the kept roster while a revision failure still sh
   assert.equal((await visit("/about/faq/")).status, 200, "unrelated pages need no team connection");
   down = false;
   reply.people = [];
+  forgetShared();
   assert.equal((await visit(url)).status, 404);
   useStore({ get: async () => { throw new Error("fictional revision outage"); } });
   assert.equal((await visit(url)).status, 503);
@@ -195,6 +209,7 @@ test("uploaded photos added or replaced after build use only the fixed same-orig
   assert.equal(r.headers.get("netlify-cdn-cache-control"), "public, s-maxage=300");
   assert.match(r.headers.get("netlify-cache-tag"), /page/);
   const newer = "c".repeat(32); p.photo.url = `${cfg.url}/p/${ID}?v=${newer}`;
+  forgetShared();
   body = await (await visit(`/about/our-team/${p.slug}/`)).text();
   assert.ok(body.includes(`?v=${newer}`));
   /* The changed photo is read from Connect on its first view under the new version — no
@@ -287,9 +302,11 @@ test("opening portrait hints follow current rendered card positions, in the kept
   }
   const nextVersion = "c".repeat(32);
   reply.people[2].photo.url = `${cfg.url}/p/${reply.people[2].id}?v=${nextVersion}`;
+  forgetShared();
   body = await (await visit("/about/our-team/")).text();
   assert.ok(hints(body)[0].includes(`?v=${nextVersion}`), "each draw uses the current mapped URL");
   reply.people[2].published = false;
+  forgetShared();
   body = await (await visit("/about/our-team/")).text();
   assert.ok(hints(body).every(tag => !tag.includes(reply.people[2].id)), "opt-outs leave no hint");
   assert.equal(JSON.stringify(edited), original, "rendering never writes request hints into the stored snapshot");
@@ -468,12 +485,15 @@ test("staff previews use current team and person data while keeping draft edits,
   assert.equal(r.headers.get("x-frame-options"), "SAMEORIGIN");
   assert.match(r.headers.get("content-security-policy"), /frame-ancestors 'self'/);
   p.name = "Current Preview Fictional";
+  forgetShared();
   r = await previewResponse(`pg-person-${p.slug}`, { edits: {}, structure: null });
   assert.equal(r.status, 200);
   assert.match(await r.text(), /<h1[^>]*>Current Preview Fictional<\/h1>/);
   reply.people.push({ id: ID, slug: "new-preview-person", group: "staff", bio: [], published: true });
+  forgetShared();
   assert.equal((await previewResponse("pg-person-new-preview-person", { edits: {}, structure: null })).status, 200);
   p.published = false;
+  forgetShared();
   assert.equal(await previewResponse(`pg-person-${p.slug}`, { edits: {}, structure: null }), null);
   const before = calls.length;
   assert.equal((await previewResponse("pg-about-faq", { edits: {}, structure: null })).status, 200);
@@ -528,6 +548,9 @@ test("phone and desktop render current team, profile navigation and outage witho
       const savedPhoto = face.photo;
       async function paintedPortrait(target, selector, cached = false) {
         face.photo = savedPhoto; photoKind = "ok";
+        /* Restoring the photo is a between-draw edit of the roster: forget the held
+           read, so the page this call draws carries the photo it names. */
+        forgetShared();
         if (cached) { let release; const promise = new Promise(resolve => { release = resolve; }); siteHold = { promise, release, seen: false }; }
         const photoReady = page.waitForResponse(r => new URL(r.url()).pathname === `/api/team-photo/${ID}` && r.status() === 200);
         await page.goto(origin + target, { waitUntil: cached ? "commit" : "load" });
@@ -545,12 +568,13 @@ test("phone and desktop render current team, profile navigation and outage witho
         fs.writeFileSync(path.join(proof, `portrait-success-${suffix}-${width}-${javaScriptEnabled}.png`), successImage);
         const failedVersion = crypto.createHash("sha256").update(`${target}:${width}:${javaScriptEnabled}`).digest("hex").slice(0, 32);
         face.photo = { url: `${cfg.url}/p/${ID}?v=${failedVersion}` }; photoKind = "svg";
+        forgetShared();
         await page.reload(); await frame.scrollIntoViewIfNeeded();
         await page.waitForFunction(selector => document.querySelector(selector + " img")?.complete, selector);
         assert.equal(await frame.locator("picture").evaluate(el => getComputedStyle(el).opacity), "0");
         const failedImage = await frame.screenshot();
         fs.writeFileSync(path.join(proof, `portrait-failed-${suffix}-${width}-${javaScriptEnabled}.png`), failedImage);
-        delete face.photo; await page.reload(); await frame.scrollIntoViewIfNeeded();
+        delete face.photo; forgetShared(); await page.reload(); await frame.scrollIntoViewIfNeeded();
         const missingImage = await frame.screenshot();
         assert.deepEqual(failedImage, missingImage, "a failed portrait paints the same clean initials as a missing portrait, without a broken-image icon");
         assert.notDeepEqual(successImage, missingImage, "the successful raster actually covers the initials, with scripts on or off");
@@ -586,6 +610,7 @@ test("phone and desktop render current team, profile navigation and outage witho
         try {
           reply.people = Array.from({ length: 12 }, (_, i) => ({ id: "p" + String(i + 100).padStart(24, "0"), slug: `deferred-${i}-fictional`, name: `Deferred ${i} Fictional`, group: "staff", published: true, order: i, bio: [] }));
           reply.people.push({ ...face, group: "volunteers" });
+          forgetShared();
           await page.goto(`${origin}/about/our-team/`);
           const selector = `.person-link[href="/about/our-team/${face.slug}/"] img[data-team-portrait]`;
           const late = page.locator(selector);

@@ -72,13 +72,16 @@ test('production has no baked profiles while runtime photos stay same-origin', a
   const page = await (await get('/about/our-team/')).text(); assert.match(page, new RegExp(`/api/team-photo/${ID}`));
   assert.doesNotMatch(page, /src="https:\/\/home\.badgersupports\.org\/p\//);
 });
-test('add edit and remove profiles immediately at origin without publishing or aging a cache', async () => {
+test('add edit and remove profiles at origin without publishing or aging a cache, on the first draw past the held window', async () => {
   await get('/about/our-team/');
   reply.publicTeam.people = [{ ...PERSON, name: 'Avery Updated', title: '', role: '', bio: [] }, { ...PERSON, id: 'p' + '2'.repeat(24), slug: 'new-person', name: 'New Person', photo: undefined }];
+  assert.doesNotMatch(await (await get('/about/our-team/')).text(), /Avery Updated/, 'inside the held window the last read still answers');
+  clock += SHARED_FRESH_MS + 1;
   const list = await (await get('/about/our-team/')).text(); assert.match(list, /Avery Updated/); assert.match(list, /New Person/);
   assert.equal((await get('/about/our-team/new-person/')).status, 200);
   const changed = await (await get('/about/our-team/avery-example/')).text(); assert.match(changed, /Avery Updated/); assert.doesNotMatch(changed, /Avery Updated is  at/);
   reply.publicTeam.people = [];
+  clock += SHARED_FRESH_MS + 1;
   assert.equal((await get('/about/our-team/avery-example/')).status, 404); assert.equal((await get('/about/our-team/new-person/')).status, 404);
   assert.doesNotMatch(await (await get('/about/our-team/')).text(), /Avery Updated|New Person/);
 });
@@ -103,12 +106,15 @@ test('resources and moderated notes update between publishes without private tea
   const home = await (await get('/')).text(); assert.match(home, /A newer moderated note/); assert.doesNotMatch(home, /A moderated public note/);
   assert.ok(!(await (await get('/about/our-team/')).text()).includes(PRIVATE));
 });
-test('Refresh Now reaches another warm catalogue reader without weakening fresh team reads', async () => {
+test('Refresh Now reaches another warm catalogue reader; team reads follow the held window', async () => {
   const other = await import('../netlify/lib/live-content.mjs?second-function');
   const before = await other.sharedNow(SERVER.render); assert.equal(before.resources.value.resources.length, baseResources.resources.length);
-  reply.publicResourceExport.resources = []; reply.publicTeam.people = [{ ...PERSON, name: 'Avery Refreshed' }];
+  reply.publicTeam.people = [{ ...PERSON, name: 'Avery Refreshed' }];
+  assert.equal((await other.sharedNow(SERVER.render)).team.value.people[0].name, 'Avery Example', 'inside the held window the warm reader still serves its last read');
+  clock += SHARED_FRESH_MS + 1;
   assert.equal((await other.sharedNow(SERVER.render)).team.value.people[0].name, 'Avery Refreshed');
-  assert.ok((await other.sharedNow(SERVER.render)).resources.value.resources.length);
+  assert.equal((await other.sharedNow(SERVER.render)).resources.value.resources.length, baseResources.resources.length);
+  reply.publicResourceExport.resources = [];
   await forgetSharedEverywhere(); const after = await other.sharedNow(SERVER.render); assert.equal(after.resources.value.resources.length, 0);
 });
 /* A refresh call signed the way Connect signs, with this rig's clock (Date.now is mocked). */
