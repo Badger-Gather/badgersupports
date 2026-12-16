@@ -9,6 +9,7 @@ import path from "node:path";
 import { blockStyles } from "../ops/build.mjs";
 import { BLOCKS, blockProblems, liveBlocks, renderBlock } from "../src/render/registry.mjs";
 import { makeContext } from "../src/render/context.mjs";
+import { resolveText } from "../src/shared/text.mjs";
 
 const context = (data) => makeContext({ site: {}, media: { items: [] }, data, text: {}, today: "2026-10-20" });
 
@@ -78,6 +79,20 @@ test("a block's own stylesheet is one it names: a missing file or an orphaned on
   delete blocks.mood;
   fs.writeFileSync(path.join(dir, "stray.css"), ".stray {}");
   assert.throws(() => blockStyles(dir, blocks), /src\/styles\/blocks\/stray\.css belongs to no block/);
+});
+
+test("text blocks keep their facts in the era and panel variants, and a link counts as used only when spliced in (Q-1381)", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20", builtPaths: ["/about/", "/badger/"] });
+  const facts = [{ term: "Founded", text: "2020" }];
+  const era = String(renderBlock({ id: "b-era", type: "text", title: "2020 — The First Year", variant: "era", body: ["It began small. Then it grew."], facts }, ctx({})));
+  assert.match(era, /class="profile-facts"/, "the era variant draws the facts");
+  assert.match(era, /Founded/, "the fact stands in the era card");
+  const panel = String(renderBlock({ id: "b-panel", type: "text", title: "Notes", variant: "panel", body: ["One part."], facts }, ctx({})));
+  assert.match(panel, /class="profile-facts"/, "the panel variant draws the facts");
+  const plain = String(renderBlock({ id: "b-plain", type: "text", title: "Words", body: ["Badger Supports meets weekly."], links: [{ label: "Badger Supports", href: "/about/" }, { label: "Badger", href: "/badger/" }] }, ctx({})));
+  assert.match(plain, /href="\/about\/"/, "the longer label is spliced into the sentence");
+  assert.match(plain, /<li><a[^>]*href="\/badger\/"|<li><a href="\/badger\/"/, "the shorter label, its words taken by the first splice, still stands as a pill instead of vanishing");
 });
 
 test("the shipped block stylesheets all belong to a block, and go in after blocks.css in the library's order", () => {
