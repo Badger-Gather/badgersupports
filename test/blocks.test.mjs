@@ -85,3 +85,15 @@ test("the shipped block stylesheets all belong to a block, and go in after block
   assert.deepEqual(files, Object.values(BLOCKS).filter((b) => b.styles).map((b) => `blocks/${b.styles}`));
   assert.ok(files.length >= 4, files.join());
 });
+
+test("Q-1417: mood bars keep a visible bar at 150% text on a phone, the spacing preset reaches self-spaced text, and the Alumni popup scrolls", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const mood = fs.readFileSync(path.join(root, "src/styles/blocks/mood.css"), "utf8");
+  assert.match(mood, /@media \(max-width: 480px\) \{\s*html\[data-a11y-text="150"\] \.mood-bars li \{ grid-template-columns: minmax\(0, 1fr\) auto; \}/, "at 150% text on a phone the label and count share a row");
+  assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.bar \{ grid-column: 1 \/ -1; \}/, "and the bar takes the full row under them");
+  const base = fs.readFileSync(path.join(root, "src/styles/base.css"), "utf8");
+  assert.match(base, /html\.a11y-spacing h1, html\.a11y-spacing h2, html\.a11y-spacing \.btn, html\.a11y-spacing \.eyebrow, html\.a11y-spacing \.chip \{ line-height: 1\.5; letter-spacing: \.12em; word-spacing: \.16em; \}/, "the spacing preset reaches headings, buttons, eyebrows and chips");
+  const layout = fs.readFileSync(path.join(root, "src/styles/layout.css"), "utf8");
+  const pop = layout.slice(layout.indexOf(".alumni-pop {"), layout.indexOf(".alumni-pop-head"));
+  assert.match(pop, /overflow-y: auto;/, "the Alumni popup scrolls within its capped height");
+});

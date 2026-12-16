@@ -51,3 +51,10 @@
 .mood-bars .bar { height: .7rem; border-radius: var(--r-chip); background: var(--line); overflow: hidden; }
 .mood-bars .bar span { display: block; height: 100%; background: var(--mood, var(--ink)); }
 .mood-bars .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+/* At the largest text size on a phone the fixed columns outgrow the row and
+   the bar is squeezed to nothing (Q-1417): the label and the count share the
+   first row and the bar takes the full row under them, so it stays visible. */
+@media (max-width: 480px) {
+  html[data-a11y-text="150"] .mood-bars li { grid-template-columns: minmax(0, 1fr) auto; }
+  html[data-a11y-text="150"] .mood-bars .bar { grid-column: 1 / -1; }
+}

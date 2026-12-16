@@ -160,6 +160,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .alumni-pop {
   position: fixed; inset: 0; margin: auto; z-index: 30;
   width: min(32rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 2 * var(--s4));
+  overflow-y: auto;
   padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
   background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
 }
