@@ -88,3 +88,12 @@ test("WF89-6/24/25/40/41: the client carries the queued send, per-field recheck,
 test("WF89-10: the closed Wall note names a contact route", () => {
   assert.match(load("wall-note").closedMessage, /directors@badgersupports\.org/);
 });
+
+test("Q-1404: a cleared file selection cancels a queued Send, and the confirmation is built from the submitted snapshot", () => {
+  const src = fs.readFileSync(new URL("../src/client/form.js", import.meta.url), "utf8");
+  assert.match(src, /if \(!file\) \{ say\(""\); onSettled\(false\); return; \}/, "clearing the selection settles as not-sent, cancelling a queued Send");
+  assert.match(src, /function done\(form, def, ref, submitted = null\)/, "the confirmation takes the submitted snapshot");
+  assert.match(src, /const answers = submitted\?\.answers \|\| validateAnswers\(def, rawFrom\(form, def\)\)\.answers;/, "and is built from it, not from the form as it stands afterwards");
+  assert.match(src, /const submitted = \{ answers: check\.answers, fileWords: \{\} \};/, "the snapshot is taken at Send, from the validated answers");
+  assert.match(src, /done\(form, def, body\.ref, submitted\);/, "and handed to the confirmation");
+});
