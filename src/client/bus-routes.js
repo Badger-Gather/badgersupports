@@ -93,6 +93,11 @@ if (root) {
   function groupsFor(body, stopIds) {
     const byTrip = new Map();
     for (const gid of stopIds) for (const d of body.stops?.[gid] || []) {
+      /* A live prediction whose moment has passed is stale, not "Due": the countdown
+         re-renders the held answer between reads, and without this a bus that never
+         came stands at Due until a later answer lands. Two minutes of grace covers
+         a bus standing at the stop (Q-1396). */
+      if (d.live && Date.parse(d.time) < Date.now() - 120_000) continue;
       const cur = byTrip.get(d.trip);
       if (!cur || d.time < cur.time) byTrip.set(d.trip, d);
     }
@@ -275,14 +280,23 @@ if (root) {
   async function loadRouteDeps() {
     const s = data.stops[state.stop];
     if (!s) return "route-none";
+    /* The selection this read is for, named before the wait: the answer is applied
+       only if that selection still stands when it lands — a superseded answer would
+       draw one stop's times under another stop's name (Q-1396). */
+    const stopId = s.id;
+    const routeName = data.routes[state.route].name;
+    const superseded = () => data.stops[state.stop]?.id !== stopId || data.routes[state.route].name !== routeName;
     try {
-      routeBody = await fetchDeps([s.id], data.routes[state.route].name);
+      const body = await fetchDeps([stopId], routeName);
+      if (superseded()) return "route-superseded";
+      routeBody = body;
       /* The route answer carries this route's service alerts; they stand in
          the route panel, not only above the panels (WF89-47). */
       if (routeAlerts) renderAlerts(routeBody.alerts, routeAlerts);
       renderRouteRows();
       return fingerprint(routeBody);
     } catch {
+      if (superseded()) return "route-superseded";
       if (routeBody) { renderRouteRows(); return "route-standing"; }
       routeRows.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
       routeRows.append(retryButton(() => { routeBody = null; renderRouteRows(); loadRouteDeps(); }));
@@ -359,10 +373,17 @@ if (root) {
     /* The map note says which empty map this is: no buses reporting on the
        route, or the Vehicle Positions feed could not be read (WF89-49). */
     const noteBuses = (text) => { mapNote.textContent = text; mapNote.hidden = false; };
+    /* The route this read is for, named before the wait: if the visitor has moved
+       to another route while it travelled, its markers and its note are not applied
+       over the new route's map (Q-1396). */
+    const routeName = data.routes[state.route].name;
+    const superseded = () => data.routes[state.route].name !== routeName;
     try {
-      const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(data.routes[state.route].name)}`, { headers: { accept: "application/json" } });
+      const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(routeName)}`, { headers: { accept: "application/json" } });
+      if (superseded()) return "buses-superseded";
       if (!res.ok) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       const body = await res.json();
+      if (superseded()) return "buses-superseded";
       if (!body.live) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       busLayer.clearLayers();
       if (!(body.vehicles || []).length) { noteBuses(t("explore.bus.noBusesMap")); return fingerprint(body); }
@@ -377,7 +398,7 @@ if (root) {
         L.marker([veh.lat, veh.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: "bus-vehwrap", html: '<span class="bus-veh"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(busLayer);
       }
       return fingerprint(body);
-    } catch { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; return "buses-down"; }
+    } catch { if (!superseded()) { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; } return "buses-down"; }
   }
 
   /* — from your address — */
