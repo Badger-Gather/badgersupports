@@ -380,6 +380,11 @@ function openDeliveryDetail(f) {
 async function loadDeliveryDetail(f, body) {
   const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/delivery`).catch(offline);
   if (!body.isConnected) return;
+  /* The pop-up is one shared dialog: a response lands only in the opening that
+     asked for it (Q-1407). Reopened for another form while this read was in
+     flight, the dialog no longer shows the form this answer describes, and
+     the answer is dropped rather than drawn over the new form's loading line. */
+  if (!detailBox || detailBox.form !== f) return;
   if (r.status !== 200) { const [why, words] = refused(r); detailBox.again.hidden = true; body.replaceChildren(why); say(words); return; }
   const view = deliveryDetailView(r.body, f);
   body.replaceChildren(...view.nodes);
@@ -935,8 +940,13 @@ function sectionsBox(me, changed) {
   const show = (words) => { problem.replaceChildren(noteBox(words)); problem.hidden = false; say(words); };
 
   async function load(focus) {
-    const r = await call(`/api/staff/sections/${page.id}`).catch(offline);
+    const asked = page;
+    const r = await call(`/api/staff/sections/${asked.id}`).catch(offline);
     if (!box.isConnected) return;
+    /* A response for a previous page selection is not this page's (Q-1407):
+       the selection moved on while it was in flight, and the old page's
+       version must never stand behind a send for the page now shown. */
+    if (page !== asked) return;
     if (r.status !== 200) { const [b] = refused(r); list.replaceChildren(el("li", {}, b)); return; }
     now = r.body;
     order = [...now.sections];
