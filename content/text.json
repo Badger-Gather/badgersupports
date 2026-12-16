@@ -4214,12 +4214,12 @@
     "edit.now": {
       "group": "staff",
       "text": "Now:",
-      "where": "Edit box, earlier versions: the line naming the words the site says today."
+      "where": "Edit box, earlier versions: the line naming the words the site says today. Edit box, photo picker: the line naming the photo in place now."
     },
     "edit.dialog.done": {
       "group": "staff",
       "text": "Done",
-      "where": "Edit box, the button that saves what the box holds."
+      "where": "Edit box, the button that closes a view of the box and saves what the box holds."
     },
     "edit.dialog.more": {
       "group": "staff",
@@ -4465,6 +4465,11 @@
       "group": "staff",
       "text": "Replace photo",
       "where": "Photo edit box, button that opens the photo library to trade the photo in place for another."
+    },
+    "edit.photo.now": {
+      "group": "staff",
+      "text": "Now",
+      "where": "Edit box, photo picker: the tag on the photo in place now."
     },
     "edit.error.empty": {
       "group": "staff",
