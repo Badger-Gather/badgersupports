@@ -56,6 +56,14 @@ test("WF89-29: a closed application's door retargets to its own panel with the a
   assert.match(out, /Applications Closed/);
 });
 
+test("WF89-29 compact: a compact list renders no panel, so a closed door keeps its own link and label (Q-1380)", () => {
+  const item = { id: "inv-volunteer", title: "Volunteer", closedLabel: "About Volunteering", form: "volunteer-application", icon: "hand", link: { label: "View Volunteer Application", href: "/forms/volunteer-application/" }, more: { anchor: "volunteering", title: "Volunteers", lists: [] } };
+  const out = String(renderBlock({ id: "b-inv", type: "involve", title: "Get Involved", compact: true, items: [item] }, ctx({ forms: { "volunteer-application": { state: "closed", closedMessage: "Applications are closed." } } })));
+  assert.doesNotMatch(out, /href="#volunteering"|href=#volunteering/, "no link to a panel the compact list never renders");
+  assert.match(out, /View Volunteer Application/, "the door's own label stands");
+  assert.doesNotMatch(out, /About Volunteering/, "the panel label goes with the panel");
+});
+
 test("WF89-30: the SPILL-share primary opens the SPILL form, like the rest of the site", () => {
   const gi = pageJson("content/pages/get-involved.json");
   assert.equal(gi.blocks.find((b) => b.id === "b-gi-spill-share").primary.href, "https://badgerspill.org/#spill-form");

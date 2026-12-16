@@ -35,7 +35,7 @@ export default {
   <ul class="doors">${b.items.map((it) => {
     const form = it.form ? ctx.data.forms?.[it.form] : null;
     const closed = form && form.state === "closed" && !form.elsewhere;
-    const panel = closed && it.more ? `#${it.more.anchor || `${it.id}-more`}` : null;
+    const panel = !b.compact && closed && it.more ? `#${it.more.anchor || `${it.id}-more`}` : null;
     const doorHref = panel || it.link?.href;
     const doorLabel = panel && it.closedLabel ? it.closedLabel : it.link?.label;
     const away = doorHref && ctx.link(doorHref).external;
