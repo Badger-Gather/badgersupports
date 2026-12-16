@@ -264,7 +264,7 @@ test('the whole resources list is answered from the catalogue as it stands, not 
   const api = () => handle(new Request('https://site.test/api/resources', { headers: { accept: 'application/json' } }), { ip: '198.51.100.20' });
   const first = await (await api()).json();
   assert.equal(first.schema, 'bss.resources-data/1');
-  assert.ok(first.cards.some((c) => c.includes('988 Suicide')), 'the first answer carries the catalogue the build used');
+  assert.ok(first.cards.includes('988 Suicide'), 'the first answer carries the catalogue the build used');
   reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: 'A Later Approved Resource' }];
   clock += SHARED_FRESH_MS + 1; forgetShared();
   const second = await (await api()).json();
