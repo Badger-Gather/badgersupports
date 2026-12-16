@@ -968,8 +968,10 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .qa-head .go { margin-top: var(--s1); }
 /* Get Involved's ask pill names the hiring address in full; its head column widens on
    this page so the pill keeps the standard one-line shape (the answers keep the rest). */
-[data-page="pg-get-involved"] .questions .wrap { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); }
-[data-page="pg-get-involved"] .qa-head .go { white-space: nowrap; }
+@media (min-width: 861px) {
+  [data-page="pg-get-involved"] .questions .wrap { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); }
+  [data-page="pg-get-involved"] .qa-head .go { white-space: nowrap; }
+}
 .qa-list { border-top: var(--rule-line); }
 .qa-group h3 { margin-block: var(--s3) var(--s1); font-size: var(--fs-h3); color: var(--accent); }
 .qa-group + .qa-group { margin-top: var(--s5); }
@@ -2696,8 +2698,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .pagehead.has-side .pagehead-actions { grid-area: actions; align-self: start; margin-top: var(--s4); flex-wrap: wrap; overflow-x: visible; }
   .pagehead.has-side .pagehead-side { grid-area: side; align-self: center; }
 }
-/* a page whose opening has no buttons: the words take the left column on their own */
-.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+/* a page whose opening has no buttons: the words take the left column on their own.
+   The rule lives inside the same wide-screen query as the two-column layout it
+   adjusts (Q-1415): outside it, its areas named two columns of their own, so
+   below 861px the side panel sat beside the words instead of stacking. */
+@media (min-width: 861px) {
+  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
 
 /* The directory card (pagehead `side: "directory"`): the directory's own title, its first
    places as quiet rows — the name, and the room or address line the directory itself shows. */
@@ -2721,8 +2728,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .pagehead.has-side .pagehead-actions { grid-area: actions; align-self: start; margin-top: var(--s4); flex-wrap: wrap; overflow-x: visible; }
   .pagehead.has-side .pagehead-side { grid-area: side; align-self: center; }
 }
-/* a page whose opening has no buttons: the words take the left column on their own */
-.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+/* a page whose opening has no buttons: the words take the left column on their own.
+   The rule lives inside the same wide-screen query as the two-column layout it
+   adjusts (Q-1415): outside it, its areas named two columns of their own, so
+   below 861px the side panel sat beside the words instead of stacking. */
+@media (min-width: 861px) {
+  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
 
 @media (max-width: 860px) {
   .pagehead-side { margin-top: var(--s4); }
@@ -2760,8 +2772,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .pagehead.has-side .pagehead-actions { grid-area: actions; align-self: start; margin-top: var(--s4); flex-wrap: wrap; overflow-x: visible; }
   .pagehead.has-side .pagehead-side { grid-area: side; align-self: center; }
 }
-/* a page whose opening has no buttons: the words take the left column on their own */
-.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+/* a page whose opening has no buttons: the words take the left column on their own.
+   The rule lives inside the same wide-screen query as the two-column layout it
+   adjusts (Q-1415): outside it, its areas named two columns of their own, so
+   below 861px the side panel sat beside the words instead of stacking. */
+@media (min-width: 861px) {
+  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
 
 /* Proposal 5 — the route badges: a quiet cluster of the explorer's own badges. */
 .pagehead-side.is-routes { display: flex; flex-wrap: wrap; gap: var(--s3); align-content: center; }
@@ -3503,8 +3520,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .pagehead.has-side .pagehead-actions { grid-area: actions; align-self: start; margin-top: var(--s4); flex-wrap: wrap; overflow-x: visible; }
   .pagehead.has-side .pagehead-side { grid-area: side; align-self: center; }
 }
-/* a page whose opening has no buttons: the words take the left column on their own */
-.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+/* a page whose opening has no buttons: the words take the left column on their own.
+   The rule lives inside the same wide-screen query as the two-column layout it
+   adjusts (Q-1415): outside it, its areas named two columns of their own, so
+   below 861px the side panel sat beside the words instead of stacking. */
+@media (min-width: 861px) {
+  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
 
 /* The directory card (pagehead `side: "directory"`): the directory's own title, its first
    places as quiet rows — the name, and the room or address line the directory itself shows. */
@@ -3528,8 +3550,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .pagehead.has-side .pagehead-actions { grid-area: actions; align-self: start; margin-top: var(--s4); flex-wrap: wrap; overflow-x: visible; }
   .pagehead.has-side .pagehead-side { grid-area: side; align-self: center; }
 }
-/* a page whose opening has no buttons: the words take the left column on their own */
-.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+/* a page whose opening has no buttons: the words take the left column on their own.
+   The rule lives inside the same wide-screen query as the two-column layout it
+   adjusts (Q-1415): outside it, its areas named two columns of their own, so
+   below 861px the side panel sat beside the words instead of stacking. */
+@media (min-width: 861px) {
+  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
 
 @media (max-width: 860px) {
   .pagehead-side { margin-top: var(--s4); }
@@ -3567,8 +3594,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .pagehead.has-side .pagehead-actions { grid-area: actions; align-self: start; margin-top: var(--s4); flex-wrap: wrap; overflow-x: visible; }
   .pagehead.has-side .pagehead-side { grid-area: side; align-self: center; }
 }
-/* a page whose opening has no buttons: the words take the left column on their own */
-.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+/* a page whose opening has no buttons: the words take the left column on their own.
+   The rule lives inside the same wide-screen query as the two-column layout it
+   adjusts (Q-1415): outside it, its areas named two columns of their own, so
+   below 861px the side panel sat beside the words instead of stacking. */
+@media (min-width: 861px) {
+  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
 
 /* Proposal 5 — the route badges: a quiet cluster of the explorer's own badges. */
 .pagehead-side.is-routes { display: flex; flex-wrap: wrap; gap: var(--s3); align-content: center; }
