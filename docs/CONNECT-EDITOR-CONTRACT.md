@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1328 keys. Keys are permanent. Required text cannot be published empty; a
+1331 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1082,7 +1082,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (726)
+### Staff page and edit button (729)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1578,6 +1578,8 @@ the site adds the markup.
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
+| `edit.dialog.done` | Done | Edit box: the button that closes a view of the box. |  |
+| `edit.now` | Now: | Edit box, photo picker: the line naming the photo in place now. |  |
 | `edit.save` | Save | Edit box, save button. |  |
 | `edit.cancel` | Cancel | Edit box, cancel button. |  |
 | `edit.revert` | Put Back the Original | Edit box, button that restores the words the site shipped with. |  |
@@ -1615,6 +1617,7 @@ the site adds the markup.
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
 | `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
+| `edit.photo.now` | Now | Edit box, photo picker: the tag on the photo in place now. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
