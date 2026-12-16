@@ -54,7 +54,9 @@ const codeBox = (b, code, label) => html`<div class="share-code-box">
 export default {
   type: "spillshare",
   label: "SPILL form for other websites",
-  fields: { title: "text!", body: "paragraphs", codeLead: "text", copyCode: "text", plainLabel: "text", copyPlain: "text", buttonLead: "text", copyButton: "text", styledLead: "text", copied: "text", copyFailed: "text", primary: "link!" },
+  /* The three copy labels are required: each is the whole text of its copy button, so a
+     block without one would draw a button with no accessible name (Q-1394). */
+  fields: { title: "text!", body: "paragraphs", codeLead: "text", copyCode: "text!", plainLabel: "text", copyPlain: "text!", buttonLead: "text", copyButton: "text!", styledLead: "text", copied: "text", copyFailed: "text", primary: "link!" },
   data: [],
   styles: "spillshare.css",
   client: "spillshare.js",
