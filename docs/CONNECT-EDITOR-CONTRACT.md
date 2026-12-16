@@ -401,11 +401,11 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy · br
 | `title` | one line of text | **required** |
 | `body` | one or more paragraphs |  |
 | `codeLead` | one line of text |  |
-| `copyCode` | one line of text |  |
+| `copyCode` | one line of text | **required** |
 | `plainLabel` | one line of text |  |
-| `copyPlain` | one line of text |  |
+| `copyPlain` | one line of text | **required** |
 | `buttonLead` | one line of text |  |
-| `copyButton` | one line of text |  |
+| `copyButton` | one line of text | **required** |
 | `styledLead` | one line of text |  |
 | `copied` | one line of text |  |
 | `copyFailed` | one line of text |  |
