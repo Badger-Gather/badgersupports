@@ -119,3 +119,14 @@ test("the header carries no help link and no Explore entry (owner rulings, 16 No
   assert.ok(!header.includes("Need help now?"), "the help link's words are gone from the header");
   assert.ok(!header.includes(">Explore<"), "Explore is not in the header menu");
 });
+
+test("Q-1403: crisis guidance is applied before the index loads, and the failure line stands until a retry starts", () => {
+  const src = fs.readFileSync(new URL("../src/client/search.js", import.meta.url), "utf8");
+  const boot = src.slice(src.indexOf("input.value = new URLSearchParams"));
+  assert.ok(boot.indexOf("apply();") > -1 && boot.indexOf("apply();") < boot.indexOf("load();"), "apply() runs at startup, before load()");
+  assert.match(src, /let failed = false;/);
+  assert.match(src, /if \(!pages\) \{ count\.textContent = t\(failed \? "search\.failed" : "search\.loading"\); return; \}/, "typing with no index keeps the failure line when a load has failed");
+  const load = src.slice(src.indexOf("const load = async"), src.indexOf("input.addEventListener"));
+  assert.match(load, /failed = false;/, "a retry actually starting clears the failure");
+  assert.match(load, /failed = true;/, "a failed load sets it");
+});
