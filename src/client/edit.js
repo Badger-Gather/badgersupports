@@ -50,13 +50,16 @@ function sectionOf(target) {
 
 /* A value that is not words, named by its field (an entry of a list by the list's) and its section. */
 const FIELD = { media: "photo", photos: "photo" };
-function nameOf(entry) {
-  if (!entry.kind) return entry.where || "";
+/* A value's field name alone (an entry of a list by the list's field). */
+function fieldName(entry) {
   const path = entry.target.split("/");
   const last = /^\d+$/.test(path.at(-1)) ? path.at(-2) : path.at(-1);
   const field = FIELD[last] || last;
-  const what = table[`edit.field.${field}`] ? t(`edit.field.${field}`) : t("edit.field.other");
-  return t("edit.value.where", { what, section: sectionOf(entry.target) });
+  return table[`edit.field.${field}`] ? t(`edit.field.${field}`) : t("edit.field.other");
+}
+function nameOf(entry) {
+  if (!entry.kind) return entry.where || "";
+  return t("edit.value.where", { what: fieldName(entry), section: sectionOf(entry.target) });
 }
 
 async function call(url, body) {
@@ -314,6 +317,41 @@ function pickButton(e, from) {
   return b;
 }
 
+/* The section settings view (Q-1434): the box swaps its field for the section's
+   values as quiet rows — the value's name, what it is set to now (a photo as its
+   thumbnail), and a chevron. A row opens that value in the box, as the folded list
+   did; Done closes the box. The field parts come back on every open(). */
+function showSettings() {
+  const d = ui.dialog;
+  if (!opened) return;
+  const rows = sectionValues(opened.entry).map((e) => {
+    const pic = e.kind === "media" ? library.find((x) => x.id === e.current) : null;
+    const val = e.kind === "media"
+      ? (pic ? el("img", { className: "edit-set-thumb", src: pic.src, alt: "" }) : el("span", { className: "edit-set-val", textContent: short(e.current) }))
+      : el("span", { className: "edit-set-val", textContent: e.kind === "boolean" ? (e.current === "true" ? t("edit.on") : t("edit.off")) : short(e.current) });
+    const row = el("button", { type: "button", className: "edit-set-row" },
+      el("span", { className: "edit-set-name", textContent: fieldName(e) }), val,
+      el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
+    row.addEventListener("click", () => open(e, row));
+    return row;
+  });
+  d.settingsRows.replaceChildren(...rows);
+  d.box.classList.add("edit-dialog--settings");
+  d.heading.textContent = t("edit.dialog.section");
+  for (const n of d.fieldParts) n.hidden = true;
+  d.settingsView.hidden = false;
+  d.closeX.hidden = false;
+  (rows[0] || d.settingsDone).focus();
+}
+
+function showField() {
+  const d = ui.dialog;
+  d.box.classList.remove("edit-dialog--settings");
+  d.settingsView.hidden = true;
+  d.closeX.hidden = true;
+  for (const n of d.fieldParts) n.hidden = d.fieldHidden.get(n);
+}
+
 function open(entry, from) {
   if (!entry) return;
   opened = { entry, from, initial: entry.current };
@@ -329,10 +367,8 @@ function open(entry, from) {
   d.linkTo = linkOf(entry, from);
   d.link.hidden = !d.linkTo;
   const others = sectionValues(entry);
-  d.section.hidden = !others.length;
-  d.section.open = false;
-  d.sectionTitle.textContent = t("edit.section.title", { n: others.length });
-  d.sectionList.replaceChildren(el("ul", {}, ...others.map((e) => el("li", {}, pickButton(e, from)))));
+  d.sectionBtn.hidden = !others.length;
+  d.heading.textContent = t("edit.dialog.title");
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
   d.original.textContent = t("edit.original", { words: entry.original });
@@ -346,6 +382,12 @@ function open(entry, from) {
   historyAsked++;
   d.history.open = false;
   d.versions.replaceChildren();
+  /* The box always opens on its field: the settings view (Q-1434) is put away, and
+     each field part's own hidden state — set above, line by line — is remembered so
+     showSettings/showField can hide and restore the parts without re-deciding them. */
+  d.fieldParts = [d.where, d.strip, d.key, d.label, d.value, d.original, d.currentLine, d.by, d.status, d.actions, d.sectionBtn, d.history];
+  d.fieldHidden = new Map(d.fieldParts.map((n) => [n, n.hidden]));
+  showField();
   if (!d.box.open) d.box.showModal();
   d.value.focus();
 }
@@ -482,6 +524,24 @@ function copyIcon() {
   const p = document.createElementNS(NS, "path");
   p.setAttribute("d", "M15.5 9V5.5a1 1 0 0 0-1-1h-10a1 1 0 0 0 1 1v10a1 1 0 0 0 1 1H9");
   svg.append(rect, p);
+  return svg;
+}
+
+/* The close mark for the settings view's round corner close (Q-1434), built here as
+   nodes, the way pencil() above is. */
+function xIcon() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("data-i", "x");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const d of ["M6 6l12 12", "M18 6L6 18"]) {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    svg.append(p);
+  }
   return svg;
 }
 
@@ -1145,13 +1205,25 @@ function build() {
   earlier.addEventListener("toggle", versions);
   const link = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.link"), hidden: true });
   link.addEventListener("click", () => open(ui.dialog.linkTo, opened.from));
-  const sectionTitle = el("summary");
-  const sectionList = el("div", { className: "edit-section-list" });
-  const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
+  const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
+  const label = el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") });
+  const actions = el("div", { className: "edit-actions" }, cancel, revert, saveB, link);
+  /* The section settings view (Q-1434): in place of the folded list, a row under the
+     box's own actions opens the section's values as their own view of quiet rows,
+     with one Done. The round close in the corner belongs to that view. */
+  const sectionBtn = el("button", { type: "button", className: "edit-section-open", hidden: true },
+    el("span", { textContent: t("edit.dialog.section") }),
+    el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
+  const settingsRows = el("div", { className: "edit-settings-rows" });
+  const settingsDone = el("button", { type: "button", className: "btn", textContent: t("edit.dialog.done") });
+  const settingsView = el("div", { className: "edit-settings", hidden: true },
+    settingsRows, el("div", { className: "edit-actions edit-settings-actions" }, settingsDone));
+  const closeX = el("button", { type: "button", className: "edit-x", hidden: true }, xIcon());
+  closeX.setAttribute("aria-label", t("edit.close"));
   const form = el("form", { className: "edit-form" },
-    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, strip, key,
-    el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
-    el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
+    heading, where, strip, key,
+    label, value, original, currentLine, by, status,
+    actions, sectionBtn, earlier, settingsView);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
   /* Cancel and Escape ask once when the box holds words that were never saved (WF89-23):
@@ -1166,14 +1238,17 @@ function build() {
     keep.focus();
   };
   cancel.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  closeX.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  settingsDone.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  sectionBtn.addEventListener("click", () => showSettings());
   box.addEventListener("cancel", (e) => { if (editDirty() && !ui.dialog.okClose) { e.preventDefault(); askEditDiscard(); } });
   box.addEventListener("close", () => { ui.dialog.okClose = false; if (opened?.from?.isConnected) opened.from.focus(); });
-  box.append(form);
+  box.append(closeX, form);
 
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, form, heading, label, actions, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, cancel, closeX, history: earlier, versions: versionList, link, linkTo: null, sectionBtn, settingsView, settingsRows, settingsDone, fieldParts: [], fieldHidden: new Map(), okClose: false } };
   drawBar();
 }
 

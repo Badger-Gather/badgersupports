@@ -3957,6 +3957,16 @@
       "text": "Words",
       "where": "Label above the box you type in."
     },
+    "edit.dialog.section": {
+      "group": "staff",
+      "text": "Section settings",
+      "where": "Edit box: the settings view's title, and the row that opens it."
+    },
+    "edit.dialog.done": {
+      "group": "staff",
+      "text": "Done",
+      "where": "Edit box: the button that closes a view of the box."
+    },
     "edit.save": {
       "group": "staff",
       "text": "Save",
