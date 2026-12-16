@@ -1,0 +1,187 @@
+# The publish gate, sharded (adopted 7 December 2026, the publish-streamlining
+# build, on the SPILL pattern of the same week).
+#
+# WHAT RUNS. When a publish set branch (public-publish-set*) is pushed — the
+# moment assembly starts — the long serial part of the publisher's own check
+# runs here, in parallel, on machines that are not also running the build:
+# the source gates and the build (ops/check.mjs --fast), the test step split
+# into shards of roughly equal measured duration (ops/gate-shards.mjs plans
+# the split; each job runs ops/test-runner.mjs --shard=<i>/<n>), and the
+# quarantine lane whole, in its own job. The report job joins the logs and
+# runs the publish triage (ops/known-failure-triage.mjs) over them: a failure
+# the register at test/known-failures.json names is reported as known and
+# needs no pristine re-run; a failure it does not name is reported as new —
+# it alone gets the pristine check before the set is published.
+#
+# THE BOUNDARY. The browser half of the check (ops/check.mjs --browser: the
+# accessibility gate and the twelve behaviour groups) is not sharded here:
+# those suites share one server and run in sequence by design, and they
+# already have their CI home — nightly.yml runs the full check with the
+# browser every night, and the publisher's laptop run remains the with-photos
+# gate. This workflow takes the test step, the part whose serial run the
+# publish records show costing the time, off the laptop during assembly.
+#
+# THE REPORT. Like checks.yml, this workflow reports and never blocks: no
+# job fails on a test result (each job records its exit code in its log and
+# the report job renders the verdict), it is not a required status check,
+# and no branch protection is changed by it. It is read-only: it builds, it
+# checks, it reports. It never deploys and never pushes; the public site
+# publishes only from Nicholas's laptop file.
+
+name: Publish gate
+
+on:
+  push:
+    branches: [public-publish-set*]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: plan — the shard split
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - id: matrix
+        run: echo "matrix=$(node ops/gate-shards.mjs --matrix)" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: check — the source gates and the build, without the photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: install
+        run: npm install --ignore-scripts
+
+      - name: run the fast check
+        run: |
+          set +e
+          node ops/check.mjs --fast --no-media > "$RUNNER_TEMP/fast-check.log" 2>&1
+          echo "JOB_EXIT=$?" >> "$RUNNER_TEMP/fast-check.log"
+          cat "$RUNNER_TEMP/fast-check.log"
+
+      - name: keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fast-check-log
+          path: ${{ runner.temp }}/fast-check.log
+          retention-days: 14
+
+  test:
+    name: test shard ${{ matrix.shard }} of ${{ fromJSON(needs.plan.outputs.matrix).total }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.matrix).test }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: install
+        run: npm install --ignore-scripts
+
+      - name: run the shard
+        run: |
+          set +e
+          node ops/test-runner.mjs --shard=${{ matrix.shard }}/${{ fromJSON(needs.plan.outputs.matrix).total }} --no-media > "$RUNNER_TEMP/test-shard-${{ matrix.shard }}.log" 2>&1
+          echo "JOB_EXIT=$?" >> "$RUNNER_TEMP/test-shard-${{ matrix.shard }}.log"
+          cat "$RUNNER_TEMP/test-shard-${{ matrix.shard }}.log"
+
+      - name: keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-shard-${{ matrix.shard }}-log
+          path: ${{ runner.temp }}/test-shard-${{ matrix.shard }}.log
+          retention-days: 14
+
+  quarantine:
+    name: quarantine lane — reported, never gating
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: install
+        run: npm install --ignore-scripts
+
+      - name: run the quarantine lane
+        run: |
+          set +e
+          node ops/test-runner.mjs --lane=quarantine --no-media > "$RUNNER_TEMP/quarantine.log" 2>&1
+          echo "JOB_EXIT=$?" >> "$RUNNER_TEMP/quarantine.log"
+          cat "$RUNNER_TEMP/quarantine.log"
+
+      - name: keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quarantine-log
+          path: ${{ runner.temp }}/quarantine.log
+          retention-days: 14
+
+  report:
+    name: report — the triage over the joined logs
+    needs: [check, test, quarantine]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: fetch the logs
+        uses: actions/download-artifact@v7
+        with:
+          path: ${{ runner.temp }}/logs
+
+      - name: join the logs and triage
+        run: |
+          set +e
+          JOINED="$RUNNER_TEMP/joined.log"
+          : > "$JOINED"
+          for f in "$RUNNER_TEMP"/logs/fast-check-log/fast-check.log \
+                   "$RUNNER_TEMP"/logs/test-shard-*-log/test-shard-*.log \
+                   "$RUNNER_TEMP"/logs/quarantine-log/quarantine.log; do
+            [ -f "$f" ] && cat "$f" >> "$JOINED"
+          done
+          echo "recorded job exits:"
+          grep -h "^JOB_EXIT=" "$JOINED" || echo "  (none recorded — a job did not reach its log)"
+          node ops/known-failure-triage.mjs "$JOINED"
