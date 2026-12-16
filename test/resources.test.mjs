@@ -184,8 +184,8 @@ test("Q-1389: the card's button stands only for an https address; the phone link
   const web = String(resourceCard(rec({ url: "https://example.org/" }), ctx, new Map()));
   assert.match(web, /class="btn res-go"/, "an https address gets the button");
   assert.match(web, /href="https:\/\/example\.org\/"/);
-  for (const url of ["http://example.org/", "tel:+16085550100", "mailto:help@example.org"]) {
-    const out = String(resourceCard(rec({ url, contact: { phone: "608-555-0100" } }), ctx, new Map()));
+  for (const url of ["http://example.org/", "tel:555-0199", "mailto:help@example.org"]) {
+    const out = String(resourceCard(rec({ url, contact: { phone: "555-0199" } }), ctx, new Map()));
     assert.doesNotMatch(out, /res-go/, `${url}: no visit button for a non-https address`);
     assert.match(out, /res-tel/, `${url}: the phone link still stands`);
   }
