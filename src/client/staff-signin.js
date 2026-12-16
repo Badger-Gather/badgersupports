@@ -52,7 +52,12 @@ async function call(url, { method = "GET", body } = {}) {
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: limit.signal,
     });
-    return { status: res.status, body: await res.json().catch(() => ({})) };
+    /* A body that cannot be read — the deadline cutting it short above all —
+       is a failed call, not an empty answer (Q-1413): the status alone would
+       otherwise mount the console on a body that never arrived. */
+    const body = await res.json().catch(() => null);
+    if (body === null) return { status: 0, body: {} };
+    return { status: res.status, body };
   } finally { limit.clear(); }
 }
 
@@ -124,7 +129,17 @@ async function mountConsole(me, fresh) {
     island.textContent = JSON.stringify({ ...held, ...me.staffText });
   }
   let console_ = null;
-  try { console_ = await import("/api/staff/client/staff.js"); } catch { console_ = null; }
+  /* The module load is bounded like every ask (Q-1413): import() takes no
+     signal, so the deadline races it — a hung load lands on the load-error
+     state instead of standing forever. The load itself is not cancelled;
+     its late answer is simply never used. */
+  const limit = deadline();
+  try {
+    console_ = await Promise.race([
+      import("/api/staff/client/staff.js"),
+      new Promise((resolve) => { limit.signal.addEventListener("abort", () => resolve(null), { once: true }); }),
+    ]);
+  } catch { console_ = null; } finally { limit.clear(); }
   if (!fresh()) return;
   if (!console_) { before("signIn"); note(t("staff.loadError"), true); say(t("staff.loadError")); return; }
   console_.mount(me, { back, enter });
@@ -197,6 +212,10 @@ if (app) {
     runs++;
     app.replaceChildren();
     app.hidden = true;
+    /* The console's dialogs and edit layer stand on the body, outside the app
+       (Q-1413): they come off too, so a page kept for Back holds none of the
+       console at all. */
+    document.querySelectorAll("dialog.staff-dialog, [data-edit-ui]").forEach((n) => n.remove());
     note("");
     before(HINT.test(document.cookie) ? "checking" : "signIn");
   });

@@ -102,3 +102,13 @@ test("WF89-88: the versions list says how much each version carries", async () =
   assert.equal(typeof list[0].words, "number");
   assert.equal(typeof list[0].structure, "boolean");
 });
+
+test("Q-1413: the retained page keeps no console dialogs, the console module load is bounded, and a timed-out body read counts as failed", () => {
+  const src = read("src/client/staff-signin.js");
+  assert.match(src, /document\.querySelectorAll\("dialog\.staff-dialog, \[data-edit-ui\]"\)\.forEach\(\(n\) => n\.remove\(\)\)/, "pagehide removes the console's body-level dialogs and edit layer");
+  const mount = src.slice(src.indexOf("async function mountConsole"), src.indexOf("async function check"));
+  assert.match(mount, /Promise\.race\(\[\s*import\("\/api\/staff\/client\/staff\.js"\),/, "the module load races a deadline");
+  assert.match(mount, /limit\.signal\.addEventListener\("abort"/, "the deadline's abort settles the race");
+  const call = src.slice(src.indexOf("async function call"), src.indexOf("/* Where Sign in comes back to"));
+  assert.match(call, /if \(body === null\) return \{ status: 0, body: \{\} \};/, "an unreadable body is a failed call, not an empty answer under a good status");
+});
