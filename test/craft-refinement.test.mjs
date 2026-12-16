@@ -5,7 +5,7 @@ import {BLOCKS,renderBlock} from '../src/render/registry.mjs';
 import {makeContext} from '../src/render/context.mjs';
 import {nextDated} from '../src/render/events.mjs';
 import {eventIcs} from '../src/render/ics.mjs';
-import {pageStrings,pageValues,applyEdits} from '../src/shared/edits.mjs';
+import {pageStrings,pageValues,applyEdits,floorTyped} from '../src/shared/edits.mjs';
 import {emptyStructure,applyChange} from '../src/shared/structure.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url)));
 const page=()=>read('content/pages/craft-nights.json');
@@ -94,4 +94,19 @@ test('Craft multiday visit and calendar retain the same original start and final
  const out=render('b-cn-hero',events),row=nextDated(events,'2026-11-03',1,{program:'craft'},Date.parse('2026-11-03T12:00:00-06:00'))[0];
  assert.match(out,/data-starts="2026-11-02T17:00:00-06:00"/);assert.match(out,/data-ends="2026-11-04T18:00:00-06:00"/);
  const ics=eventIcs(row,{place:row.place,origin:'https://example.org',stamp:'20261103T000000Z'});assert.match(ics,/DTSTART:20261102T230000Z/);assert.match(ics,/DTEND:20261105T000000Z/);
+});
+
+test('Q-1425: applyEdits builds the typed-edit list once per operation, and resolutions are unchanged', () => {
+  let builds = 0;
+  const blocks = [{ id: 'b-b1', type: 'note', show: true, href: '/example/' }];
+  const page = { id: 'pg-p1', get blocks() { builds++; return blocks; } };
+  const same = applyEdits({ 'page:pg-p1:b-b1/show': 'true', 'page:pg-p1:b-b1/href': '/example/' }, { site: {}, pages: [page], text: {} });
+  assert.deepEqual(same, { textEdits: {}, applied: [], problems: [] }, 'values equal to the floor apply nothing');
+  assert.equal(builds, 1, 'two typed targets on one page build its list once, not once per target');
+  const changed = applyEdits({ 'page:pg-p1:b-b1/show': 'false' }, { site: {}, pages: [{ id: 'pg-p1', blocks }], text: {} });
+  assert.deepEqual(changed.applied, ['page:pg-p1:b-b1/show'], 'a changed typed value still applies');
+  assert.equal(blocks[0].show, false, 'and lands as the boolean it was');
+  const one = floorTyped('page:pg-p1:b-b1/href', { site: {}, pages: [{ id: 'pg-p1', blocks }] });
+  assert.equal(one && one.value, '/example/', 'a single floorTyped resolution is unchanged');
+  assert.equal(one && one.kind, 'link');
 });
