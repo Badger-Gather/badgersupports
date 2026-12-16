@@ -1748,7 +1748,6 @@ function eventsSection() {
     }, "staff.events.addTopic");
     (ev?.programme?.topics || []).forEach((tp) => topics.add(tp));
     const [pp1, ps1] = photoField(t("staff.events.photo", { n: 1 }), ev?.programme?.photos?.[0]);
-    const [pp2, ps2] = photoField(t("staff.events.photo", { n: 2 }), ev?.programme?.photos?.[1]);
     const prLinks = rowSet(linkRow("staff.events.link"), "staff.events.addLink");
     (ev?.programme?.links || []).forEach((l) => prLinks.add(l));
     const galleryFields = [];
@@ -1783,7 +1782,7 @@ function eventsSection() {
       field(t("staff.events.field.programmeTitle"), prTitle, t("staff.events.help.programmeTitle")),
       field(t("staff.events.field.program"), program),
       el("h3", { textContent: t("staff.events.field.topics") }), topics.el,
-      el("h3", { textContent: t("staff.events.field.programmePhotos") }), pp1, pp2,
+      el("h3", { textContent: t("staff.events.field.programmePhotos") }), pp1,
       el("h3", { textContent: t("staff.events.field.programmeLinks") }), prLinks.el,
       el("h3", { textContent: t("staff.events.field.gallery") }), el("p", { className: "field-help", textContent: t("staff.events.help.gallery") }), ...galleryFields,
       field(t("staff.events.field.place"), place),
@@ -1799,7 +1798,7 @@ function eventsSection() {
       primary: primaryLabel.value.trim() || primaryHref.value.trim() ? { label: primaryLabel.value.trim(), href: primaryHref.value.trim() } : null,
       links: moreLinks.read(), peopleTitle: peopleTitle.value.trim(), people: people.read(),
       highlights: hiTitle.value.trim() ? { title: hiTitle.value.trim(), body: lines(hiBody), items: hiItems.read(), photos: [his1.value, his2.value].filter(Boolean) } : null,
-      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value, ps2.value].filter(Boolean), links: prLinks.read() } : null,
+      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value].filter(Boolean), links: prLinks.read() } : null,
       gallery: gallerySelects.map((s) => s.value).filter(Boolean),
       place: place.value || null, directionsTitle: directionsTitle.value.trim() });
     let started = null, seenVersion = list.version, startedRecord = ev ? JSON.stringify(ev) : null;

@@ -98,6 +98,19 @@ test("a second event renders its people, its programme and its extra photos", ()
   assert.ok(head.includes("Event hours: 12:00 PM–4:00 PM") && head.includes("eventhead-details"), "the detail lines stand in the header");
 });
 
+test("Q-1386: the generated programme block keeps its body, and section photo limits match their renderers", () => {
+  const ev = fictional({ programme: { program: "peer", title: "What Is On", body: ["Words before the topics."], topics: [{ term: "Dogs on Call", text: "A fictional visit." }], photos: ["m-oh-sticky-wall"], links: [] } });
+  const [page] = hubEventPages([ev], t());
+  const prog = page.blocks.find((b) => b.type === "program");
+  assert.deepEqual(prog.body, ["Words before the topics."], "the programme's body reaches its block, as the highlights' body does");
+  const rendered = String(renderBlock(prog, ctx()));
+  assert.match(rendered, /Words before the topics\./, "and renders above the topics");
+  const bad = (over) => hubEventProblems({ ...openHouse, ...over }, { media: mediaIds(), places: content.places });
+  assert.ok(bad({ highlights: { ...openHouse.highlights, photos: ["m-oh-sticky-wall", "m-oh-sea-support", "m-paint-hand"] } }).some((p) => p.includes("highlights photos: at most 2")), "the highlights stand in an expect block, which draws two photos");
+  assert.ok(bad({ programme: { ...openHouse.programme, photos: ["m-oh-sticky-wall", "m-oh-sea-support"] } }).some((p) => p.includes("programme photos: at most 1")), "the programme stands in a topics block, which draws one photo");
+  assert.deepEqual(bad({}), [], "the shipped record still passes");
+});
+
 test("a hidden event makes no page, and the shown order is the order kept", () => {
   const pages = hubEventPages(sortHubEvents([fictional({ hidden: true }), openHouse]), t());
   assert.deepEqual(pages.map((p) => p.id), ["pg-open-house"], "only the shown event has a page");
