@@ -153,3 +153,12 @@ test("WF89-79: the timetable carousel carries a pause button, and the script wir
   assert.match(js, /data-carousel-pause/, "the script finds the toggle");
   assert.match(js, /carousel\.play/, "the toggle's label states its current action");
 });
+
+test("Q-1424: the carousel rechecks reduced motion before each advance, the pause control reflects the stopped state, and autoplay stays paused while focus or hover remains inside", () => {
+  const src = fs.readFileSync(new URL("../src/client/carousel.js", import.meta.url), "utf8");
+  assert.match(src, /const tick = \(\) => \{\s*timer = null;[\s\S]*?if \(stopped \|\| reduce\(\)\) return;/, "each advance re-checks reduced motion");
+  assert.match(src, /const held = userPaused \|\| stopped;/, "the pause control reads the stopped state as held");
+  assert.match(src, /const stop = \(\) => \{ stopped = true; if \(timer\) \{ clearTimeout\(timer\); timer = null; \} syncPauseBtn\(\); \};/, "stopping refreshes the control");
+  assert.match(src, /root\.addEventListener\("pointerleave", \(\) => \{ hovering = false; if \(!focusing\) play\(\); \}\);/, "the pointer leaving does not resume while focus remains inside");
+  assert.match(src, /focusing = false;\s*if \(!hovering\) play\(\);/, "focus leaving does not resume while the pointer still hovers");
+});
