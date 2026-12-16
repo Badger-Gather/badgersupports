@@ -87,8 +87,8 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (w === "tonight") {
       if (e.allDay || !intersects(today)) return false;
       if (d < today && dEnd > today) return true;
-      const s = hmFmt.format(new Date(e.start)), en = hmFmt.format(new Date(e.end || e.start));
-      return s >= "17:00" || (s < "17:00" && en > "17:00" && dEnd === today);
+      const en = hmFmt.format(new Date(e.end || e.start));
+      return dEnd > today || en > "17:00";
     }
     if (w === "weekend") {
       const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
@@ -138,9 +138,10 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (first?.url) { const a = el("a", null, e.title); a.href = first.url; h.append(a); } else h.textContent = e.title;
     body.append(h);
     if (e.badger) body.append(el("p", "cecard-program", t("explore.events.program")));
-    const when = e.allDay ? t("explore.events.allDay") : `${clock.format(start)}${e.end ? `–${clock.format(new Date(e.end))}` : ""}`;
+    const multi = !e.allDay && !!e.end && dayOf(e.end) > dayOf(e.start);
+    const when = e.allDay ? t("explore.events.allDay") : multi ? `${clock.format(start)} – ${dayName.format(new Date(e.end))} ${monthName.format(new Date(e.end))} ${Number(dayOf(e.end).slice(8))}, ${clock.format(new Date(e.end))}` : `${clock.format(start)}${e.end ? `–${clock.format(new Date(e.end))}` : ""}`;
     const meta = el("p", "cecard-meta");
-    const sr = el("span", "sr-only", `${dayLong.format(start)}${dayOf(e.start).slice(0, 4) !== String(data.today).slice(0, 4) ? `, ${dayOf(e.start).slice(0, 4)}` : ""}, `); meta.append(sr); if (isToday) meta.append(el("span", "cecard-today", t("schedule.today")), document.createTextNode(" ")); meta.append(document.createTextNode(when + (e.place ? ` · ${e.place}` : "")));
+    const sr = el("span", "sr-only", `${dayLong.format(start)}${multi ? ` – ${dayLong.format(new Date(e.end))}` : ""}${dayOf(e.start).slice(0, 4) !== String(data.today).slice(0, 4) ? `, ${dayOf(e.start).slice(0, 4)}` : ""}, `); meta.append(sr); if (isToday) meta.append(el("span", "cecard-today", t("schedule.today")), document.createTextNode(" ")); meta.append(document.createTextNode(when + (e.place ? ` · ${e.place}` : "")));
     body.append(meta);
     if (e.organizer) body.append(el("p", "cecard-org", e.organizer));
     if (e.blurb) body.append(el("p", "cecard-blurb", e.blurb));

@@ -50,8 +50,11 @@ export const inTonight = (e, today) => {
   const d = chicagoDay(e.start), dEnd = chicagoDay(e.end || e.start);
   if (d > today || dEnd < today || e.allDay) return false;
   if (d < today && dEnd > today) return true;
-  const s = chicagoHm(e.start), en = chicagoHm(e.end || e.start);
-  return s >= "17:00" || (s < "17:00" && en > "17:00" && dEnd === today);
+  /* Tonight is what is still running at 5 PM today, so the end's day and clock are
+     compared as one: an event that began yesterday at six and ended at two this
+     morning is not tonight, whatever its start's clock says. */
+  const en = chicagoHm(e.end || e.start);
+  return dEnd > today || en > "17:00";
 };
 const updatedFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 export const updatedWords = (iso) => updatedFmt.format(new Date(iso));
@@ -59,14 +62,24 @@ export const updatedWords = (iso) => updatedFmt.format(new Date(iso));
 export function eventCard(ctx, e, today) {
   const date = chicagoDay(e.start);
   const p = dateParts(date, ctx.t);
-  const when = e.allDay ? ctx.t("explore.events.allDay") : timeRange(chicagoHm(e.start), e.end ? chicagoHm(e.end) : null, ctx.t);
+  const endDate = e.end ? chicagoDay(e.end) : date;
+  /* A timed event that ends on a later day names both ends: the start's time, then the
+     end's day and time — the start date alone would promise it is over that evening. */
+  const multi = !e.allDay && !!e.end && endDate > date;
+  const ep = multi ? dateParts(endDate, ctx.t) : null;
+  const when = e.allDay ? ctx.t("explore.events.allDay")
+    : multi ? `${timeRange(chicagoHm(e.start), null, ctx.t)} – ${ep.dow} ${ep.mon} ${ep.dom}, ${timeRange(chicagoHm(e.end), null, ctx.t)}`
+    : timeRange(chicagoHm(e.start), e.end ? chicagoHm(e.end) : null, ctx.t);
+  const srWhen = multi
+    ? `${ctx.t("events.daysLong", { from: `${p.dowLong}, ${p.monLong} ${p.dom}`, to: `${ep.dowLong}, ${ep.monLong} ${ep.dom}` })}${yearPart(endDate, today)}, `
+    : `${p.dowLong}, ${p.monLong} ${p.dom}${yearPart(date, today)}, `;
   const [first, ...rest] = e.sources;
   return html`<li class="cecard${e.badger ? " is-badger" : ""}">
     <div class="cecard-date${date === today ? " is-today" : ""}" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span>${p.year !== Number(String(today).slice(0, 4)) ? html`<span class="yr">${p.year}</span>` : ""}</div>
     <div class="cecard-body">
       <h3>${first?.url ? link(ctx, first.url, e.title) : e.title}</h3>
       ${e.badger ? html`<p class="cecard-program">${ctx.t("explore.events.program")}</p>` : ""}
-      <p class="cecard-meta"><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}${yearPart(date, today)}, </span>${date === today ? html`<span class="cecard-today">${ctx.t("schedule.today")}</span> ` : ""}${when}${e.place ? html` · ${e.place}` : ""}</p>
+      <p class="cecard-meta"><span class="sr-only">${srWhen}</span>${date === today ? html`<span class="cecard-today">${ctx.t("schedule.today")}</span> ` : ""}${when}${e.place ? html` · ${e.place}` : ""}</p>
       ${e.organizer ? html`<p class="cecard-org">${e.organizer}</p>` : ""}
       ${e.blurb ? html`<p class="cecard-blurb">${e.blurb}</p>` : ""}
       ${e.cost ? html`<p class="cecard-cost">${e.cost}</p>` : ""}
