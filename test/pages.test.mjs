@@ -12,6 +12,7 @@ import { build, ROOT } from "../ops/build.mjs";
 import { workshopProblems } from "../src/render/blocks/workshops.mjs";
 import { embedProblems } from "../src/render/blocks/embed.mjs";
 import { cardProblems } from "../src/render/blocks/cards.mjs";
+import { programProblems } from "../src/render/blocks/program.mjs";
 import { wordProblems } from "../src/render/blocks/words.mjs";
 import { directoryProblems } from "../src/render/blocks/directory.mjs";
 import { eventIcs } from "../src/render/ics.mjs";
@@ -142,6 +143,18 @@ test("a cards or words block that is missing a part fails the build instead of s
   assert.deepEqual(wordProblems({ id: "b", items: ["Stress", { text: "Housing", size: 3 }] }), []);
   assert.ok(wordProblems({ id: "b", items: [{ text: "Housing", size: 4 }] }).some((x) => /1, 2 or 3/.test(x)));
   assert.ok(wordProblems({ id: "b", items: [""] }).some((x) => /needs its text/.test(x)));
+});
+
+test("a program block missing what its variant renders fails the build instead of throwing at render (Q-1375)", () => {
+  assert.deepEqual(programProblems({ id: "b", variant: "topics", topics: [{ term: "Stress" }] }), []);
+  assert.ok(programProblems({ id: "b", variant: "topics" }).some((x) => /needs topics/.test(x)), "no topics at all is a problem");
+  assert.ok(programProblems({ id: "b", variant: "topics", topics: [] }).some((x) => /needs topics/.test(x)), "an empty topics list is a problem");
+  assert.ok(programProblems({ id: "b", variant: "topics", topics: [{ text: "Words." }] }).some((x) => /needs a term/.test(x)), "a topic with no term is a problem");
+  assert.deepEqual(programProblems({ id: "b", variant: "feature", photos: ["m-x"] }), []);
+  assert.deepEqual(programProblems({ id: "b", variant: "feature", embed: { id: "v" } }), [], "a feature may carry a video instead of a photo");
+  assert.ok(programProblems({ id: "b", variant: "feature" }).some((x) => /needs photos or a video/.test(x)));
+  assert.ok(programProblems({ id: "b", variant: "gallery" }).some((x) => /needs photos/.test(x)));
+  assert.deepEqual(programProblems({ id: "b", variant: "gallery", photos: ["m-x"] }), []);
 });
 
 test("a directory keeps every office's own link and address, and refuses a group with no places", () => {
