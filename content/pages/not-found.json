@@ -1,0 +1,45 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-not-found",
+  "file": "404.html",
+  "path": "/404.html",
+  "title": "Page Not Found",
+  "analytics": "none",
+  "noindex": true,
+  "blocks": [
+    {
+      "id": "b-404",
+      "frame": "panel",
+      "type": "pagehead",
+      "title": "We couldn’t find that page",
+      "lead": "It may have moved while the site was rebuilt. The menu above has every section, and the homepage has this week’s groups and events.",
+      "links": [
+        {
+          "label": "Home",
+          "href": "/"
+        },
+        {
+          "label": "Peer Support Groups",
+          "href": "/join/peer-support-groups/"
+        },
+        {
+          "label": "Resources",
+          "href": "/resources/"
+        },
+        {
+          "label": "Search",
+          "href": "/search/"
+        },
+        {
+          "label": "Email Us",
+          "href": "mailto:hello@badgersupports.org"
+        }
+      ]
+    },
+    {
+      "id": "b-404-search",
+      "type": "sitesearch",
+      "title": "Site Search"
+    }
+  ]
+}
