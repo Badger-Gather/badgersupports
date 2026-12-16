@@ -134,7 +134,8 @@ export const SHIPS = [
      built date, context — ops/build-info.mjs, written by the build below. */
   /^build-info\.json$/,
   /* A catalogue page's held-back data, written beside the page for its script to fetch on first
-     use (C-23): courses-data.json, resources-data.json, events-data.json. */
+     use (C-23): courses-data.json and the per-interest files under courses-data/ (Q-1331),
+     resources-data.json, events-data.json. */
   /^(?:[a-z0-9-]+\/)*[a-z0-9-]+-data\.json$/,
   /^assets\/css\/site\.[0-9a-f]{10}\.css$/, /^assets\/js\/[0-9a-f]{10}\/[a-z0-9-]+\.(?:js|mjs)$/,
   /* A vendored library the build minified and renamed by content (the bus map's Leaflet):
@@ -781,7 +782,9 @@ export async function build({ production = false, launch = production, today = n
        written beside the page, under the address the page names for it. */
     for (const d of ctx.deferred) {
       if (!page.path) throw new Error(`page ${page.id}: a block held data back (${d.file}) on a page with no address to keep it beside`);
-      fs.writeFileSync(path.join(out, page.path, d.file), d.body);
+      const deferredFile = path.join(out, page.path, d.file);
+      fs.mkdirSync(path.dirname(deferredFile), { recursive: true });
+      fs.writeFileSync(deferredFile, d.body);
       dataFiles.push(`${page.path}${d.file}`);
     }
     for (const p of ctx.pendingLinks) pending.set(p, [...(pending.get(p) || []), page.path || page.file]);

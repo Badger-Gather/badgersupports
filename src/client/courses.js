@@ -5,13 +5,18 @@
    word typed must be a word of the course's subject, number or name, or the start of one
    ("fung" finds "Fungi"). Nothing chosen or typed here is stored or sent anywhere.
  *
- * The page arrives with the first interest's first courses. The whole catalogue rides in
- * a data file beside the page (courses-data.json, named by the section's
- * data-courses-src), one group of cards per interest, fetched the first time the visitor
- * opens, scrolls to or filters the list — the site search's way of working
- * (src/client/search.js): while it is on its way the count line says so, and if it does
- * not arrive the count line says that instead and offers Try Again, with the first
- * courses still standing. A tile pressed before the list arrives is remembered and
+ * The page arrives with the first interest's first courses. The catalogue rides in data
+ * files beside the page, split per interest at build time (Q-1331): one file per
+ * interest under courses-data/ (its cards, drawn by the build's renderer), and
+ * courses-data.json itself — named by the section's data-courses-src — is now a slim
+ * search index: every course's searchable words and open flag once, with each interest
+ * naming its file and the catalogue positions of its courses. Opening an interest
+ * fetches only that interest's file; typing in the search fetches the index (once) and
+ * the open interest's file if it is not in yet, and the search matches against the
+ * index's words for the open interest's courses, so no other interest's cards are ever
+ * downloaded for a search. While a file is on its way the count line says so, and if it
+ * does not arrive the count line says that instead and offers Try Again, with the first
+ * courses still standing. A tile pressed before its file arrives is remembered and
  * opened when it lands.
  *
  * The open interest is revealed in steps, the way the Resources list is: the first
@@ -49,18 +54,28 @@ for (const box of document.querySelectorAll("[data-courses]")) {
   if (!tools || !input || !count || !groupEl || !listEl) continue;
   let interest = tiles.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.interest || tiles[0]?.dataset.interest || "";
   let avail = "all";
-  /* The cards of the open interest, and — once the data file lands — every interest's
-     cards, parsed and held ready (a course under two interests is held twice, once in
-     each, as the file carries it). */
+  /* The cards of the open interest, held as the page carried them until that interest's
+     own file lands; each interest's cards are then held in the pool as its file arrives
+     (a course under two interests is held twice, once in each, as the files carry it). */
   let cards = [...listEl.querySelectorAll("[data-cls]")];
-  let pool = null;
+  const pool = new Map();
+  /* The slim search index (courses-data.json), fetched on the first search: its groups
+     name each interest's file, and its courses give the searchable words and open flag
+     the search matches against, in the same order as each interest file's cards. */
+  let searchIndex = null;
+  let indexAsking = null;
+  const groupAsking = new Map();
   /* Each card's searchable words, from the subject, number and name the renderer wrote
-     on it (data-search); rebuilt whenever the card set is. */
+     on it (data-search) — or, once the index is in, from the index's entry for that
+     card; rebuilt whenever the card set is. */
   let index = new Map();
-  const reindex = () => { index = new Map(cards.map((c) => [c, words(c.dataset.search).split(" ").filter(Boolean)])); };
+  const reindex = (entries) => {
+    index = new Map(cards.map((c, ix) => [c, words(entries?.[ix]?.[0] ?? c.dataset.search).split(" ").filter(Boolean)]));
+  };
   reindex();
+  /* Whether the open interest's full card set stands in the list (its file has landed
+     and been placed). */
   let full = false;
-  let asking = null;
 
   /* Progressive reveal: the open interest opens with the first PAGE matches and a
      Show More button reveals the next PAGE, so a long list never lands all at
@@ -98,9 +113,7 @@ for (const box of document.querySelectorAll("[data-courses]")) {
       ? countWords(cards.length)
       : t("classes.count.some", { shown: visible, total: cards.length });
   }
-  function openInterest(id) {
-    interest = id;
-    if (!pool) { apply(); return; }
+  function placeGroup(id) {
     const held = pool.get(id) || [];
     listEl.replaceChildren(...held);
     cards = held;
@@ -108,44 +121,93 @@ for (const box of document.querySelectorAll("[data-courses]")) {
     const tile = tiles.find((b) => b.dataset.interest === id);
     const label = tile?.querySelector(".cls-tile-label")?.textContent || id;
     if (groupHead) groupHead.textContent = `${label} — ${countWords(held.length)}`;
-    reindex();
+    const entries = searchIndex?.groups?.find((g) => g.id === id)?.entries?.map((ix) => searchIndex.courses[ix]);
+    reindex(entries);
+    full = true;
     apply();
   }
+  function openInterest(id) {
+    interest = id;
+    if (pool.has(id)) { placeGroup(id); return; }
+    full = false;
+    apply();
+    loadGroup(id);
+  }
 
-  /* The catalogue read carries the shared deadline (fetch-timeout.js): a hang becomes
+  /* The catalogue reads carry the shared deadline (fetch-timeout.js): a hang becomes
      the failure line below, with Try Again, instead of the loading line standing. */
-  const load = async () => {
-    if (again) again.hidden = true;
-    count.textContent = t("classes.loading");
-    const limit = deadline();
+  const fetchJson = async (url) => {
+    const timer = deadline();
     try {
-      const r = await fetch(box.dataset.coursesSrc, { headers: { accept: "application/json" }, signal: limit.signal });
+      const r = await fetch(url, { headers: { accept: "application/json" }, signal: timer.signal });
       if (!r.ok) throw new Error(String(r.status));
-      const got = await r.json();
-      const built = new Map();
-      for (const g of got.groups || []) {
-        /* The cards are the build's renderer's own markup, every word from text.json;
-           parsed in a document of its own, where nothing loads or runs until placed. */
-        const doc = new DOMParser().parseFromString((g.cards || []).join(""), "text/html");
-        built.set(g.id, [...doc.body.children]);
-      }
-      if (!built.size) throw new Error("empty");
-      pool = built;
-      full = true;
-      openInterest(interest);
-    } catch {
-      count.textContent = t("classes.failed");
-      if (again) again.hidden = false;
-    } finally { asking = null; limit.clear(); }
+      return await r.json();
+    } finally { timer.clear(); }
   };
-  const poke = () => { if (!full && !asking) asking = load(); };
+  const fail = () => {
+    count.textContent = t("classes.failed");
+    if (again) again.hidden = false;
+  };
+  /* One interest's file, fetched at most once: its cards are the build's renderer's
+     own markup, every word from text.json; parsed in a document of its own, where
+     nothing loads or runs until placed. */
+  const loadGroup = (id) => {
+    if (pool.has(id)) return Promise.resolve();
+    if (groupAsking.has(id)) return groupAsking.get(id);
+    if (again) again.hidden = true;
+    if (id === interest && !full) count.textContent = t("classes.loading");
+    const asking = (async () => {
+      try {
+        const file = searchIndex?.groups?.find((g) => g.id === id)?.file || `courses-data/${id}-data.json`;
+        const got = await fetchJson(`${box.dataset.coursesSrc.replace(/[^/]*$/, "")}${file}`);
+        const doc = new DOMParser().parseFromString((got.cards || []).join(""), "text/html");
+        const built = [...doc.body.children];
+        if (!built.length) throw new Error("empty");
+        pool.set(id, built);
+        if (id === interest) placeGroup(id);
+      } catch {
+        if (id === interest) fail();
+      } finally { groupAsking.delete(id); }
+    })();
+    groupAsking.set(id, asking);
+    return asking;
+  };
+  /* The slim index, fetched at most once and only for the search: when it lands with
+     the open interest's cards already placed, the search's words are rebuilt from it
+     and the list is re-filtered. */
+  const loadIndex = () => {
+    if (searchIndex) return Promise.resolve();
+    if (indexAsking) return indexAsking;
+    if (again) again.hidden = true;
+    indexAsking = (async () => {
+      try {
+        const got = await fetchJson(box.dataset.coursesSrc);
+        if (!got.groups?.length) throw new Error("empty");
+        searchIndex = got;
+        if (full) {
+          const entries = searchIndex.groups.find((g) => g.id === interest)?.entries?.map((ix) => searchIndex.courses[ix]);
+          reindex(entries);
+          apply();
+        }
+      } catch { fail(); } finally { indexAsking = null; }
+    })();
+    return indexAsking;
+  };
+  const poke = () => { loadGroup(interest); };
+  /* A search needs the index for its words and the open interest's file for its
+     cards — each fetched on demand, nothing else. */
+  const pokeSearch = () => { loadIndex(); loadGroup(interest); };
+  const retry = () => {
+    if (again) again.hidden = true;
+    if (words(input.value).length) pokeSearch(); else poke();
+  };
 
-  for (const b of tiles) b.addEventListener("click", () => { openInterest(b.dataset.interest); poke(); });
+  for (const b of tiles) b.addEventListener("click", () => { openInterest(b.dataset.interest); });
   for (const b of availBtns) b.addEventListener("click", () => { avail = b.dataset.avail; apply(); poke(); });
-  input.addEventListener("input", () => { apply(); poke(); });
+  input.addEventListener("input", () => { apply(); pokeSearch(); });
   clear?.addEventListener("click", () => { input.value = ""; apply(); poke(); input.focus(); });
   reset?.addEventListener("click", () => { input.value = ""; avail = "all"; apply(); poke(); input.focus(); });
-  box.querySelector("[data-cls-retry]")?.addEventListener("click", poke);
+  box.querySelector("[data-cls-retry]")?.addEventListener("click", retry);
   box.querySelector("[data-cls-more]")?.addEventListener("click", () => {
     limit += PAGE;
     apply();

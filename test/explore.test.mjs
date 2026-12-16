@@ -133,18 +133,42 @@ test("EXPLORE-F: the built page shows the pulled courses with their terms and th
   const section = page.slice(page.indexOf("data-courses"), page.indexOf("</section>", page.indexOf("data-courses")));
   if (data.fixture) assert.ok(section.includes(data.label), "a sample pull says what it is until the owner accepts the verification note");
   else assert.doesNotMatch(section, /Sample data/, "the production pull carries no sample note (switch on: the owner's ruling of 12 Nov 2026)");
-  /* First use (C-23) after the redesign (15 Nov 2026): the data file's groups are the
-     interests (bss.courses-data/2) — a course under two interests rides in both, and the
-     union of the groups is the whole catalogue. The page carries the first interest's
-     first courses, and a tile per interest with its count. */
+  /* First use (C-23) after the redesign (15 Nov 2026), split per interest (Q-1331):
+     courses-data.json is a slim search index (bss.courses-data/3) — every course's
+     searchable words and open flag once — and each interest's cards ride in its own
+     file (bss.courses-group/1), which the script fetches only when that interest is
+     opened. A course under two interests rides in both files, and the union of the
+     files is the whole catalogue. The page carries the first interest's first
+     courses, and a tile per interest with its count. */
   const payload = JSON.parse(fs.readFileSync(path.join(OUT, "explore/classes/courses-data.json"), "utf8"));
-  const cards = payload.groups.flatMap((g) => g.cards);
-  assert.equal(payload.schema, "bss.courses-data/2");
+  assert.equal(payload.schema, "bss.courses-data/3");
+  assert.equal(payload.courses.length, data.courses.length, "the index stands one entry per course in the catalogue");
+  const groupFiles = payload.groups.map((g) => ({ ...g, payload: JSON.parse(fs.readFileSync(path.join(OUT, "explore/classes", g.file), "utf8")) }));
+  const cards = groupFiles.flatMap((g) => g.payload.cards);
   for (const c of data.courses) assert.ok(cards.some((x) => x.includes(`${c.subject} ${c.number}`.replace(/&/g, "&amp;"))), `course ${c.subject} ${c.number} is a card in at least one interest`);
-  assert.equal(payload.total, data.courses.length, "the file names the whole catalogue's size");
-  assert.match(section, /data-courses-src="\/explore\/classes\/courses-data\.json"/, "the page names its data file");
-  assert.equal([...section.matchAll(/<li class="cls-card"/g)].length, Math.min(12, payload.groups[0].cards.length), "the page carries the first interest's first courses");
+  assert.equal(payload.total, data.courses.length, "the index names the whole catalogue's size");
+  assert.match(section, /data-courses-src="\/explore\/classes\/courses-data\.json"/, "the page names its index file");
+  assert.equal([...section.matchAll(/<li class="cls-card"/g)].length, Math.min(12, groupFiles[0].payload.cards.length), "the page carries the first interest's first courses");
   for (const g of payload.groups) assert.ok(section.includes(`data-interest="${g.id}"`), `a tile opens ${g.id}`);
+  /* Each interest's file and its index entries agree, card for card, in order — the
+     search matches on the index's words and open flags, so a drift between them would
+     change search results. */
+  for (const g of groupFiles) {
+    assert.equal(g.payload.schema, "bss.courses-group/1");
+    assert.equal(g.payload.id, g.id);
+    assert.equal(g.file, `courses-data/${g.id}-data.json`, "the index names the interest's file by the build's convention");
+    assert.equal(g.payload.cards.length, g.count, "the file holds the interest's whole count");
+    assert.equal(g.entries.length, g.count, "the index names every course of the interest");
+    g.payload.cards.forEach((card, ix) => {
+      const entry = payload.courses[g.entries[ix]];
+      assert.ok(entry, `index entry ${ix} of ${g.id} names a catalogue course`);
+      assert.ok(card.includes(`data-search="${entry[0].replace(/&/g, "&amp;")}"`), `card ${ix} of ${g.id} carries the index entry's searchable words`);
+      assert.equal(card.includes("data-open"), entry[1] === 1, `card ${ix} of ${g.id} carries the index entry's open flag`);
+    });
+  }
+  const indexBytes = fs.statSync(path.join(OUT, "explore/classes/courses-data.json")).size;
+  const groupBytes = groupFiles.reduce((n, g) => n + fs.statSync(path.join(OUT, "explore/classes", g.file)).size, 0);
+  assert.ok(indexBytes < groupBytes / 4, `the index is slim beside the cards it indexes (${indexBytes} of ${groupBytes} bytes)`);
   const all = cards.join("");
   const card = (desig) => { const a = all.indexOf(desig); return a < 0 ? "" : all.slice(a, all.indexOf("</li>", a)); };
   assert.match(card("SCAND ST 101"), /Open for Fall 2026/, "the fall-only Norwegian course is open for the fall term it is published in");
@@ -175,4 +199,13 @@ test("EXPLORE-F: the search and availability bar stands outside the tiles box, a
   const client = fs.readFileSync(path.join(ROOT, "src/client/courses.js"), "utf8");
   assert.match(client, /data-cls-more/, "the script wires the Show More step");
   assert.match(client, /matched > limit/, "the script holds back the matches past the current reveal step");
+});
+
+test("EXPLORE-F (Q-1331): the script fetches only the opened interest's file, and the index only for a search", () => {
+  const client = fs.readFileSync(path.join(ROOT, "src/client/courses.js"), "utf8");
+  assert.match(client, /searchIndex\?\.groups\?\.find\(\(g\) => g\.id === id\)\?\.file \|\| `courses-data\/\$\{id\}-data\.json`/, "a group's file is named by the index, with the build's convention as the fallback");
+  assert.match(client, /const pokeSearch = \(\) => \{ loadIndex\(\); loadGroup\(interest\); \};/, "a search fetches the index and the open interest's file, nothing else");
+  assert.match(client, /input\.addEventListener\("input", \(\) => \{ apply\(\); pokeSearch\(\); \}\)/, "the search box is the index's trigger");
+  assert.equal([...client.matchAll(/fetchJson\(box\.dataset\.coursesSrc\)/g)].length, 1, "the index address is fetched in one place only (loadIndex)");
+  assert.match(client, /for \(const b of tiles\) b\.addEventListener\("click", \(\) => \{ openInterest\(b\.dataset\.interest\); \}\)/, "a tile opens its interest, whose file openInterest fetches on demand");
 });

@@ -43,6 +43,17 @@ test("the build holds back the three explorers' data files, written beside their
   }
 });
 
+test("the courses catalogue's per-interest files are held back beside the index and covered the same way (Q-1331)", () => {
+  const payload = JSON.parse(fs.readFileSync(path.join(OUT, "explore/classes/courses-data.json"), "utf8"));
+  assert.ok(payload.groups.length > 1, "the index names more than one interest");
+  for (const g of payload.groups) {
+    const f = `/explore/classes/${g.file}`;
+    assert.ok(report.dataFiles.includes(f), `${f} is held back by the build`);
+    assert.ok(fs.existsSync(path.join(OUT, f)), `${f} is written beside its page`);
+    assert.ok(covered(f), `${f} stands outside the page function's claim`);
+  }
+});
+
 test("every data file the build writes for a browser stands outside the page function's claim, or is one it serves itself", () => {
   assert.ok(report.dataFiles.length > 0, "the build held something back");
   assert.ok(fs.existsSync(path.join(OUT, "search-index.json")), "the build writes the search index at its fixed address");
