@@ -1,0 +1,3198 @@
+{
+  "schema": "bss.media/1",
+  "note": "Metadata only. The image files are NOT in git: real students appear in some of them. `npm run media:fetch` downloads each original with a web source into local/media-originals/ and checks the sha256. A `drive:` source is a cropped copy of a photo in the shared Drive: there is nothing to download, so copy and crop it from the synced Drive and the sha256 check confirms it is the same crop. The build writes resized copies into dist/media/. In production the originals live in the Connect media library (see docs/ARCHITECTURE.md). A `derived:<id>` source is a floor map that ops/room-map.mjs draws from the photo <id>: the build draws it when the original is missing and checks it against the sha256.",
+  "items": [
+    {
+      "id": "m-peer-couch",
+      "program": "peer",
+      "alt": "Four students sitting close together on a couch beside a Badger Supports banner, smiling at the camera.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1644,
+      "height": 1434,
+      "format": "png",
+      "bytes": 3879251,
+      "sha256": "b3dc0496abb182008ba9e3126c4b0c11194c13a2e0df5ff630d559b1d4ca794f",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uMTdG262emqq5SbR7q1yEpLmZPDopZlRLXOB3vdh-NXkje0GyoIVZTmP0xqQWqxecM_CEmu-tIFQf96S4DUSmZo4X0o02Iuzo_qZrqyGP0stIXcCLGXfGvV42_GaAZE1AGn6-0ajmj0N9OUini4yx1dvtNNOjVdM9XXWkAT-L_dIxuTxnH9ru-Pg=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "peer-11.png"
+    },
+    {
+      "id": "m-craft-stickers",
+      "program": "craft",
+      "alt": "Two students at a craft night holding up the stickers and buttons they made.",
+      "focal": [
+        50,
+        35
+      ],
+      "width": 1596,
+      "height": 1502,
+      "format": "png",
+      "bytes": 3794541,
+      "sha256": "a676685789e077cf604f4f08e002560f85551aaefd89860d3d71332cb07cbd60",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72s1K0Dg2FcpWQL-Qb0O1e3nVBPER6nG3h--qytbtq8OYhh1iSoTz3_MzJs6-hieKUNtsxim24M0u23MQKLXG3Z8RBG2Q6VMnBR8Aa6bfw-iTo1rpV9tPxy_ayR5lgZn44lP2zTo9-Vi1b5IUkTJHgm-vYzvSn7GZuTRPxdd4fKN4QVITEdkhiiDmmjTh5M=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "craft-17.png"
+    },
+    {
+      "id": "m-workshop-mindfulness",
+      "program": "workshops",
+      "alt": "Eight students in front of a projected slide reading “3C's Week: Practicing Mindfulness”, each holding up artwork from the session.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 1322,
+      "height": 1250,
+      "format": "png",
+      "bytes": 2943451,
+      "sha256": "f85092b82df6e563abd46e35f9555725babb489824a6c942e86bfe90c9399402",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72t25sGeRxW-cyq5-tcu15FAae-wmmMoH1h7_Tl4xh0h_9qkbgu-f_Xi1rYbpDupUDND9WrgVSKvgftNa7NS-qL6NTvcXhL6GVrG_3FGldQ6bBVGd7VdmLj9lrd2tsLMr2chJBidcIwQEFvpjIFAvPwB1UoJeMz5uHL1ZFTKAZlJ8I2TYpnAiSRlaB7sKmA=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "workshops-23.png"
+    },
+    {
+      "id": "m-peer-circle",
+      "program": "peer",
+      "alt": "Students sitting in a loose circle of couches and chairs during a peer support group.",
+      "focal": [
+        45,
+        55
+      ],
+      "width": 1174,
+      "height": 1122,
+      "format": "png",
+      "bytes": 2347113,
+      "sha256": "c237ae51c28c023f6698ddf0e1120159daacbc0630a637f829439b8521c25cb7",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uAZG4Wn69OAD4LUUbhFLYo7F6728lDUlDMfKZUPIc78Ild-1D7p2JhlkXb-KG3RUopFycWCyZj0TR9sUwdbyquX9XITH35kw-DjN3lpC95_q_9fRiMHPnOmuDXAWRXaf-VTWVPjf5u_cJrdKxZ5JNbjw0m0kPSAvkeILCVU3RqonVfvdeJHWmIa7YXRCo=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "peer-10.png"
+    },
+    {
+      "id": "m-peer-talk",
+      "program": "peer",
+      "alt": "Three students on a couch talking during a peer support group.",
+      "focal": [
+        55,
+        55
+      ],
+      "width": 1234,
+      "height": 1216,
+      "format": "png",
+      "bytes": 2695985,
+      "sha256": "feff54f6aa5bead8fe3d8978f79ad64ee82d639534acded05df591bc07353434",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72sImg_1yTVa0R9EH78w6vT1ymB_Vokoh2KnLS-3GNaLk6rr0U-mjS-zgzveaX5CV00wyC0bCFNt5jIvdsYCxaguktFGt-qzdqnegCSmqlmS-0nZvVAfwh4rjxGth73-peZ9YJReQ8qXC1HICZFJBK9n3XJRGGgqROUhQghK2kloDcqgBOWnbrvP0EOe=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "peer-12.png"
+    },
+    {
+      "id": "m-craft-table",
+      "program": "craft",
+      "alt": "A long table of students painting at a craft night, several turning to smile at the camera.",
+      "focal": [
+        45,
+        55
+      ],
+      "width": 1440,
+      "height": 1080,
+      "format": "jpg",
+      "bytes": 201285,
+      "sha256": "1a841469af086497985b98feeb25095ac9e4ec7538ad40c10144dc78fada4ac7",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72s7w9_siqVSI7Th23CPbJ0RZm2tPFMHRDlssClR_nGUjK4-v54w9s7rSIpeaLPRG6D6eMHIrbCSoSSXD8PpkDNzZ1arKJgIbrOpjryVoBeojEv8FyN0nvPS3XzhP5GLU_4zOxwjCBClBU-NgxJ0MeM9pqOSvP0Q-bIyQzGdXkYdapQ31wEKRufYjl_g4Ng=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "A red sweatshirt left of centre may carry a university mark; check at full size before publishing.",
+      "localFile": "craft-20.jpg"
+    },
+    {
+      "id": "m-craft-pair",
+      "program": "craft",
+      "alt": "Two students at a craft night table, one making a peace sign, with bead and rhinestone supplies in front of them.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1364,
+      "height": 1178,
+      "format": "png",
+      "bytes": 2801910,
+      "sha256": "e21dd269135770f445385442b2a304a3a620c641301fc25b87a2a9c6e1f4af1c",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tCaa-fdZU71JdX_t7rAej2H6e2Sv89rALPa5I3XQGdScOeg4-UodvPlWaxTZ8rTd1nn0J91A28pHDDMbCH9EJ6E7vAd7Y7NXd13TLPsno3KeZQuw9eDx48gh-TXdv-rtYqhtOXYt1Ug0tsyIHe9lDM7i6g9hrzH9z_rybxdEosgt3ITE1j2x5oN_4yB-Q=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "craft-19.png"
+    },
+    {
+      "id": "m-craft-friends",
+      "program": "craft",
+      "alt": "Three students smiling together at a craft night table.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1274,
+      "height": 1138,
+      "format": "png",
+      "bytes": 2755456,
+      "sha256": "2cf8b0b73526c41e404aee96ba0fad464390594f338d74f6dbdfbde83e8a3700",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72s1hbvQYcKooXdlMeY5WF2-OyFslFDR0utAYU5Q2jk3u-QHZY4MQ84eyHskEti82cuv2xif88zPJ8H28P2C5nQVeWRCZYM86-A9GegmQNBGlgJbKJMZxBM93S0YNNdwq0CSrOYzleb--8eTpsixKOFX7VAqFKbmf-0z07igMLJ3bxbN_gWBhpyAiLjx=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "craft-15.png"
+    },
+    {
+      "id": "m-workshop-listening",
+      "program": "workshops",
+      "alt": "A peer facilitator presenting a slide titled “Active Listening” during a workshop.",
+      "focal": [
+        60,
+        45
+      ],
+      "width": 1218,
+      "height": 1182,
+      "format": "png",
+      "bytes": 2339566,
+      "sha256": "a82fdcf364525cd9ca12875976486116963d462499c94fbe05c335152cd4bd95",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uOMPaVCBuBL1RQ-dUTBfsZYoC8m-QkPygJYKB4VT08Ty8Q5SGBThEZ7JdHFPjkucZqAkQbcOyBdMGK0NVNGyoRnCtEEmzeX7d4S3ZmfcZlU038r-ZI3j8k5a9yDFBuf5N7Iuq7bumxQkYDTOHylQgN76Am6YgTw5UmbJkFWS6R-f8AyCAzGK9sCWkOWKo=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "The presenter's red shirt carries a small chest logo; check at full size before publishing.",
+      "localFile": "workshops-26.png"
+    },
+    {
+      "id": "m-workshop-room",
+      "program": "workshops",
+      "alt": "A workshop in a seminar room, with students seated around a U-shaped table facing a projected slide.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1024,
+      "height": 768,
+      "format": "jpg",
+      "bytes": 292909,
+      "sha256": "9ff2fe5102c71124b634ee3320d8e0761db4f4bee889e12295b142e2afb71a96",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72sQsUGl-BrCx9pW1kzRi9bcA7bQnSqmS0RVsuks3-Mf0bkYak45GfVUdar_PETeeRkaUkDs5taEVhl4uWvQBr5XQ2keSLnk_tMTtaty7eC38yhYdhxVX3ErKBjcen_zBfWbTMdydMlK1BYXOeM6CCfo7Ij71JU4XMlHFkHEhx806HMWlD2GVr_DqyYx=w16383",
+      "sourcePage": "https://www.badgersupports.org/home",
+      "provenance": "Published on the live homepage program carousel; downloaded read-only 2026-10-19.",
+      "compliance": "Checked at contact-sheet size 2026-10-19: no university marks seen. Full-size photo-compliance review still owed.",
+      "localFile": "workshops-28.jpg"
+    },
+    {
+      "id": "m-lcm-banner",
+      "program": "other",
+      "alt": "The Badger Supports pull-up banner standing in the LCM kitchen area.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 769,
+      "height": 820,
+      "format": "jpeg",
+      "bytes": 140717,
+      "sha256": "1e5494698a1b3a62173426cef63899f6db085cc8ee31f6483ac86abaf68ca444",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vvVtA9qqY58arqQSXF03u7h0tbbij9sLXM-IWUqH3EhKk03fEmgEv-5RUUTf1vXAoDXWucuxfwWf6f47B9dT8hjIzkMDm8Tc_Ffgxif15dyxkGVx32kIvqYNGWdmb_OM8n8rH5Mu6NdSc6n0rIT_NF2yIA7vCFgnxE_FiYUzF1ljZNCR_BT3DAG0j6w3GRIb6sjTGY8fb-jt7so7dY4qysOUvPdUaZaALD86ETtus=w1280",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/lcm",
+      "provenance": "Published on the live LCM directions page; downloaded read-only 2026-10-19.",
+      "compliance": "Looked at full size 2026-10-19: the organization’s own banner in an empty room; no people, no university marks. Re-checked 2026-10-20: the banner’s artwork carries clipart-style figures; the owner kept it for now (20 Oct 2026); swappable by link.",
+      "localFile": "lcm-banner.jpg"
+    },
+    {
+      "id": "m-hub-flag",
+      "program": "other",
+      "alt": "A red Badger Supports flag with the hand-and-heart logo and the words “peer-support | education | community”.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 2334,
+      "format": "jpg",
+      "bytes": 356678,
+      "sha256": "1b52687c0ae787d8793db12813cd16ae1945c7095c53e546d1e54eb60cad04c5",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2025-26/2026-02-03 MHH Ops Set/2026-02-03_MHH-Ops-Set_014.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Mental Health Hub ops set, 2026-02-03). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the flag: no faces, wall photos or university marks. The background is out of focus.",
+      "localFile": "hub-flag.jpg"
+    },
+    {
+      "id": "m-paint-hand",
+      "program": "other",
+      "alt": "A red hand with a white heart painted on a window, beside “badger supports”, “Peer Support, education, community” and “@badgersupports”.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 3488,
+      "format": "jpg",
+      "bytes": 1138312,
+      "sha256": "5acb3da315ac849576874d6528b7a2027e34d988a301472c25d9305c45b80fc2",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/2026-09-27 Paint the Town/IMG_2627.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Paint the Town, 2026-09-27). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the painted window: the person at lower left is out. Only the organization's own handle shows.",
+      "localFile": "paint-hand.jpg"
+    },
+    {
+      "id": "m-craft-visionboards",
+      "program": "craft",
+      "alt": "A vision board of magazine cut-outs: a butterfly, a squirrel, the word NATURE and the line “Find peace in the chaos”.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 2784,
+      "format": "jpg",
+      "bytes": 1777108,
+      "sha256": "32a7b9d77a4f1671442cffa427ce55181822f0c3dfc3859f95a05846236184f0",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_021.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Vision Boards, 2026-09-02). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the collage: no people, hands or readable magazine captions.",
+      "localFile": "craft-visionboards.jpg"
+    },
+    {
+      "id": "m-craft-bracelets",
+      "program": "craft",
+      "alt": "Bowls and organizer trays of colorful beads set out for a bracelet-making craft night.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 2151,
+      "format": "jpg",
+      "bytes": 1312204,
+      "sha256": "a1818944e5cadaa48757b6691e1c1d6bcfaef02f9cb46f942e80bc60f9d886dc",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-08-25 Bracelets/IMG_0712.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Bracelets, 2026-08-25). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the beads: no people; the sign-in box and cord spool are out.",
+      "localFile": "craft-bracelets.jpg"
+    },
+    {
+      "id": "m-craft-nostalgic",
+      "program": "craft",
+      "alt": "A half-finished green perler bead design on a clear pegboard, beside a paper plate of green beads.",
+      "focal": [
+        45,
+        55
+      ],
+      "width": 2313,
+      "height": 2428,
+      "format": "jpg",
+      "bytes": 800751,
+      "sha256": "b0c4150132b12fdccee1c0ad8dad064bcdc421df3826dfa49c067f1307df0ec0",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_1915.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Nostalgic Crafts, 2026-09-14). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the pegboard and beads: the phone, markers, tips sheet and furniture maker's mark are out.",
+      "localFile": "craft-nostalgic.jpg"
+    },
+    {
+      "id": "m-craft-bedazzle",
+      "program": "craft",
+      "alt": "Two clear trays of rhinestones sorted by color on a red tablecloth.",
+      "focal": [
+        50,
+        30
+      ],
+      "width": 2400,
+      "height": 4019,
+      "format": "jpg",
+      "bytes": 2174567,
+      "sha256": "f643830854076f73042b1ebf69b99c18f135833900063e93610deb709ec84a67",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-10-06 bedazzle/IMG_5104.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Bedazzling, 2026-10-06). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the trays: the phone and the tips handout with another organization's logo are out.",
+      "localFile": "craft-bedazzle.jpg"
+    },
+    {
+      "id": "m-craft-planter",
+      "program": "craft",
+      "alt": "A small clay pot painted in stripes of light blue, blue, pink and coral, drying on a paper towel beside brushes and a paint plate.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 2169,
+      "format": "jpg",
+      "bytes": 453826,
+      "sha256": "d8228c963e802d65329ce91f9b1c55bc5d0e88bc33c2574122c5041d8a6daddc",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0998.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Plant Painting, 2026-10-14). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the pot: the people in the blurred background are out.",
+      "localFile": "craft-planter.jpg"
+    },
+    {
+      "id": "m-workshop-housing",
+      "program": "workshops",
+      "alt": "A projected slide reading “Welcome to Navigating Housing — A Badger Supports Workshop”, with a drawn house and apartment building.",
+      "focal": [
+        35,
+        50
+      ],
+      "width": 2400,
+      "height": 1023,
+      "format": "jpg",
+      "bytes": 224165,
+      "sha256": "854d44b407f9ac3a0e284042ab5d0ca6c07d9e8811b5df5b3376bd61b687d499",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7586.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Workshop: Navigating Housing, 2026-09-28). Read from the local synced copy, cropped and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "Checked at full size 2026-10-20. Cropped to the slide: the four presenters and the logo strip under it are out.",
+      "localFile": "workshop-housing.jpg"
+    },
+    {
+      "id": "m-people-welcome",
+      "program": "craft",
+      "alt": "Two smiling Badger Supports staff at a welcome table with a Badger Supports tablecloth, a room of students making vision boards behind them.",
+      "focal": [
+        15,
+        60
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 642910,
+      "sha256": "9aa3178aa17dae3d2cce192820c40b11e443090fd3796722b3c208c5a61cb60a",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_011.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Vision Boards, 2026-09-02). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-welcome.jpg"
+    },
+    {
+      "id": "m-people-visionboards",
+      "program": "craft",
+      "alt": "Six students standing together, each holding up the vision board they made.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 1025284,
+      "sha256": "05267597f97c3e347077430ad91c7d4c1614e910710d578f94d5cb042e1bb8b1",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_031.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Vision Boards, 2026-09-02). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-visionboards.jpg"
+    },
+    {
+      "id": "m-people-bracelets",
+      "program": "craft",
+      "alt": "Two smiling students at a table by a window, making beaded bracelets.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 1210476,
+      "sha256": "e2b4b3d56e43cbeec789b760ff013b641c18729c80d379f2bd66e44ef83920f3",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-08-25 Bracelets/IMG_0713.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Bracelets, 2026-08-25). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-bracelets.jpg"
+    },
+    {
+      "id": "m-people-nostalgic",
+      "program": "craft",
+      "alt": "Two students grinning and showing off the friendship bracelets on their wrists.",
+      "focal": [
+        50,
+        38
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 999411,
+      "sha256": "5595d9a8fbcf6b6018030c4d25694bd0e5311e459f24daa34986931353f8e907",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_2015.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Nostalgic Crafts, 2026-09-14). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-nostalgic.jpg"
+    },
+    {
+      "id": "m-people-perler",
+      "program": "craft",
+      "alt": "Two smiling students at a craft table with perler-bead creations in front of them.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 898464,
+      "sha256": "0a1a837cc55b8639a863371284fa4993c6c3de5e3ee23e6b64e16a7ba512d281",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_1970 2.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Nostalgic Crafts, 2026-09-14). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-perler.jpg"
+    },
+    {
+      "id": "m-people-bedazzle",
+      "program": "craft",
+      "alt": "A smiling student holding up a lip gloss tube they bedazzled, students crafting at tables behind them.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 927471,
+      "sha256": "3f9bdf60bddc976f1fece3c5b26e8a52e5016adc578c8950f9ce4c0af40edc5b",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-10-06 bedazzle/IMG_5136.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Bedazzle, 2026-10-06). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-bedazzle.jpg"
+    },
+    {
+      "id": "m-people-planter",
+      "program": "craft",
+      "alt": "Two students holding up the flower pots they painted, in a room full of craft tables.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 590380,
+      "sha256": "98481fad0c4778fe8061a7c0ba728e71685240850b1be614db45d926b4eb2d87",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0931.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Plant Painting, 2026-10). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-planter.jpg"
+    },
+    {
+      "id": "m-people-planter-solo",
+      "program": "craft",
+      "alt": "A student in glasses holding a painted pot with a succulent, a paint palette in front of them.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 742850,
+      "sha256": "e4e00cac6797b5245e3c9dc73eab2df3e79e5c99165f5abc5e3d8c8d32e70db0",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0964.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Plant Painting, 2026-10). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "people-planter-solo.jpg"
+    },
+    {
+      "id": "m-hub-corner",
+      "program": "peer",
+      "alt": "A corner of the Student Mental Health Hub during its open house: a staff member on a couch, a games shelf and a Fall Craft Nights poster.",
+      "focal": [
+        45,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 559212,
+      "sha256": "866287f56a05e05544ea1ce3a993f46b04369ce91c3240ff27628eed28b87d19",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04032.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub open house, 2026-09-25). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "hub-corner.jpg"
+    },
+    {
+      "id": "m-peer-group-circle",
+      "program": "peer",
+      "alt": "Eight students sitting in a circle of couches and chairs at the Student Mental Health Hub, laughing together during a peer support group.",
+      "focal": [
+        50,
+        48
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 857039,
+      "sha256": "733aea77ee605ec97f9fd44eccee46f70369483ca823fc7e95999e27b3493b72",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_017.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support group promo, 2025-10-10). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-10; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-circle.jpg"
+    },
+    {
+      "id": "m-peer-group-smiles",
+      "program": "peer",
+      "alt": "Three smiling students at a table in the Student Mental Health Hub, giving thumbs up and a W over a small balancing game.",
+      "focal": [
+        55,
+        42
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 652579,
+      "sha256": "ea44daa1416fc81ed0b2614f6e5f8ee379f0fab41578c2df32e90ade49be9381",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_008.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support group promo, 2025-10-10). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-10; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-smiles.jpg"
+    },
+    {
+      "id": "m-peer-group-couch",
+      "program": "peer",
+      "alt": "Four students sitting on a couch in the Student Mental Health Hub, smiling at the camera beside a Badger Supports banner.",
+      "focal": [
+        48,
+        36
+      ],
+      "width": 2400,
+      "height": 1799,
+      "format": "jpg",
+      "bytes": 872072,
+      "sha256": "d630c5b996d74aaff99883f3d6bcaf37446a21f4eb08642469c378702d90efd2",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_013.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support group promo, 2025-10-10). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-12; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-couch.jpg"
+    },
+    {
+      "id": "m-peer-group-table",
+      "program": "peer",
+      "alt": "Five students sitting around a table in the Student Mental Health Hub, smiling and making W signs over a balancing game during a peer support group.",
+      "focal": [
+        50,
+        52
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 831807,
+      "sha256": "c693ddbb8e6c56a8d649bda6d80bd0f580b0568509d8bba22bbb031ceabe3126",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_009.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support group promo, 2025-10-10). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-12; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-table.jpg"
+    },
+    {
+      "id": "m-peer-group-room",
+      "program": "peer",
+      "alt": "Five students posing around the Student Mental Health Hub, smiling and making W signs at the camera.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 743514,
+      "sha256": "30bf713356f312f9821d05f58846096a5a183e9d533e994c6448091001c79e2a",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_007.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support group promo, 2025-10-10). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-12; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-room.jpg"
+    },
+    {
+      "id": "m-hub-lounge",
+      "program": "peer",
+      "alt": "The Student Mental Health Hub lounge: a student in a Wisconsin sweatshirt on a couch with a laptop, a Badger Supports member standing by a table of flowers, and a small red-and-white tent.",
+      "focal": [
+        45,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 633645,
+      "sha256": "4f05f8475797527bcc20ad6225a2bcd871f0821f3ae5cee5ecca5a268ff8da2e",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2025-26/2026-02-03 MHH Ops Set/2026-02-03_MHH-Ops-Set_010.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub, 2026-02-03). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-10; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "hub-lounge.jpg"
+    },
+    {
+      "id": "m-hub-entrance",
+      "program": "peer",
+      "alt": "The open glass door of the Student Mental Health Hub, its sign above, with drop-in peer support and office hours posters on the windows.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 542766,
+      "sha256": "8d97e74ffe5bb211364f93effa32b63112b35a2f736c96fe0aa71f161ebd2cd4",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2025-26/2025-11-17 MHH Photo Set/2025-11-17_MHH-Photo-Set_067.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub, 2025-11-17). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-10; nothing was downloaded.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "hub-entrance.jpg"
+    },
+    {
+      "id": "m-hub-sea",
+      "program": "peer",
+      "alt": "Two students and a Badger Supports staff member talking in front of the Sea of Support mural at the Student Mental Health Hub.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 487012,
+      "sha256": "4ef410e2d99ec83e18249521f4b964b421c6349bda79eee12d386ffb9abb4834",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04068.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub open house, 2026-09-25). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "hub-sea.jpg"
+    },
+    {
+      "id": "m-hub-peer-poster",
+      "program": "peer",
+      "alt": "A Badger Supports staff member beside posters for peer support groups and a housing workshop at the Student Mental Health Hub.",
+      "focal": [
+        30,
+        30
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 388642,
+      "sha256": "b0f137565d49bfffa7610e25253ea00ece088158a2c4e3b155a9435a07b93376",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04059.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub open house, 2026-09-25). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "hub-peer-poster.jpg"
+    },
+    {
+      "id": "m-team-openhouse",
+      "program": "other",
+      "alt": "Four smiling people wearing name tags in front of posters at the Student Mental Health Hub open house.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 441451,
+      "sha256": "99de7fe4e13f7bb5f56147debee429490dc72b2ce6a956b38dabd4cb7fa62703",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04099.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub open house, 2026-09-25). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "team-openhouse.jpg"
+    },
+    {
+      "id": "m-team-openhouse-students",
+      "program": "other",
+      "alt": "Three Badger Supports students smiling together in front of the craft shelves at the Student Mental Health Hub open house.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 661905,
+      "sha256": "d05dccc4a957da72ad2184a22e998dbcc5fa89adc9ff173b128a9fb65a6aa956",
+      "source": "drive:🎥 Engagement Photos/Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04037.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Student Mental Health Hub open house, 2026-09-25). Copied from the Drive library, resized and stripped of metadata 2026-11-23.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "team-openhouse-students.jpg"
+    },
+    {
+      "id": "m-training-team-2026",
+      "program": "peer",
+      "alt": "About forty Badger Supports students posing together in rows at the September 2026 peer support training.",
+      "focal": [
+        50,
+        62
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 362627,
+      "sha256": "ebcb3f258109b467716733175143d4652dcff67a18efcba61ea4e3fc1bda0e68",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_056.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support training, 2026-09-02). Read from the local synced copy, rotated, resized to 2400 px and stripped of metadata 2026-11-10; nothing was downloaded.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "training-team-2026.jpg"
+    },
+    {
+      "id": "m-workshop-housing-team",
+      "program": "workshops",
+      "alt": "Four presenters standing arm in arm in front of a screen that reads Navigating Housing, a Badger Supports Workshop.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 401718,
+      "sha256": "5eebfb931090ab9501d6f88f4aaa645ee7e175498bdda8c739993373b6259bde",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7593.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Workshop: Navigating Housing, 2026-09-28). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "workshop-housing-team.jpg"
+    },
+    {
+      "id": "m-housing-audience",
+      "program": "workshops",
+      "alt": "Students filling the seats of a lecture hall before the Navigating Housing workshop and panel, its welcome slide on the big screen.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 558661,
+      "sha256": "bf5b79afd8bcd5cb9c45c26d7e78cd2376112a6cc65b4316ceeaa0d1b456bf97",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7526.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Navigating Housing workshop, 2026-09-28). Read from the local synced copy, converted from HEIC, rotated, resized to 2400 px and stripped of metadata 2026-11-10; nothing was downloaded.",
+      "compliance": "People pictured from behind and at a distance; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "housing-audience.jpg"
+    },
+    {
+      "id": "m-workshop-herald-room",
+      "program": "workshops",
+      "alt": "Students writing at long tables during a Badger Supports workshop at The Badger Herald.",
+      "focal": [
+        50,
+        70
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 561802,
+      "sha256": "9a58bb4037fa8397293d6d4ac6cdc4ef0b3a4721ffdf838e57f6251b457174dd",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-10-15 Badger Herald Workshop/IMG_8022.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Workshop at The Badger Herald, 2026-10-15). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "workshop-herald-room.jpg"
+    },
+    {
+      "id": "m-workshop-herald-team",
+      "program": "workshops",
+      "alt": "Four smiling students standing together at a Badger Supports workshop at The Badger Herald.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 726629,
+      "sha256": "76d81d3cae1b87a3716a8815023d1f876d2ed3e7a9176b9580ecce49d40f08ba",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-10-15 Badger Herald Workshop/IMG_8030.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Workshop at The Badger Herald, 2026-10-15). Read from the local synced copy, resized and stripped of metadata 2026-10-20; nothing was downloaded.",
+      "compliance": "People pictured; chosen with faces on the owner's ruling of 2026-10-20 (faces wanted; name tags, QR codes, phone screens and UW marks allowed). Owner to confirm the people pictured agreed to their photo being used.",
+      "localFile": "workshop-herald-team.jpg"
+    },
+    {
+      "id": "m-room-sac-pillars",
+      "program": "other",
+      "alt": "The brick-and-stone pillars at the head of East Campus Mall, with the walkway running between them.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 900,
+      "height": 273,
+      "format": "jpeg",
+      "bytes": 105579,
+      "sha256": "4c1236e93e0035e4610d56f0a7ff9397a34f2c3f16a3d99d3c04dce7f8256b4e",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tDyMzlytzg_-E9PBneO0jtlb1_O9wbMoCwfQ7IbiUjY9yiSCEksX1BIiTEs5PSU5mZdVvvZpa93cbSBna_6YdHk-3G6sZaAnsoPaE0Bs5Z7_t9EmT31QyB3Fz-eEXUUZ_GsQP2fGQidZE9XqVe2x498YQDpSgpgs2QhqJVK0dJV5kgM3E0UQXXftBNJ4mHes4kQNYrZYdiJRbxtW4I0n3hgPtxhKHneQ-zTJkM7us=w1280",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/sac-caucus",
+      "provenance": "Published on the live SAC Caucus directions page; captured read-only 2026-10-19, saved with the owner's approval 2026-10-20.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; the pillar carries the university's name. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-sac-pillars.jpg"
+    },
+    {
+      "id": "m-room-sac-entrance",
+      "program": "other",
+      "alt": "The Student Activity Center entrance: a 333 sign and a tall WISCONSIN banner beside the glass doors, with students walking past.",
+      "focal": [
+        55,
+        55
+      ],
+      "width": 1200,
+      "height": 544,
+      "format": "jpeg",
+      "bytes": 184082,
+      "sha256": "3e29b3fbb1101cc7e756b8ec252c0ec61bab096cabea97723a9256e443c340ef",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tdz2sTh8dmOBn8aq4P25Qqf_ISxWUB4BJ8zT3wcettC4foa6PH8XN0FtZP2KYzmum8hsFvFU5bXHs6UVAFckHw-FOV7H-OtjgZZouCut7Jt_909Om_GAGc8IW3OuyZYCqpYmNLStfiJ9sf_xk0Eoxa-sA0DAtBhZqy1NNyWkUq01mk2OPuIgAV4V8YvKbp1mnKeBxvigWzJ7H1APAnxDBzLjjShWfCgYQ72h64NyA=w1280",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/sac-caucus",
+      "provenance": "Published on the live SAC Caucus directions page; captured read-only 2026-10-19, saved with the owner's approval 2026-10-20.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: passers-by seen from a distance; a university banner. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-sac-entrance.jpg"
+    },
+    {
+      "id": "m-room-sac-4th-floor-map",
+      "program": "other",
+      "alt": "Floor plan of the Student Activity Center's 4th floor with the Caucus Room shaded orange.",
+      "focal": [
+        34,
+        79
+      ],
+      "width": 1280,
+      "height": 766,
+      "format": "png",
+      "bytes": 234525,
+      "sha256": "818005524ee6901ddd90a768ad1929eed8f5b701c369a0d7c2104397403a46fd",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72sbvI1oohcXsrMSYj923XTuBCPqD4CgdpmjoXA0WH9bIflgH_OuWwFA4mXSPI37FuVZzYREY1EDIMrVMipdHt7V3GKWZtifkyjkXXgT9wscY9-y2KByUSPd1cbPhghsQgkMEaI2wZsC5Lq2Hg14lVLcAxpidmw7ROiY-drQ6Cl6Msy4dVMBEKk_SIG2XimVjnvAG1MpoRuioWVZUVMZnyU2fGUdGSf9UGsYBbql=w1280",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/sac-caucus",
+      "provenance": "Published on the live SAC Caucus directions page; captured read-only 2026-10-19, saved with the owner's approval 2026-10-20.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: a floor plan; no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-sac-4th-floor-map.png"
+    },
+    {
+      "id": "m-room-sac-hearing-map",
+      "program": "other",
+      "alt": "Floor plan of the Student Activity Center's 4th floor with the Hearing Room, 4201, shaded orange.",
+      "focal": [
+        45,
+        79
+      ],
+      "width": 1280,
+      "height": 766,
+      "format": "png",
+      "bytes": 164851,
+      "sha256": "22bf2b0bc295cabbd5779a039c58653265a00199080a5096fcf3cef32e571eeb",
+      "source": "derived:m-room-sac-4th-floor-map",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/sac-caucus",
+      "provenance": "Drawn by ops/room-map.mjs from the SAC 4th-floor plan; the plan's own labels place the room.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: a floor plan; no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-sac-hearing-map.png"
+    },
+    {
+      "id": "m-room-sac-multipurpose-map",
+      "program": "other",
+      "alt": "Floor plan of the Student Activity Center's 4th floor with the Multi-Purpose Room, 4213, shaded orange.",
+      "focal": [
+        9,
+        79
+      ],
+      "width": 1280,
+      "height": 766,
+      "format": "png",
+      "bytes": 164538,
+      "sha256": "5208f90af271a3a3f6cc72926bbab63b2d73e925d1d718f7876945b90a978876",
+      "source": "derived:m-room-sac-4th-floor-map",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/sac-caucus",
+      "provenance": "Drawn by ops/room-map.mjs from the SAC 4th-floor plan; the plan's own labels place the room.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: a floor plan; no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-sac-multipurpose-map.png"
+    },
+    {
+      "id": "m-room-lcm-entrance",
+      "program": "other",
+      "alt": "The brick entrance of the LCM Student Center, with a rainbow You Belong sign above the doors.",
+      "focal": [
+        42,
+        60
+      ],
+      "width": 1280,
+      "height": 855,
+      "format": "png",
+      "bytes": 1915476,
+      "sha256": "51529ba87de09ce246b31e1adf92aa68f54a5f00e3b93326039887df76c12aec",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vj38jhn73vCWvAqvihRXjLeMquh3xVwNCAe9uG07L1hJOqRemF26f7bRyCzMbbK-fRPQXi0Xgb85V42GNy-3ayU79tOGWYGoaOsKNO346jfkoI5e372ryXRVlXPzjoOA0WrBanzzC96qPWhxVeNmmcKxoO9z0Y5Hqi-gMoy_ukRfJ5LMf7UCMC0P3IK7q1RvMot5cx3ZpTaMvLK3syGloByGZbPGE7Zm-Pa3aQ=w1280",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/lcm",
+      "provenance": "Published on the live LCM directions page; captured read-only 2026-10-19, saved with the owner's approval 2026-10-20.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-lcm-entrance.png"
+    },
+    {
+      "id": "m-room-lcm-map",
+      "program": "other",
+      "alt": "Street map with a red star on N Mills St just off University Ave, beside Luther Memorial Church.",
+      "focal": [
+        42,
+        40
+      ],
+      "width": 889,
+      "height": 422,
+      "format": "png",
+      "bytes": 169644,
+      "sha256": "b66f61841477b22e2914fdd0d1363de52a5b950f0ce85e25bb777e62e6b4140f",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72s3k4DeIOV9Df8rJMfFCHLRXHKPRUGgaBVz2kyczxaFPntm8Wsbo8qPn8IJi7DQBokOLGWC5LVZaWYeQiHVP2tYwEYoOLgpSMHLvV7hSbNOi8IaRaI8t3-0G5FxsPBJeu6e20M3R2qJof_FLz7n1P-vw37hHTmrZvMwQPdn9-BhErMxKa_pOK2gI7IsCzsNfbgarXiUWQV1R4JGl6bWs7KQqTlEuM62w67xvNQ5YDw=w1280",
+      "sourcePage": "https://www.badgersupports.org/operations/directions/lcm",
+      "provenance": "Published on the live LCM directions page; captured read-only 2026-10-19, saved with the owner's approval 2026-10-20.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: a street map; no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "room-lcm-map.png"
+    },
+    {
+      "id": "m-hub-3rd-floor-map",
+      "program": "peer",
+      "alt": "Floor plan of the Student Activity Center's 3rd floor with the Mental Health Hub shaded green.",
+      "focal": [
+        65,
+        30
+      ],
+      "width": 1280,
+      "height": 837,
+      "format": "png",
+      "bytes": 192534,
+      "sha256": "b73be67566cc8402e628ddfed9e20d77c62c90c3e9105d96dadbe4dc1b6cc284",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uxU_iZfViUMAqbwi8V7xtrQp5LaCJOa5vSUMtQ0OvyACCQZqoRPTSuS2Kjy-JluKrNUpR3cHPJwIz6NqIxdtAK7SRse0riJOQ0gzX991_kUO53W1m8mLV3AdkpfibLQ1X8fD42cY7ejaxAca3BJBtYaTpgxH2V_BO6jZ90TWKLrYlABvVRYmN3r0mrOkuCemRw7Wd8Efo4dRxVdPGQA-LD272pHyps94wG_zgkuOY=w1280",
+      "sourcePage": "https://www.badgersupports.org/about/mh-hub",
+      "provenance": "Published on the live Mental Health Hub page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: a floor plan; no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "hub-3rd-floor-map.png"
+    },
+    {
+      "id": "m-hub-inside",
+      "program": "peer",
+      "alt": "Two framed views inside the Mental Health Hub: a table and chairs, and a glass wall covered in sticky notes.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 732,
+      "format": "png",
+      "bytes": 1063561,
+      "sha256": "eba1fc912dd4f07041695f89834ec8a0c424c6bf6b6e877ec0480ada6467d772",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72sgWB9PCkLJFws7B2w-BDSCRSmZ-WKyAgNRCHxDyGyGKcxF1mbHp4gdp7KjJ3UG-SD10YAAqzXIa_kJCK8Eh8Dn2mHT_97I-ojktB4n-BbwRsmA4o-C2YxriSfX63Sm5INuIAvVUx6fM0vBny3MpUY6K3I9QZuI83tB5lNfJJB80sswj2QdB_W03u65IGyz2c7iKx-WFBAkzC9nbCdgUHjb115KUgTby8ysLW8F=w1280",
+      "sourcePage": "https://www.badgersupports.org/about/mh-hub",
+      "provenance": "Published on the live Mental Health Hub page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "hub-inside.png"
+    },
+    {
+      "id": "m-peer-day-mon",
+      "program": "peer",
+      "alt": "Students at a table covered in pipe cleaners and snacks, making W signs with their hands, under a whiteboard asking people to follow Badger Supports on Instagram.",
+      "focal": [
+        50,
+        42
+      ],
+      "width": 1256,
+      "height": 1468,
+      "format": "jpeg",
+      "bytes": 374547,
+      "sha256": "ae9481bf1ff621a0340d1785ec65ea4684b6349b1b49d7061d617fa694bd0ff9",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tgMNrYeHI_z3dw0VdGa_WD4Q82q6BYuVN_cY8iOHEYzpjx7rkpv05bIbU9DOxWCN0Fuo0qtqisquT6huELKsSBjR4KNN7Xf8av5Yyrzfn43GHhhtlS9uQq_L9opOaVj7sZw1MiJh8N4AjcHbg6FjuGQqRS2OZJAGzq8mNiTzTAS8MkLazSrtFbZlIxrg-MXYPPbLkkDdTSvJx1XyHyws60tuvU6SkVefn4HECS67k=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-day-mon.jpg"
+    },
+    {
+      "id": "m-peer-day-tue",
+      "program": "peer",
+      "alt": "Two students smiling, each holding up a small red heart.",
+      "focal": [
+        50,
+        30
+      ],
+      "width": 1280,
+      "height": 1496,
+      "format": "jpeg",
+      "bytes": 260277,
+      "sha256": "f4b630d6df1608bd327dffc17fee91032c1268b9fe0bc5ed70c8277af3891372",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vxiCsjP5TlSDlENi-2ez3xQKWheRG9c3eGP2CLeHC_lMPp1pYrbENsuomsqC_ZAFR_64pnyZJrG-2VQiywHdxRZZfnXmaVYLIsMMJqT9AG7WJGbxbNZ5cIwet4_ZbMHrtY6V4PRp3arZQQUEiFQXM980oFIzNhwfIPiGuMU9rmx8COhFFNTDbOAY8nmHGh78fme9Tn4B2QM3fSiZg3tuyw9WJjWTZhNSeM61Z9Y8M=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-day-tue.jpg"
+    },
+    {
+      "id": "m-peer-day-wed",
+      "program": "peer",
+      "alt": "A group of students in a room lined with shelves, holding up the pages they colored.",
+      "focal": [
+        45,
+        40
+      ],
+      "width": 1022,
+      "height": 1194,
+      "format": "jpeg",
+      "bytes": 304042,
+      "sha256": "52c4bbac32f119588e14df0d6cfed586c0bde069e5b560c498fbf755b16b8055",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uhJCXBoXDLG8G_AppKD8N1fPdbPG0dLeqEnV0cMqyV7w3uCanZPMuhT-2_Bt5sm742gKwIfXxiF8uOwA5Ox4xTMNfZBdtku_H2sGZeIuIw3xRRYvHzpNuELfOUh81LFYjj8NMx5L0zIMq9pKAQop0MuKgPAx_qDcajis9GH6aaRaYiino2_A2ArCcZkzUPHu7FGsG5LMRf6RscDvCVvShbO-r01xn4olJM1x51GOk=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-day-wed.jpg"
+    },
+    {
+      "id": "m-peer-day-thu",
+      "program": "peer",
+      "alt": "Three students making W signs with their hands behind a table with a decorated cake.",
+      "focal": [
+        50,
+        35
+      ],
+      "width": 717,
+      "height": 838,
+      "format": "png",
+      "bytes": 916890,
+      "sha256": "a224abd36facf33582903e57ea9a3f7b7430b38989ec8270ce6c0e737d85ec14",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vel8ZcqOqHnimlryYNzuHMhzwh1JB5AOp-uDivt7o6WYrDcHCzbQ8e76FtaRUpqBKAJknKIo86wKyLCRXV0xxjdLotwPUWTjAUfmsrNqjTLu2NLV5gPsCyx2D7QaMiFqZc9X2knSe5nxOq0D-lqkFjST96e5T71l0rPl1VHuXriBSAuHM6A-TMtnf7b93QJrnQVB4L3QTavAR7Tr-RkxK-hcP_XTuIRHnszrLz68E=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-day-thu.png"
+    },
+    {
+      "id": "m-peer-question-jar",
+      "program": "peer",
+      "alt": "A red ceramic jar shaped like a flamingo.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 1280,
+      "format": "png",
+      "bytes": 371642,
+      "sha256": "c4f473bb8da8fbdd9b6839b33b44439e83c3127c0b1b229d6999689c1bac07ff",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72v2QA0BuFKvZL2z3BtSMYILUBYTs-jZvkOSY1CxrWEKu0bZr6BSFPjI1IVK-38WDmtsYwNW3D-X0D_Oj3H95gWp7tnI3uodNpuMUZtwFhfhDbTwDN9YfRKVMXlsXnS9m-PZoPNvm1oDTXCoVdhrdBb3_mynTCBaOD-Q9nTCqMTaSSUb_RinY4m0d1FUjeU=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-question-jar.png"
+    },
+    {
+      "id": "m-peer-coloring",
+      "program": "peer",
+      "alt": "Hands holding up finished coloring pages: feathers, a bird among flowers, a whale, an otter and a garden.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1182,
+      "height": 1182,
+      "format": "jpeg",
+      "bytes": 366573,
+      "sha256": "23661ed64d5641438339cde7f6f63285746d9d3fa25ac39dffafa762bd938e10",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vaXCNKNnZxZm8EqcaaiSCygHI7Uhk2-CZLYSbqG6ntzmWe6iHmTfv-J9axibzRFaUSzJJMbVysK-E1gqf1ffkxyppFIeGDxRnMCWMCgueZtdaWCnfu1n1WEUkFI7qt-p4ibPPgrS3sG51xdvHdSECFX3_Y73TrPF5uhi8Y671A7q31bnZYaiNt1eHPruWOIz7XzXe-vyMFzf4o5mxJ4W50x1lM_xZD9lE5SuJJ3UE=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: hands only. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-coloring.jpg"
+    },
+    {
+      "id": "m-peer-ribbon",
+      "program": "peer",
+      "alt": "A Take a Ribbon! card listing 14 awareness ribbons: Substance Abuse & Addiction, ADHD, Childhood Cancer, Suicide, Mental Health, Bipolar Disorder, Depression, Suicide Prevention, OCD & Anxiety, Addiction Recovery, Eating Disorder, Breast Cancer, Sleep Disorders and LGBTQIA+ Suicide, with the Badger Supports logo below.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 1280,
+      "format": "png",
+      "bytes": 1480941,
+      "sha256": "47ba094d96526126045deaaeb01ef4ccbbe76647a31079431650ad57b08fa50f",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uOSt9HbDZm7v9Gm4PwuvjL_ER4-fW7eiSC--k-E-K5rGBBzyu9FsSdO7e7D42ZWWgNqJXdbNALD7_R01hCkTioIkxJmO4WKPb8a34hZ0iz8jPrRELtwGa56sFvuO2dct7ZRRkkYmjxNNbNXLroCTVqqvaLrYztH2tBjygDlayTOXZusj8q3tGiecHvWOndLZqP80zdeLbx_9ISXs3YFri2Q1M2dcxzMbIFUm5InF0=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/peer-support-groups",
+      "provenance": "Published on the live peer support groups page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "peer-ribbon.png"
+    },
+    {
+      "id": "m-involved-staff",
+      "program": "other",
+      "alt": "Four students standing arm in arm and smiling.",
+      "focal": [
+        50,
+        35
+      ],
+      "width": 1280,
+      "height": 707,
+      "format": "jpeg",
+      "bytes": 138392,
+      "sha256": "9541c6d66eae0fb1a7c60657c2333e454721512d0f13387684d4698a248ae728",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vT1FU0xKracVVDMvX5ptKzozHa5HkwK-84Xt1hR3uB-navpzF_mOoiIE0Hc5Y1rj5hMDdDHz2Lki23L5XSNrhAKFIvMg8R02wbIUCbGO9cjs_jdqJo1o0wZhUGL9ZN4mOJxml0aj-TectaIVGVrTrAOjsMJ19b-JLUe-H_o5Cmz4MECLCLbBChQkxKbMqcsQNVJKcMbkafzStrb2tF_uDfNDpPZRGhpEkSYnum=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/get-involved",
+      "provenance": "Published on the live get involved page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "involved-staff.jpg"
+    },
+    {
+      "id": "m-involved-volunteers",
+      "program": "other",
+      "alt": "A large group of about forty students in rows, most making W signs with their hands.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1280,
+      "height": 702,
+      "format": "png",
+      "bytes": 1535118,
+      "sha256": "7e9691718c5da0d44c06f01856b5186129a61db124e6a226d0050a3dd024691f",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72t9i1LJ4-sVj9jLLIkLB45g7LJFtW-GmqJzcb9L0OU7pI3_Kz0aKGSWTncbFLBwHl97qP6BIgtBV3QVceZqPwfPnix2T3VCPv_Sml7vV8zFtGDXypUJ239hfNxrca7BWJeVoS02fDni4MSzBaJVLHfqFqt55rRMxXm_RcqKYTdwmvVs3DQvnQ0VX-kbkMMzSmOn4HV3iSGSZRNoA4p1X_VqSQfOe8fGJ55xWHSE=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/get-involved",
+      "provenance": "Published on the live get involved page; downloaded 2026-10-20 with the owner's approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "involved-volunteers.png"
+    },
+    {
+      "id": "m-dogs-corgi",
+      "program": "other",
+      "alt": "A fluffy corgi lying flat on the carpet while students sit around it and pet it.",
+      "focal": [
+        47,
+        58
+      ],
+      "width": 1280,
+      "height": 1008,
+      "format": "png",
+      "bytes": 1734772,
+      "sha256": "bee17a3b94196358567cc6c37cb7496aeeca27c6f87e9249b4e41c5f4eb28271",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tM3cDQt9PfRqfHlwxgkYEAw3A4pKKjkB4t0D3XCfsYpU8NIZKToy7y5MOYuOwSiRi8lvjZ1gh0vJ_dayA7ZKSOOI6Q9GxWNoOGkXoa3SuGHhs67VCclB9hGlPdK7jri-cH4-6eJjoQwtvwp3CbwEifflX3wYVcrAo6axM85X3Qq7oE64-7v695T5Rcnlk_uco-OMq6WxK0iAjauxH9WEQ4o5CDfUf3es72j8V20YY=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/dogs-on-call",
+      "provenance": "Published on the live Dogs on Call page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, no faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "dogs-corgi.png"
+    },
+    {
+      "id": "m-dogs-black-dog",
+      "program": "other",
+      "alt": "A black dog resting its head on a student’s shoe, lying on a red plaid blanket.",
+      "focal": [
+        40,
+        55
+      ],
+      "width": 1280,
+      "height": 1013,
+      "format": "jpg",
+      "bytes": 268223,
+      "sha256": "d23812341f3927656d485238586b78eb7b2c6d0044ec79c3abd21c248f91e6c7",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72sIu9V3lfiIRuhgNN2bC6tONLyzXY4aiquLVo_Anf-jtpKOkHYe3SkYoWymZh-hA3ZOxadqqRTRroUH77zcKa0ARL-_rQvCsHvUgxNro33K_BuH3gY8t8ccemlBrN_6jnQT8gmdbZBOIhiyVxZMFtgx1pmq7c8-uF0anegoCmqVl469UMO9Q8x769USzVFc6UWM7CE-AYX6CSuA_-Cc4f5MROToJwfOHW-U7KPVL4Q=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/dogs-on-call",
+      "provenance": "Published on the live Dogs on Call page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, no faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "dogs-black-dog.jpg"
+    },
+    {
+      "id": "m-openhouse-counter",
+      "program": "other",
+      "alt": "The Hub’s counter laid out for the open house: a free stickers sign, a Take a Duck! sign, peer support group and Instagram cards, and a neon “badgers” sign on the wall.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 1280,
+      "height": 572,
+      "format": "jpg",
+      "bytes": 238012,
+      "sha256": "97aa3f7324b5d1e896332438516872e70ab9de17d93cc98e49f5373bfea24336",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72upq0Rd20Lvs-Z2iq22Ozrjx4F5Wc2ubYDrzKrPSuyt9israzwFuXFBygJhrEdhlluRwhdOAg3ab_99hQ4RTpjnlSVIsIFuglGLyX57Va9WO0Y4l8ZxvHnX3oPyQDqjQKgEaK-fFDKJebOU4WsiXrOBgyYzoiG6x9zKos2-okXu6_LMHxrPriRq4Lw7Vkh_lT_NXq6aIAxDMJE7TZAsFCLUFBa6usv47OAdtW-N=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-counter.jpg"
+    },
+    {
+      "id": "m-openhouse-golden-retriever",
+      "program": "other",
+      "alt": "Students sitting on the floor and petting a smiling golden retriever.",
+      "focal": [
+        45,
+        35
+      ],
+      "width": 776,
+      "height": 593,
+      "format": "png",
+      "bytes": 694473,
+      "sha256": "00cc65f6c1448c8ff6f3c46ed10b8269c253e0364bb24071518302d5355fe3be",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vswYEZOF_zXAKNcQOtgLiS1wvlQiDZy-Mi8M9mxFrpu7qeYEz1p5v-Wzh8SKQNJE7qeOtt2DaZm6x2wHhM9WgAzWVGtB2NGqgnunuX-RrH8p2UeJ11KTnGwR2ubdkgeho_kizEjWayk5qWUgdpDXWEgTjhbkgHb3QgyVnH4TrEpjsWRjRHkkNxGa5lpK0ml96VtlPKCreaKom1yTr5BBpS7k5eCJZ8YghTVZLEY4s=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, no faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-golden-retriever.png"
+    },
+    {
+      "id": "m-openhouse-ribbon-bowls",
+      "program": "other",
+      "alt": "Bowls of teal, light green and blue ribbon and a bowl of safety pins around a Make & Take a Ribbon! card: OCD & Anxiety Awareness, Mental Health Awareness and Depression Awareness.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 947,
+      "height": 758,
+      "format": "png",
+      "bytes": 1224540,
+      "sha256": "20681cf582fb9d8a9ac061365b80ceb28e62145f619b3f16e4d83ed983f61043",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uDE0Y36ZRaO2XVUXsdhVL7E1a2vfuQfmyEvufcKm7Ebsld1W5SnYSNhlOshBtNq4-TQsuCYQUzxH79sL8IWkDZkIGM6yr0BOaw3HvGSjdK_d8ogu6zfGtHbNAFR29auGnX5EHyTBNFvBh6aBDDz2ugDMtPYAqSFnmTemOmobZm0xVYe2vCLix9M93omit56z4P_UW85VW9To0bJoYSGt9euphZd4C-Z7mt_QJM=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-ribbon-bowls.png"
+    },
+    {
+      "id": "m-openhouse-cow-toys",
+      "program": "other",
+      "alt": "A heap of white stress-toy cows with pink noses, each printed with the Badger Supports logo.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1104,
+      "height": 1074,
+      "format": "jpg",
+      "bytes": 146068,
+      "sha256": "3abd61ec86dee55fd490e4bcb5d2515e1c8f55f94f756480e1c521dd28c337ce",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tFj78El5K-l1nDdxyLPL35faXDxzQY6jLVX1-jz2bDv2K9JMfqCa4AV6L_zUd3kDqX9HxJIsWUO7rqC5ASPggo1peFNC6izrj8cKTPHirqbs5QHH3dlx9cuiY09Pn8yl30vte7Hvjo0EQC1SuEOI4Hm1IXRF90gLUnABGePEe6dVntL8f6knwvz1s-6KSdlb8JwpT_1ExvJSWlUz02i3lWPW6gSYM82a-OLGXPr-8=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Checked at full size 2026-10-20: no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-cow-toys.jpg"
+    },
+    {
+      "id": "m-openhouse-stickers",
+      "program": "other",
+      "alt": "Nine stickers on a dark board, among them “Mad Town”, “It’s OK to not be OK”, “taking it easy”, “You are evolving” and “After rain comes rainbows”.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1164,
+      "height": 1133,
+      "format": "png",
+      "bytes": 2140382,
+      "sha256": "aa2d0a0fbf0feb75ef9980b55edd561b72fc28cf85ba4c4bc8f1b45b2d481bca",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uevlVVAM1nscOXVYMkkZBsxNBsJJliJ-7Z6os7NZt68V1LdR3S1iJoThG_X_oSJ7jzrKqkCDVBFIhLoLlQFflVunP5vA-mOi5A8SsFn1jzU4RnTfuGJAzRGRT4Rq5iapIpOAjeFXLEWRlzdc3FlfvL--KFsGmK4zDnz7Scg9WPQiqGpoiKVGJ5q3dI7dEnk4q68m_8y8RSRpsxQbfW_9kZfcxp1T2t_RVgWwPv=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-stickers.png"
+    },
+    {
+      "id": "m-openhouse-garden-wall",
+      "program": "other",
+      "alt": "Two students drawing flowers on a paper wall headed “add a flower to our Garden of Support”.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 558,
+      "height": 456,
+      "format": "png",
+      "bytes": 339040,
+      "sha256": "3014318af70b276be5665e0e88e114066a26ce350cdceb3d4683a799f528575c",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72s6rkgEiD79huuybVHTottAqs7es18vjjD5zDGZ5U_LKmIBFkNsubaT7-umW1smH90_9iIgBefsQsrapB4bS32dh-mCjfXu7ZF1Wiem7AnYqBDqvDJFvgr-7fDyC5iFB0BGefEZwSOrsFI8azXJSocF7JgqSnUFz1Jpc-payGPtsRzq9zMYbXdutMdYkrkC9b2-QZT07lAuH3pMjBj7dvH3UQYaHgqbIhkr1P_CbRs=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, no faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-garden-wall.png"
+    },
+    {
+      "id": "m-openhouse-hub-table",
+      "program": "other",
+      "alt": "Eight people standing behind a Badger Supports table under the Student Mental Health Hub sign.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1129,
+      "height": 992,
+      "format": "png",
+      "bytes": 1627995,
+      "sha256": "560f17fb344de311b11c0273000983cda40640b7624abe6c93b311cb3bca1b62",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72v4r1vYLSt8blY_joFj_jvcJFuv6Rdohmhgfc2vJeasneWQro-ZJRw4U2czafov4l00bDpoGW0Vgx-Y0TLfawY3Ppvsnt1GERKFwT3jeesP564UIN2eWSRGJQShWitwKQ4bhDIcUKbhnT2OGtv5FJSXi9W_lNzTT_Z3ltkbSQB5ZXTcnfgdPoXLnVP2mww1A1VgbnyAR-6aYCoIltLxpmE_Xd4MM-sj_gVQSedVe1E=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/open-house",
+      "provenance": "Published on the live open house page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Checked at full size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "openhouse-hub-table.png"
+    },
+    {
+      "id": "m-housing-tenant-center",
+      "program": "workshops",
+      "alt": "A session in a meeting room, beside a slide headed Tenant Resource Center.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 407,
+      "height": 440,
+      "format": "png",
+      "bytes": 171439,
+      "sha256": "2c76d4c4b11a26f8e07f0fe49f01c736fde750facaf958424a93bb4ad0cd6ae6",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72sr7TLqIjI2OXFawdTdun-tC8GFU7GECjES4T03mIYQg_gbAI-CvJTYOLk5vmdDTN_08ImppetGVcf7Q_UPWzTF5eLWzAfHrlJavekwHxFNu_qJrGv-Tb6sYhzRgee2hwzPOZlMsU9Wfv0yEskzIY8mBb9FQuOKGlK5Bd7x6zlzXBHu1kTRClWls5iV3EhhLGn9nQKCzNvpmlcnnIfoT74cqnIRt_XVUKwltPvsj7g=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/housing-hub",
+      "provenance": "Published on the live Navigating Housing page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "housing-tenant-center.png"
+    },
+    {
+      "id": "m-housing-handouts",
+      "program": "workshops",
+      "alt": "Two people holding up Navigating Housing Toolkit sheets beside a Badger Supports banner and a table of flyers.",
+      "focal": [
+        65,
+        40
+      ],
+      "width": 1024,
+      "height": 575,
+      "format": "jpg",
+      "bytes": 127332,
+      "sha256": "a0e5e5f99808c8579f91a8fbf48a396d824e994409a3df7ee47dc2ae06b2c302",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tBWX3m8lSnqrgDEk8FIve0pQeq2D5enBW5wDwc7bfMvWMSQP5BrGnV5hMkaaM8VdodhB4LsUEEEa9hRJ20SifZpWQmbsDFuwPn_kAGRt1g8kFzmjAll6FKGBs5wHwtcmzGJqi2K1y2tIvUmp0aikRMWZAMaYcOE9mgIS8nTBicOn9A2hBGiSw6iKxduk3Aaq24gyt0AGisEXgPC_CrGj5nA_43-oyFqWr0D7CyvQU=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/housing-hub",
+      "provenance": "Published on the live Navigating Housing page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Checked at full size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "housing-handouts.jpg"
+    },
+    {
+      "id": "m-housing-panel",
+      "program": "workshops",
+      "alt": "A panel seated at a long red table at the front of a lecture hall.",
+      "focal": [
+        55,
+        50
+      ],
+      "width": 513,
+      "height": 288,
+      "format": "png",
+      "bytes": 173709,
+      "sha256": "e2392d4230fa4309ef9780bd78f6df5babb6bdc7b9cd749feb58afb52656e72d",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vG8W7NzRID-gwVe5fRAljs0VwxZRqM5fR-ODEi0_Lww12t4buplZAGg1A55BsfI92U7vC9zac--11GlK51D2zilooiLj4ZiUonEfv2P7GG1z-H1YcGIVf1pQQuOca6aNeni7dK730U-xUc3yJ7PiM62G3Hn9SvRDVWsmXwvE4Hv6vEqQJIbF19ttO39WHo9uIj871TvbfirtBiDT2WGn3Ge8cFu5_69dOxxR6ZUpg=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/housing-hub",
+      "provenance": "Published on the live Navigating Housing page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Checked at full size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "housing-panel.png"
+    },
+    {
+      "id": "m-referral-card-wish",
+      "program": "other",
+      "alt": "A Badger Supports Resource Referral Card: Wisconsin Scholarship Hub (WiSH). Financial Resources: Make UW-Madison Affordable & Sustainable. Year-Round! Merit & Need Based. Program Specific! Don’t forget to sign in. A QR code for the WiSH Scholarship Hub.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 719,
+      "format": "png",
+      "bytes": 237335,
+      "sha256": "3aa43945f103d264c9c81ffa4bd7874ff131d05d3e67a8f48b89c859c8c63d48",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tKQv9irEbc77nPfXDC_9YlNc-ktYqepj4sboyiqaweKuPde1HVpCj42Kk_W6MArf3TPEH9i9vpnzScoY9k2-g1JMXDVQ2ssE7PcsFkWVtwV5ifvMq7paT3utfRU9qbuTiAN5J3ZxB1IHMO4cgHuWFaV6gTCqUzIuIZj-uIQrFD-y-Pp_L6NwOV25tzsbd08xtC6k4wuEByN_8BAexEpivyvhq8QRcuZvxI-1m2v6A=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/referral-cards",
+      "provenance": "Published on the live referral cards page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "referral-card-2.png"
+    },
+    {
+      "id": "m-referral-card-housing",
+      "program": "other",
+      "alt": "A Badger Supports Resource Referral Card: Navigating Housing. Finding housing is a challenge at UW, but it doesn’t have to be! Campus Resources, Navigating Housing Toolkit, Housing Advocate Contacts. A QR code for the Badger Supports Housing Hub, above a view of campus buildings.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 719,
+      "format": "png",
+      "bytes": 538679,
+      "sha256": "778ca1ca48c06a953a4e2407ce9fb721e88daac527732758c813c4af2771383e",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uvJh0Y68msMQqC7sLx1LOh4f9zvePKXsthTjLQUMuLSmcQixLpRe6-83vV4ZrP1SY-6LPL9zLrAXGKn2bgFLjMI97LrzzpcD5lcLUfUTpMlML-pvh4n1e34MSC1YbQ5bq2wdQVGG2U1h9IXRoiGLyCv1C3Id8HhF3YwAulfN08Zz0VNwtrG2UOVj32SIq-q2PKkO7BShltmnCa-QJuYhfPXqSfvcPLJ0CMKQ=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/referral-cards",
+      "provenance": "Published on the live referral cards page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "referral-card-3.png"
+    },
+    {
+      "id": "m-referral-card-sac",
+      "program": "other",
+      "alt": "A Badger Supports Resource Referral Card: Student Services, East Campus Mall. Student Activity Center, floors 3–4; The Open Seat Food Pantry, floor 3; University Health Services, floors 5–8; Office of Student Financial Aid, floor 9; Office of the Registrar, floor 10; and more. A QR code to view the SAC directory.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 726,
+      "format": "png",
+      "bytes": 700672,
+      "sha256": "87ef90521cfb4303460be9a8b11345379cb797fdfe0806e474ed2a36eb711b2c",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tAtZO4cKrZ-sDw_5Ftlqaro468uhj_JJ0w6HeHkywuGEgMQk6QzSw8VL4e4CRs2LvWszZOpv1GJKJ2O8a4eqg8EzacDLCzjxk_Q40JFtHHcsY3YLOiN5bquYGc6S8B35x_Ma7T7T358TjgpweRS8DsaluiXILLzPhlLonYSChuPSuaqX6Ja96rlnefM39qxAI1D8nknwcjt3K6g00ihzrrDpX0xhwWLV1X-0mFLHo=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/referral-cards",
+      "provenance": "Published on the live referral cards page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "referral-card-4.png"
+    },
+    {
+      "id": "m-referral-card-basic-needs",
+      "program": "other",
+      "alt": "A Badger Supports Resource Referral Card: Basic Needs Student Support. Help for Meeting Basic Needs for Overall Success: Food Resources, Clothing Resources, Child Care, and more! A QR code for the Basic Needs website, beside crates of fruit and vegetables.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 719,
+      "format": "png",
+      "bytes": 564870,
+      "sha256": "f6832cc2ab2cebb9e96ae7dad2fc4e559de81580fd40280268721cb1a8b38e06",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uI_XT0x2j4PfoAY7iNhBeIipPrwy0IUTBjBjcPavCOTjJy3RHNTbU1gePYAgiSWYyk-B0F6F7I8OKxobGhADbNB5u0f5d-njpPTFyu2GxckTwdqjq2-t6W0Lp05ABi16oP1lniMXHHg3IDr__fX-rpsbW42XGhyYY5zoQ5tOQRj1MgKbr9I4L1Mcxz7YN-Z4VGNrh6wEYQkXx-6HIJYJghoAk2Oew_vnwrUjFIiTk=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/referral-cards",
+      "provenance": "Published on the live referral cards page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "referral-card-5.png"
+    },
+    {
+      "id": "m-ribbons-bowls",
+      "program": "peer",
+      "alt": "Four red bowls of ribbon in blues, greens and cream.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 768,
+      "height": 768,
+      "format": "jpg",
+      "bytes": 133483,
+      "sha256": "3d8e228a0373a9cb4c05db91a76b1cacde7cad4d4be4e99ed6d16a28e103313d",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vdOmAgNDq_fHJylsDmtFLEm9H9Z7j7C8nn29SZvvBVIDcPYLHg54K5jrfEyIh4pjej7skA8FO9i5MAf-Q-p-A7OJKvSBcV8IiNEWLOzG8TT-RkB8wvndYc91ky9DF5Lwto_LOHR9SIcqzKDbeM0iKU52qG93qRxJ3fZQB5AnATFChMUixNi-PBwBiL8XroBAftFW5qE3LOLMPb4q6yy5arLGlII3iEcOLrPVfyGzY=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/ribbons-%E0%B1%A8%E0%A7%8E",
+      "provenance": "Published on the live ribbons page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "ribbons-bowls.jpg"
+    },
+    {
+      "id": "m-ribbons-table",
+      "program": "peer",
+      "alt": "A table heaped with awareness ribbons of every color, under a Take a Ribbon! card and two event flyers.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 615,
+      "height": 615,
+      "format": "jpg",
+      "bytes": 135597,
+      "sha256": "eaa927604766560f3548b757ecdcce8f37521c4a2d7dba802d06286a26a3f1bb",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72u6u-ZgghHNkrKH8tEpsJUoBMWCC9RefqoViCplJ7GofOTpXyKW5peRqXaRIJf4Gjzkr6k8TY-5YS4ZfNACkQcWbinCzZcU2WyY-ji_vU2Wna1igUh5ew3Ua6g2hri8ExSYThNXopISB55cU-mOHEb_34ZaphcpixnyPFTt7BiJnDlZ3g8r5eZofd62ZxJSxUlgdeuOVaDX_3yWHGldLc-9fTHbdTvFub5pEJid2Y8=w1280",
+      "sourcePage": "https://www.badgersupports.org/initiatives/ribbons-%E0%B1%A8%E0%A7%8E",
+      "provenance": "Published on the live ribbons page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "ribbons-table.jpg"
+    },
+    {
+      "id": "m-workshop-w-signs",
+      "program": "workshops",
+      "alt": "About forty students posing in rows and making W signs with their hands, in a white-walled room.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1280,
+      "height": 743,
+      "format": "jpg",
+      "bytes": 152507,
+      "sha256": "00ba3dc9905bd11d0be331ada86475e18ccd4b9606b564a784d22f1cac7c8c0f",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vk55TNJRFJDWKGHBBW2eqNrrBwo8fpEn_U6dKH7nhI6g_GQLsDZvCUlJ90hNiG9uZzmEOz8bMxbGHwLWWXQB5bjhkYwDfediMGassWT8BcIjQao8fihMJx1wQKl0g1FOzJKsu6oe5XOgDAMgZRNZA6-Yca9W8LV4d0KRVkPIwqhaxizrWkT9VEKC-mzWx7ikH3_GCoCgsoiDnknHCUBxr0YNZLmS_6gvpXZtu54XM=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/request-a-workshop",
+      "provenance": "Published on the live request a workshop page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "workshop-w-signs.jpg"
+    },
+    {
+      "id": "m-workshop-supplies",
+      "program": "workshops",
+      "alt": "Workshop supplies on a table: cups of markers, a tray of scissors, and a stack of sheets of animal drawings.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 1280,
+      "format": "png",
+      "bytes": 2391136,
+      "sha256": "56a35e2d6aa6af105798cfdae1b32dc53ec880848aae88bcb0897dab91d94b9f",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uo-SXT8CKtp9csN4M5Gsa5kTI-1mosjqAzn9YEiV2jsp66wiMuJHqLtPqAKvFLCEJ23IljoTVhm48MEJbfnnCl6JxExlVrz7jOLx2pTfIXCCV-pIDSLP8eYzrWUwDQFWBMWAx_Z7UKFr8kJwZI6Nt7B5MT00c1pIk4OiSByUxyVueITP-Jv4lhO6DlnWbaC6mWVLr9UNgUFE2W4Cw4sRNXR8pn86fQNhvWKE9WZqs=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/request-a-workshop",
+      "provenance": "Published on the live request a workshop page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "workshop-supplies.png"
+    },
+    {
+      "id": "m-workshop-panel",
+      "program": "workshops",
+      "alt": "Five panelists making W signs at a red table draped with the Badger Supports dog banner.",
+      "focal": [
+        50,
+        60
+      ],
+      "width": 1280,
+      "height": 1280,
+      "format": "jpg",
+      "bytes": 280048,
+      "sha256": "fdf1357aa02ec33f1bd0c98391ab97a61dfd080d0750704c6d1617d04f25dd2e",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uj-mjElp9WNkvqOwfRAAFTWpt0ZxOFp6I7YWxLfCeZO1JrALGk8rmsrwIKQU2MAILO1qdMEOWoW1zhXyV9uMq6s0T7blBjNTjgyxk76cOxSACbZVdV58Xo1t01_2fpH5UlKz4yehHOUD0oNVfH4U8DGfofJSOWVkziTqFWQDepVvFz2MHi32TtSEMW6xHCNyKJAS6IO2PB19FqGPn63BJJRBrsN5rF0k8mb8Tg=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/request-a-workshop",
+      "provenance": "Published on the live request a workshop page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "workshop-panel.jpg"
+    },
+    {
+      "id": "m-btw-support-networks-slide",
+      "program": "workshops",
+      "alt": "A slide headed “Lets Visualize!”: circles labeled Professional, Academic, Emotional and Practical around “You”, with notes: “Long term support are your big circles!”, “Short term support are the smaller circles.”, “Some short-termers may become part of your long term support!” and “Meeting people in classes and orgs grows your short-term network.”",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 704,
+      "format": "png",
+      "bytes": 658597,
+      "sha256": "bdbac0014be449b378a18d592b475d6e419ac7a8cdb0e016790645b906641fd1",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72v874STihossdL5aBLAW7MLElMlCrWqr3EG84T2-_giAa0YAhi0REKOT6Ppkw24YjeE_kflqHvnlCVJDMc0Dk7SP-MXcc6AZfeIXpxJqL1nAo6sllMquzO8gV-QBL4Dpv2ePNTlEne5PCuqqvqhKCodetjl0yRUvZW95WoBQO847Bs8YLeRBexNM9r6WgHHdsT6aNULpf7vHEEjL_-q68cUqpzH42nn_5AqVzXgg3Y=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/request-a-workshop/behind-the-workshop/support-networks",
+      "provenance": "Published on the live Behind the Workshop: Support Networks page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "btw-support-networks-slide.png"
+    },
+    {
+      "id": "m-btw-stress-slide",
+      "program": "workshops",
+      "alt": "A slide headed “Not a Quick Fix”, beside a drawing of a child in a yellow raincoat walking a dog in the rain: “We know that self-care can’t eliminate all our problems, but… Self-care activities can create moments of relief and help reduce burnout during stressful times. Over time, consistent self-care builds a stronger foundation for well-being.”",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 704,
+      "format": "png",
+      "bytes": 339407,
+      "sha256": "40a9afd8351230b9cb48f323db311211b392773cd02711037a3c62f8c7fc1e0c",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72uO9TElOYynoTQ2bfUzq5f_CuDDeFqiQEg1I62TmvgCe30qivweYBcSn4-CIvRJ1XhycXMkCPUXyRXuUAmnVIQVitj91RoNlo2KcX7-CugfymIoFgsX6WEBVm7Rdb4AISQfzjzwAWQ6-2dTcFYpEhggn3YU4jxcqDMsf48Z5fAv9Ybu5_HfzO1N-d9que3hZ6vEY67EA2ShitrrwuzI7jBhwi-5w69M5kwK6nU5mFU=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/request-a-workshop/behind-the-workshop/stress-management-self-care",
+      "provenance": "Published on the live Behind the Workshop: Stress Management & Self-Care page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "btw-stress-slide.png"
+    },
+    {
+      "id": "m-btw-housing-slide",
+      "program": "workshops",
+      "alt": "A slide asking “Can you spot the bedroom with no window?” beside an apartment floor plan with one bedroom outlined: “Check the floor plan, since not all clearly label which rooms lack windows.”",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1280,
+      "height": 704,
+      "format": "png",
+      "bytes": 194296,
+      "sha256": "e006b65b8cd68a896fe47f2bec312b48abd2e6564357d6a26b659f649f7bf101",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72tBI-uK_Ap2gVsQfHFcAo8VUgX_7zcpvptKUzdzQUvpScPckJUpSfaBcQckws6yTl_CtKefmIFtPGC900kiriwvU2ZOzRmLl7l7lU0QUTa1wPp239aKSXFDgQJQM2YomVx3ckjUZ6_4mvalSPlIhHucArXORpa61YR03rC54UCWGlBm-WQRgtrVLzBTkXxJ3HfJXkOg1xik5wu4vYvkFJ5Ez6Mv-IfFtMTihz-VKYQ=w1280",
+      "sourcePage": "https://www.badgersupports.org/join/request-a-workshop/behind-the-workshop/navigating-housing",
+      "provenance": "Published on the live Behind the Workshop: Navigating Housing page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: no people; words in the picture are carried by the alt text. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "btw-housing-slide.png"
+    },
+    {
+      "id": "m-program-support-networks",
+      "program": "workshops",
+      "alt": "A large group of students in front of a projected slide reading Building Support Networks.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 967,
+      "height": 994,
+      "format": "png",
+      "bytes": 1245727,
+      "sha256": "c0245dafda7f8ce244d5aea1fc951298ccbe6e502c1e0b50fd8a24057952a2c4",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72u3-NpPmCQTia2F_RVg8rpKMWKvWalRaXfOUJuwkB4Mbu6beKoHFrnKRMZIvnhJogE0eTrRPAWShOE6o60cYyeI6rYelIUNHWlAgQZVTW477cWKsU7jmO_fc9R1RLO42WNo80khPnGBjdo_NNoU8hBhPyAiAhL8NqDGE3my2xMtuHr8J2bP7diJfzYPNY-ZPziuwklacNAPgegEYXkLkqgnIlb3UzfXqJ_3OvFR=w1280",
+      "sourcePage": "https://www.badgersupports.org/request-a-program",
+      "provenance": "Published on the live request a program page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "program-support-networks.png"
+    },
+    {
+      "id": "m-program-paintings",
+      "program": "peer",
+      "alt": "Six students in the Hub holding up their paintings.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1139,
+      "height": 1048,
+      "format": "jpg",
+      "bytes": 296342,
+      "sha256": "3086e67f1c5f68f17beee962b589e245a48e0c0cc264068a9066c68520413b5c",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72v4fg2d6S2caJvMHauUDw9gd0micm2wCwVg7CwRvzUBxeWlGX0VaRhakO1QHGtSw5zl23TUfIysUD6egenIB2y22ffAMQJamRJ_WVi16v9u3IbCel-zZfe4OJ3W7zMFgDe4PnsZTMIXswtZtYcZ-oPzeECBv6Ilad2xFSyA6i1vIfeHRHwtho_bwCJjS9dLUoeJhiMp6GlgF10KVqXHHMbSb8gxSzc_TvHnE96nhb8=w1280",
+      "sourcePage": "https://www.badgersupports.org/request-a-program",
+      "provenance": "Published on the live request a program page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "program-paintings.jpg"
+    },
+    {
+      "id": "m-program-audience",
+      "program": "other",
+      "alt": "Students at long tables listening during a workshop, with binders open in front of them.",
+      "focal": [
+        45,
+        50
+      ],
+      "width": 1261,
+      "height": 1088,
+      "format": "png",
+      "bytes": 1460610,
+      "sha256": "dadb21a9ce696c09f0e74ce3fa2d7b7ce27379ce3c93e7f467871c2697c6b328",
+      "source": "https://lh7-us.googleusercontent.com/sitesv-images-rt/AMxu72vF9fehAgU68WcNnuWAQdVUaYKpF8BbCl8kYdjtZIsbu0K09soXM0atDBT2atMxol2lJ906HpUXhxgoT5JbCtbZPWNwqLUvTgJZ6z5oHUy3KGjAnrqD_64GoJZ1aHHipiZDz_LHr0_AwtDVGber1peyqoFZHlzOtqQ_uuRz4jQWt3GxItm6IEkdFviKbMFblCoxxolWfGSI-IOdEJgtvM6c4SVUx1dxZhSJrzA5=w1280",
+      "sourcePage": "https://www.badgersupports.org/request-a-program",
+      "provenance": "Published on the live request a program page; downloaded 2026-10-20 with the owner’s approval.",
+      "compliance": "Looked at contact-sheet size 2026-10-20: people pictured, faces shown. faces wanted; name tags, QR codes, phone screens and UW marks are allowed (owner, 20 Oct 2026). Swappable by link.",
+      "localFile": "program-audience.png"
+    },
+    {
+      "id": "m-training-team-lead",
+      "program": "peer",
+      "alt": "About forty Badger Supports students in three rows at the September 2026 peer support training, many in Wisconsin red or Badger Supports shirts, smiling at the camera.",
+      "focal": [
+        50,
+        55
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 391541,
+      "sha256": "39bb8f515860f5eb0152a30067ce1f3159433d93ef9a0e55cb476563205a8814",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_055.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "training-team-lead.jpg"
+    },
+    {
+      "id": "m-training-small-group",
+      "program": "peer",
+      "alt": "Six Badger Supports students standing close with their arms around each other at the September 2026 peer support training, smiling at the camera.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 278003,
+      "sha256": "5fb306c5685c2b2f8893c1b2c9f430bf4b07366cb125b03622e2441b460aaaf7",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_070.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "training-small-group.jpg"
+    },
+    {
+      "id": "m-craft-pots-room",
+      "program": "craft",
+      "alt": "A room full of students painting plant pots at long tables at a Badger Supports Craft Night.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 622208,
+      "sha256": "7c404be621cc494f00b5da15c939fa49b0c58687ceabdcfa1bd9de4b5c22f04f",
+      "source": "drive:Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0960.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-pots-room.jpg"
+    },
+    {
+      "id": "m-craft-succulent-table",
+      "program": "craft",
+      "alt": "Two students flashing peace signs behind a Craft Night table of succulents and bowls of soil.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 555547,
+      "sha256": "1c77f5aaaa13a6485f12f7eb846028583769965f64216027f924ac909068bf4b",
+      "source": "drive:Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0934.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-succulent-table.jpg"
+    },
+    {
+      "id": "m-craft-planting-station",
+      "program": "craft",
+      "alt": "A student talking with the student staffing the planting station at Craft Night, succulents on the table between them.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 634645,
+      "sha256": "cab766be860092786b2f365f3189fddb2a058438dc2186761c4b89e86aade956",
+      "source": "drive:Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0976.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-planting-station.jpg"
+    },
+    {
+      "id": "m-craft-painted-pumpkin",
+      "program": "craft",
+      "alt": "A student at a Craft Night table holding up her painted mini pumpkin, grinning, a paint palette beside her.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 499276,
+      "sha256": "6099b5e0cf7510098ab7a9180ee281488d79f74d8541a457f96f2af3194ea088",
+      "source": "drive:Craft Night Photos/2026-27/2026-10-20 Pumpkin Painting/IMG_2252.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-painted-pumpkin.jpg"
+    },
+    {
+      "id": "m-craft-pumpkins-done",
+      "program": "craft",
+      "alt": "Two finished painted mini pumpkins sitting on a counter at Craft Night.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 454235,
+      "sha256": "ccbf4f600c14105a40935fcc0d908e4a16f14833e7cea5190260e0f963906b50",
+      "source": "drive:Craft Night Photos/2026-27/2026-10-20 Pumpkin Painting/IMG_5705.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-pumpkins-done.jpg"
+    },
+    {
+      "id": "m-craft-rhinestones",
+      "program": "craft",
+      "alt": "A flat lay of rhinestone and gem sticker supplies in use at Craft Night.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 730940,
+      "sha256": "c0f7b335a7853e89a899b304f03886d4bad26418eb16d3375e11a61a9bafba6a",
+      "source": "drive:Craft Night Photos/2026-27/2026-10-20 Pumpkin Painting/IMG_5677.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-rhinestones.jpg"
+    },
+    {
+      "id": "m-craft-perler-fish",
+      "program": "craft",
+      "alt": "A rainbow Perler-bead fish on parchment paper, made at Craft Night.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 741180,
+      "sha256": "72fd2faf3cc40b299ecfc235efb5e0780d34405bbe0e439a6ec24fec07d58d9c",
+      "source": "drive:Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_2005.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-perler-fish.jpg"
+    },
+    {
+      "id": "m-craft-bead-crafts",
+      "program": "craft",
+      "alt": "Two students smiling at Craft Night, one holding up two small bead figures.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 651027,
+      "sha256": "c74a8fdb641802fa953b7a75e099191a19765e57a1f32a617190a2bc25ca7840",
+      "source": "drive:Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_2011.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-bead-crafts.jpg"
+    },
+    {
+      "id": "m-dogs-lab-hero",
+      "program": "other",
+      "alt": "A black Labrador wearing a blue gentle leader, looking into the camera while two students' hands pet her at Dogs on Call.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 339012,
+      "sha256": "e6eedb2331565f3933888f4c2251b54dabdf3d8c1dc6941a668344083c71c9d7",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/F26_Dogs on Call-50.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-lab-hero.jpg"
+    },
+    {
+      "id": "m-dogs-newfoundland",
+      "program": "other",
+      "alt": "A student kneeling on the floor petting a very large black Newfoundland dog at Dogs on Call.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 405388,
+      "sha256": "b9f976b82d8b950ff228df41f44f0bc45072328b15058ce56909bee997e6b542",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/F26_Dogs on Call-75.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-newfoundland.jpg"
+    },
+    {
+      "id": "m-dogs-newfoundland-face",
+      "program": "other",
+      "alt": "A close-up of a black Newfoundland's face, tongue out, a student's hands on its cheeks at Dogs on Call.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 372807,
+      "sha256": "7d514c4527b7dd4518407f8cebf2557ee1e26654fc38521c945f7490a19dabba",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/F26_Dogs on Call-64.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-newfoundland-face.jpg"
+    },
+    {
+      "id": "m-dogs-two",
+      "program": "other",
+      "alt": "Two dogs at a Dogs on Call session: a black Labrador seated with students, and a small white dog asleep on a student's lap on a paw-print blanket.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 505929,
+      "sha256": "09ab6b26798da937fa66b79dee7382dc6f50b9da352a3f172c7bc390d2eeb51e",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/F26_Dogs on Call-33.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-two.jpg"
+    },
+    {
+      "id": "m-dogs-white",
+      "program": "other",
+      "alt": "A small white dog in a pink harness looking up at Dogs on Call.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 283804,
+      "sha256": "37f291e62f5ac7bf2c71cc6375516cb56fd9035156b2b39732d7faac85d9b55b",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/F26_Dogs on Call-27.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-white.jpg"
+    },
+    {
+      "id": "m-dogs-lab-profile",
+      "program": "other",
+      "alt": "A black Labrador in profile between two smiling students at Dogs on Call.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1600,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 494524,
+      "sha256": "bb7dbd04b362837961db273c8b266c6b9a5f02c3b6b514887340ea652bd41859",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/F26_Dogs on Call-43.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-lab-profile.jpg"
+    },
+    {
+      "id": "m-dogs-session-wide",
+      "program": "other",
+      "alt": "Students sitting on floor mats with three dogs at a Dogs on Call session in the Student Mental Health Hub.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 545593,
+      "sha256": "dc98c6bc295a8d28ac36632a2bc9a6a71ba30919a63150b33995326d0929995f",
+      "source": "drive:Dogs on Call Photos/2026-27/2026-09-25 Dogs on Call/SMHH Open House/10-01-26 Dogs on Call/IMG_0906.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "dogs-session-wide.jpg"
+    },
+    {
+      "id": "m-oh-sticky-wall",
+      "program": "other",
+      "alt": "Two students smiling in front of the Student Mental Health Hub's affirmation sticky-note wall at the Open House.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 401707,
+      "sha256": "706111c1733c7cc1aee1851acf035147c094e273cdaa0a1131d35028e725e98a",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04053.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "oh-sticky-wall.jpg"
+    },
+    {
+      "id": "m-oh-sea-support",
+      "program": "other",
+      "alt": "Students adding drawings to the Sea of Support poster at the Student Mental Health Hub Open House.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 458623,
+      "sha256": "6fd1830dae732d70ef1a6cb5cd36c231cb2585d59475f8a9e0d10cc12150335b",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04065.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "oh-sea-support.jpg"
+    },
+    {
+      "id": "m-oh-sea-guest",
+      "program": "other",
+      "alt": "A student explaining the Sea of Support poster to a guest at the Open House, the row of Badger Supports program posters above them.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 358916,
+      "sha256": "bfd16dae22e4874e9b15753080dfbc24703afc9be8ffddfd4ebc780142a32c9d",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04086.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "oh-sea-guest.jpg"
+    },
+    {
+      "id": "m-oh-group-posters",
+      "program": "other",
+      "alt": "Three students and a guest smiling under the Hub's You Are Not Alone and Be the Voice posters at the Open House.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 428318,
+      "sha256": "955137a61a1832b78d647ce920b4540ff96bd986240e2f03dce5eec63f450dc1",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04098.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "oh-group-posters.jpg"
+    },
+    {
+      "id": "m-oh-sea-talk",
+      "program": "other",
+      "alt": "A Badger Supports leader talking with a guest in front of the Sea of Support mural at the Student Mental Health Hub Open House.",
+      "focal": [
+        42,
+        33
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 412372,
+      "sha256": "484d2aa95bab99614c24a68356cfb3bf0284e434ee623aae8cf6d1cbc5258adc",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04085.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the Drop In This Week carousel (November 2026). Read from the local synced copy of the shared Drive photo, rotated, resized to 2400 px and stripped of metadata 2026-11-12; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "oh-sea-talk.jpg"
+    },
+    {
+      "id": "m-oh-craft-shelves",
+      "program": "other",
+      "alt": "Three students in front of the Student Mental Health Hub's craft-supply shelves at the Open House.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1600,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 485285,
+      "sha256": "26064d433c7f1de7cfe975c17db03e8968ec50ed4b1db37382b7a178bb1bf608",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/Copy of DSC04040.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "oh-craft-shelves.jpg"
+    },
+    {
+      "id": "m-housing-toolkit",
+      "program": "workshops",
+      "alt": "The Hub resource table: the Navigating Housing Toolkit booklet and green Navigating Housing cards in a rack, beside Badger Recovery and basic-needs cards.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 345839,
+      "sha256": "87a5d86eb90fe6a070953d9b6e4bbf5ae662ddf419f8eef2856dfbed2383fc3b",
+      "source": "drive:Mental Health Hub Photos/2026-27/2026-09-25 SMHH Open House/F26_Dogs on Call-1.jpg",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "housing-toolkit.jpg"
+    },
+    {
+      "id": "m-housing-flyer",
+      "program": "workshops",
+      "alt": "A resource table with the yellow Navigating Housing workshop and panel flyer in front of a rack of referral cards. Cropped at the left two-thirds so the Badger SPILL flyer beside it stays out of frame.",
+      "focal": [
+        35,
+        50
+      ],
+      "width": 2111,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 870107,
+      "sha256": "2d83b86472ae5337ca94f11a010503435dccef47e999c8c9f61e53d4f1dd762a",
+      "source": "drive:Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0949.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "housing-flyer.jpg"
+    },
+    {
+      "id": "m-tabling-library",
+      "program": "other",
+      "alt": "Three students staffing the Badger Supports table in front of Memorial Library at the Mental Wellbeing Resource Fair.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 579517,
+      "sha256": "31d0b60bde9956dc2c0e31dc0a5b8cdf4f7e421b2fc9f5434ae21134563e6b77",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_0999.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "tabling-library.jpg"
+    },
+    {
+      "id": "m-tabling-conversation",
+      "program": "other",
+      "alt": "A Badger Supports staffer talking with two students at the red tabling table on campus.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 644104,
+      "sha256": "7d005821c30312611690b51cefcdb6d85eeb47be7bd78721dc39f9badb16a160",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_1024.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "tabling-conversation.jpg"
+    },
+    {
+      "id": "m-take-ribbon",
+      "program": "other",
+      "alt": "A smiling student at the Take a Ribbon awareness-ribbon table outdoors.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 635047,
+      "sha256": "865842507709ef0f94220349ee1a33a4d55e6c91d5b694b2ada380fb025e35da",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_1046.JPG",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "take-ribbon.jpg"
+    },
+    {
+      "id": "m-window-logo",
+      "program": "other",
+      "alt": "The Badger Supports hand-and-heart logo painted on a window, reading Peer Support, Education, Community.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 603172,
+      "sha256": "f3ff3a69de54a93dfe1bb36f7b5851021e67beb5ac2305420f3eeef12d346415",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/2026-09-27 Paint the Town/IMG_2627.HEIC",
+      "sourcePage": "Badger Supports shared Drive (photo curation, November 2026 redesign)",
+      "provenance": "Curated for the November 2026 redesign (PHOTO-SHORTLIST.md). Read from the curated copy of the shared Drive photo, cropped where noted, resized to 2400 px and stripped of metadata 2026-11-11; the Drive master is unchanged.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "window-logo.jpg"
+    },
+    {
+      "id": "m-people-visionboards-room",
+      "program": "craft",
+      "alt": "A room full of students making vision boards at long tables.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 663294,
+      "sha256": "db2fb5f614e7049994555253e0712fb53bcf75da55524f3d4c361f11f307fb3d",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_004.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-visionboards-room.jpg"
+    },
+    {
+      "id": "m-people-visionboards-group",
+      "program": "craft",
+      "alt": "Seven students posing together, each holding the vision board they made.",
+      "focal": [
+        50,
+        42
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 779320,
+      "sha256": "08ccf8b2a0a2b5bd5f22daa39033d0bda4d1f84b4fb3aa424a839aada8f432f3",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_032.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-visionboards-group.jpg"
+    },
+    {
+      "id": "m-people-visionboards-trio",
+      "program": "craft",
+      "alt": "Three students standing together, each holding a vision board.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 507773,
+      "sha256": "2b29f57e66fdcd4b1854d1a3dc078f30a1f81e6e3dbb9eea09b78abae5325b94",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_035.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-visionboards-trio.jpg"
+    },
+    {
+      "id": "m-people-visionboards-pair",
+      "program": "craft",
+      "alt": "Two students at a craft table, smiling and holding up a vision board.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 534601,
+      "sha256": "f24b0392ecf1f7143666eb5ddaf1eae20cedc6c8d8dae45ee9033a543a76ddec",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_008.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-visionboards-pair.jpg"
+    },
+    {
+      "id": "m-people-visionboards-duo",
+      "program": "craft",
+      "alt": "Two students standing against a wall, each holding a vision board.",
+      "focal": [
+        50,
+        38
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 496936,
+      "sha256": "6acb7a980334a2064602d6d5cbc3bbdf825381d789de27ea60a732af99d8ef29",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_019.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-visionboards-duo.jpg"
+    },
+    {
+      "id": "m-craft-visionboard-sign",
+      "program": "craft",
+      "alt": "A whiteboard reading 'Badger Supports — come make a Vision Board!'",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 280245,
+      "sha256": "8c6e78bcb4bbd08ba71e86280e209649db80fe4d408b58ff37e3b96735e9b5a2",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_042.heic",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-visionboard-sign.jpg"
+    },
+    {
+      "id": "m-people-visionboards-smiles",
+      "program": "craft",
+      "alt": "Two students holding up their vision boards at a craft table.",
+      "focal": [
+        50,
+        42
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 672081,
+      "sha256": "2268ec5712298e6694514e502e02a80e287d592b1db77b10c3fce58f194e34cf",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-02 Vision Boards/2026-09-02_Vision-Boards_027.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (vision boards craft night, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-visionboards-smiles.jpg"
+    },
+    {
+      "id": "m-people-nostalgic-crafts",
+      "program": "craft",
+      "alt": "Three students making crafts together at a table.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 598236,
+      "sha256": "897d0c882ee44af650bc93b164cc8fde1de1a2ba7194ef66389e8c30dd833aa5",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_1958.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (nostalgic crafts craft night, 2026-09-14). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-nostalgic-crafts.jpg"
+    },
+    {
+      "id": "m-craft-perler-hands",
+      "program": "craft",
+      "alt": "Hands placing perler beads on a pegboard, seen from above.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 515106,
+      "sha256": "ac78315b970e83e47204586f1c331a96bc4a3ba0a539cca4284b9cf95b251bda",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_1926.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (nostalgic crafts craft night, 2026-09-14). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-perler-hands.jpg"
+    },
+    {
+      "id": "m-craft-perler-koala",
+      "program": "craft",
+      "alt": "A koala made of perler beads on a clear pegboard.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 683628,
+      "sha256": "bb37fb3f1e5248bf9032ad94bb50d5f0d9329038b0c2e4a218dfce94f62adcc2",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-09-14 Nostalgic Crafts/IMG_1947.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (nostalgic crafts craft night, 2026-09-14). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-perler-koala.jpg"
+    },
+    {
+      "id": "m-people-bedazzle-table",
+      "program": "craft",
+      "alt": "Two students bedazzling crafts at a table.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 566021,
+      "sha256": "e8c652c45590a5cb132ae8dcf28f409b68bc30e3a89069a1bd431c55e931d3c3",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-10-06 bedazzle/IMG_5108.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (bedazzling craft night, 2026-10-06). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-bedazzle-table.jpg"
+    },
+    {
+      "id": "m-people-bedazzle-crafting",
+      "program": "craft",
+      "alt": "Students bedazzling crafts at tables in a bright room.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 437185,
+      "sha256": "256f807bf361f825b75486b0af9237da6eba2cd8818a2e17da7e5bdcdd4ef370",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-10-06 bedazzle/IMG_5114.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (bedazzling craft night, 2026-10-06). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-bedazzle-crafting.jpg"
+    },
+    {
+      "id": "m-craft-paints-table",
+      "program": "craft",
+      "alt": "Students choosing paints at a craft-night supplies table.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 517489,
+      "sha256": "8c56d884a69c33ff4a56ebb9b61717bf456a667b146a4a39181420a0cd2b44e8",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0915.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (plant painting craft night, 2026-10-14). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-paints-table.jpg"
+    },
+    {
+      "id": "m-craft-succulents-pots",
+      "program": "craft",
+      "alt": "Small potted succulents on a craft table.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 454558,
+      "sha256": "e1f3de25403d37cd7dbed34d101058901c26d558fa558c3713b19bdb5743e5c8",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0971.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (plant painting craft night, 2026-10-14). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-succulents-pots.jpg"
+    },
+    {
+      "id": "m-craft-planting-room",
+      "program": "craft",
+      "alt": "Students painting plant pots at tables in a large room.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 662295,
+      "sha256": "a7dbcbcec8fd572b89e9e6636a0aa71522eecdd0461825fab70c134ea2f7f721",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-14-26 Plant Painting/IMG_0925.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (plant painting craft night, 2026-10-14). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-planting-room.jpg"
+    },
+    {
+      "id": "m-people-pumpkin-painting",
+      "program": "craft",
+      "alt": "Students painting pumpkins at a craft-night table.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 503298,
+      "sha256": "2cfc9a03459c74e9d550d3f8ea1166d93974345e716477516ade5c10c47902b6",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-10-20 Pumpkin Painting/IMG_5703.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (pumpkin painting craft night, 2026-10-20). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-pumpkin-painting.jpg"
+    },
+    {
+      "id": "m-craft-painted-pumpkin-face",
+      "program": "craft",
+      "alt": "A small pumpkin painted with a smiling face, close up.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 330471,
+      "sha256": "26888c31306ccf43e930aa972cd05ec2900246d7f22e621d3313b93f60542025",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-10-20 Pumpkin Painting/IMG_5692.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (pumpkin painting craft night, 2026-10-20). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-painted-pumpkin-face.jpg"
+    },
+    {
+      "id": "m-workshop-housing-panel-screen",
+      "program": "workshops",
+      "alt": "Panelists at a red-draped table under a screen introducing the panel.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 609980,
+      "sha256": "a25c51790c170158c5b8540da4d8bab47f01398f4382095a4fd46c3e64bf4dbb",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7534.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-09-28). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-panel-screen.jpg"
+    },
+    {
+      "id": "m-workshop-housing-team-standing",
+      "program": "workshops",
+      "alt": "Four panelists standing in front of a screen reading 'Welcome to Navigating Housing'.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 548163,
+      "sha256": "3cdee40aaeb609327b4091fee8e6c96af36a84bfc24407c48c8449c841638482",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7585.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-09-28). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-team-standing.jpg"
+    },
+    {
+      "id": "m-workshop-housing-panel-wide",
+      "program": "workshops",
+      "alt": "A housing panel speaking to an audience in a lecture hall.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 613170,
+      "sha256": "4ca77444536ccda6c3e392c2c7536c12e0fd0ee140e33d3a84f4d878e6988a91",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7540.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-09-28). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-panel-wide.jpg"
+    },
+    {
+      "id": "m-workshop-housing-questions",
+      "program": "workshops",
+      "alt": "A housing panel answering a question about roommate-matching resources.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 574254,
+      "sha256": "fab81346c43095a836876b6bfd0ce1c40164edb7546fc24af6fa80e433cc7c9f",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7554.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-09-28). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-questions.jpg"
+    },
+    {
+      "id": "m-workshop-housing-panel-close",
+      "program": "workshops",
+      "alt": "Panelists seated at a red-draped table, seen from the side.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 600370,
+      "sha256": "affa9f7ef79a05b3a69bac092c33b2c422a40d84a419996b5b2d35db894476e8",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7546.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-09-28). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-panel-close.jpg"
+    },
+    {
+      "id": "m-workshop-housing-hall",
+      "program": "workshops",
+      "alt": "A lecture hall during a housing workshop, with a slide about talking with potential roommates.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 697035,
+      "sha256": "fb0c47345e4a0bc016af9849a1b90052b5a465da730df87bc70936ff97f16e7c",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-09-28 Housing/IMG_7527.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-09-28). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-hall.jpg"
+    },
+    {
+      "id": "m-workshop-housing-group",
+      "program": "workshops",
+      "alt": "Seven students and staff smiling together after a housing workshop.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 407275,
+      "sha256": "9c69f9ac27bb14f3c5a2812a25dcece2593bcd9fc767ca6b7518b7b8c37ddbd6",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/Navigating Housing #3 2026 Fall/IMG_1090.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-11-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-group.jpg"
+    },
+    {
+      "id": "m-workshop-housing-panelists",
+      "program": "workshops",
+      "alt": "Five panelists seated at a long table during a housing workshop.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 425333,
+      "sha256": "f521f5e83f191ce1478e31d7f435f5d7d67dbdce209bc00afa823a38186ed0ea",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/Navigating Housing #3 2026 Fall/IMG_1077.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-11-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-panelists.jpg"
+    },
+    {
+      "id": "m-workshop-housing-classroom",
+      "program": "workshops",
+      "alt": "Students seated at tables in a housing workshop classroom.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 477129,
+      "sha256": "ff066d803d4baf57da599e4568c4adffefb9bcb5244753582ac1154a36f34ffd",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/Navigating Housing #3 2026 Fall/IMG_1056.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-11-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-classroom.jpg"
+    },
+    {
+      "id": "m-workshop-herald-table",
+      "program": "workshops",
+      "alt": "Students talking around a table in the Badger Herald office.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 649812,
+      "sha256": "aac0f527ca91c2733fa1bc33275fa5cd581216b7768b43c6422e010e15e10529",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-10-15 Badger Herald Workshop/IMG_8025.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Badger Herald workshop, 2026-10-15). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-herald-table.jpg"
+    },
+    {
+      "id": "m-workshop-training-panel",
+      "program": "workshops",
+      "alt": "Five facilitators seated at a training panel table with microphones.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 449358,
+      "sha256": "6809aed344e8a762e7acd189559290d47c7516d1d319411f76bf7aaecb75505c",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_012.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-training-panel.jpg"
+    },
+    {
+      "id": "m-workshop-training-room",
+      "program": "workshops",
+      "alt": "Trainees seated at long tables facing a slide about kinds of support.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 387962,
+      "sha256": "7ba34cb2c67b3d442c7e35652431381551c8dbe662ab82c1cd5ee896a0611f9e",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_023.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-training-room.jpg"
+    },
+    {
+      "id": "m-workshop-training-tables",
+      "program": "workshops",
+      "alt": "Students talking at long tables during facilitator training.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 418062,
+      "sha256": "b859be43d8a34b44f4717f4eb50d23c258e900607f21c3e45c0697855225f2dc",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_034.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-training-tables.jpg"
+    },
+    {
+      "id": "m-people-training-laptop",
+      "program": "peer",
+      "alt": "Two students at a laptop, one raising a hand and smiling.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 557344,
+      "sha256": "845beef5a846d3bbb716eda0022720d55d20742f6f065bb145198979f02033dd",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 2 (Directors)/2026-09-02_Training-Pt-2-Directors_014.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (directors training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-training-laptop.jpg"
+    },
+    {
+      "id": "m-workshop-directors-session",
+      "program": "workshops",
+      "alt": "Directors presenting to a room of student leaders in training.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 559181,
+      "sha256": "ad017e8f8eb0fa7d67bff68d1bc076e82e9ccc01eaa4b6c2867400e2b24d8ee7",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 2 (Directors)/2026-09-02_Training-Pt-2-Directors_007.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (directors training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-directors-session.jpg"
+    },
+    {
+      "id": "m-workshop-directors-roundtable",
+      "program": "workshops",
+      "alt": "Student leaders talking around a round table in training.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 623949,
+      "sha256": "0003a69d1ad80dd12bbc82865f67a4ec6e83570a4ce02ad54de5fe90b387a9dc",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 2 (Directors)/2026-09-02_Training-Pt-2-Directors_027.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (directors training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-directors-roundtable.jpg"
+    },
+    {
+      "id": "m-peer-group-session",
+      "program": "peer",
+      "alt": "A peer support group sitting in a circle of chairs, talking.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 960208,
+      "sha256": "a13fdbf00df3cdf56291ea3e9a533e6e2e3e62911b4799d5a05447904798c9ba",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_016.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer group promo, 2025-10-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-session.jpg"
+    },
+    {
+      "id": "m-peer-group-art",
+      "program": "peer",
+      "alt": "Six students in the Mental Health Hub holding up artwork.",
+      "focal": [
+        50,
+        42
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 974221,
+      "sha256": "70b0831eb070958cbb308cf77775179631a1fb807a06eacc3f4e036155de2918",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2026-27/IMG_2024.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer group promo, 2026-09-15). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-art.jpg"
+    },
+    {
+      "id": "m-peer-group-cards",
+      "program": "peer",
+      "alt": "Cards spread on the floor between two couches in the Mental Health Hub.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 1313417,
+      "sha256": "203fccb86f14a6c7efcca30752a8b2ba65fddcdce32b54db521b6eb138f445ad",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_003.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer group promo, 2025-10-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-cards.jpg"
+    },
+    {
+      "id": "m-peer-hub-chat",
+      "program": "peer",
+      "alt": "Four students relaxing and talking in the Mental Health Hub.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 722043,
+      "sha256": "2a1ce2f5f63ee4c94a3a724da6981c0e2c9ab34e49b9dfd0a996ad889c1596c2",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_007.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer group promo, 2025-10-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-hub-chat.jpg"
+    },
+    {
+      "id": "m-involved-tabling-team",
+      "program": "other",
+      "alt": "Three Badger Supports volunteers behind a red tabling table outdoors.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 603955,
+      "sha256": "d10563851e5ee66b1709ba5760eca2d53b694dcc93ab594b14a93b3a1a2dba91",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_0997.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (mental wellbeing resource fair tabling, 2026-10-08). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "involved-tabling-team.jpg"
+    },
+    {
+      "id": "m-involved-tabling-signup",
+      "program": "other",
+      "alt": "Students signing up at the Badger Supports table at an outdoor fair.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 700879,
+      "sha256": "e1d75d471bb29c0adec64eb218c1ecc5032b260d934cab959811d0ef8f37fb18",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_1012.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (mental wellbeing resource fair tabling, 2026-10-08). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "involved-tabling-signup.jpg"
+    },
+    {
+      "id": "m-peer-tabling-table",
+      "program": "other",
+      "alt": "A visitor writing at the Badger Supports tabling table outdoors.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 523840,
+      "sha256": "93e4770841302f706787866b6e825130473f250722e481b33125d8eb19617128",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_1006.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (mental wellbeing resource fair tabling, 2026-10-08). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-tabling-table.jpg"
+    },
+    {
+      "id": "m-people-tabling-talk",
+      "program": "other",
+      "alt": "A Badger Supports volunteer talking with two students at an outdoor table.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 771739,
+      "sha256": "9976cb93d9e6af3e8bbd8a9b937ca291f159c3908de4319fc74516bd0eb2660f",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/Mental Wellbeing Resource Fair Tabling Event 10-08-26/IMG_1026.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (mental wellbeing resource fair tabling, 2026-10-08). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "people-tabling-talk.jpg"
+    },
+    {
+      "id": "m-window-hand-heart",
+      "program": "other",
+      "alt": "A window painted with a red hand, a heart and the words 'Badger Supports'.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 641970,
+      "sha256": "9581fd5c994da4ad32280b88190330cf45a48f8cfbdb8f390f59d5af08232e59",
+      "source": "drive:🎥 Engagement Photos/Tabling Photos/2026-27/2026-09-27 Paint the Town/IMG_4812.HEIC",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (paint the town tabling, 2026-09-27). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured. Every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "window-hand-heart.jpg"
+    },
+    {
+      "id": "m-workshop-housing-presenter",
+      "program": "workshops",
+      "alt": "A presenter smiling beside a slide reading 'Starting Your Search'.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 2400,
+      "height": 1600,
+      "format": "jpg",
+      "bytes": 326729,
+      "sha256": "0fb0475880f0f441a23e40b4065fd24ad382ccad6fda55c65299956d9304a3d1",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/Navigating Housing #3 2026 Fall/IMG_1097.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (navigating housing workshop, 2026-11-10). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-presenter.jpg"
+    },
+    {
+      "id": "m-peer-facilitator-panel",
+      "program": "peer",
+      "alt": "Three peer support facilitators seated at a training panel table.",
+      "focal": [
+        50,
+        40
+      ],
+      "width": 1600,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 486495,
+      "sha256": "99d8e29d997bd7151ad72e4a8c4360fc952554be5fcf3c3b4429e7573845de16",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_046.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support training, 2026-09-02). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-facilitator-panel.jpg"
+    },
+    {
+      "id": "m-peer-group-paintings",
+      "program": "peer",
+      "alt": "Hands holding up colorful paintings in a circle.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 775688,
+      "sha256": "09c975264f23305fdbcdbbe1019070e540dbf24deb6edd3946f27ce1b01f8353",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2026-27/IMG_2021.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer group promo, 2026-09-15). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-paintings.jpg"
+    },
+    {
+      "id": "m-people-bracelet-making",
+      "program": "craft",
+      "alt": "Two finished beaded bracelets with keychain clasps, one pink and one rainbow, on a wooden craft table.",
+      "focal": [
+        50,
+        45
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 1062354,
+      "sha256": "14441a44bb8b0a97a98504cb90f0ffc2af21c45bf53ca997f431b396139f9aaa",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2026-27/2026-08-25 Bracelets/IMG_0715.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Craft night: Bracelets, 2026-08-25). Downloaded 2026-11-12, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule.",
+      "compliance": "No people pictured; every photograph in the Badger Supports Google Drive is approved for the website (Nicholas, 10 Nov 2026).",
+      "localFile": "people-bracelet-making.jpg"
+    },
+    {
+      "id": "m-workshop-selfcare-panel",
+      "program": "workshops",
+      "alt": "Four Badger Supports facilitators at a table with laptops, in front of a slide reading “SELF-CARE” at a workshop.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 508128,
+      "sha256": "b0e827856d0b6c80583872dc5b68279cd6d028fc8542557f3c2b8a28355b636c",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2026-27/2026-11-12 Psi Chi Self-Care/IMG_3652.JPG",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Psi Chi self-care workshop, 2026-11-12). Downloaded 2026-11-23, rotated, resized to 2400 px and stripped of metadata; added under the owner’s one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-selfcare-panel.jpg"
+    },
+    {
+      "id": "m-workshop-housing-podium",
+      "program": "workshops",
+      "alt": "A presenter smiling at a podium during a Navigating Housing workshop.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 647063,
+      "sha256": "a5f5ad72cd4de2e7c8e297cddd93bfc81fba0f48f8da13326cc1a5616abae7ed",
+      "source": "drive:🧵 Programs Photos/Workshops Photos/2025-26/2025-09-19 Housing Workshop/2025-09-19_Housing-Workshop_007.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Navigating Housing workshop, 2025-09-19). Downloaded 2026-11-23, rotated, resized to 2400 px and stripped of metadata; added under the owner’s one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-housing-podium.jpg"
+    },
+    {
+      "id": "m-peer-group-talking",
+      "program": "peer",
+      "alt": "Students sitting in a circle of couches and chairs in the Student Mental Health Hub, talking and laughing together during a peer support group.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 1193256,
+      "sha256": "98207403035d89f1a0ddc302c26dcfa391653135d65299ccda42fae88465580c",
+      "source": "drive:🎗️Wellness & Support Photos/Promo & Materials Photos/2025-26/2025-10-10 Peer Group Promo/2025-10-10_Peer-Group-Promo_019.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer group promo, 2025-10-10). Downloaded 2026-11-23, cropped, resized to 2400 px and stripped of metadata; added under the owner’s one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "peer-group-talking.jpg"
+    },
+    {
+      "id": "m-training-volunteers",
+      "program": "peer",
+      "alt": "Students seated at tables with training binders and name cards, listening during peer support training.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 540037,
+      "sha256": "6c9f39a17f7b2e87ba93de3d5be8deb5d522526d5ede0b8015043a375ebaa79e",
+      "source": "drive:🎗️Wellness & Support Photos/Training/2026-27/2026-09-02 Training Pt 1 (Peer Support Groups)/2026-09-02_Training-Pt-1-Peer-Support-Groups_035.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (peer support training, 2026-09-02). Downloaded 2026-11-23, cropped, resized to 2400 px and stripped of metadata; added under the owner’s one-photo-one-place rule.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "training-volunteers.jpg"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-alumni",
+  "path": "/join/alumni/",
+  "title": "Badger Supports Alumni",
+  "description": "We value all alumni from both our predecessor, Badger Support Network, and our current organization, Badger Supports.",
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-al-head",
+      "frame": "panel",
+      "type": "pagehead",
+      "title": "Badger Supports Alumni",
+      "lead": "Alumni of Badger Supports, Badger Support Network, and Badger SPILL remain part of our community. Former staff, volunteers, Student Supporters and leaders are welcome to stay connected.",
+      "primary": {
+        "label": "Request Email Updates",
+        "href": "/forms/alumni-updates/",
+        "icon": "mail"
+      },
+      "links": [
+        {
+          "label": "View Our Current Leadership",
+          "href": "/about/our-team/"
+        },
+        {
+          "label": "hello@badgersupports.org",
+          "href": "mailto:hello@badgersupports.org",
+          "icon": "mail"
+        }
+      ],
+      "photos": [
+        "m-involved-volunteers"
+      ],
+      "timeline": true
+    },
+    {
+      "id": "b-alumni-history",
+      "frame": "quiet",
+      "type": "alumni",
+      "anchor": "history",
+      "title": "Alumni History",
+      "lead": "Recognizing the people who helped build Badger Supports and Badger Support Network. Service periods retain the detail supported by the historical record.",
+      "contact": {
+        "label": "History Questions or Corrections",
+        "href": "mailto:directors@badgersupports.org",
+        "icon": "mail"
+      }
+    },
+    {
+      "id": "b-alumni-updates",
+      "type": "form",
+      "form": "alumni-updates",
+      "heading": "h2"
+    }
+  ]
+}

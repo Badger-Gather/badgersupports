@@ -1,0 +1,932 @@
+{
+  "schema": "bss.form/1",
+  "key": "staff-application",
+  "version": 4,
+  "title": "Badger Supports Staff Application",
+  "audience": "public",
+  "anonymous": false,
+  "state": "open",
+  "closedMessage": "Staff applications are closed. For current hiring information, email hiring@badgersupports.org.",
+  "intakeWindow": {
+    "closesAt": "2026-12-18T23:59"
+  },
+  "intro": [
+    "Please read all information carefully.",
+    "To ensure consideration for appointments in Spring 2027 please submit by December 18th at 11:59pm.",
+    "Important: If you are selected for a staff or volunteer position, attendance at both spring training dates will be required. Training will take place on:",
+    {
+      "list": [
+        "Tuesday, January 19th, 5:00 PM - 8:00 PM",
+        "Thursday, January 21st, 5:00 PM - 8:00 PM"
+      ]
+    },
+    "By submitting this application, you commit to attending required training if selected for a position. If selected, additional details will be communicated via your Wisc email.",
+    {
+      "heading": "Timeline"
+    },
+    {
+      "list": [
+        "December 18th at 11:59 PM: Application closes",
+        "By January 6th: All applicants notified of next steps (including interview consideration)",
+        "January 11th-12th: Virtual Interviews (for select candidates only)",
+        "By January 15th: Final notification of appointment status",
+        "January 19th and January 21st: Required training for new appointees (5:00-8:00 PM each day)"
+      ]
+    },
+    "Badger Supports values diversity and is an Equal Opportunity Employer. Please direct questions and inquiries to hiring@badgersupports.org"
+  ],
+  "review": "Rebuilt 10 Nov 2026 from the live Google Form (editor 1Apxe3V9HT0X-iFppbX36q8E_9Iem5OcScThyN5lh0YI), printed by Nicholas the same day. Page-one intro word for word. Differences the native form cannot express are listed in the session 10 handoff.",
+  "sections": [
+    {
+      "id": "contact",
+      "title": "Your Email",
+      "review": "Google asks for the email first, above About Badger Supports, under the form title. The section title is ours.",
+      "questions": [
+        {
+          "id": "email",
+          "type": "email",
+          "label": "Email",
+          "required": true,
+          "autocomplete": "email"
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "title": "About Badger Supports",
+      "intro": [
+        "Badger Supports is a student-led community built around peer connection. Badgers come together to talk about mental health, share experiences, and support one another in everyday moments. Our peer support groups, workshops, and craft nights offer space to be heard, understood, and connected.",
+        {
+          "heading": "Our Core Programs"
+        },
+        {
+          "ordered": true,
+          "list": [
+            "Weekly Peer Support Groups",
+            "Conversation-Focused Craft Nights",
+            "Requestable Educational Workshops",
+            "Navigating Housing Workshop & Toolkit",
+            "Stress Awareness Month",
+            "Peer Support Training (for staff & volunteers)",
+            "Resource Referral Cards"
+          ]
+        },
+        {
+          "heading": "Our Key Teams / Directorates"
+        },
+        {
+          "ordered": true,
+          "list": [
+            "Executive",
+            "Engagement - Outreach, Marketing, Data, Apparel, Fundraising, Video",
+            "Wellness & Support - Training, Professional Development, Peer Support Groups",
+            "Programs - Workshops, Events, Craft Nights, Collaborations",
+            "Business Development - Compliance, Grants, Payroll"
+          ]
+        }
+      ],
+      "questions": []
+    },
+    {
+      "id": "overview",
+      "title": "Application Overview",
+      "intro": [
+        "Badger Supports is funded through the General Student Services Fund administered by the Associated Students of Madison. The General Student Services Fund exists to support programs and services that directly serve the UW–Madison student community. Staffing hours are allocated based on service needs and project demands that advance student support, access, and engagement.",
+        "Badger Supports hiring process uses a generalist model, with applicants considered holistically based on interests, skills/experience, and availability. Appointments typically range from five to twelve hours per week, with additional hours assigned for time-limited or project-based work aligned with our student-focused programming.",
+        {
+          "heading": "Compensation"
+        },
+        "Flat Rate of $15.15 per hour."
+      ],
+      "questions": [
+        {
+          "id": "eligibility",
+          "type": "confirm",
+          "label": "Eligibility",
+          "required": true,
+          "help": "To be eligible for a Badger Supports Student Staff Position, you must be currently enrolled at the University of Wisconsin-Madison. If school is in a break period (summer, spring, winter), applicants must intend to enroll in courses the following semester. Review UW Policy 5003- Student Hourly Employment for more information.",
+          "confirmText": "I confirm that I meet the enrollment eligibility requirements",
+          "review": "Google links 'UW Policy 5003- Student Hourly Employment'; its target needs a wisc.edu sign-in to read, so no link yet."
+        }
+      ]
+    },
+    {
+      "id": "application",
+      "title": "About This Application",
+      "review": "The live form no longer lists a letter of recommendation; the letter form stays open (session 10, D2). Google's heading 'Interested in our Volunteer Program More? Apply here!' is corrected and links the native volunteer application.",
+      "intro": [
+        "The following are required for this application:",
+        {
+          "ordered": true,
+          "list": [
+            "This Written Application",
+            "Resume",
+            "Up to Two Interviews"
+          ]
+        },
+        "The following are encouraged for this application:",
+        {
+          "ordered": true,
+          "list": [
+            "Cover Letter",
+            "Personal Portfolio (for applicants interested in Engagement)"
+          ]
+        },
+        "Badger Supports also offers a volunteer and shadowing program. Applicants who apply for staff positions are automatically considered for volunteer opportunities as part of the same review process.",
+        {
+          "heading": "Interested in Our Volunteer Program?"
+        },
+        {
+          "links": [
+            {
+              "href": "/forms/volunteer-application/",
+              "label": "Apply Here"
+            }
+          ]
+        },
+        {
+          "heading": "Supplemental Materials"
+        },
+        "Badger Supports values strong creative writers, artists, and storytellers. A written application offers limited space to demonstrate these skills. Later in this application, you will be encouraged to submit materials that support our holistic understanding of your qualifications.",
+        {
+          "list": [
+            "Resume - Required for all applicants",
+            "Cover Letter - Encouraged for all applicants",
+            "Personal Portfolio - Encouraged for applicants interested in an Engagement role"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "id": "ai_use",
+          "type": "confirm",
+          "label": "Use of Generative AI / Large Language Models / Machine Learning",
+          "required": true,
+          "help": "Badger Supports centers authentic peer-to-peer connection and student voice. Use of generative AI, large language models or machine learning tools to complete any part of this application is not permitted and may affect consideration for a position.",
+          "confirmText": "I confirm that this application will reflect my own voice and work."
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Support in This Application",
+      "review": "Google's line 'Please sign in to your @wisc.edu account to save your progress.' is left out: the native form keeps nothing until Send. '*Or by appointment -- email us' is set as a sentence.",
+      "intro": [
+        "Applicants are encouraged to explore the Badger Supports website at badgersupports.org and the Badger Supports Instagram to learn more about programs and community.",
+        {
+          "links": [
+            {
+              "href": "https://www.instagram.com/badgersupports/",
+              "label": "Badger Supports on Instagram"
+            }
+          ]
+        },
+        "This written application typically takes 1 - 2 hours to complete.",
+        "Support is available during the application process. Applicants may either send questions by email to hiring@badgersupports.org, or request to meet with a member of the organizing team. Please indicate preference in the email, and a team member will follow up by email or to schedule a conversation.",
+        {
+          "heading": "Regular Office Hours at the Student Mental Health Hub"
+        },
+        {
+          "list": [
+            "Monday & Wednesday: 10:30am - 11:45am (during weeks when classes are in session; except Thanksgiving week, 11/23 and 11/25)"
+          ]
+        },
+        "Or by appointment: email us at hiring@badgersupports.org!"
+      ],
+      "questions": [
+        {
+          "id": "ready",
+          "type": "confirm",
+          "label": "Ready?!",
+          "required": true,
+          "confirmText": "Yes!",
+          "review": "Google's help 'Please click Yes, and click Next' is left out: the native form is one page."
+        }
+      ]
+    },
+    {
+      "id": "personal",
+      "title": "Personal Information",
+      "questions": [
+        {
+          "id": "name",
+          "type": "short",
+          "label": "Your Name",
+          "required": true,
+          "autocomplete": "name",
+          "maxLength": 120
+        },
+        {
+          "id": "semesters",
+          "type": "select",
+          "label": "Please indicate the number of semesters you have attended UW-Madison.",
+          "required": true,
+          "help": "Enrollment at UW-Madison is required with at least one remaining semester, including any study abroad or leave periods. Badger Supports has no minimum semester requirement beyond this.",
+          "options": [
+            {
+              "id": "s1",
+              "label": "1"
+            },
+            {
+              "id": "s2",
+              "label": "2"
+            },
+            {
+              "id": "s3",
+              "label": "3"
+            },
+            {
+              "id": "s4",
+              "label": "4"
+            },
+            {
+              "id": "s5",
+              "label": "5"
+            },
+            {
+              "id": "s6",
+              "label": "6"
+            },
+            {
+              "id": "s7",
+              "label": "7"
+            },
+            {
+              "id": "s8_plus",
+              "label": "8+"
+            }
+          ]
+        },
+        {
+          "id": "pronouns",
+          "type": "short",
+          "label": "Pronouns",
+          "required": false,
+          "maxLength": 60
+        },
+        {
+          "id": "phone",
+          "type": "tel",
+          "label": "Phone Number",
+          "required": true,
+          "autocomplete": "tel"
+        }
+      ]
+    },
+    {
+      "id": "about_you",
+      "title": "About You!",
+      "questions": [
+        {
+          "id": "about",
+          "type": "long",
+          "label": "Tell us about yourself!",
+          "required": true,
+          "help": [
+            "While this is an open-ended question, please use the prompts below to get started:",
+            {
+              "list": [
+                "Describe your academic interests: How would you recommend a course in your field to a peer? Why do you think you might stay in your area of study?",
+                "What is your favorite extracurricular activity? Why do you like it? How would you ask a peer to get involved?",
+                "If you had three hours of free time with no other obligations, how would you spend it?"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "campus_resource",
+          "type": "long",
+          "label": "What is your favorite underutilized campus resource?",
+          "required": true,
+          "help": "In your response, share an underused campus resource you value. Describe it as though you are inviting a friend to join you for the first time, explaining what draws you there, and why it continues to matter to you."
+        },
+        {
+          "id": "attended",
+          "type": "checkboxes",
+          "label": "I have attended / utilized...",
+          "required": false,
+          "allowOther": true,
+          "help": "Previous Participation at a Badger Supports Program is not required for consideration for a position.",
+          "options": [
+            {
+              "id": "craft_night",
+              "label": "Craft Night"
+            },
+            {
+              "id": "peer_support_group",
+              "label": "Peer Support Group"
+            },
+            {
+              "id": "workshop",
+              "label": "Workshop (via a class/department)"
+            },
+            {
+              "id": "housing_workshop",
+              "label": "Navigating Housing Workshop"
+            },
+            {
+              "id": "collaboration",
+              "label": "Collaboration Event (Hoofers, EBNS, etc)"
+            },
+            {
+              "id": "dogs_on_call",
+              "label": "Dogs on Call @ The Student Mental Health Hub"
+            },
+            {
+              "id": "office_hours",
+              "label": "Peer Support Drop-In Hours @ The Student Mental Health Hub"
+            },
+            {
+              "id": "spill",
+              "label": "Badger SPILL"
+            },
+            {
+              "id": "tabling",
+              "label": "Org Fair / Tabling Event with Badger Supports (Mental Wellbeing Resource Fair, tabling at Gordons/Library Mall, etc)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "interests",
+      "title": "Interests, Skills & Experience",
+      "intro": "In this section, we ask you about your individual interests and qualities so we can find the right fit for you on our team.",
+      "questions": [
+        {
+          "id": "workflow",
+          "type": "checkboxes",
+          "label": "My preferred workflow is:",
+          "required": true,
+          "options": [
+            {
+              "id": "long_term",
+              "label": "Working on long-term projects that span over weeks, months, or full academic years."
+            },
+            {
+              "id": "short_term",
+              "label": "Working on short-term/on-demand projects on an as-needed basis."
+            },
+            {
+              "id": "self_paced",
+              "label": "A self-paced schedule, with regular check-ins"
+            },
+            {
+              "id": "consistent",
+              "label": "A dedicated, dictated, consistent schedule"
+            }
+          ]
+        },
+        {
+          "id": "facilitating",
+          "type": "choice",
+          "label": "Facilitating Groups",
+          "required": true,
+          "allowOther": true,
+          "help": [
+            "Badger Supports hosts up to five weekly peer support groups. Please indicate below whether you are interested in learning to serve as a peer facilitator.",
+            "Interest in facilitating groups is not required for consideration for Badger Supports staff."
+          ],
+          "options": [
+            {
+              "id": "yes",
+              "label": "Yes. I am interested in learning to serve as a peer facilitator."
+            },
+            {
+              "id": "no",
+              "label": "No. My comfort place is to be more \"behind the scenes\"."
+            },
+            {
+              "id": "unsure",
+              "label": "Unsure. I would be interested in hearing more."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "title": "I have skills and/or interests in pursuing the following",
+      "intro": [
+        "Pick skills that most resonate with you, whether that be from passion or from prior experience. We are looking for your desire to learn any of the given skills. We seek motivated, curious leaders who want to grow with the organization.",
+        "You should not limit your selections to one category, nor are you required to select all tasks within a category. If there are multiple parts to a skill and you only connect with a part of it, please still select it."
+      ],
+      "questions": [
+        {
+          "id": "skills_wellness",
+          "type": "checkboxes",
+          "label": "Wellness & Support",
+          "required": false,
+          "help": [
+            "The Wellness & Support Directorate develops and implements comprehensive wellness and support programs within Badger Supports. They focus on promoting mental health, well-being, and resilience among students, ensure the delivery of effective peer-support services, and manage crisis intervention as needed."
+          ],
+          "options": [
+            {
+              "id": "develop_trainings",
+              "label": "DEVELOP and/or present peer support and wellness trainings in collaboration with campus partners (UHS: Prevention and Mental Health Services)"
+            },
+            {
+              "id": "train_facilitators",
+              "label": "TRAIN Peer Facilitators focused on discussion skills, prevention, and community wellness"
+            },
+            {
+              "id": "internal_checkins",
+              "label": "FACILITATE check-ins and provide internal support to promote well-being and sustainability among Badger Supports members"
+            },
+            {
+              "id": "coordinate_groups",
+              "label": "COORDINATE and support peer support group facilitation and group processes."
+            }
+          ]
+        },
+        {
+          "id": "skills_programs",
+          "type": "checkboxes",
+          "label": "Programs",
+          "required": false,
+          "help": [
+            "The Directorate of Programs designs and delivers peer led programs that foster connection, learning, and well being through shared activity. The directorate organizes craft nights and workshops that lower barriers to participation and use hands-on engagement as an entry point for peer to peer support. Programs integrate educational components that build practical skills, normalize uncertainty, and encourage conversation, creating welcoming spaces where students learn with and from one another."
+          ],
+          "options": [
+            {
+              "id": "develop_workshops",
+              "label": "DEVELOP content for NEW workshops related to mental health topics and student advocacy."
+            },
+            {
+              "id": "gather_feedback",
+              "label": "GATHER, summarize, and reflect on participant feedback"
+            },
+            {
+              "id": "design_materials",
+              "label": "DESIGN presentations and supplemental materials for workshops."
+            },
+            {
+              "id": "plan_events",
+              "label": "PLAN Events (Craft Nights, Open Houses, Dogs On Call, Community Art Project, etc)"
+            },
+            {
+              "id": "deliver_workshops",
+              "label": "CONTRIBUTE to and support the delivery of *existing* workshops"
+            }
+          ]
+        },
+        {
+          "id": "skills_outreach",
+          "type": "checkboxes",
+          "label": "Engagement - Outreach",
+          "required": false,
+          "help": [
+            "The Directorate of Engagement, the second largest directorate at Badger Supports, advances the organization’s mission through clear, accessible, and values driven communication. The directorate leads outreach, messaging, and visual storytelling that support peer to peer engagement and promote programs and services. The directorate emphasizes leadership development in social and relational contexts, building student capacity in collaboration, audience awareness, and responsible public communication in support of a campus culture of care."
+          ],
+          "options": [
+            {
+              "id": "design_outreach",
+              "label": "DESIGN visual outreach materials to support engagement, visibility, and partnership building"
+            },
+            {
+              "id": "outreach_tables",
+              "label": "COORDINATE and staff outreach tables to engage students and share resources"
+            },
+            {
+              "id": "develop_campaigns",
+              "label": "DEVELOP campaigns to promote programs, resources, and events"
+            }
+          ]
+        },
+        {
+          "id": "skills_marketing",
+          "type": "checkboxes",
+          "label": "Engagement - Marketing",
+          "required": false,
+          "options": [
+            {
+              "id": "design_apparel",
+              "label": "DESIGN apparel that supports visibility"
+            },
+            {
+              "id": "design_assets",
+              "label": "DESIGN visual assets (digital graphics, print materials, etc) to support branding and recognition"
+            },
+            {
+              "id": "short_video",
+              "label": "CREATE videos, reels, and short form content for social and promotional use"
+            },
+            {
+              "id": "write_copy",
+              "label": "WRITE and refine captions, newsletters, and messaging to students"
+            },
+            {
+              "id": "social_media",
+              "label": "PLAN and support social media presence across platforms, including posting and scheduling."
+            },
+            {
+              "id": "strategize",
+              "label": "STRATEGIZE marketing and social media plans"
+            }
+          ]
+        },
+        {
+          "id": "skills_campus",
+          "type": "checkboxes",
+          "label": "Engagement - Campus Relations",
+          "required": false,
+          "options": [
+            {
+              "id": "partnerships",
+              "label": "BUILD relationships with campus partners and student organizations to support collaboration and shared initiatives"
+            },
+            {
+              "id": "asm_advocacy",
+              "label": "ENGAGE in advocacy and coordination with the Associated Students of Madison to advance student focused priorities"
+            },
+            {
+              "id": "uhs_collaboration",
+              "label": "COLLABORATE with University Health Services and other campus offices to promote resources, programs, and support services"
+            }
+          ]
+        },
+        {
+          "id": "skills_data",
+          "type": "checkboxes",
+          "label": "Engagement - Data",
+          "required": false,
+          "options": [
+            {
+              "id": "analyze_performance",
+              "label": "ANALYZE web and search performance using tools such as Google Analytics, Google Search Console, and Instagram Insights"
+            },
+            {
+              "id": "interpret_data",
+              "label": "INTERPRET traffic, reach, and behavior data to understand how audiences engage with digital content"
+            },
+            {
+              "id": "apply_analysis",
+              "label": "APPLY data analysis skills to support evidence based communication and strategic planning"
+            }
+          ]
+        },
+        {
+          "id": "skills_operations",
+          "type": "checkboxes",
+          "label": "Operations",
+          "required": false,
+          "options": [
+            {
+              "id": "event_logistics",
+              "label": "COORDINATE event logistics and campus services to support program delivery"
+            },
+            {
+              "id": "reservations",
+              "label": "MANAGE space reservations, equipment requests, and supply planning for programs and meetings"
+            },
+            {
+              "id": "compliance",
+              "label": "SUPPORT compliance, documentation, and internal processes required for student organization operations"
+            },
+            {
+              "id": "daily_coordination",
+              "label": "ASSIST with day to day operational coordination to ensure programs run smoothly and on schedule"
+            }
+          ]
+        },
+        {
+          "id": "skills_technical",
+          "type": "checkboxes",
+          "label": "Operations - Technical",
+          "required": false,
+          "options": [
+            {
+              "id": "websites",
+              "label": "MAINTAIN and update organizational websites to ensure accuracy, accessibility, and reliable performance"
+            },
+            {
+              "id": "databases",
+              "label": "MANAGE internal databases and information systems to support records, referrals, and operational workflows"
+            },
+            {
+              "id": "troubleshooting",
+              "label": "SUPPORT technical troubleshooting, documentation, and system improvements across operational tools like Google Analytics, Google Sites, Google Scripts."
+            }
+          ]
+        },
+        {
+          "id": "skills_business",
+          "type": "checkboxes",
+          "label": "Business Development",
+          "required": false,
+          "help": [
+            "The mission of the Directorate of Business Development advances Badger Supports’ long term sustainability by securing funding, building campus and community partnerships, and strengthening revenue aligned with peer support and wellness programming. The directorate supports responsible operations through clear processes, compliance minded decision making, and transparent stewardship of resources."
+          ],
+          "options": [
+            {
+              "id": "grant_writing",
+              "label": "DRAFT and edit grant proposals, budgets, and justifications to build experience in grant writing"
+            },
+            {
+              "id": "payroll",
+              "label": "COORDINATE payroll administration by tracking hours, maintaining documentation, and supporting related financial records."
+            },
+            {
+              "id": "purchasing",
+              "label": "MANAGE purchasing processes to support events and programs"
+            },
+            {
+              "id": "bd_compliance",
+              "label": "SUPPORT compliance, documentation, and internal processes required for student organization operations"
+            },
+            {
+              "id": "budgets",
+              "label": "ANALYZE budgetary needs and support responsible budget use"
+            }
+          ]
+        },
+        {
+          "id": "directorate_rank",
+          "type": "rank",
+          "label": "Please rank your preferred Badger Supports Directorates, from highest to lowest preference.",
+          "required": false,
+          "help": "Please rank preferences for placement in a Directorate using the options listed above, with 1 as highest preference and 4 as lowest. Review the general Directorate descriptions before ranking to support alignment between interests and responsibilities.",
+          "options": [
+            {
+              "id": "wellness_support",
+              "label": "Wellness & Support"
+            },
+            {
+              "id": "programs",
+              "label": "Programs"
+            },
+            {
+              "id": "engagement",
+              "label": "Engagement"
+            },
+            {
+              "id": "business_development",
+              "label": "Business Development"
+            }
+          ],
+          "review": "Google's one-per-row grid (1 to 4) is a rank question here: each row a different place, in the live form's order."
+        },
+        {
+          "id": "experience",
+          "type": "long",
+          "label": "Relevant Experience",
+          "required": true,
+          "help": "Please describe up to three relevant experiences from high school, college, internships, jobs, or other settings that relate to the skills selected above. As a reminder, prior experience was not required to select a skill."
+        },
+        {
+          "id": "interest",
+          "type": "long",
+          "label": "Please share any information you feel is relevant to your interest in Badger Supports.",
+          "required": true,
+          "help": [
+            "Guiding Prompts:",
+            {
+              "ordered": true,
+              "list": [
+                "What motivated your interest in Badger Supports? How do you view Badger Supports' role in our campus community?",
+                "Which areas, skills, or projects are you most interested in pursuing within Badger Supports?"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "availability",
+      "title": "Availability & Hours",
+      "intro": [
+        "For any questions below, selected applicants will have an opportunity to discuss their responses during the interview with the organizing team.",
+        "Importantly, an appointment at Badger Supports is conditional on the accuracy of the hours requested below."
+      ],
+      "questions": [
+        {
+          "id": "psg_count",
+          "type": "choice",
+          "label": "How many Peer Support Groups per week would you feel comfortable actively facilitating?",
+          "required": false,
+          "help": [
+            "Peer Support Groups are weekly, one-hour, student led spaces where participants gather for shared conversation, active listening, and mutual support. Groups focus on connection rather than advice or solutions, with facilitators helping guide discussion and maintain a supportive environment alongside trained Badger Supports volunteers.",
+            "Please answer honestly based on time availability and comfort level. If “No” or “Unsure” was selected for facilitating groups in the previous section, selecting “zero” is appropriate. Comfort with group facilitation does not affect an application, as Badger Supports values many forms of involvement and commitment."
+          ],
+          "options": [
+            {
+              "id": "n0",
+              "label": "0"
+            },
+            {
+              "id": "n1",
+              "label": "1"
+            },
+            {
+              "id": "n2",
+              "label": "2"
+            },
+            {
+              "id": "n3",
+              "label": "3"
+            },
+            {
+              "id": "n4",
+              "label": "4"
+            },
+            {
+              "id": "n5",
+              "label": "5"
+            }
+          ],
+          "review": "Google shows a linear scale from 0 to 5; here a choice of the same six numbers. Not required, as on the live form."
+        },
+        {
+          "id": "meeting_hours",
+          "type": "confirm",
+          "label": "Meeting Hours",
+          "required": true,
+          "help": "Badger Supports typically holds one organization wide meeting each month, along with weekly team meetings. On average, these meetings total approximately 1.5 to 2 hours per week.",
+          "confirmText": "I understand."
+        },
+        {
+          "id": "extra_hours",
+          "type": "short",
+          "label": "In addition to Peer Support Group hours and regular meetings, how many additional weekly hours would you feel comfortable taking on?",
+          "required": false,
+          "maxLength": 200,
+          "help": "Additional hours are primarily student facing. Examples include: preparing and delivering peer support sessions, craft nights, workshops, training, tabling, outreach, etc."
+        },
+        {
+          "id": "total_hours",
+          "type": "number",
+          "label": "How many hours total?",
+          "required": true,
+          "min": 1,
+          "max": 40,
+          "help": [
+            "What is the maximum number of hours per week you are available to work, calculated as the total of the three components listed above?",
+            "Badger Supports appointments typically consist of 5-12 total hours per week."
+          ]
+        },
+        {
+          "id": "commitments",
+          "type": "long",
+          "label": "Active / Upcoming Commitments",
+          "required": true,
+          "confidential": true,
+          "help": [
+            "Please provide a brief overview of your current and anticipated commitments outside of coursework for scheduling and staffing planning purposes.",
+            "Examples may include participation in student organizations, executive board roles, Greek Life involvement at a general level, or other ongoing activities.",
+            "If applicable, you may also indicate planned study abroad participation and prospective commitments, such as applying for leadership positions, joining a new club, lab, or fellowship.",
+            "Only include active/upcoming commitments, not past commitments.",
+            "For Greek Life involvement, please only indicate the level of current or planned involvement. Information regarding Greek Life and study abroad is collected for appointment purposes and generally will not affect final hiring decisions."
+          ]
+        },
+        {
+          "id": "training_ack",
+          "type": "confirm",
+          "label": "Reminder: Training Commitment",
+          "required": false,
+          "review": "Not marked required on the live form, so not required here.",
+          "help": [
+            "By submitting this application, you confirm that, if selected, you will attend required staff/volunteer training sessions on both dates:",
+            {
+              "list": [
+                "Tuesday, January 19th, 5:00 PM - 8:00 PM",
+                "Thursday, January 21st, 5:00 PM - 8:00 PM"
+              ]
+            },
+            "If selected, additional details will be communicated via your Wisc email."
+          ],
+          "confirmText": "I understand."
+        }
+      ]
+    },
+    {
+      "id": "supplemental",
+      "title": "Supplemental Information",
+      "questions": [
+        {
+          "id": "resume",
+          "type": "file",
+          "label": "Resume",
+          "required": true,
+          "help": [
+            "PDF only. Required for all applicants. Please upload a one page, up-to-date resume. How To’s and Resume examples are available through SuccessWorks.",
+            "Name the file using the following format: FIRSTLAST_Resume.pdf",
+            "Badger Supports encourages applicants to list relevant coursework."
+          ]
+        },
+        {
+          "id": "cover_letter",
+          "type": "file",
+          "label": "Cover Letter",
+          "required": false,
+          "help": [
+            "A cover letter submitted as a PDF is encouraged for all applicants",
+            {
+              "list": [
+                "Business Development (Relevant experience with funding, budgets, and financial planning.)",
+                "Wellness and Support (Relevant experience with peer support, facilitation, and collaboration with wellbeing professionals.)",
+                "Programs (Relevant experience with planning and running events, coordinating people, and improving programs.)",
+                "Engagement (Relevant experience with marketing, content creation, and managing communication channels.)"
+              ]
+            }
+          ],
+          "review": "Google's '(Optional)' is dropped: the form marks optional questions itself. Its 'View SucessWorks Cover Letter Basics' link is left out until its target is known."
+        }
+      ]
+    },
+    {
+      "id": "portfolio_section",
+      "title": "Personal Portfolio",
+      "intro": [
+        "A personal portfolio is encouraged for applicants seeking consideration for the Directorate of Engagement. The portfolio should clearly demonstrate experience in communications work, particularly content designed for students in a peer to peer setting. Portfolios should include at least two to five samples, including (but not limited to):",
+        {
+          "ordered": true,
+          "list": [
+            "Video content that was filmed, produced, or edited",
+            "Digital media work such as graphics, social media posts, or web content*",
+            "Press releases or public facing announcements",
+            "Marketing or outreach campaigns for student organizations",
+            "Written communications such as newsletters, email campaigns, or blog posts",
+            "Branding or visual identity work, including style guides or asset systems"
+          ]
+        },
+        "*A public, well developed personal/business LinkedIn and Instagram are acceptable forms of submission.",
+        "One file with multiple elements is preferred.",
+        "Applicants interested in other Directorates may still choose to upload a personal portfolio if they wish."
+      ],
+      "questions": [
+        {
+          "id": "portfolio",
+          "type": "links",
+          "label": "Personal Portfolio Submission",
+          "required": false,
+          "maxLinks": 5,
+          "help": "Share up to 5 links to your portfolio files. Please label your files as FIRSTLAST_Portfolio",
+          "review": "Google takes up to 5 file uploads, 1 GB in all. The native form takes portfolios as links (owner, 21 Oct); the help line is ours, the naming rule is Google's."
+        },
+        {
+          "id": "alt_links",
+          "type": "long",
+          "label": "Alternative Submission(s)",
+          "required": false,
+          "help": "If you run into any technical difficulties please feel free to submit Shared Google Drive links here. Send inquires to hiring@badgersupports.org"
+        }
+      ]
+    },
+    {
+      "id": "finished",
+      "title": "All Finished!",
+      "intro": "Thank you for taking the time to complete this Staff Application for Badger Supports.",
+      "questions": [
+        {
+          "id": "ai_use_final",
+          "type": "confirm",
+          "label": "Use of Generative AI / Large Language Models / Machine Learning",
+          "required": true,
+          "help": "Badger Supports centers authentic peer-to-peer connection and student voice. Use of generative AI, large language models or machine learning tools to complete any part of this application is not permitted and may affect consideration for a position.",
+          "confirmText": "I confirm that this application reflects my own voice and work."
+        },
+        {
+          "id": "interview_ack",
+          "type": "confirm",
+          "label": "If I am selected to move forward in the review process, I will be contacted to schedule an interview by January 6th.",
+          "required": false,
+          "help": "Interviews will take place virtually on January 11th and January 12th.",
+          "confirmText": "I understand.",
+          "review": "Google's 'to more forward' is corrected to 'move forward'. Not marked required on the live form."
+        },
+        {
+          "id": "comments",
+          "type": "long",
+          "label": "Comments & Questions",
+          "required": false,
+          "help": "Please use this space for questions and comments you may have, separate from information provided in your application. Any information relevant to your application should be provided in section 4 under \"Please share any information you feel is relevant to your interest in Badger Supports.\""
+        }
+      ]
+    }
+  ],
+  "confirmation": {
+    "title": "Application Received",
+    "body": [
+      "After submitting an application, applicants selected to move forward will be contacted to schedule an interview as the next step in the review process.",
+      "Timeline:",
+      "December 18th at 11:59 PM: Application closes",
+      "By January 6th: All applicants notified of next steps (including interview consideration)",
+      "January 11th-12th: Virtual Interviews (for select candidates only)",
+      "By January 15th: Final notification of appointment status",
+      "January 19th and January 21st: Required training for new appointees (5:00-8:00 PM each day)",
+      "Important: If you are selected for a staff or volunteer position, attendance at both spring training dates will be required. Training will take place on Tuesday, January 19th, 5:00 PM - 8:00 PM and Thursday, January 21st, 5:00 PM - 8:00 PM. If selected, additional details will be communicated via your Wisc email.",
+      "Please email your questions to hiring@badgersupports.org"
+    ]
+  },
+  "workflow": {
+    "connectQueue": "hiring.applications",
+    "owner": "Executive",
+    "receipt": "proposed",
+    "backup": "proposed"
+  },
+  "source": {
+    "system": "google-forms",
+    "editorId": "1Apxe3V9HT0X-iFppbX36q8E_9Iem5OcScThyN5lh0YI",
+    "read": "Editor 1Apxe3V9HT0X-iFppbX36q8E_9Iem5OcScThyN5lh0YI, \"LIVE 🦡 Badger Supports GSSF Staff Application\", owned by directors@badgersupports.org, last edited 9 Nov 2026; read from the PDF Nicholas printed on 10 Nov 2026 (Admin/Handoffs/active/PUBLIC-SITE/session10-source/STAFF-APPLICATION-LIVE-2026-11-10.pdf). Its published ID was not read, so no Google fallback link is built from it."
+  }
+}

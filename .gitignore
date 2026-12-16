@@ -1,0 +1,10 @@
+node_modules/
+dist/
+local/
+previews/raw/
+*.tmp
+.env
+.env.*
+.netlify/
+.build/
+.DS_Store

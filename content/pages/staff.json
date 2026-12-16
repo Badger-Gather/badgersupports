@@ -1,0 +1,20 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-staff",
+  "path": "/staff/",
+  "title": "Staff Sign-In",
+  "analytics": "none",
+  "noindex": true,
+  "blocks": [
+    {
+      "id": "b-staff",
+      "frame": "quiet",
+      "type": "staff",
+      "title": "Staff Sign-In",
+      "body": [
+        "For Badger Supports directors and admins, with your Badger Supports Connect account."
+      ],
+      "signIn": "Sign in with Connect"
+    }
+  ]
+}
