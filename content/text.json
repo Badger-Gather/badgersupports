@@ -3952,10 +3952,25 @@
       "text": "Change These Words",
       "where": "Heading of the edit box."
     },
+    "edit.dialog.photoTitle": {
+      "group": "staff",
+      "text": "Photo",
+      "where": "Heading of the edit box when the field is a photo."
+    },
     "edit.dialog.label": {
       "group": "staff",
       "text": "Words",
       "where": "Label above the box you type in."
+    },
+    "edit.dialog.done": {
+      "group": "staff",
+      "text": "Done",
+      "where": "Photo edit box, button that saves the chosen photo."
+    },
+    "edit.dialog.more": {
+      "group": "staff",
+      "text": "More options",
+      "where": "Photo edit box, the fold holding the section settings and earlier versions."
     },
     "edit.save": {
       "group": "staff",
@@ -4141,6 +4156,11 @@
       "group": "staff",
       "text": "Choose a Photo",
       "where": "Edit box, button that opens the photo library for a photo value."
+    },
+    "edit.photo.replace": {
+      "group": "staff",
+      "text": "Replace photo",
+      "where": "Photo edit box, button that opens the photo library to trade the photo in place for another."
     },
     "edit.error.empty": {
       "group": "staff",
