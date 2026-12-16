@@ -15,7 +15,7 @@
  * the bundle is made by netlify/lib/structure.mjs (recordsFile).
  */
 
-import { ROOM_LIMITS, SETTINGS_KEYS, SETTING_CHECKS, cleanHubEvent } from "./structure.mjs";
+import { ROOM_LIMITS, SETTINGS_KEYS, SETTING_CHECKS, cleanHubEvent, checkRoomValues } from "./structure.mjs";
 
 export const RECORDS_SCHEMA = "bss.records/1";
 
@@ -123,6 +123,7 @@ export function applyRecords(files, bundle) {
 
 /* Can every record in the bundle be written into these files? The problems, named one by one:
    a room with no file, a saved step the file's room does not have, a field no save may hold,
+   a room value that no longer passes the check a save is held to (checkRoomValues),
    an event that no longer passes the check a save is held to (cleanHubEvent) — and a setting
    or a feeling that no longer passes the check a save is held to (SETTING_CHECKS), so a value
    the staff page would refuse is never written into the files standing as the recovery copy. */
@@ -146,6 +147,11 @@ export function writeBackProblems(files, bundle, { media = null, places = null }
       if (!isRecord(step) || Object.keys(step).some((k) => !STEP_FIELDS.has(k))) { problems.push(`room "${id}": the saved words for step "${sid}" carry more than its text and photo`); continue; }
       if (!(place.steps || []).some((s) => s.id === sid)) problems.push(`room "${id}": the saved words name step "${sid}", which the room in content/places/${id}.json does not have`);
     }
+    /* The values themselves, held to the save's own checks (Q-1414): the field
+       names and step ids above say nothing about whether a word is within its
+       limit or a photo is in the library. */
+    try { checkRoomValues(saved, { media }); }
+    catch (e) { problems.push(`room "${id}": the saved words do not pass the check a save would run (${e.code || e.message})`); }
   }
   for (const [id, rec] of Object.entries(bundle.events || {})) {
     if (!isRecord(rec) || rec.id !== id) { problems.push(`event "${id}": the saved record does not carry its own id`); continue; }

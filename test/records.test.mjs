@@ -277,3 +277,11 @@ test("the records file downloads for a publisher, and only for a publisher", asy
   }
   assert.equal((await handle(get("/api/staff/records?download=1"), ip())).status, 401, "and nobody at all without a session");
 });
+
+test("Q-1414: a room value a save would refuse is a write-back problem, so no recovery copy is written from it", () => {
+  const files = FILES();
+  assert.match(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { name: "x".repeat(81) } } }, CTX).join("\n"), /room "room-a": the saved words do not pass the check a save would run \(room\.name\)/, "a name past its limit is refused");
+  assert.match(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { steps: { "s-1": { text: "x".repeat(601) } } } } }, CTX).join("\n"), /room "room-a": the saved words do not pass the check a save would run \(room\.text\)/, "step words past their limit are refused");
+  assert.match(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { steps: { "s-1": { photo: "m-nope" } } } } }, CTX).join("\n"), /room "room-a": the saved words do not pass the check a save would run \(room\.photo\)/, "a step photo outside the library is refused");
+  assert.deepEqual(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { name: "Fine", steps: { "s-1": { text: "Fine.", photo: null } } } } }, CTX), [], "values within the checks still write");
+});
