@@ -154,3 +154,28 @@ test("words nested inside a prose fold are wording slots, and Connect's change r
   assert.equal(changed.sections[0].intro[1].body[0].heading, "Programs at a Glance");
   assert.equal(def.sections[0].intro[1].body[0].heading, "Our Core Programs");
 });
+
+test("Q-1406: __other ids are refused, inherited type names are unknown, malformed entries return problems, datetime times are checked, and validation reads visibility from the answers' own shape", () => {
+  const base = { schema: "bss.form/1", key: "q1406", version: 1, title: "T", state: "open", sections: [{ id: "s1", title: "S", questions: [{ id: "a", type: "short", label: "A" }] }] };
+  const codes = (def) => definitionProblems(def).map((p) => p.code);
+  const otherDef = structuredClone(base);
+  otherDef.sections[0].questions.push({ id: "a__other", type: "short", label: "B" });
+  assert.ok(codes(otherDef).includes("question-id-other-suffix"), codes(otherDef).join(","));
+  const inherited = structuredClone(base);
+  inherited.sections[0].questions[0].type = "constructor";
+  assert.ok(codes(inherited).includes("type-unknown"), codes(inherited).join(","));
+  const malformed = { ...base, sections: [null, { id: "s2", title: "S", questions: [null, { id: "b", type: "choice", label: "B", options: [null, { id: "x", label: "X" }] }] }] };
+  assert.doesNotThrow(() => definitionProblems(malformed));
+  const mcodes = codes(malformed);
+  assert.ok(mcodes.includes("section-shape") && mcodes.includes("question-shape") && mcodes.includes("option-shape"), mcodes.join(","));
+  const dt = { ...base, sections: [{ id: "s1", title: "S", questions: [{ id: "when", type: "datetime", label: "When", required: true }] }] };
+  assert.equal(validateAnswers(dt, { when: "2027-03-01T25:00" }).errors.when, "datetime-shape");
+  assert.equal(validateAnswers(dt, { when: "2027-03-01T23:60" }).errors.when, "datetime-shape");
+  assert.equal(validateAnswers(dt, { when: "2027-03-01T23:59" }).errors.when, undefined);
+  const ranked = { ...base, sections: [{ id: "s1", title: "S", questions: [
+    { id: "order", type: "rank", label: "Order", required: true, options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] },
+    { id: "why", type: "short", label: "Why", showIf: { question: "order", in: ["a"] } },
+  ] }] };
+  const r = validateAnswers(ranked, { order: { a: "1", b: "2" }, why: "because" });
+  assert.equal(r.answers.why, "because", "a question shown by the ranking's ordered list is validated as visible");
+});
