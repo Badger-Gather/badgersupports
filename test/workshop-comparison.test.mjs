@@ -130,3 +130,22 @@ test('Home workshop previews carry their own topic while preserving saved primar
  assert.equal(workshopRequestLink('/forms/workshop-request?return=/join/#request','self_advocacy'),'/forms/workshop-request?return=%2Fjoin%2F&topic=self_advocacy#request');
  assert.equal(workshopRequestLink('/forms/workshop-request/','not-offered'),'/forms/workshop-request/');
 });
+
+test('Q-1392: duplicate ids inside an activity are named problems; option ids may repeat across situations', () => {
+  const base = { id: 'b-ws', items: [] };
+  const w = (activity) => ({ ...base, items: [{ id: 'w-one', title: 'T', tab: 'T', activity }] });
+  const opt = (id) => ({ id, text: 'Say it', verdict: 'Fine' });
+  const net = { kind: 'network', prompt: 'P', areas: [{ id: 'a-one', label: 'One', text: 'x' }, { id: 'a-one', label: 'Two', text: 'y' }] };
+  assert.ok(workshopProblems(w(net)).some((p) => p.includes('duplicate area id a-one')));
+  const flip = { kind: 'flip', prompt: 'P', cards: [{ id: 't-one', term: 'A', text: 'x' }, { id: 't-one', term: 'B', text: 'y' }] };
+  assert.ok(workshopProblems(w(flip)).some((p) => p.includes('duplicate card id t-one')));
+  const choose = { kind: 'choose', question: 'Q', options: [opt('o-one'), opt('o-one')] };
+  assert.ok(workshopProblems(w(choose)).some((p) => p.includes('duplicate option id o-one')));
+  const step = (id, options) => ({ id, scenario: 'S', question: 'Q', options });
+  const scenes = { kind: 'scenarios', prompt: 'P', steps: [step('s-one', [{ ...opt('o-one'), tone: 'clear' }, opt('o-two')]), step('s-one', [{ ...opt('o-one'), tone: 'clear' }, opt('o-two')])] };
+  const problems = workshopProblems(w(scenes));
+  assert.ok(problems.some((p) => p.includes('duplicate situation id s-one')), problems.join(' | '));
+  assert.ok(!problems.some((p) => p.includes('duplicate option id')), 'the same option id in two situations is allowed: ' + problems.join(' | '));
+  const dupInStep = { kind: 'scenarios', prompt: 'P', steps: [step('s-one', [{ ...opt('o-one'), tone: 'clear' }, opt('o-one')]), step('s-two', [{ ...opt('o-one'), tone: 'clear' }, opt('o-two')])] };
+  assert.ok(workshopProblems(w(dupInStep)).some((p) => p.includes('duplicate option id o-one in situation s-one')));
+});
