@@ -155,6 +155,9 @@ test("a resource list with a topic it cannot draw fails the build", () => {
   assert.match(bad([{ id: "Food Bank", label: "Food", category: "housing" }]).join(), /lower-case letters/);
   assert.match(bad([{ id: "a1", label: "A", category: "housing" }, { id: "b1", label: "B", category: "housing" }]).join(), /two topics name housing/);
   assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: ["b1"] }, { id: "b1", label: "B", category: "legal_rights" }]).join(), /"b1" names two topics/);
+  assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: "old-name" }]).join(), /aliases are a list/, "a string aliases value is refused as a list problem, not spread as characters (Q-1389)");
+  assert.doesNotThrow(() => bad([{ id: "a1", label: "A", category: "housing", aliases: 42 }]), "a non-list aliases value never makes the validator itself throw (Q-1389)");
+  assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: 42 }]).join(), /aliases are a list/);
 });
 
 test("the list offers Cost, Location, Access and Audience filters for what its cards carry, behind a Filters button, and a clear-all", () => {
