@@ -11,6 +11,13 @@
    cannot be added, which is why a list that found nothing still publishes an empty hidden section.
    If the asking fails in any way, the page stays as it was published.
 
+   A page the server has just drawn carries the draw's time (body data-drawn, src/render/
+   layout.mjs). A draw younger than the five minutes the CDN holds an answer for already shows
+   Connect's list as of the draw, so the page's own blocks stand as the rhythm's first answer
+   and nothing is asked at load; the asking then falls on the rhythm like any later ask. A page
+   with no stamp, a stamp five minutes old or more, or a stamp ahead of this clock — a clock
+   that disagrees with the draw proves nothing — asks at once, exactly as it always has.
+
    Back or Forward to a page the browser kept, or a tab come back to after a while, marks again and
    asks again; only the newest answer is used, and a section the person is in (focus inside it)
    waits for them to leave it. */
@@ -168,13 +175,27 @@ function ask() {
     .catch(() => null);
 }
 
+/* The page's own blocks as the rhythm's first answer, fingerprinted the way ask()
+   fingerprints an answer: the sections as published, from the snapshot taken before
+   mark() changed their classes. Only a just-drawn page (the header) may stand on it;
+   any other page's first answer is an ask, as it always was. */
+function drawnAnswer() {
+  const blocks = {};
+  for (const [id, s] of sections) blocks[id] = s.html;
+  return JSON.stringify(blocks);
+}
+
 /* The asking runs on the shared idle rhythm: five minutes is the base, an
    unchanged answer backs it off, a hidden tab pauses at once, and two untouched
    minutes stop it outright — a page left open asked for its event blocks every
    five minutes for ever. The first touch, key, wheel or return to the tab asks
    at once. The labels below still turn locally, which costs no ask. */
 let idle = null;
-if (refreshing) idle = createIdlePoll({ baseMs: AGAIN_MS, poll: ask, initialAnswer: ask() });
+if (refreshing) {
+  const drawn = Number(document.body.dataset.drawn);
+  const justDrawn = Number.isFinite(drawn) && drawn <= Date.now() && Date.now() - drawn < AGAIN_MS;
+  idle = createIdlePoll({ baseMs: AGAIN_MS, poll: ask, initialAnswer: justDrawn ? drawnAnswer() : ask() });
+}
 
 window.addEventListener("pageshow", (e) => {
   if (!e.persisted) return;

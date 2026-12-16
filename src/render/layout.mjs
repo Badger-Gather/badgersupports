@@ -302,7 +302,11 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
   const top = blocks.filter((b) => BLOCKS[b.type].placement === "top");
   const main = blocks.filter((b) => BLOCKS[b.type].placement !== "top");
   // A page built from Connect's events with a block that can show them again asks for them between
-  // publishes; schedule.js does the asking (netlify/lib/live-events.mjs answers).
+  // publishes; schedule.js does the asking (netlify/lib/live-events.mjs answers). A draw that knows
+  // its own time stamps it into the page (data-drawn, on the body below), so schedule.js can tell a
+  // just-drawn page — whose blocks already stand on Connect's list as of the draw — from a long-held
+  // one, and skip the duplicate ask at load. A build has no draw time to stamp (ctx.now is null
+  // there), so a build-written page carries no stamp and asks as it always has.
   const eventClock = blocks.some(refreshes);
   const refreshing = ctx.liveEvents && eventClock;
   // analytics.js rides on every page: it is the only script that may load Google's tag, and it
@@ -360,7 +364,7 @@ ${clients.map((c) => html`<script type="module" src="${a.js[c]}"></script>`)}
 ${Object.keys(clientTable(ctx.t.table, ["email.js", "accessibility.js", ...clients])).length ? jsonIsland("bss-text", clientTable(ctx.t.table, ["email.js", "accessibility.js", ...clients])) : ""}
 ${a.ga ? jsonIsland("bss-analytics", a.ga) : ""}
 </head>
-<body${attrs({ "data-page": page.id, "data-analytics": page.analytics || "public", "data-status": status, "data-refresh": refreshing ? "events" : null })}>
+<body${attrs({ "data-page": page.id, "data-analytics": page.analytics || "public", "data-status": status, "data-refresh": refreshing ? "events" : null, "data-drawn": refreshing && Number.isFinite(ctx.now) ? ctx.now : null })}>
 <a class="skip" href="#main">${ctx.t("page.skip")}</a>
 ${protoNotice(ctx)}
 ${top.map((b) => renderBlock(b, ctx))}

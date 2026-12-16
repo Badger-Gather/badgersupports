@@ -46,4 +46,19 @@ await part("events: Back or Forward to a kept page", async () => {
   await ctx.close();
 });
 
+await part("events: a just-drawn page does not ask again", async () => {
+  const { ctx, page, errors, asked } = await openEvents([0], { drawn: true });
+  await sleep(600);
+  let s = await weekState(page);
+  check(asked() === 0 && s.answer === "published",
+    `events, just drawn: no ask at load, and the page shows the blocks it was drawn with (asked ${asked()}, showing ${s.answer})`);
+  /* A restore still asks at once, due or not — the kept-page contract stands. */
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await sleep(300);
+  s = await weekState(page);
+  check(asked() === 1 && s.answer === "v1", `events, just drawn, then restored: the restore asks at once and its answer goes in (asked ${asked()}, showing ${s.answer})`);
+  check(!errors.length, `events: no script errors${errors.length ? ` (${errors[0]})` : ""}`);
+  await ctx.close();
+});
+
 finish(await closeAndTally("interact-events"));
