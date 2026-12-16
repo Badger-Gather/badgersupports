@@ -577,9 +577,12 @@ function selectorOf(elm) {
  * link's destination or a photo therefore changes the fingerprint, as one that changes the
    words does. Without a digest to take (no crypto.subtle), the fingerprint is empty and the
    note is never cleared by a check: a note is not cleared on a guess. */
+/* The computed styles a fingerprint reads. Padding and margins are not among
+   them (Q-1411): they move with the viewport, so a resize would change the
+   fingerprint of a note whose element never changed, and the check would mark
+   the note cleared for nothing but a narrower window. */
 const FP_STYLES = ["color", "background-color", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-decoration-line", "text-align", "display", "visibility", "opacity",
-  "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
-  "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left"];
+  "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style"];
 async function fingerprintOf(elm) {
   if (!crypto?.subtle) return "";
   const links = [...(elm.matches?.("a[href]") ? [elm] : []), ...elm.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") || "");
@@ -791,6 +794,11 @@ async function saveNote() {
     ? { page: mine.draft.page, anchor: mine.draft.anchor, selector: mine.draft.selector, pos: mine.draft.pos, fingerprint: mine.draft.fingerprint, text }
     : { id: mine.note.id, text };
   const r = await notesWrite("/api/staff/notes/save", body);
+  /* A late answer acts only on the opening that asked for it (Q-1411): the
+     dialog may have been closed and reopened for another note meanwhile, and
+     this answer must neither close it nor write into it — the guard save()
+     and versions() already keep for the words dialog. */
+  if (noteOpened !== mine) return;
   if (r.status === 200 && r.body.ok) {
     if (mine.pin) mine.pin.remove();
     noteOpened = null;
@@ -811,6 +819,7 @@ async function removeNote() {
   const d = ui.noteDialog;
   d.save.disabled = true;
   const r = await notesWrite("/api/staff/notes/remove", { id: mine.note.id });
+  if (noteOpened !== mine) return;
   if (r.status === 200 && r.body.ok) {
     noteOpened = null;
     d.okClose = true;

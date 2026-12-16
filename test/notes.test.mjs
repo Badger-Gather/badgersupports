@@ -241,3 +241,14 @@ test("a marker names only notes the document holds, and a later copy replaces it
   assert.equal(again.status, 200);
   assert.deepEqual((await again.json()).copied, {}, "copying with no open notes leaves an empty marker");
 });
+
+test("Q-1411: note saves and removes act only on the opening that asked, and the fingerprint reads no padding or margins", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/edit.js"), "utf8");
+  const save = src.slice(src.indexOf("async function saveNote"), src.indexOf("async function removeNote"));
+  const remove = src.slice(src.indexOf("async function removeNote"), src.indexOf("/* ---------- the notes list"));
+  assert.match(save, /notesWrite\("\/api\/staff\/notes\/save", body\);\n  \/\* A late answer/, "the save's answer is commented as bound to its opening");
+  assert.match(save, /if \(noteOpened !== mine\) return;/, "a late save answer leaves a reopened dialog alone");
+  assert.match(remove, /if \(noteOpened !== mine\) return;/, "a late remove answer leaves a reopened dialog alone");
+  const styles = src.slice(src.indexOf("const FP_STYLES"), src.indexOf("async function fingerprintOf"));
+  assert.ok(!/padding-|margin-/.test(styles), "the fingerprint's computed styles include no padding or margins");
+});
