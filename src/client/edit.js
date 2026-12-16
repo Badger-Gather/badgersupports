@@ -343,6 +343,33 @@ function open(entry, from) {
   d.revert.hidden = entry.current === entry.original;
   d.status.textContent = entry.waiting ? t("edit.waitingNote") : "";
   d.save.disabled = d.revert.disabled = false;
+  /* The minimal box for words (Q-1433): titled with the name of the place being edited
+     (a words entry's section, its `where` — words carry no field label of their own), the
+     round close instead of Cancel, Put Back the Original as the action row's pill beside
+     one filled Done, and the original line, the saved-by line, the section settings and
+     Earlier Versions folded under More options. Nothing is dropped, only re-shelved, and
+     the save is the same save. Any other kind gets the box exactly as it was: the
+     shelving is undone here on every open that is not words. */
+  const words = !entry.kind;
+  d.box.classList.toggle("edit-dialog--minimal", words);
+  d.heading.textContent = words ? (entry.where || t("edit.dialog.title")) : t("edit.dialog.title");
+  d.closeX.hidden = !words;
+  d.more.hidden = !words;
+  d.more.open = false;
+  d.cancel.hidden = words;
+  d.label.hidden = words;
+  d.key.hidden = words;
+  if (words) {
+    d.where.hidden = true;
+    d.more.append(d.original, d.by, d.section, d.history);
+    d.save.textContent = t("edit.dialog.done");
+  } else {
+    d.form.insertBefore(d.original, d.currentLine);
+    d.form.insertBefore(d.by, d.status);
+    d.form.insertBefore(d.section, d.more);
+    d.form.insertBefore(d.history, d.more);
+    d.save.textContent = t("edit.save");
+  }
   historyAsked++;
   d.history.open = false;
   d.versions.replaceChildren();
@@ -482,6 +509,22 @@ function copyIcon() {
   const p = document.createElementNS(NS, "path");
   p.setAttribute("d", "M15.5 9V5.5a1 1 0 0 0-1-1h-10a1 1 0 0 0 1 1v10a1 1 0 0 0 1 1H9");
   svg.append(rect, p);
+  return svg;
+}
+
+/* The cross in the minimal box's round close (Q-1433), built here as nodes the way
+   pencil() above is. */
+function xIcon() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("data-i", "x");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", "M6 6l12 12M18 6L6 18");
+  svg.append(p);
   return svg;
 }
 
@@ -1148,10 +1191,21 @@ function build() {
   const sectionTitle = el("summary");
   const sectionList = el("div", { className: "edit-section-list" });
   const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
+  const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
+  const label = el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") });
+  const actions = el("div", { className: "edit-actions" }, cancel, revert, saveB, link);
+  /* The minimal box for words (Q-1433): a round close in the top corner instead of
+     Cancel, and one More options fold holding what the box used to spread out — the
+     original line, the saved-by line, the section settings and Earlier Versions. Both
+     are built with the box and shown only for words; open() shelves and un-shelves the
+     pieces on every open. */
+  const closeX = el("button", { type: "button", className: "edit-x", hidden: true }, xIcon());
+  closeX.setAttribute("aria-label", t("edit.close"));
+  const moreFold = el("details", { className: "edit-more", hidden: true }, el("summary", { textContent: t("edit.dialog.more") }));
   const form = el("form", { className: "edit-form" },
-    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, strip, key,
-    el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
-    el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
+    heading, where, strip, key,
+    label, value, original, currentLine, by, status,
+    actions, section, earlier, moreFold);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
   /* Cancel and Escape ask once when the box holds words that were never saved (WF89-23):
@@ -1166,14 +1220,15 @@ function build() {
     keep.focus();
   };
   cancel.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  closeX.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
   box.addEventListener("cancel", (e) => { if (editDirty() && !ui.dialog.okClose) { e.preventDefault(); askEditDiscard(); } });
   box.addEventListener("close", () => { ui.dialog.okClose = false; if (opened?.from?.isConnected) opened.from.focus(); });
-  box.append(form);
+  box.append(closeX, form);
 
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
   drawBar();
 }
 
