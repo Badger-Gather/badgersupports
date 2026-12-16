@@ -1,0 +1,520 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-home",
+  "path": "/",
+  "aliases": [
+    "/home"
+  ],
+  "title": "peer support at UW–Madison",
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-home-announce",
+      "type": "announcement",
+      "enabled": true,
+      "endsOn": "2026-11-10",
+      "text": "Navigating Housing in Madison Workshop | Q&A Panel · Tues, November 10 | 5:30–7:00 PM",
+      "link": {
+        "label": "Details",
+        "href": "/initiatives/housing-hub"
+      }
+    },
+    {
+      "id": "b-home-hero",
+      "frame": "block",
+      "type": "hero",
+      "title": "badger supports",
+      "tagline": [
+        "peer support",
+        "education",
+        "community"
+      ],
+      "primary": {
+        "label": "Get Involved",
+        "href": "/join/get-involved/"
+      },
+      "centre": "you",
+      "circles": [
+        {
+          "media": "m-peer-group-smiles",
+          "label": "Peer Support Groups",
+          "href": "/join/peer-support-groups/",
+          "icon": "chat",
+          "program": "peer"
+        },
+        {
+          "media": "m-people-training-laptop",
+          "label": "Workshops",
+          "href": "/join/request-a-workshop/",
+          "icon": "bulb",
+          "program": "workshops"
+        },
+        {
+          "media": "m-people-nostalgic",
+          "label": "Craft Nights",
+          "href": "/join/craft-nights/",
+          "icon": "scissors",
+          "program": "craft"
+        }
+      ],
+      "spill": {
+        "title": "Need to vent?",
+        "text": "Spill it to a fellow Badger, in writing.",
+        "label": "Write Your SPILL",
+        "href": "https://badgerspill.org/#spill-form"
+      }
+    },
+    {
+      "id": "b-home-week",
+      "frame": "quiet",
+      "type": "schedule",
+      "anchor": "this-week",
+      "title": "Drop In This Week",
+      "source": "events",
+      "days": 7,
+      "later": 3,
+      "laterTitle": "Coming Up",
+      "home": "sac-mhh",
+      "photos": [
+        "m-peer-group-couch",
+        "m-peer-group-table",
+        "m-oh-sea-talk",
+        "m-peer-group-room",
+        "m-hub-peer-poster"
+      ],
+      "dropIn": [
+        {
+          "program": "peer",
+          "href": "/join/peer-support-groups/"
+        }
+      ]
+    },
+    {
+      "id": "b-home-groups",
+      "frame": "panel",
+      "type": "program",
+      "variant": "feature",
+      "program": "peer",
+      "title": "Peer Support Groups",
+      "lead": "Set aside an hour to reset.",
+      "facts": [
+        {
+          "term": "When",
+          "text": "See Drop In This Week for current dates and times."
+        },
+        {
+          "term": "Where",
+          "text": "Each group in the schedule lists its room and directions."
+        },
+        {
+          "term": "Who",
+          "text": "Free, confidential, and open to all UW–Madison students."
+        }
+      ],
+      "photos": [
+        "m-peer-group-session"
+      ],
+      "links": [
+        {
+          "label": "Join Us for a Group",
+          "href": "/join/peer-support-groups"
+        },
+        {
+          "label": "Drop In This Week",
+          "href": "#this-week",
+          "icon": "calendar"
+        }
+      ],
+      "anchor": "groups"
+    },
+    {
+      "id": "b-home-spill",
+      "frame": "quiet",
+      "type": "spill",
+      "title": "Rather write it down?",
+      "body": [
+        "Badger SPILL is our written peer support. Write what’s on your mind, and a trained UW–Madison Student Supporter writes back. It’s confidential.",
+        "Badger SPILL isn’t a crisis service. If you’re in danger, call 911, call or text 988, or call UHS 24/7 at 608-265-5600, option 9."
+      ],
+      "primary": {
+        "label": "Write Your SPILL",
+        "href": "https://badgerspill.org/#spill-form"
+      },
+      "links": [
+        {
+          "label": "How Badger SPILL Works",
+          "href": "https://badgerspill.org/how-it-works/"
+        }
+      ]
+    },
+    {
+      "id": "b-home-craft",
+      "frame": "panel",
+      "type": "program",
+      "variant": "gallery",
+      "program": "craft",
+      "title": "Craft Nights",
+      "lead": "Need a break from classes?",
+      "upcoming": {
+        "source": "events",
+        "program": "craft",
+        "count": 2,
+        "label": "Next Craft Nights"
+      },
+      "photos": [
+        "m-people-visionboards-group",
+        "m-people-bedazzle",
+        "m-people-perler",
+        "m-people-planter",
+        "m-people-bracelets"
+      ],
+      "links": [
+        {
+          "label": "Craft Night Schedule",
+          "href": "/join/craft-nights"
+        }
+      ],
+      "anchor": "craft"
+    },
+    {
+      "id": "b-home-workshops",
+      "frame": "quiet",
+      "type": "workshops",
+      "anchor": "workshops",
+      "title": "Wellness Workshops",
+      "lead": "Interactive sessions led by trained peer facilitators, tailored to your group’s needs.",
+      "photos": [
+        "m-workshop-housing-team-standing",
+        "m-workshop-housing-presenter"
+      ],
+      "primary": {
+        "label": "Request a Workshop",
+        "href": "/forms/workshop-request/"
+      },
+      "items": [
+        {
+          "id": "w-networks",
+          "tab": "Support networks",
+          "title": "Building Support Networks",
+          "link": {
+            "label": "About This Workshop",
+            "href": "/join/request-a-workshop/behind-the-workshop/support-networks"
+          },
+          "goals": [
+            "Find where you give and receive support",
+            "Spot the traits of a strong network",
+            "Map your own network, and where it could grow"
+          ],
+          "activity": {
+            "kind": "network",
+            "prompt": "Who’s in your support network? Open a circle.",
+            "centre": "you",
+            "areas": [
+              {
+                "id": "a-emotional",
+                "label": "Emotional",
+                "text": "Support through empathy, encouragement, and a safe space",
+                "examples": "a close friend, a therapist"
+              },
+              {
+                "id": "a-academic",
+                "label": "Academic",
+                "text": "Support in school or in education",
+                "examples": "a classmate, a professor"
+              },
+              {
+                "id": "a-practical",
+                "label": "Practical",
+                "text": "Support with daily tasks, responsibilities, and logistics",
+                "examples": "a roommate, a neighbor"
+              },
+              {
+                "id": "a-professional",
+                "label": "Professional",
+                "text": "Support with your career path or professional development",
+                "examples": "a mentor, a career counselor"
+              }
+            ]
+          },
+          "topic": "support_network"
+        },
+        {
+          "id": "w-selfcare",
+          "tab": "Self-care",
+          "title": "Stress Management and Self-Care",
+          "link": {
+            "label": "About This Workshop",
+            "href": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care"
+          },
+          "goals": [
+            "Find self-care that fits your schedule and energy",
+            "Make it a habit, not a quick fix",
+            "Leave with your own self-care bingo card"
+          ],
+          "activity": {
+            "kind": "bingo",
+            "prompt": "Self-care bingo: pick a time frame, then tick what you do.",
+            "win": "bingo! that’s a line.",
+            "cells": [
+              "Take a walk",
+              "Drink 6 glasses of water",
+              "No coffee after 3 PM",
+              "Call a family member or friend",
+              "Journal once a day",
+              "Phone off an hour before bed",
+              "Deep clean my room",
+              "Go for a bike ride",
+              "Meditate for 20 minutes"
+            ]
+          },
+          "topic": "stress_self_care"
+        },
+        {
+          "id": "w-advocacy",
+          "tab": "Self-advocacy",
+          "title": "Self-advocacy",
+          "goals": [
+            "Define self-advocacy and where it shows up in your life",
+            "Practise the three-part model: assess your needs, know your rights, communicate clearly"
+          ],
+          "activity": {
+            "kind": "choose",
+            "scenario": "Sam sits near the back of a 300-person lecture. The professor moves through the diagrams fast, and the slides don’t go up on Canvas until the end of the week. Sam copies what they can but keeps missing half of what’s on them. After class, they go up to the professor.",
+            "question": "What should Sam say?",
+            "options": [
+              {
+                "id": "o-soft",
+                "tone": "soft",
+                "text": "“Sorry, this might be a dumb question, but could you possibly post the slides before class? No worries if that’s too much to ask.”",
+                "verdict": "They apologize for a reasonable request and minimize its importance before the professor can respond."
+              },
+              {
+                "id": "o-clear",
+                "tone": "clear",
+                "text": "“I have trouble copying the diagrams before the slides change. If they were posted before class, I could print them and take notes directly on them. Would that be possible?”",
+                "verdict": "They explain the challenge, identify a practical solution, and make a clear, respectful request."
+              },
+              {
+                "id": "o-harsh",
+                "tone": "harsh",
+                "text": "“A lot of us can’t keep up with the diagrams. You really need to post the slides earlier.”",
+                "verdict": "They assume others share their experience and make a demand rather than inviting a conversation."
+              }
+            ]
+          },
+          "topic": "self_advocacy"
+        },
+        {
+          "id": "w-housing",
+          "tab": "Housing",
+          "title": "Navigating Housing",
+          "link": {
+            "label": "About This Workshop",
+            "href": "/join/request-a-workshop/behind-the-workshop/navigating-housing"
+          },
+          "goals": [
+            "Understand timelines, budgets and leases",
+            "Plan with peers and campus resources",
+            "Make housing choices grounded in your values, rights and responsibilities"
+          ],
+          "activity": {
+            "kind": "scenarios",
+            "prompt": "Before you sign: what would you do?",
+            "note": "For education only, not legal advice. For help with a lease, talk to the Tenant Resource Center.",
+            "steps": [
+              {
+                "id": "s-shared-private",
+                "scenario": "A listing says “shared private, 4-bed, 2-bath.”",
+                "question": "What would you get?",
+                "options": [
+                  {
+                    "id": "o-own-room",
+                    "tone": "clear",
+                    "text": "My own bedroom, in an apartment I share",
+                    "verdict": "Right.",
+                    "why": "Shared private means your own bedroom in a shared unit, like one room of a 4-bed, 2-bath apartment."
+                  },
+                  {
+                    "id": "o-shared-room",
+                    "tone": "soft",
+                    "text": "A bedroom I share with a roommate",
+                    "verdict": "Not quite.",
+                    "why": "Shared private means your own bedroom in a shared unit; you share the rest of the apartment."
+                  },
+                  {
+                    "id": "o-whole-place",
+                    "tone": "harsh",
+                    "text": "A whole apartment to myself",
+                    "verdict": "Not quite.",
+                    "why": "Shared private means your own bedroom in a shared unit, like one room of a 4-bed, 2-bath apartment."
+                  }
+                ]
+              },
+              {
+                "id": "s-joint-lease",
+                "scenario": "You and three friends sign one lease together. In March, one roommate moves out and stops paying their share.",
+                "question": "Who is responsible for the missing rent?",
+                "options": [
+                  {
+                    "id": "o-only-them",
+                    "tone": "soft",
+                    "text": "Only the roommate who left",
+                    "verdict": "Not on a joint lease.",
+                    "why": "With joint and several liability, everyone on the lease is responsible for the rent of the whole unit."
+                  },
+                  {
+                    "id": "o-everyone",
+                    "tone": "clear",
+                    "text": "Everyone still on the lease, together",
+                    "verdict": "Right.",
+                    "why": "That is joint and several liability: everyone on the lease is responsible for the rent of the whole unit, not just their own share."
+                  },
+                  {
+                    "id": "o-nobody",
+                    "tone": "harsh",
+                    "text": "Nobody, until someone new moves in",
+                    "verdict": "Not quite.",
+                    "why": "With joint and several liability, the rent for the whole unit is still owed by everyone on the lease."
+                  }
+                ]
+              },
+              {
+                "id": "s-concession",
+                "scenario": "Two places list the same monthly rent. One adds a deal: a discount on your first months.",
+                "question": "What should you find out before you choose?",
+                "options": [
+                  {
+                    "id": "o-free-money",
+                    "tone": "harsh",
+                    "text": "Nothing. A discount is a discount",
+                    "verdict": "Look closer.",
+                    "why": "A rent concession lowers what you pay up front, but not the official rent, which can affect later increases or renewals."
+                  },
+                  {
+                    "id": "o-official-rent",
+                    "tone": "clear",
+                    "text": "Whether the deal changes the official rent on the lease",
+                    "verdict": "Good question.",
+                    "why": "A rent concession lowers what you pay up front, but not the official rent, which can affect later increases or renewals."
+                  },
+                  {
+                    "id": "o-photos",
+                    "tone": "soft",
+                    "text": "Which place has nicer photos online",
+                    "verdict": "Worth a look, but not the key question.",
+                    "why": "A rent concession can leave the official rent higher than what you pay at first, which can affect later increases or renewals."
+                  }
+                ]
+              },
+              {
+                "id": "s-sublease",
+                "scenario": "You will be away next spring, and a friend will live in your room while you are gone. That is a sublease.",
+                "question": "While your friend lives there, who is responsible for the rent and any damage?",
+                "options": [
+                  {
+                    "id": "o-friend",
+                    "tone": "soft",
+                    "text": "My friend, since they live there",
+                    "verdict": "Not quite.",
+                    "why": "In a sublease you are still responsible for the rent and any damage."
+                  },
+                  {
+                    "id": "o-still-me",
+                    "tone": "clear",
+                    "text": "I still am",
+                    "verdict": "Right.",
+                    "why": "In a sublease someone lives in your place while you are away, but you are still responsible for the rent and any damage."
+                  },
+                  {
+                    "id": "o-landlord",
+                    "tone": "harsh",
+                    "text": "The landlord, until I am back",
+                    "verdict": "Not quite.",
+                    "why": "In a sublease you are still responsible for the rent and any damage."
+                  }
+                ]
+              }
+            ]
+          },
+          "topic": "housing"
+        }
+      ]
+    },
+    {
+      "id": "b-home-wall",
+      "frame": "panel",
+      "type": "wall",
+      "title": "Wall of Support",
+      "source": "wall-notes",
+      "show": 8,
+      "more": "Show other notes",
+      "contribute": {
+        "label": "Leave a Note",
+        "href": "/forms/wall-note/"
+      }
+    },
+    {
+      "id": "b-home-involved",
+      "frame": "quiet",
+      "type": "involve",
+      "title": "Get Involved",
+      "items": [
+        {
+          "id": "inv-volunteer",
+          "title": "Volunteer",
+          "primary": true,
+          "link": {
+            "label": "Express Interest",
+            "href": "/join/get-involved/#volunteering"
+          },
+          "icon": "hand"
+        },
+        {
+          "id": "inv-staff",
+          "title": "Staff Positions",
+          "form": "staff-application",
+          "link": {
+            "label": "About Working Here",
+            "href": "/join/get-involved/#hiring"
+          },
+          "icon": "badge"
+        },
+        {
+          "id": "inv-list",
+          "title": "Email List",
+          "link": {
+            "label": "Join Our Email List",
+            "href": "/join/email-list/#b-form-email-list"
+          },
+          "icon": "mail"
+        }
+      ],
+      "compact": true
+    },
+    {
+      "id": "b-home-mood",
+      "frame": "panel",
+      "type": "mood",
+      "title": "How are you feeling today?"
+    },
+    {
+      "id": "b-home-explore",
+      "type": "text",
+      "enabled": false,
+      "title": "Find your people",
+      "body": [
+        "Campus events from UW-Madison Events and the Wisconsin Union, gathered with Badger Supports programs in one explorer — including Find Your People, a collection of clubs, communities and social gatherings."
+      ],
+      "links": [
+        {
+          "label": "Campus Events Explorer",
+          "href": "/explore/events/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
+        }
+      ]
+    }
+  ]
+}

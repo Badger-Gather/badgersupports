@@ -1,0 +1,253 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-request-a-program",
+  "path": "/request-a-program/",
+  "title": "Request a Program",
+  "description": "Programs are available for free to any UW–Madison student or student group.",
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-rp-head",
+      "frame": "panel",
+      "type": "pagehead",
+      "title": "Request a Program",
+      "lead": "Free for any UW–Madison student or student group.",
+      "photos": [
+        "m-workshop-directors-session",
+        "m-peer-circle",
+        "m-workshop-housing-hall"
+      ],
+      "body": [
+        "Bring a workshop, a peer support group or a volunteer training to your organization, class, residence hall or team. Choose a program, tell us about your group, and we will follow up to plan it."
+      ],
+      "primary": {
+        "label": "Choose a Program",
+        "href": "#b-rp-choose",
+        "icon": "down"
+      },
+      "links": []
+    },
+    {
+      "id": "b-rp-choose",
+      "type": "cards",
+      "variant": "activities",
+      "title": "How to Request a Program",
+      "steps": [
+        {
+          "term": "Choose a Program",
+          "text": "Pick one of the four below. Each section says who it suits and what it covers."
+        },
+        {
+          "term": "Tell Us About Your Group",
+          "text": "One short form: workshops use the workshop request; groups and trainings use the program request."
+        },
+        {
+          "term": "We Follow Up",
+          "text": "The team contacts you to plan the details. A request is not a confirmed booking."
+        }
+      ],
+      "items": [
+        {
+          "id": "workshops",
+          "title": "Wellness Workshops",
+          "icon": "bulb",
+          "lines": [
+            "Interactive sessions, tailored to your group."
+          ],
+          "text": "Stress management and self-care, building support networks, self-advocacy and more.",
+          "link": {
+            "label": "About Workshops",
+            "href": "#b-rp-workshops",
+            "icon": "down"
+          },
+          "program": "workshops",
+          "photo": "m-workshop-selfcare-panel"
+        },
+        {
+          "id": "groups",
+          "title": "Peer Support Groups",
+          "icon": "chat",
+          "lines": [
+            "A confidential, judgement-free space to talk."
+          ],
+          "text": "Topics, activities and length can be tailored by request.",
+          "link": {
+            "label": "About Groups",
+            "href": "#b-rp-groups",
+            "icon": "down"
+          },
+          "program": "peer",
+          "photo": "m-peer-group-talking"
+        },
+        {
+          "id": "training",
+          "title": "Volunteer Training",
+          "icon": "badge",
+          "lines": [
+            "Learn to support friends and classmates."
+          ],
+          "text": "Active listening, confidentiality, inclusive practices and campus resources.",
+          "link": {
+            "label": "About Training",
+            "href": "#b-rp-training",
+            "icon": "down"
+          },
+          "photo": "m-training-volunteers"
+        },
+        {
+          "id": "housing",
+          "title": "Navigating Housing",
+          "icon": "house",
+          "lines": [
+            "A head start on Madison’s leasing season."
+          ],
+          "text": "A housing workshop tailored to your group’s needs.",
+          "link": {
+            "label": "About Housing",
+            "href": "#b-rp-housing",
+            "icon": "down"
+          },
+          "program": "workshops",
+          "photo": "m-workshop-housing-podium"
+        }
+      ],
+      "boxed": true
+    },
+    {
+      "id": "b-rp-workshops",
+      "type": "program",
+      "variant": "topics",
+      "program": "workshops",
+      "title": "Wellness Workshops",
+      "body": [
+        "Interactive, customized educational sessions on:"
+      ],
+      "topics": [
+        {
+          "term": "Stress Management & Self-Care",
+          "href": "/join/request-a-workshop/behind-the-workshop/stress-management-self-care/"
+        },
+        {
+          "term": "Building Support Networks",
+          "href": "/join/request-a-workshop/behind-the-workshop/support-networks/"
+        },
+        {
+          "term": "Self-Advocacy"
+        },
+        {
+          "term": "& More!"
+        }
+      ],
+      "photos": [
+        "m-program-support-networks"
+      ],
+      "primary": {
+        "label": "Request a Workshop",
+        "href": "/forms/workshop-request/"
+      },
+      "links": [
+        {
+          "label": "Learn More on Our Workshops Page",
+          "href": "/join/request-a-workshop/"
+        }
+      ],
+      "boxed": true
+    },
+    {
+      "id": "b-rp-groups",
+      "type": "expect",
+      "title": "Peer Support Groups",
+      "body": [
+        "Confidential, judgement-free space to talk about whatever’s on your mind.",
+        "Topics, activities, & length can be tailored by request!"
+      ],
+      "links": [
+        {
+          "label": "Request a Peer Support Group",
+          "href": "/forms/program-request/?topic=peer_support_group",
+          "icon": "arrow"
+        }
+      ],
+      "photos": [
+        "m-program-paintings",
+        "m-peer-hub-chat"
+      ],
+      "icon": "chat",
+      "program": "peer",
+      "boxed": true
+    },
+    {
+      "id": "b-rp-training",
+      "type": "expect",
+      "title": "Volunteer Training",
+      "flip": true,
+      "body": [
+        "Learn how to support your friends & classmates! This training adapts Badger Supports’ peer support framework for any student or student group.",
+        "Get familiar with campus resources & gain hands-on practice in active listening, confidentiality, inclusive practices, & more."
+      ],
+      "links": [
+        {
+          "label": "Request a Volunteer Training",
+          "href": "/forms/program-request/?topic=volunteer_training",
+          "icon": "arrow"
+        }
+      ],
+      "photos": [
+        "m-program-audience",
+        "m-workshop-training-room"
+      ],
+      "icon": "badge",
+      "boxed": true
+    },
+    {
+      "id": "b-rp-housing",
+      "type": "expect",
+      "title": "Navigating Housing in Madison Workshop",
+      "body": [
+        "Get a head start on Madison’s early and fast-paced leasing season. Sessions are tailored to the requesting audience’s needs!"
+      ],
+      "links": [
+        {
+          "label": "Request a Navigating Housing Workshop",
+          "href": "/forms/workshop-request/?topic=housing"
+        },
+        {
+          "label": "Learn More on Our Housing Page!",
+          "href": "/initiatives/housing-hub/"
+        }
+      ],
+      "photos": [
+        "m-workshop-panel",
+        "m-workshop-housing-questions"
+      ],
+      "icon": "house",
+      "program": "workshops",
+      "boxed": true
+    },
+    {
+      "id": "b-rp-spill",
+      "type": "spill",
+      "title": "Badger SPILL",
+      "body": [
+        "Badger SPILL offers confidential, written peer support. Share what’s on your mind anytime, and a trained UW–Madison Student Supporter will respond."
+      ],
+      "noteLabel": "Crisis help",
+      "note": "Badger SPILL is not a crisis service. For immediate help, call 911 or the UHS 24/7 Mental Health Crisis Line at 608-265-5600, option 9.",
+      "primary": {
+        "label": "Write Your SPILL",
+        "href": "https://badgerspill.org/#spill-form"
+      },
+      "links": [
+        {
+          "label": "UHS 24/7 Mental Health Crisis Line",
+          "href": "https://www.uhs.wisc.edu/call-for-help/"
+        },
+        {
+          "label": "How Badger SPILL Works",
+          "href": "https://badgerspill.org/how-it-works/"
+        }
+      ],
+      "frame": "quiet"
+    }
+  ]
+}
