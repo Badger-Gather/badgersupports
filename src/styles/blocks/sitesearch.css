@@ -34,6 +34,9 @@
 .srch-crisis p { margin: 0 0 var(--s1); }
 .srch-crisis-name { font-size: var(--fs-lead); }
 .srch-crisis a { color: var(--cream); font-weight: 700; }
+/* The crisis panel is a dark panel in both modes (Q-1416): --ink flips to the
+   cream in dark mode, which would leave its cream words on a near-white panel. */
+html.a11y-dark .srch-crisis { background: var(--ink-fixed); }
 .srch-closest-label { font-weight: 700; }
 .srch-closest ul { list-style: none; margin: 0 0 var(--s2); padding: 0; }
 .srch-closest li { padding: var(--s1) 0; }

@@ -14,7 +14,23 @@ if (form && out) {
      feelings, and this gives a set saved in Site Settings its own colours in the same variable
      everything here reads. Set from script, as the site's style policy allows; the markup itself
      carries no style. */
-  for (const b of form.querySelectorAll(".mood-btn")) if (b.dataset.color) b.style.setProperty("--mood", b.dataset.color);
+  /* The pressed button fills with the feeling's colour, and its words must read
+     on it (Q-1416): a publisher may set any colour, so each button also gets
+     the words' colour chosen by its own colour's luminance — cream on a deep
+     colour, the fixed dark ink on a light one. The crossover is where the two
+     pairings contrast alike. A colour that does not parse keeps the cream. */
+  const moodInk = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+    if (!m) return "var(--cream)";
+    const n = parseInt(m[1], 16);
+    const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const lum = 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
+    return lum > 0.22 ? "var(--ink-fixed)" : "var(--cream)";
+  };
+  for (const b of form.querySelectorAll(".mood-btn")) if (b.dataset.color) {
+    b.style.setProperty("--mood", b.dataset.color);
+    b.style.setProperty("--mood-ink", moodInk(b.dataset.color));
+  }
 
   /* The celebration: one of three little shows, picked at random on each saved tap — a bloom
      of petals bursting from the feeling, petals drifting down the band, or bubbles rising
