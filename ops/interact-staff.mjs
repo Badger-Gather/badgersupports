@@ -393,7 +393,7 @@ await part("edit button: the key, earlier versions and Restore", async () => {
   await mark(first).click({ timeout: 3000 });
   const key = await page.evaluate(() => document.querySelector(".edit-key code")?.textContent);
   check(key === first, `edit box: shows the words' permanent key (${key})`);
-  await page.locator(".edit-history summary").focus();
+  await page.locator(".edit-history-open").focus();
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector(".edit-versions li"), null, { timeout: 3000 }).catch(() => {});
   const list = await page.evaluate(() => [...document.querySelectorAll(".edit-versions li")].map((li) => {
@@ -411,10 +411,10 @@ await part("edit button: the key, earlier versions and Restore", async () => {
     `edit box: Restore saves the earlier words as the newest version, shows them, and gives focus back to them (${JSON.stringify({ rows, back })})`);
 
   await mark(first).click({ timeout: 3000 });
-  await page.locator(".edit-history summary").click({ timeout: 3000 });
+  await page.locator(".edit-history-open").click({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await mark(second).click({ timeout: 3000 });
-  await page.locator(".edit-history summary").click({ timeout: 3000 });
+  await page.locator(".edit-history-open").click({ timeout: 3000 });
   await sleep(1600);
   const between = await page.evaluate(() => ({ key: document.querySelector(".edit-key code")?.textContent, items: document.querySelectorAll(".edit-versions li").length, line: document.querySelector(".edit-versions-list")?.textContent }));
   check(between.key === second && between.items === 0 && between.line === words("edit.history.loading"),
