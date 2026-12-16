@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT, loadContent } from "../ops/build.mjs";
 import { hubEventProblems, hubEventPages, sortHubEvents } from "../src/render/hubevents.mjs";
-import { applyChange, emptyStructure, layHubEvents, cleanHubEvent } from "../src/shared/structure.mjs";
+import { applyChange, emptyStructure, layHubEvents, layStructure, cleanHubEvent } from "../src/shared/structure.mjs";
 import { BLOCKS, blockProblems, renderBlock } from "../src/render/registry.mjs";
 import { makeContext } from "../src/render/context.mjs";
 import { makeT } from "../src/shared/text.mjs";
@@ -144,4 +144,25 @@ test("hiding an event in the builder takes its page away and keeps its record", 
   assert.deepEqual(hubEventPages(laid, t()), [], "and its page is gone");
   const back = cleanHubEvent({ ...structuredClone(openHouse), hidden: false }, changeCtx());
   assert.equal(back.hidden, false);
+});
+
+test("Q-1410: a hidden event's address is reserved, a menu save keeps retired entries' places, malformed menu children fail by name, and event ids never gain a double hyphen", () => {
+  const miniCtx = (over = {}) => ({ pages: [{ id: "pg-home", path: "/", title: "Home" }], site: { name: "Site", description: "Desc", built: "Site" }, redirected: () => false, authored: new Set(), menu: [], offMenu: [], ...over });
+  const withEvent = { ...emptyStructure(), events: { "hidden-one": { id: "hidden-one", path: "/initiatives/hidden-one/", hidden: true } } };
+  assert.equal(code(() => applyChange(withEvent, { action: "add", title: "Clash", path: "/initiatives/hidden-one/" }, miniCtx())), "page.path.taken");
+  const standing = { ...emptyStructure(), menu: [{ id: "nav-home" }, { id: "nav-gone" }, { id: "nav-about" }] };
+  const menuCtx = miniCtx({ menu: [{ id: "nav-home", label: "Home" }, { id: "nav-about", label: "About" }] });
+  const saved = applyChange(standing, { action: "menu", menu: [{ id: "nav-about" }, { id: "nav-home" }] }, menuCtx);
+  assert.deepEqual(saved.doc.menu.map((x) => x.id), ["nav-about", "nav-gone", "nav-home"]);
+  const standingGroup = { ...emptyStructure(), menu: [{ id: "nav-g", children: ["nav-c1", "nav-gone-child", "nav-c2"] }] };
+  const groupCtx = miniCtx({ menu: [{ id: "nav-g", label: "G", children: [{ id: "nav-c1", label: "1" }, { id: "nav-c2", label: "2" }] }] });
+  const savedGroup = applyChange(standingGroup, { action: "menu", menu: [{ id: "nav-g", children: ["nav-c2", "nav-c1"] }] }, groupCtx);
+  assert.deepEqual(savedGroup.doc.menu[0].children, ["nav-c2", "nav-gone-child", "nav-c1"]);
+  assert.equal(code(() => applyChange(emptyStructure(), { action: "menu", menu: [{ id: "nav-home", children: 5 }] }, menuCtx)), "menu.entry");
+  assert.doesNotThrow(() => layStructure({ ...emptyStructure(), menu: [{ id: "nav-x", children: 5 }] }, { site: { nav: [] }, pages: [] }));
+  const title = `${"a".repeat(35)} bbbb`;
+  const first = applyChange(emptyStructure(), { action: "event", events: [fictional({ id: undefined, path: undefined, title })] }, changeCtx());
+  const second = applyChange(first.doc, { action: "event", events: [fictional({ id: undefined, path: undefined, title })] }, changeCtx());
+  assert.ok(!second.event.includes("--"), second.event);
+  assert.ok(second.event.endsWith("-2"), second.event);
 });

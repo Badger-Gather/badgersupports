@@ -476,7 +476,9 @@ export function cleanHubEvent(raw, ctx = {}) {
 function newEventId(title, known) {
   const base = String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "event";
   let id = base;
-  for (let n = 2; known.has(id); n++) id = `${base.slice(0, 36)}-${n}`;
+  /* The cut for the suffix is trimmed again (Q-1410): a cut that ends on a
+     hyphen would otherwise give the id a double hyphen. */
+  for (let n = 2; known.has(id); n++) id = `${base.slice(0, 36).replace(/-+$/, "")}-${n}`;
   return id;
 }
 
@@ -556,6 +558,10 @@ function inUse(doc, pages) {
     ids.add(id);
     for (const p of [r.path, r.page?.path, ...(r.oldPaths || [])]) if (p) paths.add(trimSlash(p));
   }
+  /* An event's address is reserved too (Q-1410): a hidden event never reaches
+     the composed pages, so without this its address could be handed to a page,
+     and the two would collide the moment the event is shown again. */
+  for (const ev of Object.values(doc.events || {})) if (ev?.path) paths.add(trimSlash(ev.path));
   return { paths, ids };
 }
 
@@ -920,11 +926,35 @@ export function applyChange(current, change, ctx) {
       };
       if (!Array.isArray(change.menu)) fail("menu.entry");
       const tree = change.menu.map((x) => {
+        /* Children that are present but not a list are a refused change, not a
+           throw (Q-1410). */
+        if (x?.children != null && !Array.isArray(x.children)) fail("menu.entry");
         take(x?.id, Array.isArray(x?.children));
         if (!x.children) return { id: x.id };
         for (const c of x.children) take(c, false);
         return { id: x.id, children: [...x.children] };
       });
+      /* Entries the editor could not show — a retired page's above all — are
+         not this save's to drop (Q-1410): they are in neither the composed
+         menu nor the put-back list, so the standing tree's entries outside
+         the known set keep their places in the saved tree, at the top and
+         inside their groups. */
+      if (Array.isArray(doc.menu)) {
+        const keepTop = (list, prior) => prior.forEach((p, i) => {
+          if (!p || known.has(p.id) || list.some((x) => x.id === p.id)) return;
+          list.splice(Math.min(i, list.length), 0, { id: p.id, ...(Array.isArray(p.children) ? { children: [...p.children] } : {}) });
+        });
+        keepTop(tree, doc.menu);
+        for (const g of tree) {
+          if (!Array.isArray(g.children)) continue;
+          const pg = doc.menu.find((x) => x?.id === g.id);
+          if (!Array.isArray(pg?.children)) continue;
+          pg.children.forEach((cid, i) => {
+            if (known.has(cid) || g.children.includes(cid)) return;
+            g.children.splice(Math.min(i, g.children.length), 0, cid);
+          });
+        }
+      }
       doc.menu = tree;
       doc.removed = [...known.keys()].filter((id) => !seen.has(id));
       return { doc };
@@ -967,10 +997,13 @@ export function layStructure(doc, { site, pages }) {
 function layMenu(nav, s, { live, moves, gone }) {
   const flat = new Map();
   const home = new Map(); // entry → the group the build puts it in ("" for the top)
+  /* Children that are present but not a list read as none (Q-1410): a
+     malformed saved tree must not throw here. */
+  const kids = (x) => (Array.isArray(x?.children) ? x.children : []);
   for (const top of nav) {
     flat.set(top.id, top);
     home.set(top.id, "");
-    for (const c of top.children || []) { flat.set(c.id, c); home.set(c.id, top.id); }
+    for (const c of kids(top)) { flat.set(c.id, c); home.set(c.id, top.id); }
   }
   const byId = new Map(live.map((p) => [p.id, p]));
   for (const [id, e] of Object.entries(s.entries || {})) {
@@ -980,12 +1013,12 @@ function layMenu(nav, s, { live, moves, gone }) {
   const removed = new Set(s.removed || []);
   let tree;
   if (s.menu) {
-    const named = new Set(s.menu.flatMap((x) => [x.id, ...(x.children || [])]));
-    tree = s.menu.filter((x) => flat.has(x.id)).map((x) => ({ ...flat.get(x.id), ...(x.children ? { children: x.children.filter((c) => flat.has(c)).map((c) => flat.get(c)) } : {}) }));
+    const named = new Set(s.menu.flatMap((x) => [x.id, ...kids(x)]));
+    tree = s.menu.filter((x) => flat.has(x.id)).map((x) => ({ ...flat.get(x.id), ...(Array.isArray(x.children) ? { children: x.children.filter((c) => flat.has(c)).map((c) => flat.get(c)) } : {}) }));
     // what a later build added, where the build put it
     for (const top of nav) {
       if (!named.has(top.id) && !removed.has(top.id)) tree.push({ ...top, ...(top.children ? { children: [] } : {}) });
-      for (const c of top.children || []) {
+      for (const c of kids(top)) {
         if (named.has(c.id) || removed.has(c.id)) continue;
         const g = tree.find((x) => x.id === top.id && x.children);
         if (g) g.children.push(c);
