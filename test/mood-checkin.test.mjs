@@ -69,3 +69,11 @@ test("the block draws each feeling as its emoji over its word, naming its colour
   assert.match(buttons[0], /data-color="#a40000"/);
   assert.doesNotMatch(out, /\sstyle=/, "the markup carries no inline style");
 });
+
+test("Q-1419: the mood celebration stops the moment reduced motion is enabled", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/mood.js"), "utf8");
+  assert.match(src, /reduceMotion\.addEventListener\("change", onMotionChange\)/, "the show listens for the setting flipping mid-show");
+  assert.match(src, /function onMotionChange\(\) \{ if \(reduceMotion\.matches\) endShow\(\); \}/, "and ends the show when the flip asks for less motion");
+  assert.match(src, /if \(reduceMotion\.matches\) \{ endShow\(\); return; \}/, "the frame loop re-checks the flag before every frame");
+  assert.match(src, /setTimeout\(endShow, show\.life \+ 600\)/, "the backstop timer ends the show through the same cleanup");
+});

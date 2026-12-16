@@ -47,6 +47,22 @@ const MOVES = {
 const CLICK_MOVES = ["splash", "seesaw", "pour"];
 
 const staged = new WeakMap();
+const liveStages = new Set();
+
+/* Reduced motion asked for mid-move stops every staged logo where it stands
+   (Q-1419): the running animations are cancelled and the ripples and splashes
+   still waiting on their timers are called off. */
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
+  if (!e.matches) return;
+  for (const stage of liveStages) {
+    const s = staged.get(stage);
+    if (!s) continue;
+    for (const t of s.timers) clearTimeout(t);
+    s.timers = [];
+    s.busyUntil = 0;
+    if (stage.getAnimations) for (const a of stage.getAnimations({ subtree: true })) a.cancel();
+  }
+});
 const seen = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
@@ -61,7 +77,7 @@ function stageLogo(img) {
   if (img.closest(".logo-stage") || !isLogo(img) || !img.animate) return;
   const stage = document.createElement("span");
   stage.className = `${img.className} logo-stage`.trim();
-  const s = { bottle: img, anims: new Map(), busyUntil: 0, turn: 0 };
+  const s = { bottle: img, anims: new Map(), busyUntil: 0, turn: 0, timers: [] };
   const milk = img.cloneNode();
   milk.removeAttribute("id");
   milk.className = "logo-layer logo-milk";
@@ -71,6 +87,7 @@ function stageLogo(img) {
   img.replaceWith(stage);
   stage.append(img, milk);
   staged.set(stage, s);
+  liveStages.add(stage);
 
   const link = stage.parentNode.closest("a, button");
   if (link) {
@@ -100,8 +117,8 @@ function play(stage, name) {
     s.anims.set(el, el.animate(frames, { duration: m.duration }));
   }
   s.busyUntil = performance.now() + m.duration;
-  for (const at of m.ripples) setTimeout(() => ripple(stage), at * m.duration);
-  for (const [at, count] of m.splashes) setTimeout(() => splash(stage, count), at * m.duration);
+  for (const at of m.ripples) s.timers.push(setTimeout(() => ripple(stage), at * m.duration));
+  for (const [at, count] of m.splashes) s.timers.push(setTimeout(() => splash(stage, count), at * m.duration));
 }
 
 /* A ring spreading across the puddle (for less motion: the ring only fades in and out). */
