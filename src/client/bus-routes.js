@@ -359,8 +359,12 @@ if (root) {
     /* The map note says which empty map this is: no buses reporting on the
        route, or the Vehicle Positions feed could not be read (WF89-49). */
     const noteBuses = (text) => { mapNote.textContent = text; mapNote.hidden = false; };
+    /* The vehicle read runs under the shared deadline: loadBuses holds one read in
+       flight and the refresh rhythm waits on it, so a hung read without a limit
+       would stall every later refresh, departures included (Q-1397). */
+    const limit = deadline();
     try {
-      const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(data.routes[state.route].name)}`, { headers: { accept: "application/json" } });
+      const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(data.routes[state.route].name)}`, { headers: { accept: "application/json" }, signal: limit.signal });
       if (!res.ok) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       const body = await res.json();
       if (!body.live) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
@@ -378,6 +382,7 @@ if (root) {
       }
       return fingerprint(body);
     } catch { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; return "buses-down"; }
+    finally { limit.clear(); }
   }
 
   /* — from your address — */
@@ -418,9 +423,13 @@ if (root) {
     });
   }
   rows().forEach(wireRow);
+  /* A row to clone from, kept from the drawn rows: after the last row is removed
+     there is nothing standing to clone, and Add must still work (Q-1397). */
+  const rowTemplate = rows()[0]?.cloneNode(true) || null;
   addBtn.addEventListener("click", () => {
     if (rows().length >= MAX) return;
-    const first = rows()[0];
+    const first = rows()[0] || rowTemplate;
+    if (!first) return;
     const row = first.cloneNode(true);
     const input = row.querySelector("[data-bus-address]");
     input.value = "";
@@ -435,11 +444,17 @@ if (root) {
     const a = Math.sin(dla / 2) ** 2 + Math.cos(la1 * rad) * Math.cos(la2 * rad) * Math.sin(dlo / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(a));
   };
+  /* Each lookup runs under the shared deadline, like the departures read: the
+     submissions work through the addresses one at a time, so one stalled lookup
+     without a limit would hold every address after it (Q-1397). */
   async function geocode(q) {
-    const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, { headers: { accept: "application/json" } });
-    if (!res.ok) throw new Error("geocode");
-    const body = await res.json();
-    return body.results || { ok: false };
+    const limit = deadline();
+    try {
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, { headers: { accept: "application/json" }, signal: limit.signal });
+      if (!res.ok) throw new Error("geocode");
+      const body = await res.json();
+      return body.results || { ok: false };
+    } finally { limit.clear(); }
   }
   /* The wait's skeleton: the answer's own shapes, drawn in bars — one card per address
      typed, its heading a bar, and three departure rows in the row's own layout (a block
@@ -473,27 +488,35 @@ if (root) {
     }
     return card;
   }
-  let skelTimer = null, skelShown = false;
-  function armSkeleton(inputs) {
-    skelTimer = setTimeout(() => {
-      skelTimer = null; skelShown = true;
+  /* The skeleton state belongs to the submission that armed it (Q-1397): two
+     submissions in flight at once — a second press while the first still works —
+     must not clear each other's timer or mistake each other's cards for their own. */
+  function armSkeleton(run, inputs) {
+    run.timer = setTimeout(() => {
+      run.timer = null; run.shown = true;
       for (const _ of inputs) addrResults.append(skeletonCard());
       addrResults.setAttribute("aria-busy", "true");
     }, 300);
   }
-  function endLoad() {
-    if (skelTimer) { clearTimeout(skelTimer); skelTimer = null; }
+  function endLoad(run) {
+    if (run.timer) { clearTimeout(run.timer); run.timer = null; }
     addrResults.removeAttribute("aria-busy");
-    if (skelShown) addrResults.querySelectorAll(".bus-skel-card").forEach((n) => n.remove());
-    skelShown = false;
+    if (run.shown) addrResults.querySelectorAll(".bus-skel-card").forEach((n) => n.remove());
+    run.shown = false;
   }
+  let submitSeq = 0;
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    /* This submission's own number and loading state: a later submission
+       supersedes this one, which then stops quietly instead of writing its
+       outcomes into the newer one's results (Q-1397). */
+    const mySeq = ++submitSeq;
+    const run = { timer: null, shown: false };
     const inputs = rows().map((r) => r.querySelector("[data-bus-address]")).filter((i) => i.value.trim());
     addrResults.replaceChildren();
     if (!inputs.length) { addrStatus.textContent = t("explore.bus.needAddress"); return; }
-    armSkeleton(inputs);
+    armSkeleton(run, inputs);
     /* Each address keeps its own outcome (WF89-50): one that cannot be
        placed gets its own error card, and the ones that placed still get
        their results. */
@@ -503,6 +526,7 @@ if (root) {
       addrStatus.textContent = inputs.length > 1 ? t("explore.bus.lookingCount", { n: i + 1, total: inputs.length }) : t("explore.bus.looking");
       let r;
       try { r = await geocode(q); } catch { outcomes.push({ label: q, error: t("explore.bus.lookupFailed", { q }) }); continue; }
+      if (mySeq !== submitSeq) { endLoad(run); return; }
       if (!r.ok || typeof r.lat !== "number") { outcomes.push({ label: q, error: t("explore.bus.notFound", { q }) }); continue; }
       if (r.state && r.state !== "WI") { outcomes.push({ label: q, error: t("explore.bus.outsideArea", { q, place: r.label || q }) }); continue; }
       if (r.city && !/madison/i.test(r.city)) { outcomes.push({ label: q, error: t("explore.bus.elsewhere", { city: r.city }) }); continue; }
@@ -524,9 +548,10 @@ if (root) {
     addrStatus.textContent = t("explore.bus.working");
     let body = null;
     try { body = await fetchDeps(allIds); } catch { body = null; }
+    if (mySeq !== submitSeq) { endLoad(run); return; }
     addrStatus.textContent = "";
     addrStatus.textContent = "";
-    endLoad();
+    endLoad(run);
     let placedAt = 0;
     outcomes.forEach((p) => {
       const card = el("div", "bus-panel bus-addrcard");
