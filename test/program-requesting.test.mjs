@@ -236,7 +236,11 @@ test("the programs answer carries the request forms' state beside each program's
   /* A window set on the other request form rides along for a reader who may switch that form. */
   await setSwitch("program-request", "open", "test-director");
   await saveFormSettings("program-request", { version: 0, opensAt: "2027-01-05T09:00", closesAt: "2027-03-01T17:00", deadline: "", googleFormUrl: "" }, "test-director");
-  programs = await programsAnswer(cookie);
+  /* The programs route reads each form through the default clock of currentForm,
+     which is Date.now: pin it to WHEN (before the saved opening), the way the page
+     draws in this file are pinned, so the scheduled state below holds on any run date. */
+  const realNow = Date.now; Date.now = () => WHEN.now;
+  try { programs = await programsAnswer(cookie); } finally { Date.now = realNow; }
   const peer = programs.find((p) => p.key === "peer");
   assert.equal(peer.forms[0].state, "closed");
   assert.equal(peer.forms[0].stateReason, "scheduled");
