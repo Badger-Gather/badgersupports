@@ -162,7 +162,8 @@ test("EXPLORE-F: the built page shows the pulled courses with their terms and th
     g.payload.cards.forEach((card, ix) => {
       const entry = payload.courses[g.entries[ix]];
       assert.ok(entry, `index entry ${ix} of ${g.id} names a catalogue course`);
-      assert.ok(card.includes(`data-search="${entry[0].replace(/&/g, "&amp;")}"`), `card ${ix} of ${g.id} carries the index entry's searchable words`);
+      const escAttr = (x) => x.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      assert.ok(card.includes(`data-search="${escAttr(entry[0])}"`), `card ${ix} of ${g.id} carries the index entry's searchable words`);
       assert.equal(card.includes("data-open"), entry[1] === 1, `card ${ix} of ${g.id} carries the index entry's open flag`);
     });
   }
