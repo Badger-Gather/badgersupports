@@ -159,3 +159,18 @@ test("WF89-80/81: alumni history opens with a jump list over its sections, and i
   assert.match(down, /Alumni history could not be loaded/);
   assert.match(down, />Try Again<\/a>/);
 });
+
+test("Q-1388: a profile's back link lands on its group's heading, its block anchor, or the page top", () => {
+  const cases = [
+    ["directors", "/about/our-team/#b-team-directors"],
+    ["associate-directors", "/about/our-team/#b-team-associate-directors"],
+    ["staff", "/about/our-team/#b-team-staff"],
+    ["volunteers", "/about/our-team/#b-team-volunteers"],
+    ["advisors", "/about/our-team/#b-team-advisors"],
+    ["general-staff", "/about/our-team/"],
+  ];
+  for (const [group, href] of cases) {
+    const out = String(renderBlock({ id: "b-person", type: "person", person: "a" }, teamCtx([person("a", group)])));
+    assert.ok(out.includes(`href="${href}"`), `${group}: the back link goes to ${href}`);
+  }
+});
