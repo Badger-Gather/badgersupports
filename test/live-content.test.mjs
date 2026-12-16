@@ -9,7 +9,7 @@ import { useContent } from '../netlify/lib/content.mjs';
 import { useConnect, hmacB64u, signatureBase } from '../netlify/lib/connect.mjs';
 import { useStore, memoryStore, usePurger } from '../netlify/lib/published.mjs';
 import { usePhotoStore, memoryPhotoStore, PHOTO_CACHE_FRESH_MS } from '../netlify/lib/team-photo-cache.mjs';
-import { handlePage, useDist } from '../netlify/lib/pages.mjs';
+import { handlePage, previewResponse, useDist } from '../netlify/lib/pages.mjs';
 import { sharedNow, forgetShared, forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse, SHARED_FRESH_MS, WALL_FALLBACK_MS, RESOURCES_FALLBACK_MS } from '../netlify/lib/live-content.mjs';
 import { WALL_DEFAULT_NOTES } from '../ops/wall-defaults.mjs';
 import { publicUpload } from '../netlify/lib/live-team.mjs';
@@ -25,7 +25,7 @@ const PRODUCER = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/team-
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9l8AAAAASUVORK5CYII=', 'base64');
 let reply, offline, photoBytes, calls, clock, realNow, photoType, photoLength, writes;
 const cfg = { url: 'https://home.badgersupports.org', keyId: 'fixture', secret: 'x'.repeat(40), fetch: async (url, init) => {
-  calls.push({ url, method: init.method, headers: init.headers, redirect: init.redirect });
+  calls.push({ url, method: init.method, headers: init.headers, redirect: init.redirect, action: init.body ? JSON.parse(init.body).action : null });
   if (offline) throw new Error('offline');
   if (init.method === 'GET') {
     const p = reply.publicTeam.people.find(p => p.id === new URL(url).pathname.slice(3) && p.published === true && p.photo);
@@ -105,6 +105,43 @@ test('resources and moderated notes update between publishes without private tea
   assert.match(await (await get('/resources/')).text(), /A Later Approved Resource/);
   const home = await (await get('/')).text(); assert.match(home, /A newer moderated note/); assert.doesNotMatch(home, /A moderated public note/);
   assert.ok(!(await (await get('/about/our-team/')).text()).includes(PRIVATE));
+});
+test('a page draw asks Connect only for the catalogues the shown page reads (Q-1329)', async () => {
+  const actions = () => calls.map(c => c.action).filter(Boolean);
+  const draw = async (p) => { forgetShared(); calls = []; return get(p); };
+  /* A page with no resources or wall use (pagehead and text blocks only) issues no
+     catalogue call at all — before the gate this draw paid for both signed calls. */
+  assert.equal((await draw('/operations/accessibility/')).status, 200);
+  assert.deepEqual(actions(), [], 'a page with neither catalogue issues no Connect catalogue call');
+  /* The resources page reads the resources catalogue alone, and its list is the live one. */
+  const res = await (await draw('/resources/')).text();
+  assert.deepEqual(actions(), ['publicResourceExport']);
+  assert.match(res, /988 Suicide &amp; Crisis Lifeline/);
+  /* Home reads the wall alone among the catalogues: the moderated note is live, and no
+     resources call is made for a page with no resources use. */
+  const home = await (await draw('/')).text();
+  assert.ok(actions().includes('publicWallNotes'), 'home asks for the wall notes');
+  assert.ok(!actions().includes('publicResourceExport'), 'home does not ask for the resources catalogue');
+  assert.match(home, /A moderated public note/);
+  /* The site search draws its crisis records from the resources catalogue, so a search
+     page still reads it — and only it. */
+  const search = await (await draw('/search/')).text();
+  assert.deepEqual(actions(), ['publicResourceExport']);
+  assert.match(search, /988 Suicide &amp; Crisis Lifeline/, 'the search page crisis records come from the live catalogue');
+  /* A cards row carrying the {resources} count reads the catalogue too: with a one-record
+     catalogue the Explore page shows that count, from the one call it makes. */
+  reply.publicResourceExport.resources = [baseResources.resources[0]];
+  const explore = await (await draw('/explore/')).text();
+  assert.deepEqual(actions(), ['publicResourceExport']);
+  assert.match(explore, /1 campus resources/);
+  /* The staff preview gates the same way: a plain page previews with no catalogue call,
+     and the resources page previews with the resources call alone. */
+  forgetShared(); calls = [];
+  assert.equal((await previewResponse('pg-accessibility', { edits: {}, structure: null, today: '2026-11-03' })).status, 200);
+  assert.deepEqual(actions(), [], 'a preview of a page with neither catalogue issues no Connect catalogue call');
+  forgetShared(); calls = [];
+  assert.equal((await previewResponse('pg-resources', { edits: {}, structure: null, today: '2026-11-03' })).status, 200);
+  assert.deepEqual(actions(), ['publicResourceExport']);
 });
 test('Refresh Now reaches another warm catalogue reader; team reads follow the held window', async () => {
   const other = await import('../netlify/lib/live-content.mjs?second-function');
