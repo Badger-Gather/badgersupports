@@ -190,7 +190,12 @@ function sourceLine(r, ctx) {
    head sits before any h2, so it is called with heading "h2" there; blocks.css styles
    .res-card h2 exactly as .res-card h3, so the card looks the same. */
 export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } = {}) {
-  const href = r.source?.url || r.action?.url || r.url;
+  /* The card's one button is a visit to the resource's website, so it stands only for an
+     https address: a record whose address is a phone number, an email or an http page
+     keeps its card (and its phone link below), without a button that would open a
+     non-web link. */
+  const rawHref = r.source?.url || r.action?.url || r.url;
+  const href = typeof rawHref === "string" && /^https:\/\//i.test(rawHref) ? rawHref : null;
   const phone = r.contact?.phone;
   const topic = topicOf.get(r.primaryCategory);
   const where = WHERE[r.location?.campus];
