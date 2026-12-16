@@ -104,14 +104,21 @@ test("WF89-69: section navigation carries the hook its current-marking script re
   assert.match(read("src/client/secnav.js"), /aria-current", "location"/);
 });
 
+test("CR-Q1373: section navigation quotes its interpolated attribute values", () => {
+  const out = String(sectionNav(ctx({}), "On This Page", [{ href: "#stop onclick=alert(1)", label: "Route", icon: "pin" }]));
+  assert.ok(out.includes('aria-label="On This Page"'), "the multiword label stays one attribute value");
+  assert.ok(out.includes('href="#stop onclick=alert(1)"'), "a spaced href stays one quoted attribute value");
+  assert.ok(!out.includes("href=#stop"), "the href is never emitted unquoted");
+});
+
 const person = (slug, group, extra = {}) => ({ id: slug, slug, name: `Person ${slug}`, group, published: true, bio: ["Bio."], title: "Director", ...extra });
 const teamCtx = (people) => ctx({ team: { people }, teamSample: null, teamState: null });
 
 test("WF89-73: the team block links to each rendered group's heading", () => {
   const groups = [{ group: "directors", title: "Staff Directors" }, { group: "staff", title: "General Staff" }];
   const out = String(renderBlock({ id: "b-team", type: "team", title: "Our Team", source: "team", groups }, teamCtx([person("a", "directors"), person("b", "staff")])));
-  assert.match(out, /href=#b-team-directors/);
-  assert.match(out, /href=#b-team-staff/);
+  assert.match(out, /href="#b-team-directors"/);
+  assert.match(out, /href="#b-team-staff"/);
 });
 
 test("WF89-74: the advisors block has its own empty line and still renders when nobody has published", () => {
@@ -153,8 +160,8 @@ test("WF89-80/81: alumni history opens with a jump list over its sections, and i
     { heading: "2018–2019", organization: "BSN", people: [{ name: "B", years: "2018–2019", titles: [] }] },
   ];
   const out = String(renderBlock({ id: "b-alu", type: "alumni", title: "Alumni", contact: { href: "mailto:directors@badgersupports.org", label: "History Questions" } }, ctx({ alumni: { groups }, alumniState: "ready" })));
-  assert.match(out, /href=#b-alu-g0/);
-  assert.match(out, /href=#b-alu-g1/);
+  assert.match(out, /href="#b-alu-g0"/);
+  assert.match(out, /href="#b-alu-g1"/);
   const down = String(renderBlock({ id: "b-alu", type: "alumni", title: "Alumni", contact: { href: "mailto:directors@badgersupports.org", label: "History Questions" } }, ctx({ alumni: { groups: [] }, alumniState: "unavailable" })));
   assert.match(down, /Alumni history could not be loaded/);
   assert.match(down, />Try Again<\/a>/);

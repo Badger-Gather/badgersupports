@@ -15,5 +15,5 @@ import { icon } from "./icons.mjs";
 export function sectionNav(ctx, label, items, variant) {
   const list = (items || []).filter(Boolean);
   if (!list.length) return "";
-  return html`<nav class="${variant ? `secnav secnav--${variant}` : "secnav"}" aria-label=${label} data-secnav><ul>${list.map((it) => html`<li><a class="secnav-item" href=${it.href}>${icon(it.icon || "arrow", "secnav-ic")}<span>${it.label}</span></a></li>`)}</ul></nav>`;
+  return html`<nav class="${variant ? `secnav secnav--${variant}` : "secnav"}" aria-label="${label}" data-secnav><ul>${list.map((it) => html`<li><a class="secnav-item" href="${it.href}">${icon(it.icon || "arrow", "secnav-ic")}<span>${it.label}</span></a></li>`)}</ul></nav>`;
 }
