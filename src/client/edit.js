@@ -333,7 +333,7 @@ function open(entry, from) {
   d.section.open = false;
   d.sectionTitle.textContent = t("edit.section.title", { n: others.length });
   d.sectionList.replaceChildren(el("ul", {}, ...others.map((e) => el("li", {}, pickButton(e, from)))));
-  d.historyBtn.hidden = entry.kind !== "words";
+  d.historyBtn.hidden = !!entry.kind;
   d.heading.textContent = t("edit.dialog.title");
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
