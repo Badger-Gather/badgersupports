@@ -7,7 +7,7 @@
   "anonymous": true,
   "state": "open",
   "closedMessage": "Email problems with a resource to directors@badgersupports.org.",
-  "review": "Built closed (WORK.md item 21). Connect is asked to file this form's answers in Admin › Resource Suggestions, where resource-editing directors review them (Exchange PUBLIC-RESOURCE-SUGGESTIONS-2026-10-30). Open it only after Connect replies that its live site does; until then an answer would land in Website Forms. Words are ours.",
+  "review": "Shipped open under ADR 0002 (Forms open by default, 10 November 2026). Connect is asked to file this form's answers in Admin › Resource Suggestions, where resource-editing directors review them (Exchange PUBLIC-RESOURCE-SUGGESTIONS-2026-10-30). Until Connect confirms that routing, an answer lands in Website Forms. Words are ours.",
   "sections": [
     {
       "id": "problem",
