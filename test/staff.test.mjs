@@ -25,6 +25,7 @@ import { build, loadContent } from "../ops/build.mjs";
 import { currentRevision, useStore, memoryStore, usePurger, noteGet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { currentForm, setSwitch } from "../netlify/lib/intake.mjs";
+import { saveFormSettings } from "../netlify/lib/form-settings.mjs";
 import { useStaffClientDir } from "../netlify/lib/staff-client.mjs";
 import { servedForms } from "../src/shared/form-window.mjs";
 import { layStructure, emptyStructure } from "../src/shared/structure.mjs";
@@ -1508,6 +1509,13 @@ test("a shipped intake window closes a form with no saved dates on its own date;
   assert.deepEqual([open.state, open.settings.closesAt, open.settings.version], ["open", "2026-12-18T23:59", 0]);
   const ended = await currentForm("staff-application", { now: after });
   assert.deepEqual([ended.state, ended.stateReason], ["closed", "ended"]);
+  /* Saved dates replace the shipped window: a later saved close keeps the form open
+     across the shipped cutoff, and the form then ends on the saved date instead. */
+  await saveFormSettings("staff-application", { version: 0, opensAt: "", closesAt: "2027-01-15T12:00", deadline: "", googleFormUrl: "" }, "test");
+  const replaced = await currentForm("staff-application", { now: after });
+  assert.deepEqual([replaced.state, replaced.settings.closesAt, replaced.settings.version], ["open", "2027-01-15T12:00", 1]);
+  const savedEnded = await currentForm("staff-application", { now: Date.parse("2027-01-15T18:00:00Z") });
+  assert.deepEqual([savedEnded.state, savedEnded.stateReason], ["closed", "ended"]);
 });
 
 /* ------------------------------------------------------------------ pages: drafts, preview, restore (item 16) */

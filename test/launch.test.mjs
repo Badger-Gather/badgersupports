@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { build, ROOT } from "../ops/build.mjs";
-import { googleFormUrl } from "../src/shared/forms.mjs";
+import { googleFormUrl, allQuestions } from "../src/shared/forms.mjs";
 import { servedForms, windowReason, windowProblems } from "../src/shared/form-window.mjs";
 
 const OUT = path.join(ROOT, "local", "test-build-launch");
@@ -28,7 +28,7 @@ test("every shipped form definition is open", () => {
 
 test("a published build serves each form open, with the form itself on its page and no Google Form detour", () => {
   for (const key of KEYS) {
-    if (["resource-problem", "resource-update"].includes(key) && server.forms[key].state === "closed") continue; // closed only when the resource list is empty
+    if (["resource-problem", "resource-update"].includes(key) && server.forms[key].state === "closed" && allQuestions(server.forms[key]).filter(({ q }) => q.type === "resource").every(({ q }) => !(q.resources || []).length)) continue; // closed only when the resource list is empty: the skip checks that empty-library condition first, so a form closed for any other reason still fails the open expectation below
     assert.equal(server.forms[key].state, "open", key);
   }
   for (const key of ["workshop-request", "programming-feedback", ...HIRING]) {

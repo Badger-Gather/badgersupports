@@ -87,7 +87,7 @@ test('native program links preserve the offered request type and its original Go
 
 test('intake settings enforce exact Chicago boundaries while priority deadlines keep rolling intake open',async()=>{
  await fresh();await setSwitch('workshop-request','open','fixture');
- assert.equal((await currentForm('workshop-request')).state,'open');
+ assert.equal((await currentForm('workshop-request',{now:Date.parse('2026-11-05T12:00:00-06:00')})).state,'open');
  const settings={...emptyFormSettings(),version:0,opensAt:'2027-03-14T01:30',closesAt:'2027-03-14T03:30',deadline:'2027-03-14T01:45'};
  await saveFormSettings('workshop-request',settings,'fixture');
  for(const [time,state] of [['2027-03-14T01:29:59-06:00','closed'],['2027-03-14T01:30:00-06:00','open'],['2027-03-14T03:00:00-05:00','open'],['2027-03-14T03:30:00-05:00','closed']])assert.equal((await currentForm('workshop-request',{now:Date.parse(time)})).state,state,time);
@@ -107,7 +107,7 @@ test('dated GETs and state replies cannot cache across opening, and scheduled up
  const before=await handlePage(new Request('http://site.test/forms/recommendation-letter/'),{today:DAY,now:Date.parse('2027-01-01T11:59-06:00')});assert.equal(before.headers.get('netlify-cdn-cache-control'),'no-store');assert.doesNotMatch(await before.text(),/<form[\s>]/);
  const after=await handlePage(new Request('http://site.test/forms/recommendation-letter/'),{today:DAY,now:Date.parse('2027-01-01T12:00-06:00')});assert.match(await after.text(),/<form[\s>]/);
  const state=await handle(new Request('http://site.test/api/forms/recommendation-letter/state'));assert.equal(state.headers.get('netlify-cdn-cache-control'),'no-store');
- const upload=await handle(new Request('http://site.test/api/forms/recommendation-letter/files?q=letter',{method:'POST',headers:{origin:'http://site.test','content-type':'application/pdf',accept:'application/json'},body:Buffer.from('%PDF-1.4\n')}),{ip:'192.0.2.44'});assert.equal(upload.status,409);assert.equal((await one('SELECT count(*)::int AS n FROM uploads')).n,0);
+ const realNow=Date.now;Date.now=()=>Date.parse('2026-11-05T12:00:00-06:00');let upload;try{upload=await handle(new Request('http://site.test/api/forms/recommendation-letter/files?q=letter',{method:'POST',headers:{origin:'http://site.test','content-type':'application/pdf',accept:'application/json'},body:Buffer.from('%PDF-1.4\n')}),{ip:'192.0.2.44'});}finally{Date.now=realNow;}assert.equal(upload.status,409);assert.equal((await one('SELECT count(*)::int AS n FROM uploads')).n,0);
 });
 
 async function session(scopes){const id=crypto.randomBytes(32).toString('base64url');await q("INSERT INTO staff_sessions(id_hash,sub,name,scopes,expires_at) VALUES($1,'fictional-editor','Fictional Example',$2::jsonb,now()+interval '1 hour')",[crypto.createHash('sha256').update(id).digest('hex'),JSON.stringify(scopes)]);return `bss_staff=${id}`;}
@@ -136,7 +136,7 @@ test('settings save preserves grants, detects stale versions, and records only s
 test('a form with a Google Form link sends people straight there, refuses its own intake, and comes back when the link is cleared',async()=>{
  await fresh();const key='volunteer-application',url='https://docs.google.com/forms/d/e/fictional-example/viewform';
  await setSwitch(key,'open','fixture');
- const base=await currentForm(key);assert.equal(base.state,'open');
+ const base=await currentForm(key,{now:Date.parse('2026-11-05T12:00:00-06:00')});assert.equal(base.state,'open');
  await saveFormSettings(key,{...base.settings,googleFormUrl:`  ${url}  `},'fixture');
  const switched=await currentForm(key);
  assert.equal(switched.state,'closed');assert.equal(switched.stateReason,'elsewhere');
@@ -160,7 +160,7 @@ test('a form with a Google Form link sends people straight there, refuses its ow
  assert.equal((await many('SELECT count(*)::int AS n FROM submissions'))[0].n,0);
  const card=(await formsFor({scopes:['forms.switch:*']})).forms.find(f=>f.key===key);assert.equal(card.state,'elsewhere');
  await saveFormSettings(key,{...(await readFormSettings(key)),googleFormUrl:''},'fixture');
- const restored=await currentForm(key);assert.equal(restored.state,'open');assert.equal(restored.def.googleForm,undefined);
+ const restored=await currentForm(key,{now:Date.parse('2026-11-05T12:00:00-06:00')});assert.equal(restored.state,'open');assert.equal(restored.def.googleForm,undefined);
  const page=await get(`/forms/${key}/`);assert.equal(page.status,200);assert.match(await page.text(),new RegExp(`data-form="${key}"`));
  const doorsBack=await(await get('/join/get-involved/')).text();
  assert.ok(doorsBack.includes('href="/forms/volunteer-application/"'));assert.ok(!doorsBack.includes(`href="${url}"`));
