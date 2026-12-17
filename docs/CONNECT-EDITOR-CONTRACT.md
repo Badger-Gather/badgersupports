@@ -1037,10 +1037,10 @@ the site adds the markup.
 | `rights.mail.swap.button` | Confirm this address | The address-confirmation email's button. |  |
 | `rights.mail.copy.subject` | Your Badger Supports records | The records copy email's subject line. |  |
 | `rights.mail.copy.heading` | Your records | The records copy email's heading. |  |
-| `rights.mail.copy.intro` | You asked for a copy of the records associated with your email address. Here is everything this website holds that is tied to that address. | The records copy email, under its heading. |  |
+| `rights.mail.copy.intro` | You asked for a copy of the records associated with your email address. Here are the form answers this website holds that are tied to that address. Files you sent with a form are listed by name; the files themselves are not attached. | The records copy email, under its heading. |  |
 | `rights.mail.copy.formLine` | {{form}} — sent {{when}} — reference {{ref}} | The records copy email, the line that heads one form's answers. | `{{form}}` `{{when}}` `{{ref}}` |
 | `rights.mail.copy.file` | You sent a file with this form: {{name}} | The records copy email, for a file sent with a form. The file itself is not attached. | `{{name}}` |
-| `rights.mail.copy.end` | That is everything this website holds under your email address. | The records copy email, its last line. |  |
+| `rights.mail.copy.end` | Those are the form answers this website holds under your email address, with any files listed by name only. | The records copy email, its last line. |  |
 | `rights.mail.done.subject` | Your Badger Supports records request | The outcome notice email's subject line. |  |
 | `rights.mail.done.deletion` | You asked us to delete the records associated with your email address. That has been done: everything this website held under that address has been deleted. | The outcome notice email, for a deletion. |  |
 | `rights.mail.done.correction` | You asked us to correct the records associated with your email address. That has been done. | The outcome notice email, for a correction. |  |

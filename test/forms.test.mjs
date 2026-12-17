@@ -74,6 +74,16 @@ test("the three resource forms ask nothing about who sends them and are shipped 
   assert.deepEqual(fields, ["name", "what", "best", "cat", "cost", "where", "step", "phone", "limits", "eligibility", "hours", "email", "act_url", "other"], "Connect's SUGGEST_FIELDS but long; act_url stands for actUrl");
 });
 
+test("the suggestion form's one required question asks for the resource's name, not the sender's (Q-1445)", () => {
+  const def = load("resource-suggestion");
+  assert.equal(def.anonymous, true);
+  const required = def.sections.flatMap((x) => x.questions).filter((q) => q.required);
+  assert.equal(required.length, 1, "exactly one required question");
+  assert.equal(required[0].id, "name");
+  assert.equal(required[0].label, "Resource Name");
+  assert.equal(required[0].maxLength, 200);
+});
+
 test("a branch opens only for its answer, and a hidden branch's answers are dropped", () => {
   const def = load("programming-feedback");
   const vis = visibility(def, { category: "craft" });
