@@ -293,8 +293,8 @@ test("a timetable row with no sign-up and nowhere to drop in shows a blank sign-
   const ctx = makeContext({ site: {}, media: { items: [] }, data: { events }, text: TEXT, today: "2026-10-20" });
   const out = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, ctx));
   assert.doesNotMatch(out, /No Sign-Up/, "no row says a sign-up is missing");
-  const rowOf = (title) => out.split("<li").find((r) => r.includes(title)) || "";
-  const cellOf = (title) => (rowOf(title).match(/<span class="ev-sign">([\s\S]*?)<\/span>\s*<\/li>/) || [])[1] ?? "";
+  const rowOf = (title) => { const row = out.split("<li").find((r) => r.includes(title)); assert.ok(row, `a timetable row stands for ${title}`); return row; };
+  const cellOf = (title) => { const cell = rowOf(title).match(/<span class="ev-sign">([\s\S]*?)<\/span>\s*<\/li>/); assert.ok(cell, `the row for ${title} carries its sign-up cell`); return cell[1]; };
   const bare = (cell) => cell.replace(/<span class="ongoing-tag">[\s\S]*?<\/span>/, "").replace(/<span class="ended-tag">[\s\S]*?<\/span>/, "").trim();
   assert.equal(bare(cellOf("Example open house")), "", "the open house's sign-up cell holds nothing of its own (the state tags are CSS-hidden until they apply)");
   assert.match(cellOf("Example group at the Hub"), />Drop In</, "the Hub row keeps its Drop In button");
@@ -530,6 +530,6 @@ test("with the exports on, the published site shows each person from their own p
   for (const f of files) {
     const body = fs.readFileSync(f, "utf8");
     assert.doesNotMatch(body, never, path.relative(out, f));
-    if (path.basename(f) !== "report.json") assert.doesNotMatch(body, /\bcp-2\b/, path.relative(out, f));
+    if (path.basename(f) !== "report.json") assert.doesNotMatch(body, /\bp222222222222222222222222\b/, path.relative(out, f));
   }
 });

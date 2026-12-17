@@ -38,7 +38,7 @@ test('the alumni page carries the form under the page heading, with one h1 on th
  assert.match(page,/<h2 class="form-title" id="b-alumni-updates-h">Alumni Email Updates<\/h2>/);
  assert.match(page,/action="\/api\/forms\/alumni-updates\/submit"/);assert.match(page,/data-form="alumni-updates" data-version="1" data-level="2"/);
  assert.match(page,/name="name"/);assert.match(page,/name="email"/);assert.match(page,/id="form-def-alumni-updates"/);assert.match(page,/Request Received/);
- assert.ok(page.indexOf('data-block="b-alumni-history"')<page.indexOf('data-block="b-alumni-updates"'),'the form follows the Alumni History section');
+ const historyAt=page.indexOf('data-block="b-alumni-history"'),updatesAt=page.indexOf('data-block="b-alumni-updates"');assert.ok(historyAt>-1,'the Alumni History section stands on the page');assert.ok(updatesAt>-1,'the Alumni Updates form stands on the page');assert.ok(historyAt<updatesAt,'the form follows the Alumni History section');
  const own=fs.readFileSync(path.join(out,'forms/alumni-updates/index.html'),'utf8');
  assert.equal((own.match(/<h1[\s>]/g)||[]).length,1);
  assert.match(own,/<h1 id="b-form-alumni-updates-h">Alumni Email Updates<\/h1>/,'the form also has its own page at /forms/alumni-updates/, where it is the heading');

@@ -47,8 +47,8 @@ test('local preparation writes no names to its report and refuses output in sour
 
 test('approved history is read from Connect on the first draw past the held window, stays runtime-only and independent of the email request and private preview',async()=>{
  const resources=JSON.parse(fs.readFileSync(path.join(ROOT,'content/fixtures/resources.json'))).resources;
- let alumniReply={ok:true,schema:'bss.alumni-history/1',groups:[]},down=false;
- const cfg={url:'https://home.badgersupports.org',keyId:'fixture',secret:'x'.repeat(40),fetch:async(url,init)=>{if(down)throw TypeError('fictional outage');return {json:async()=>({publicAlumniHistory:alumniReply,publicEvents:{ok:true,schema:1,events:[],weekly:[]},publicResourceExport:{ok:true,schema:1,resources},publicTeam:{ok:true,schema:'bss.team/1',people:[]},publicWallNotes:{ok:true,schema:'bss.wall/1',notes:[]}}[JSON.parse(init.body).action])}}};
+ let alumniReply={ok:true,schema:'bss.alumni-history/1',groups:[]},down=false,alumniCalls=0;
+ const cfg={url:'https://home.badgersupports.org',keyId:'fixture',secret:'x'.repeat(40),fetch:async(url,init)=>{if(JSON.parse(init.body).action==='publicAlumniHistory')alumniCalls++;if(down)throw TypeError('fictional outage');return {json:async()=>({publicAlumniHistory:alumniReply,publicEvents:{ok:true,schema:1,events:[],weekly:[]},publicResourceExport:{ok:true,schema:1,resources},publicTeam:{ok:true,schema:'bss.team/1',people:[]},publicWallNotes:{ok:true,schema:'bss.wall/1',notes:[]}}[JSON.parse(init.body).action])}}};
  const out=path.join(ROOT,'local/test-alumni-runtime');await build({production:true,connectConfig:cfg,out,serverDir:path.join(out,'_server'),media:false,today:'2026-11-03'});
  const server=JSON.parse(fs.readFileSync(path.join(out,'_server/server.json')));assert.equal(server.render.alumniSource.enabled,true);assert.doesNotMatch(fs.readFileSync(path.join(out,'join/alumni/index.html'),'utf8'),/River Example|Casey Sample/);
  server.render.alumniSource.enabled=true;useContent(server);useConnect(cfg);useDist(out);useStore(memoryStore());
@@ -58,5 +58,5 @@ test('approved history is read from Connect on the first draw past the held wind
  r=await previewResponse('pg-alumni',{edits:{},structure:null,today:'2026-11-03'});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.match(await r.text(),/River Example/);
  alumniReply={ok:true,...fixture(),groups:[]};forgetAlumni();body=await(await get()).text();assert.match(body,/No alumni history is published here yet/);assert.doesNotMatch(body,/River Example/);
  alumniReply={ok:true,...prepareHistory(review()).result};forgetAlumni();await get();
- down=true;const old=console.error;console.error=()=>{};try{r=await get();body=await r.text();assert.equal(r.status,200);assert.match(body,/River Example/);assert.doesNotMatch(body,/Alumni history could not be loaded/);}finally{console.error=old;useConnect(null);}
+ down=true;forgetAlumni();const callsBefore=alumniCalls;const old=console.error;console.error=()=>{};try{r=await get();body=await r.text();assert.equal(r.status,200);assert.ok(alumniCalls>callsBefore,'the outage draw actually asked Connect, so the kept copy - not the held read - is what served it');assert.match(body,/River Example/);assert.doesNotMatch(body,/Alumni history could not be loaded/);}finally{console.error=old;useConnect(null);}
 });
