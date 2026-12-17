@@ -63,6 +63,19 @@ test("Badger Supports rows keep their own source and never merge into an externa
   const { events } = mergeCampusEvents({ badger }, { from: "2026-11-01", to: "2026-12-31" });
   assert.equal(events.length, 1);
   assert.equal(events[0].sources[0].name, "Badger Supports");
+  // An external listing for the same title, moment and room shares the merge key the two
+  // external feeds dedupe on; the Badger row must still stand as its own card beside it.
+  const external = parseUwEvent({
+    id: 999003, title: "Craft Night", description: "", startDate8601: "2026-11-12T18:00:00-06:00", endDate8601: "2026-11-12T20:00:00-06:00",
+    allDayEvent: false, cost: "", url: "https://today.wisc.edu/events/view/999003", sponsor: "Wisconsin Union",
+    tags: [], location: "Student Mental Health Hub", building: { name: "Student Mental Health Hub" },
+  }).event;
+  const mixed = mergeCampusEvents({ uw: [external], badger }, { from: "2026-11-01", to: "2026-12-31" });
+  assert.equal(mixed.events.length, 2, "the Badger row and the matching external listing are two cards, never one merged card");
+  const own = mixed.events.find((e) => e.badger);
+  assert.deepEqual(own.sources.map((s) => s.source), ["badger"], "the Badger card keeps only its own source");
+  const outside = mixed.events.find((e) => !e.badger);
+  assert.deepEqual(outside.sources.map((s) => s.source), ["uw"], "the external card gains no Badger source");
 });
 
 test("the window keeps what runs into it and drops what is over", () => {
