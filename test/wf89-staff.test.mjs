@@ -12,7 +12,10 @@ import { deliveryCounts } from "../netlify/lib/deliver.mjs";
 import { formsFor } from "../netlify/lib/answers.mjs";
 import { recordMood } from "../netlify/lib/mood.mjs";
 import { returnPath } from "../netlify/lib/staff.mjs";
-import { publishRevision, listRevisions } from "../netlify/lib/published.mjs";
+import { publishRevision, listRevisions, currentRevision } from "../netlify/lib/published.mjs";
+import { saveEdit, editEntry } from "../netlify/lib/edits.mjs";
+import { ICONS } from "../src/render/icons.mjs";
+import { BLOCKS } from "../src/render/registry.mjs";
 import { loadContent } from "../ops/build.mjs";
 import wallBlock from "../src/render/blocks/wall.mjs";
 
@@ -76,6 +79,64 @@ test("WF89-18: the mood client keeps one count per visit in session state", () =
   assert.match(src, /finish\(true\)/, "a saved tap leaves the buttons disabled");
 });
 
+test("WF89-18: the one-tap rule is exercised across a reload, not only read in the source", async () => {
+  const cfg = JSON.parse(read("content/widgets/mood.json"));
+  /* A fake page: just enough of the document for the client to run, over a session
+     store the test keeps, so a second load of the module is a reload of the page. */
+  const store = new Map();
+  let sends = 0;
+  const el = (tag) => ({
+    tag, children: [], dataset: {}, className: "", textContent: "", hidden: false, disabled: false, value: "", attrs: {},
+    style: { setProperty() {} },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    removeAttribute(k) { delete this.attrs[k]; },
+    append(...kids) { this.children.push(...kids); },
+    replaceChildren(...kids) { this.children = [...kids]; },
+    focus() {},
+  });
+  const load = async (stamp) => {
+    const buttons = cfg.moods.map((m) => { const b = el("button"); b.value = m.id; b.dataset.color = m.color; return b; });
+    const listeners = {};
+    const form = el("form");
+    form.querySelectorAll = (sel) => (sel === ".mood-btn" ? buttons : []);
+    form.addEventListener = (name, fn) => { listeners[name] = fn; };
+    const out = el("div");
+    globalThis.document = {
+      querySelector: (sel) => (sel === "form[data-mood]" ? form : sel === "[data-mood-result]" ? out : null),
+      getElementById: () => null,
+      createElement: (tag) => el(tag),
+    };
+    await import(`../src/client/mood.js?load=${stamp}`);
+    return { buttons, submit: (btn) => listeners.submit({ preventDefault() {}, submitter: btn }) };
+  };
+  const kept = {};
+  for (const k of ["document", "window", "sessionStorage", "fetch", "requestAnimationFrame"]) kept[k] = globalThis[k];
+  globalThis.window = { matchMedia: () => ({ matches: true }) };
+  globalThis.sessionStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
+  globalThis.fetch = async () => {
+    sends++;
+    return { ok: true, json: async () => ({ ok: true, total: 1, message: cfg.moods[0].messages[0], counts: cfg.moods.map((m) => ({ id: m.id, label: m.label, color: m.color, n: 1 })), after: cfg.after, afterHref: cfg.afterHref }) };
+  };
+  globalThis.requestAnimationFrame = () => {};
+  try {
+    const first = await load(1);
+    assert.ok(first.buttons.every((b) => !b.disabled), "a first visit leaves every feeling open");
+    await first.submit(first.buttons[0]);
+    assert.equal(sends, 1, "the tap is sent once");
+    assert.equal(store.get("bss-mood-counted"), cfg.moods[0].id, "the tap is marked in session state");
+    assert.ok(first.buttons.every((b) => b.disabled), "the buttons rest disabled after the saved tap");
+
+    const second = await load(2);
+    assert.ok(second.buttons.every((b) => b.disabled), "after a reload the buttons start disabled, before any tap");
+    assert.equal(second.buttons[0].attrs["aria-pressed"], "true", "the feeling chosen before the reload is the pressed one");
+    assert.ok(second.buttons.slice(1).every((b) => b.attrs["aria-pressed"] === "false"), "and no other feeling is pressed");
+    await second.submit(second.buttons[1]);
+    assert.equal(sends, 1, "a tap after the reload sends nothing — one count per visit");
+  } finally {
+    for (const [k, v] of Object.entries(kept)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; }
+  }
+});
+
 test("WF89-55: the wall renders a previous-notes button beside Show Other Notes", () => {
   const notes = Array.from({ length: 12 }, (_, i) => `Fixture note ${i + 1}`);
   const ctx = { data: { wallNotes: notes, wallSample: null }, today: "2026-12-03", t: (k) => ({ "wall.more": "Show Other Notes", "wall.back": "Show Previous Notes" })[k] || k };
@@ -89,16 +150,37 @@ test("WF89-82/87: the editable map sends icon options and names a page word's se
   const c = loadContent({ edits: {} });
   const icons = Object.values(c.editable).filter((e) => e.kind === "icon");
   assert.ok(icons.length, "the map has icon values");
-  for (const e of icons) assert.ok(Array.isArray(e.options) && e.options.length > 1, "an icon value lists every icon, not only its own");
+  for (const e of icons) assert.deepEqual(e.options, ICONS, "an icon value lists the complete icon set, in its own order — not only its own icon, and not a shorter list");
   const words = Object.entries(c.editable).filter(([target, e]) => target.startsWith("page:") && !e.kind);
-  assert.ok(words.some(([, e]) => typeof e.where === "string" && e.where.length), "page words carry their section name");
+  assert.ok(words.length, "the map has page words");
+  const byPage = new Map(c.pages.map((p) => [p.id, p]));
+  for (const [target, e] of words) {
+    const [, pageId, rest] = target.split(":");
+    const block = (byPage.get(pageId)?.blocks || []).find((b) => b.id === rest.split("/")[0]);
+    assert.ok(block, `${target}: the word's section stands on its page`);
+    const name = typeof block.title === "string" && block.title.trim() ? block.title.trim() : BLOCKS[block.type]?.label;
+    assert.equal(e.where, name || undefined, `${target}: the word names the section it stands in — its block's heading, or the block kind's name where the block carries none`);
+  }
 });
 
 test("WF89-88: the versions list says how much each version carries", async () => {
   await freshServer();
-  await publishRevision({ name: "Fixture Director" });
+  const who = { sub: "wf89", name: "Fixture Director" };
+  /* The revision under test is nonempty by construction: one word is saved first, so a
+     version whose counts read 0 / false cannot satisfy the list's metadata. */
+  const c = loadContent({ edits: {} });
+  const target = Object.entries(c.editable).find(([, e]) => !e.kind && typeof e.shown === "string" && e.shown.length > 60)?.[0];
+  assert.ok(target, "the map has a prose word to save");
+  const entry = await editEntry(target);
+  await saveEdit(who, { target, expected: entry.current, value: `${entry.current} Revised.` });
+  const published = await publishRevision(who);
+  const revision = await currentRevision();
+  assert.equal(Object.keys(revision.edits).length, 1, "the published revision carries the one saved word");
   const list = await listRevisions();
-  assert.ok(list.length >= 1);
-  assert.equal(typeof list[0].words, "number");
-  assert.equal(typeof list[0].structure, "boolean");
+  assert.equal(list.length, 1);
+  assert.equal(list[0].n, published.n);
+  assert.equal(list[0].by, "Fixture Director");
+  assert.equal(list[0].words, Object.keys(revision.edits).length, "the list's word count is the revision's own count");
+  assert.ok(list[0].words >= 1, "and that count is not the empty revision's zero");
+  assert.equal(list[0].structure, !!revision.structure, "the list's structure flag is the revision's own");
 });

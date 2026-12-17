@@ -53,6 +53,14 @@ test("old item and link paths plus every new reference target use the existing e
   for(const target of targets)assert.ok(parseTarget(target),target);
   assert.ok(targets.has(key("b-rb-causes/meanings/teal_purple/causes/0")));
   assert.ok(targets.has(key("b-rb-causes/meanings/two_tone_blue/references/0/href")));
+  const byTarget=new Map([...strings,...values].map(x=>[x.target,x.value]));
+  let refs=0;
+  for(const [name,m] of Object.entries(gallery(p).meanings))for(const [i,r] of (m.references||[]).entries()){
+    refs++;
+    assert.equal(byTarget.get(key(`b-rb-causes/meanings/${name}/references/${i}/href`)),r.href,`${name} reference ${i}: its address stands as an editor target holding that address`);
+    assert.equal(byTarget.get(key(`b-rb-causes/meanings/${name}/references/${i}/label`)),r.label,`${name} reference ${i}: its label stands as an editor target holding that label`);
+  }
+  assert.ok(refs>1,"every ribbon colour's references were checked against the fixture, not only one colour's");
   for(const path of ["b-rb-head/whole","b-rb-making/whole","b-rb-pickup/quiet","b-rb-pickup/whole"])assert.equal(values.find(v=>v.target===key(path))?.kind,"boolean",path);
 });
 
