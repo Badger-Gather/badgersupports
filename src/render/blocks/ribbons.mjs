@@ -53,7 +53,7 @@ export function ribbonArt(tone, id) {
 function details(item,b) {
   return html`<div class="ribbon-details"><div class="ribbon-popup-art">${ribbonArt(item.tone,item.id+"-detail")}</div><div class="ribbon-popup-copy">
     ${item.local ? html`<section class="ribbon-local"><h3>${b.localLabel}</h3><p>${item.local}</p></section>` : ""}
-    <h3>${b.otherLabel}</h3><ul class="ribbon-causes">${item.entry.causes.map(c=>html`<li>${c}</li>`)}</ul>
+    <h3><span class="sr-only">${item.entry.title}: </span>${b.otherLabel}</h3><ul class="ribbon-causes">${item.entry.causes.map(c=>html`<li>${c}</li>`)}</ul>
     ${item.entry.note ? html`<p class="ribbon-context">${item.entry.note}</p>` : ""}
   </div></div>`;
 }

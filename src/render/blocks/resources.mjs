@@ -278,7 +278,7 @@ export default {
     </div>
     <div class="res-topics" role="group" aria-label="${ctx.t("resources.topics.label")}">
       <button type="button" class="res-topic-btn" aria-pressed="true" data-topic="">${ctx.t("resources.topics.all")}</button>
-      ${TOPIC_GROUPS.map((g) => { const gt = topics.filter((tp) => g.topics.includes(tp.id)); return gt.length ? html`<div class="res-tgroup"><p class="res-tgroup-label">${g.label}</p><div class="res-tgroup-btns">${gt.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}</div></div>` : ""; })}
+      ${TOPIC_GROUPS.map((g, gi) => { const gt = topics.filter((tp) => g.topics.includes(tp.id)); return gt.length ? html`<div class="res-tgroup" role="group" aria-labelledby="${b.id}-tg-${gi}"><p class="res-tgroup-label" id="${b.id}-tg-${gi}">${g.label}</p><div class="res-tgroup-btns">${gt.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}</div></div>` : ""; })}
       ${topics.filter((tp) => !TOPIC_GROUPS.some((g) => g.topics.includes(tp.id))).map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}
     </div>
     ${groups.length ? html`<div class="res-filters">
