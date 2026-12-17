@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1328 keys. Keys are permanent. Required text cannot be published empty; a
+1330 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -738,7 +738,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (47)
+### Homepage sections (49)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -760,6 +760,8 @@ the site adds the markup.
 | `schedule.cancelled` | Cancelled | Shown on a session or event that has been cancelled. |  |
 | `schedule.none` | Nothing is on the calendar this week. | In the timetable when Connect lists nothing for the next seven days. |  |
 | `schedule.noneMore` | Peer support groups and craft nights show up here as soon as they are scheduled. | Second line under an empty week in the timetable. |  |
+| `schedule.break` | Peer support groups are on a break this week. | In the timetable, in place of the empty week, while a peer support group break set in Connect covers today and the group sent no words of its own for it. |  |
+| `schedule.breakBack` | They start again on {{date}}. | Under the break line in the timetable: the first day a peer support group meets after the break. | `{{date}}` |
 | `program.upcomingLabel` | Next Dates | Heading over a program's next dates, read by screen readers, when the block gives none. |  |
 | `strip.prev` | Previous photo | Button that moves a photo strip back. |  |
 | `strip.next` | Next photo | Button that moves a photo strip on. |  |
