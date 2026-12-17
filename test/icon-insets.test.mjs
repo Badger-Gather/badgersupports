@@ -23,15 +23,31 @@ const MIN = 7.5; /* the standard is 8px (var(--s1)); half a pixel of rounding is
 await build({ production: false, out: OUT, media: true, log: () => {} });
 
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2", ".avif": "image/avif" };
+/* Containment (Q-1446, CWE-22): a decoded URL path may name a file only under
+   OUT; anything resolving outside OUT is refused, never served. */
+function resolveUnderOut(p) {
+  const f = path.resolve(OUT, "." + p);
+  return f === OUT || f.startsWith(OUT + path.sep) ? f : null;
+}
+/* Cleanup (Q-1446): the server closes even when there is no browser to close
+   (chromium.launch() rejected, so the assignment never happened) and even
+   when browser.close() itself throws. */
+async function closeBrowserAndServer(b, s) {
+  try { if (b) await b.close(); }
+  finally {
+    if (s) await new Promise((r) => { try { s.close(() => r()); s.closeIdleConnections?.(); } catch { r(); } });
+  }
+}
 const srv = http.createServer((req, res) => {
-  let p = decodeURIComponent(req.url.split("?")[0]);
+  let p;
+  try { p = decodeURIComponent(req.url.split("?")[0]); } catch { res.writeHead(400); return res.end("bad"); }
   if (p.endsWith("/")) p += "index.html";
-  const f = path.join(OUT, p);
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("nf"); }
+  const f = resolveUnderOut(p);
+  if (!f || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("nf"); }
   res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
 });
-await new Promise((r) => srv.listen(0, r));
+await new Promise((r) => srv.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
 
 const pages = [];
@@ -40,7 +56,33 @@ walk(OUT);
 
 let browser;
 before(async () => { browser = await chromium.launch(); });
-after(async () => { await browser.close(); srv.close(); });
+after(async () => { await closeBrowserAndServer(browser, srv); });
+
+test("the test server is bound to loopback only", () => {
+  assert.equal(srv.address().address, "127.0.0.1");
+});
+
+test("the test server refuses a path outside OUT", async () => {
+  assert.equal(resolveUnderOut("/../package.json"), null);
+  const res = await fetch(BASE + "/%2e%2e%2fpackage.json");
+  assert.equal(res.status, 404);
+  await res.text();
+});
+
+test("cleanup closes the server when browser launch failed (no browser)", async () => {
+  let closed = false;
+  const fakeSrv = { close(cb) { closed = true; if (cb) cb(); } };
+  await closeBrowserAndServer(undefined, fakeSrv);
+  assert.equal(closed, true);
+});
+
+test("cleanup closes the server even when browser.close() throws", async () => {
+  let closed = false;
+  const fakeSrv = { close(cb) { closed = true; if (cb) cb(); } };
+  const fakeBrowser = { async close() { throw new Error("no browser"); } };
+  await assert.rejects(() => closeBrowserAndServer(fakeBrowser, fakeSrv));
+  assert.equal(closed, true);
+});
 
 /* Measure with animations off: an entrance move mid-flight is not the resting inset.
    A badge's size comes from its computed layout size, not its bounding rect, so a
