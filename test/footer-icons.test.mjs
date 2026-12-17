@@ -43,7 +43,10 @@ test("the footer's SPILL chip stands in the merged Contact column, under the acc
     const tat = (needle) => top.indexOf(needle);
     assert.ok(tat("<h2>Contact</h2>") >= 0 && tat("<h2>Contact</h2>") < tat("Feedback, questions or accessibility issues:"), `${p}: the accessibility line stands under Contact`);
     assert.ok(tat("Feedback, questions or accessibility issues:") < tat('class="footer-spill"'), `${p}: the chip follows the accessibility line`);
-    assert.ok(tat('class="footer-spill"') < top.length && at('class="footer-spill"') < at('class="footer-bar"'), `${p}: the chip stays inside the Contact column`);
+    const column = top.slice(tat("<h2>Contact</h2>"));
+    const inColumn = column.slice(0, column.indexOf("</div>"));
+    assert.ok(inColumn.includes('class="footer-spill"'), `${p}: the chip stands inside the Contact column's own element`);
+    assert.ok(inColumn.indexOf("Feedback, questions or accessibility issues:") < inColumn.indexOf('class="footer-spill"'), `${p}: inside the column, the chip follows the accessibility line`);
     const brand = footer.slice(at('class="footer-brand"'), at("<h2>Organization</h2>"));
     assert.doesNotMatch(brand, /footer-spill/, `${p}: the chip is not in the brand column's markup`);
     assert.match(footer, /class="footer-spill"[\s\S]*?class="spill-logo footer-spill-logo"[\s\S]*?<span>Ready to SPILL\?<\/span>/, p);
