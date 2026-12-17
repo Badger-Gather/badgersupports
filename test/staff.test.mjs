@@ -710,7 +710,7 @@ test("a Google-opened Connect session is kept as one, the status check says so, 
   assert.equal(quiet.statusCalls, 0);
 });
 
-test("the staff page's quote comes from Connect's one list, read at most every five minutes, and is none when there is nothing to show", async () => {
+test("the staff page's quote comes from Connect's one list, read at most every five minutes, and is none when there is nothing to show", async (t) => {
   await freshServer();
   resetQuoteCache();
   const quotesNow = async () => {
@@ -739,15 +739,14 @@ test("the staff page's quote comes from Connect's one list, read at most every f
   assert.deepEqual(await quotesNow(), [], "a failure is kept for a minute, so Connect is not asked on every page");
   assert.equal(fake.quoteCalls, asked);
 
-  // The page itself: no help folded under the button, and a quote line the browser fills, empty until it does.
-  const page = await handle(new Request(ORIGIN + "/staff/", { headers: { accept: "text/html" } }), ip());
-  if (page.status === 200) {
-    const body = await page.text();
-    assert.doesNotMatch(body, /About Signing In|data-staff-help/);
-  }
-  const built = fs.readFileSync(path.join(ROOT, "src/render/blocks/staff.mjs"), "utf8");
-  assert.match(built, /data-staff-quote hidden/);
-  assert.doesNotMatch(built, /staff-help|helpTitle/);
+  // The page itself: it must answer, no help is folded under the button, and its quote line
+  // stands in the page's own markup, empty until the browser fills it.
+  await pagesSite(t);
+  const page = await visit("/staff/");
+  assert.equal(page.status, 200, "the staff page answers");
+  const body = await page.text();
+  assert.doesNotMatch(body, /About Signing In|data-staff-help/, "no help is folded under the sign-in button");
+  assert.match(body, /data-staff-quote hidden/, "the page carries its quote line, hidden and empty until the browser fills it");
 });
 
 test("with the status check on, Connect not answering keeps a session as it was for half an hour, then nothing works until it answers", async () => {
@@ -1339,7 +1338,8 @@ test("§12 staff-only caching: every private, sign-in and form answer is no-stor
   await handle(post("/api/forms/workshop-request/submit", workshopAnswers()), ip(7));
   const shipped = serverContent().editable;
   const asked = [
-    get("/api/staff/me", { cookie }), get("/api/staff/forms", { cookie }), get("/api/staff/forms/workshop-request/submissions", { cookie }),
+    get("/api/staff/me", { cookie }), get("/api/staff/forms", { cookie }),
+    get("/api/staff/forms/workshop-request/receipts", { cookie }), get("/api/staff/forms/workshop-request/delivery", { cookie }),
     get("/api/staff/edit/source?page=pg-home", { cookie }), get(`/api/staff/edit/history?target=${encodeURIComponent(HERO)}`, { cookie }),
     get("/api/staff/edits", { cookie }), get("/api/staff/edits?download=1", { cookie }), get("/api/staff/nowhere", { cookie }),
     get("/api/staff/me"), get("/api/auth/status", { cookie }), get("/api/auth/start", { json: false }), get("/api/auth/callback?state=x&code=y", { json: false }),
@@ -1350,6 +1350,7 @@ test("§12 staff-only caching: every private, sign-in and form answer is no-stor
   for (const req of asked) {
     const res = await handle(req, ip(8));
     const where = `${req.method} ${new URL(req.url).pathname}${new URL(req.url).search} (${res.status})`;
+    if (/\/(receipts|delivery)$/.test(new URL(req.url).pathname)) assert.equal(res.status, 200, `${where}: a successful answer, whose headers are the ones checked`);
     assert.equal(res.headers.get("cache-control"), "no-store", where);
     for (const h of ["netlify-cdn-cache-control", "cdn-cache-control", "netlify-cache-tag", "netlify-vary"]) assert.equal(res.headers.get(h), null, `${where}: ${h}`);
   }
@@ -1771,7 +1772,7 @@ test("item 16: an earlier version of the site comes back as the newest, words an
   const b = await saveWord(publisher, HERO, "Made-up words, version A", "Made-up words, version B");
   const list = await (await handle(get("/api/staff/versions", { cookie: editor }), ip())).json();
   assert.equal(list.ok, true);
-  assert.deepEqual(list.versions.map((x) => x.n), [b.published.n, ...list.versions.slice(1).map((x) => x.n)]);
+  assert.deepEqual(list.versions.map((x) => x.n), Array.from({ length: b.published.n }, (_, i) => b.published.n - i), "the list is every revision this test created — the page publish between the two saves included — newest first, none missing");
   assert.equal(list.versions.at(-1).n, 1);
   const restore = (cookie, n, expected) => handle(staffPost(`/api/staff/versions/${n}/restore`, { expected }, cookie), ip());
   assert.equal((await restore(editor, 1, list.expected)).status, 403);
@@ -2455,11 +2456,13 @@ test("item 9 (a): a saved word, a settings change and Refresh now clear again af
   ];
   for (const [what, address, request] of changes) {
     const tags = await tagsOf(address);             // a copy reads the revision as it was ...
+    held.set(address, tags);                        // ... and the CDN holds that copy when the change lands
     const res = await handle(request(), ctx);       // ... the change publishes and clears ...
     assert.equal(res.status, 200, `${what}: ${await res.text()}`);
-    held.set(address, tags);                        // ... and the CDN stores that copy's answer after the clearing
+    assert.ok(!held.has(address), `${what}: the clearing that comes with the change takes the held copy`);
+    held.set(address, tags);                        // a copy stored after that clearing, before the delayed second one
     await settle();
-    assert.ok(!held.has(address), `${what}: the page drawn just before the change is not kept`);
+    assert.ok(!held.has(address), `${what}: the second clearing, after the pause, takes that copy too`);
   }
 });
 
@@ -2540,13 +2543,14 @@ test("Workshop details save, preview and restore activity text without losing qu
     const id = `pg-btw-${suffix}`, address = `/join/request-a-workshop/behind-the-workshop/${suffix}/`;
     const source = await sourceOf(editor, id);
     for (const path of [`b-btw-${short}-activity/disclosure`, `b-btw-${short}-activity/preview/0`, `b-btw-${short}-quote/body/0`]) {
-      const target = `page:${id}:${path}`, row = source.find(e => e.target === target), phrase = "Example saved workshop detail.";
+      const target = `page:${id}:${path}`, row = source.find(e => e.target === target), phrase = `Example saved workshop detail ${suffix} ${path}.`;
       assert.ok(row, target); assert.equal((await saveWord(editor, target, row.current, phrase)).changed, true);
-      assert.ok((await (await visit(address)).text()).includes(phrase));
+      assert.ok((await (await visit(address)).text()).includes(phrase), `${target}: its own words render on its own page`);
       const r = await preview(editor, id); assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store"); assert.ok((await r.text()).includes(phrase));
       const historyPath = `/api/staff/edit/history?target=${encodeURIComponent(target)}`;
       const before = await (await handle(get(historyPath, {cookie:editor}), ip())).json();
       assert.equal((await saveWord(editor, target, phrase, row.current)).changed, true);
+      assert.ok(!(await (await visit(address)).text()).includes(phrase), `${target}: putting the original back removes its words from the page`);
       const after = await (await handle(get(historyPath, {cookie:editor}), ip())).json();
       assert.equal(after.versions.length, before.versions.length + 1); assert.deepEqual(after.versions.slice(1), before.versions);
     }
