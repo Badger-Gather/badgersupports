@@ -141,5 +141,6 @@ test("both service doors consult the guard before their work", () => {
   const live = fs.readFileSync(new URL("../netlify/lib/live-content.mjs", import.meta.url), "utf8");
   const refreshBody = live.slice(live.indexOf("export async function teamPhotoRefreshResponse"));
   assert.ok(refreshBody.indexOf("guardEpisode") > -1 && refreshBody.indexOf("guardEpisode") < refreshBody.indexOf("refreshTeamPhoto(body.id"), "the refresh door asks the guard before refreshing");
-  assert.ok(refreshBody.indexOf("if (!signed) return refreshRefused();") < refreshBody.indexOf("guardEpisode"), "the guard is asked only after the signature check, so junk cannot spend the budget");
+  const sigAt = refreshBody.indexOf("if (!signed) return refreshRefused();");
+  assert.ok(sigAt > -1 && sigAt < refreshBody.indexOf("guardEpisode"), "the guard is asked only after the signature check, so junk cannot spend the budget");
 });

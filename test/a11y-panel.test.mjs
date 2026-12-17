@@ -73,7 +73,7 @@ test("choices are laid on before first paint and kept under a versioned key, val
   const page = read("index.html");
   const head = page.slice(0, page.indexOf("</head>"));
   assert.ok(head.includes("bss-a11y-v1"), "the head script reads the versioned key");
-  assert.ok(head.includes("a11y-dark") && head.includes("data-a11y-text") || head.includes("a11yText"), "the head script lays the choices on the root element");
+  assert.ok(head.includes("a11y-dark") && (head.includes("data-a11y-text") || head.includes("a11yText")), "the head script lays the choices on the root element, the theme marker included");
   const js = asset("js", "accessibility.js");
   assert.ok(js.includes("bss-a11y-v1"), "the panel script keeps the same key");
   assert.ok(js.includes("showModal"), "the panel opens as a modal dialog");
