@@ -14,7 +14,7 @@ import { popStamp } from "../src/render/blocks/popup.mjs";
 import { pageValues, valueProblem, applyEdits } from "../src/shared/edits.mjs";
 import { emptyStructure, applyChange, layStructure, addMadeSections } from "../src/shared/structure.mjs";
 import { scopeFor } from "../netlify/lib/structure.mjs";
-import { popKey, popShouldShow } from "../src/client/pop-state.mjs";
+import { popKey, popShouldShow } from "../src/client/pop-state.js";
 
 const content = loadContent({ edits: {} });
 const page = (id) => content.pages.find((p) => p.id === id);

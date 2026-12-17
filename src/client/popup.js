@@ -10,7 +10,7 @@
    pop-up's id> — with the staff hint cookie set, and sees it whatever the other answers are.
    Without a working dialog the pop-up simply never opens; the page reads the same. */
 
-import { popKey, popShouldShow } from "./pop-state.mjs";
+import { popKey, popShouldShow } from "./pop-state.js";
 
 const pop = document.querySelector("[data-page-pop]");
 if (pop && typeof pop.show === "function") {
