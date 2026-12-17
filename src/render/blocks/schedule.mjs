@@ -7,7 +7,7 @@ import { link, go } from "../context.mjs";
 import { picture } from "../media.mjs";
 import { icon } from "../icons.mjs";
 import { timeUnconfirmed, calendarHref, hasCalendarTimes } from "../ics.mjs";
-import { rowsBetween, nextDated, groupByDate, dateParts, timeRange, addDays, dayRange, yearPart } from "../events.mjs";
+import { rowsBetween, nextDated, groupByDate, dateParts, timeRange, addDays, dayRange, yearPart, breakState } from "../events.mjs";
 import { eventClass, eventTags, timeContact, unavailableEvents } from "../event-status.mjs";
 
 const ARROW_L = html`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -30,6 +30,14 @@ function carousel(ctx, b) {
       <span class="sr-only" data-carousel-status aria-live="polite"></span>
     </div>
   </div>`;
+}
+
+/* The break state (Q-1506): in the empty week's place and shape — the group's own words
+   for the break when Connect sent a label, the site's words when it did not, and the day
+   sessions start again when there is one. */
+function breakEmpty(ctx, brk) {
+  const back = brk.back ? (() => { const p = dateParts(brk.back, ctx.t); return `${p.dowLong}, ${p.monLong} ${p.dom}${yearPart(brk.back, ctx.today)}`; })() : null;
+  return html`<div class="week-empty">${icon("calendar")}<p><strong>${brk.label || ctx.t("schedule.break")}</strong>${back ? html`<span>${ctx.t("schedule.breakBack", { date: back })}</span>` : ""}</p></div>`;
 }
 
 function dateBlock(ctx, date, today) {
@@ -82,6 +90,7 @@ export default {
     const today = ctx.today;
     const stale = !!ctx.data.eventsState?.stale;
     const week = stale ? [] : groupByDate(rowsBetween(src, today, days, { includeSkipped: true }));
+    const brk = stale || week.length ? null : breakState(src, today);
     // after the week: events that start after it (one that starts in the week is already in it, whatever its last day)
     const after = addDays(today, days);
     const later = stale ? [] : nextDated(src, after, Infinity).filter((r) => r.date >= after).slice(0, b.later ?? 3);
@@ -99,7 +108,7 @@ export default {
     ${stale ? unavailableEvents(ctx) : week.length ? html`<ol class="days">${week.map((d) => {
       const p = dateParts(d.date, ctx.t);
       return html`<li class="${d.date === today ? "day is-today" : "day"}" data-date="${d.date}">${dateBlock(ctx, d.date, today)}<div><h3 class="sr-only">${d.date === today ? `${ctx.t("schedule.todayPrefix")} ` : ""}${p.dowLong}, ${p.monLong} ${p.dom}${yearPart(d.date, today)}</h3><ul class="events">${d.items.map((r) => eventRow(ctx, r, { dropIn }))}</ul></div></li>`;
-    })}</ol>` : html`<div class="week-empty">${icon("calendar")}<p><strong>${ctx.t("schedule.none")}</strong><span>${ctx.t("schedule.noneMore")}</span></p></div>`}
+    })}</ol>` : brk ? breakEmpty(ctx, brk) : html`<div class="week-empty">${icon("calendar")}<p><strong>${ctx.t("schedule.none")}</strong><span>${ctx.t("schedule.noneMore")}</span></p></div>`}
     ${later.length ? html`<h3 class="later-title">${b.laterTitle || ctx.t("schedule.laterTitle")}</h3><ol class="days">${later.map((r) => html`<li class="day" data-date="${r.date}">${dateBlock(ctx, r.date, today)}<div><ul class="events">${eventRow(ctx, r, { withDate: true, dropIn })}</ul></div></li>`)}</ol>` : ""}
     ${b.connect ? html`<p class="week-foot">${go(ctx, b.connect.href, b.connect.label, "calendar")}</p>` : ""}
   </div>

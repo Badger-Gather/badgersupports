@@ -122,6 +122,7 @@ export function rowsBetween(src, from, days, { includeSkipped = false } = {}) {
       if (e.weekday !== w) continue;
       if (e.from && date < e.from) continue;
       if (e.until && date > e.until) continue;
+      if (inBreak(e, date)) continue;
       if ((e.skip || []).includes(date)) {
         if (includeSkipped) out.push(row(src, e, date, true));
         continue;
@@ -160,6 +161,38 @@ export function lastDated(src, before, count, which = null, now = null) {
     .map((e) => row(src, e, e.date))
     .sort((a, b) => chronological(b, a))
     .slice(0, count);
+}
+
+/* Whether `date` falls inside one of an entry's breaks (Q-1506). A break swallows the
+   session whole — unlike a skipped date it never shows as a cancellation, because the
+   group is not meeting at all, not meeting somewhere else. */
+export const inBreak = (e, date) => (e.breaks || []).some((b) => b.from <= date && date <= b.until);
+
+/* The break a source's recurring entries are in on `today`, and the day sessions start
+   again (Q-1506): the earliest break covering today across the entries, with the first
+   session date after it — each entry's own weekday, bounds, skipped dates and further
+   breaks honoured, so the day named is a day a session really happens. For the winter
+   instance that day is Monday 1 February 2027, the spring start. Null when no entry is
+   on a break today. */
+export function breakState(src, today, which = null) {
+  const keep = wanted(which);
+  const entries = (src.recurring || []).filter(keep);
+  let cur = null;
+  for (const e of entries) for (const b of e.breaks || []) {
+    if (b.from <= today && today <= b.until && (!cur || b.from < cur.from)) cur = b;
+  }
+  if (!cur) return null;
+  let back = null;
+  for (const e of entries) {
+    let d = addDays(cur.until, 1);
+    if (e.from && d < e.from) d = e.from;
+    for (let guard = 0; guard < 370; guard++) {
+      if (e.until && d > e.until) break;
+      if (weekday(d) === e.weekday && !(e.skip || []).includes(d) && !inBreak(e, d)) { if (!back || d < back) back = d; break; }
+      d = addDays(d, 1);
+    }
+  }
+  return { label: cur.label || null, from: cur.from, until: cur.until, back };
 }
 
 export function groupByDate(rows) {

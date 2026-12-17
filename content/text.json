@@ -420,6 +420,16 @@
       "text": "Peer support groups and craft nights show up here as soon as they are scheduled.",
       "where": "Second line under an empty week in the timetable."
     },
+    "schedule.break": {
+      "group": "home",
+      "text": "Peer support groups are on a break this week.",
+      "where": "In the timetable, in place of the empty week, while a peer support group break set in Connect covers today and the group sent no words of its own for it."
+    },
+    "schedule.breakBack": {
+      "group": "home",
+      "text": "They start again on {{date}}.",
+      "where": "Under the break line in the timetable: the first day a peer support group meets after the break."
+    },
     "program.upcomingLabel": {
       "group": "home",
       "text": "Next Dates",
