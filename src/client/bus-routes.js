@@ -385,6 +385,7 @@ if (root) {
   const rowsBox = root.querySelector("[data-bus-addresses]");
   const addBtn = root.querySelector("[data-bus-add]");
   const addrStatus = root.querySelector("[data-bus-addr-status]");
+  const addrLive = root.querySelector("[data-bus-addr-live]");
   const addrResults = root.querySelector("[data-bus-address-results]");
   const MAX = 5;
   const rows = () => [...rowsBox.querySelectorAll("[data-bus-row]")];
@@ -525,7 +526,6 @@ if (root) {
     let body = null;
     try { body = await fetchDeps(allIds); } catch { body = null; }
     addrStatus.textContent = "";
-    addrStatus.textContent = "";
     endLoad();
     let placedAt = 0;
     outcomes.forEach((p) => {
@@ -554,6 +554,21 @@ if (root) {
       if (!shown) card.append(el("p", "bus-none", t("explore.bus.noneToday")));
       addrResults.append(card);
     });
+    /* The completion announcement (screen-reader audit HIGH-1, Q-1509): the visible
+       status line above is cleared, as it always was, so nothing on screen changes;
+       the sr-only live line beside it says the results have arrived, and how many of
+       the addresses were placed, the way the site's other dynamic surfaces announce
+       their results. It is set after the cards stand, so a reader who moves to the
+       results finds them there. */
+    if (addrLive) {
+      const failed = outcomes.filter((o) => o.error).length;
+      const placedCount = outcomes.length - failed;
+      addrLive.textContent = !placedCount
+        ? (outcomes.length === 1 ? t("explore.bus.doneNoneOne") : t("explore.bus.doneNone", { total: outcomes.length }))
+        : failed
+          ? t("explore.bus.doneSome", { placed: placedCount, total: outcomes.length })
+          : (outcomes.length === 1 ? t("explore.bus.doneOne") : t("explore.bus.doneAll", { n: outcomes.length }));
+    }
     addrResults.scrollIntoView({ block: "nearest" });
   });
 

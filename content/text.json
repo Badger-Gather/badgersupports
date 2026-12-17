@@ -5532,6 +5532,31 @@
       "text": "Working out the bus routes…",
       "where": "On the Bus Route Explorer: the status while the comparison runs."
     },
+    "explore.bus.doneOne": {
+      "group": "explore",
+      "text": "Bus results are ready for 1 address.",
+      "where": "On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes for one placed address. It is not shown as text."
+    },
+    "explore.bus.doneAll": {
+      "group": "explore",
+      "text": "Bus results are ready for {{n}} addresses.",
+      "where": "On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and every address was placed. It is not shown as text."
+    },
+    "explore.bus.doneSome": {
+      "group": "explore",
+      "text": "Bus results are ready for {{placed}} of {{total}} addresses. The rest could not be placed — each one's card says what to check.",
+      "where": "On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and at least one address could not be placed. It is not shown as text."
+    },
+    "explore.bus.doneNone": {
+      "group": "explore",
+      "text": "None of the {{total}} addresses could be placed. Each result card says what to check.",
+      "where": "On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and no address could be placed. It is not shown as text."
+    },
+    "explore.bus.doneNoneOne": {
+      "group": "explore",
+      "text": "The address could not be placed. The result card says what to check.",
+      "where": "On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and the one address could not be placed. It is not shown as text."
+    },
     "explore.bus.notFound": {
       "group": "explore",
       "text": "No match near Madison for “{{q}}”. Add a street number and street in Madison and try again.",

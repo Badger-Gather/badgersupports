@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1328 keys. Keys are permanent. Required text cannot be published empty; a
+1333 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -1924,7 +1924,7 @@ the site adds the markup.
 | `search.kind.question` | Question — opens the answer on its page | On the search page: the label on a result that is a question, above its wording. |  |
 | `search.scope` | This searches the words on this website’s pages and its resources. Resources also have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (88)
+### Explore Campus (93)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1973,6 +1973,11 @@ the site adds the markup.
 | `explore.bus.looking` | Looking up the addresses… | On the Bus Route Explorer: the status while addresses are being placed. |  |
 | `explore.bus.lookingCount` | Looking up address {{n}} of {{total}}… | On the Bus Route Explorer: the status while each address is being placed, when more than one address was given. | `{{n}}` `{{total}}` |
 | `explore.bus.working` | Working out the bus routes… | On the Bus Route Explorer: the status while the comparison runs. |  |
+| `explore.bus.doneOne` | Bus results are ready for 1 address. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes for one placed address. It is not shown as text. |  |
+| `explore.bus.doneAll` | Bus results are ready for {{n}} addresses. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and every address was placed. It is not shown as text. | `{{n}}` |
+| `explore.bus.doneSome` | Bus results are ready for {{placed}} of {{total}} addresses. The rest could not be placed — each one's card says what to check. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and at least one address could not be placed. It is not shown as text. | `{{placed}}` `{{total}}` |
+| `explore.bus.doneNone` | None of the {{total}} addresses could be placed. Each result card says what to check. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and no address could be placed. It is not shown as text. | `{{total}}` |
+| `explore.bus.doneNoneOne` | The address could not be placed. The result card says what to check. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and the one address could not be placed. It is not shown as text. |  |
 | `explore.bus.notFound` | No match near Madison for “{{q}}”. Add a street number and street in Madison and try again. | On the Bus Route Explorer: when an address cannot be placed. | `{{q}}` |
 | `explore.bus.lookupFailed` | The address lookup is not answering just now, so “{{q}}” could not be placed. Try again. | On the Bus Route Explorer: when the address lookup service itself fails while placing an address — the address the visitor typed is not the problem. | `{{q}}` |
 | `explore.bus.outsideArea` | “{{q}}” matched {{place}}, which is outside the Madison area this explorer covers. Check the address and try again. | On the Bus Route Explorer: when an address resolves to a place outside the area the comparison covers, so no comparison is run for it. | `{{q}}` `{{place}}` |
