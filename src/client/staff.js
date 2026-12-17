@@ -916,7 +916,7 @@ function previewBox() {
 
 /* One page's sections: move them with the arrows and save the order; copy, retire, put back and add each save at
    once. Every change names the version of the pages it started from, as the pages part does. */
-const SECTION_ERRORS = { "section.head": "head", "section.kind": "kind", "section.linked": "linked", "section.words": "words", "section.title": "title" };
+const SECTION_ERRORS = { "section.head": "head", "section.kind": "kind", "section.linked": "linked", "section.words": "words", "section.title": "title", "section.notice": "notice", "section.link": "link", "section.window": "window" };
 function sectionsBox(me, changed) {
   const heading = el("h3", { id: "staff-sections-h", tabIndex: -1 });
   const pageBar = el("div", { className: "staff-actions" });
@@ -993,12 +993,26 @@ function sectionsBox(me, changed) {
       }));
   }
   function addForm() {
+    const kind = choice([["text", t("staff.sections.kind.text")], ["banner", t("staff.sections.kind.announcement")], ["popup", t("staff.sections.kind.popup")]], "text");
     const title = textInput(), words = el("textarea", { rows: 4 });
+    const text = textInput(), linkLabel = textInput(), linkHref = textInput();
+    const starts = el("input", { type: "datetime-local" }), ends = el("input", { type: "datetime-local" });
     const after = choice(now.sections.map((x) => [x.id, named(x)]).filter((_, i) => i >= now.sections.reduce((n, x, k) => (x.head ? k : n), 0)), now.sections.at(-1)?.id || "");
     const go = el("button", { type: "submit", className: "btn", textContent: t("staff.sections.add.button") });
+    const textFields = el("div", {}, field(t("staff.sections.field.title"), title), field(t("staff.sections.field.words"), words));
+    const noticeFields = el("div", { hidden: true },
+      field(t("staff.sections.field.text"), text), field(t("staff.sections.field.linkLabel"), linkLabel), field(t("staff.sections.field.linkHref"), linkHref),
+      field(t("staff.sections.field.starts"), starts), field(t("staff.sections.field.ends"), ends));
+    kind.addEventListener("change", () => { const notice = kind.value !== "text"; textFields.hidden = notice; noticeFields.hidden = !notice; });
     const f = el("form", { className: "staff-add" }, el("h4", { textContent: t("staff.sections.add.title") }),
-      field(t("staff.sections.field.title"), title), field(t("staff.sections.field.words"), words), field(t("staff.sections.field.after"), after), el("div", { className: "staff-actions" }, go));
-    f.addEventListener("submit", async (e) => { e.preventDefault(); await send(go, { action: "sectionAdd", title: title.value, words: words.value, after: after.value }, t("staff.sections.done.add")); });
+      field(t("staff.sections.field.kind"), kind), textFields, noticeFields, field(t("staff.sections.field.after"), after), el("div", { className: "staff-actions" }, go));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const change = kind.value === "text"
+        ? { action: "sectionAdd", title: title.value, words: words.value, after: after.value }
+        : { action: "sectionAdd", kind: kind.value, text: text.value, linkLabel: linkLabel.value, linkHref: linkHref.value, startsAt: starts.value, endsAt: ends.value, after: after.value };
+      await send(go, change, t("staff.sections.done.add"));
+    });
     return f;
   }
   function draw(focus) {
