@@ -156,3 +156,45 @@ test("GTFS times past midnight are seconds on the same service day", () => {
   assert.equal(gtfsSeconds("08:05:00"), 8 * 3600 + 300);
   assert.equal(gtfsSeconds(""), null);
 });
+
+test("Q-1458 T13-M8: stop_times columns are read by header name, not position", () => {
+  const reordered = [
+    "stop_sequence,stop_id,departure_time,arrival_time,trip_id",
+    "1,a1,08:00:00,08:00:00,t1", "2,a2,08:05:00,08:05:00,t1", "3,a3,08:09:00,08:09:00,t1",
+    "1,a1,09:00:00,09:00:00,t2", "2,a2,09:05:00,09:05:00,t2", "3,a3,09:09:00,09:09:00,t2",
+    "1,a1,10:00:00,10:00:00,t3", "2,a2,10:07:00,10:07:00,t3", "3,a3,10:11:00,10:11:00,t3",
+    "1,b1,11:00:00,11:00:00,t4", "2,a2,11:06:00,11:06:00,t4",
+  ].join("\n");
+  const out = buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt: reordered, shapesTxt, calendarTxt, calendarDatesTxt, feedInfoTxt, panels: [] });
+  assert.deepEqual(out.schedule.patterns, schedule.patterns, "a reordered stop_times.txt builds the same patterns");
+  assert.deepEqual(out.schedule.trips, schedule.trips, "a reordered stop_times.txt builds the same trips");
+});
+
+test("Q-1458 T13-M9: a service named only by calendar_dates keeps its trips", () => {
+  const trips2 = tripsTxt + "\nt5,RA,hol,ALPHA EAST,0,shp-a";
+  const times2 = stopTimesTxt + "\nt5,12:00:00,12:00:00,a1,1\nt5,12:05:00,12:05:00,a2,2\nt5,12:09:00,12:09:00,a3,3";
+  const dates2 = calendarDatesTxt + "\nhol,20260704,1";
+  const out = buildTransitData({ stopsTxt, routesTxt, tripsTxt: trips2, stopTimesTxt: times2, shapesTxt, calendarTxt, calendarDatesTxt: dates2, feedInfoTxt, panels: [] });
+  const hol = out.schedule.services.find((s) => s.id === "hol");
+  assert.ok(hol, "the exception-only service gets a service row");
+  assert.deepEqual(hol.days, [0, 0, 0, 0, 0, 0, 0], "it has no weekly pattern");
+  const t5 = out.schedule.trips.find((t) => t.id === "t5");
+  assert.ok(t5, "the exception-only trip is carried, not dropped");
+  assert.equal(t5.service, out.schedule.services.indexOf(hol));
+  assert.deepEqual(out.schedule.exceptions["2026-07-04"], [[out.schedule.services.indexOf(hol), 1]], "its added day is recorded");
+});
+
+test("Q-1458 T13-16: thinning measures distance to the segment, not its line", () => {
+  const pts = [
+    { lat: 43.070, lon: -89.410 }, { lat: 43.070, lon: -89.390 }, { lat: 43.070, lon: -89.400 },
+  ];
+  const out = simplifyShape(pts, 15);
+  assert.equal(out.length, 3, "a point beyond the segment end is far from the segment even on its line extension");
+});
+
+test("Q-1458 T13-17: one reference latitude projects a whole shape", () => {
+  const refCos = Math.cos(44 * Math.PI / 180);
+  const pts = [43, 44, 45].map((lat) => ({ lat, lon: -89 + (lat - 43) / refCos }));
+  const out = simplifyShape(pts, 15);
+  assert.equal(out.length, 2, "points collinear under one consistent projection thin to the endpoints");
+});
