@@ -72,7 +72,7 @@ export function htmlTemplates(src) {
     while (i < src.length && depth > 0) {
       const c = src[i];
       if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
-      if (c === "/" && src[i + 1] === "*") { i = src.indexOf("*/", i + 2) + 2; continue; }
+      if (c === "/" && src[i + 1] === "*") { const end = src.indexOf("*/", i + 2); i = end < 0 ? src.length : end + 2; continue; }
       if (c === '"' || c === "'") { skipString(c); continue; }
       if (c === "`") { readTemplate(/html\s*$/.test(src.slice(Math.max(0, i - 8), i))); continue; }
       if (c === "{") depth++;

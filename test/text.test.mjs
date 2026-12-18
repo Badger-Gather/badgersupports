@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import url from "node:url";
+import { spawnSync } from "node:child_process";
 import { textProblems, resolveText } from "../src/shared/text.mjs";
-import { editableReport, sourceProblems } from "../ops/editable.mjs";
+import { editableReport, htmlTemplates, sourceProblems } from "../ops/editable.mjs";
 import { build, ROOT } from "../ops/build.mjs";
 
 const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url)));
@@ -49,6 +52,31 @@ test("an attribute is not a word, and a word beside one is still caught (calibra
   // An attribute a person hears still fails, even as a bare fragment with no tag around it:
   // the fix is a category (assignments are markup), not a pass for attribute values.
   assert.equal(sourceProblems("x.mjs", 'const a = html` aria-label="Close menu"`;').length, 1);
+});
+
+test("an unterminated block comment keeps the editable scanner moving (T13-M4, Q-1462)", () => {
+  // A terminated comment is still skipped, and the template after it is still found.
+  assert.deepEqual(htmlTemplates("/* c */ const a = html`<p>Hello</p>`;"), ["<p>Hello</p>"]);
+  // The unterminated cases run in a child process with a timeout guard: before the fix the
+  // scanner reset its index to 1 when indexOf found no "*/", so the plain case looped forever
+  // (a synchronous loop no in-process test timeout can interrupt) and the interpolated case
+  // recursed until the stack overflowed. The child must finish, not be killed by the timeout.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bss-editable-unterminated-"));
+  const probe = path.join(dir, "probe.mjs");
+  const editable = url.pathToFileURL(path.join(ROOT, "ops", "editable.mjs")).href;
+  fs.writeFileSync(probe, [
+    `import { htmlTemplates, sourceProblems } from ${JSON.stringify(editable)};`,
+    "console.log(JSON.stringify({",
+    '  plain: htmlTemplates("const x = /[/*]/;"),',
+    '  interp: sourceProblems("x.mjs", "const a = html`<p>${ /[/*]/ }</p>`;"),',
+    '  unterminated: htmlTemplates("/* unterminated"),',
+    "}));",
+    "",
+  ].join("\n"));
+  const r = spawnSync(process.execPath, [probe], { encoding: "utf8", timeout: 5000 });
+  assert.equal(r.error?.code ?? null, null, "the scan terminated within 5 seconds, not by timeout");
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim()), { plain: [], interp: [], unterminated: [] });
 });
 
 test("a published text edit reaches the built page", async () => {
