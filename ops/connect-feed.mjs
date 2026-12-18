@@ -88,7 +88,7 @@ export function feedRuleProblems(rules, places) {
   for (const s of rules.series || []) {
     if (!/^[a-z0-9-]+$/.test(s?.id || "") || ids.has(s.id)) out.push(`series: each has its own id, in lower case`);
     ids.add(s?.id);
-    if (!s?.words?.length) out.push(`series ${s?.id}: needs words to match in an event's title`);
+    if (!Array.isArray(s?.words) || !s.words.length || s.words.some((w) => typeof w !== "string")) out.push(`series ${s?.id}: needs words to match in an event's title`);
   }
   if (rules.weekly?.place && !places[rules.weekly.place]) out.push(`weekly.place "${rules.weekly.place}" is not a room in content/places/`);
   for (const r of rules.rooms || []) if (!places[r?.place]) out.push(`rooms: "${r?.place}" is not a room in content/places/`);
@@ -116,7 +116,7 @@ export function roomFor(rules, room) {
 
 function seriesFor(rules, title) {
   const w = words(title);
-  return (rules.series || []).find((s) => (s.words || []).some((p) => w.includes(words(p)))) || null;
+  return (rules.series || []).find((s) => (Array.isArray(s.words) ? s.words : []).some((p) => w.includes(words(p)))) || null;
 }
 
 /* Connect's two lists as the site's event source (src/render/events.mjs): recurring rows from the
@@ -166,12 +166,13 @@ export function mapEvents(reply, rules) {
       else dropped.push(`event ${e.id} (${e.date}): end date ${e.endDate} is more than ${LONGEST_DAYS} days on, so it shows on its first day only`);
     } else if (DAY.test(e.endDate || "") && e.endDate < e.date) dropped.push(`event ${e.id} (${e.date}): end date ${e.endDate} is before it starts, so it shows on its first day only`);
     if (past && DAY.test(reply.today || "") && (endDate || e.date) >= reply.today) { dropped.push(`event ${e.id} (${e.date}): listed as recent but not over before today`); continue; }
-    seen.add(e.id);
     // A row needs a start time to sit in the timetable; an event saved without one is left out.
     if (!HM.test(e.start || "")) { dropped.push(`event ${e.id} (${e.date}): no start time`); continue; }
-    const t = rules.types?.[e.type] || { program: rules.otherProgram || "other" };
+    seen.add(e.id);
+    const typeRule = rules.types && Object.hasOwn(rules.types, e.type) ? rules.types[e.type] : undefined;
+    const t = typeRule || { program: rules.otherProgram || "other" };
     const s = seriesFor(rules, e.title);
-    if (!rules.types?.[e.type]) {
+    if (!typeRule) {
       const type = e.type ? String(e.type).slice(0, 40) : "(no type)";
       const shown = unknown.get(type) || new Map();
       const program = s?.program || t.program;

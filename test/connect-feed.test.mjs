@@ -144,6 +144,41 @@ test("item 12: an event type the rules file does not name is named, with its eve
   assert.deepEqual(mapEvents({ ...EVENTS, events: [EVENTS.events[3]] }, RULES).unnamed, [], "an event left out is not listed twice");
 });
 
+/* Q-1455 (CodeRabbit PR #13, T13-9): an id is reserved only once its row is kept. A first row with no start
+   time is left out; a later valid row with the same id is the event, not a duplicate. */
+test("an event id is reserved only after its row passes validation (Q-1455 T13-9)", () => {
+  const rows = [
+    { id: "dup1", type: "craft", title: "First row, no time yet", short: "", date: "2026-10-21", endDate: "2026-10-21", start: "", end: "", room: "", full: false },
+    { id: "dup1", type: "craft", title: "Second row, valid", short: "", date: "2026-10-22", endDate: "2026-10-22", start: "17:00", end: "18:00", room: "", full: false },
+  ];
+  const { events, dropped } = mapEvents({ ...EVENTS, weekly: [], events: rows }, RULES);
+  assert.deepEqual(events.dated.map((e) => [e.id, e.title]), [["connect-dup1", "Second row, valid"]]);
+  assert.deepEqual(dropped, ["event dup1 (2026-10-21): no start time"]);
+});
+
+/* Q-1455 (CodeRabbit PR #13, T13-10): series words must be a list of phrases. A single string (or a list
+   holding a non-string) is a rules problem named by feedRuleProblems, and mapping never throws on it. */
+test("series words that are not a list of phrases are a rules problem, never a throw (Q-1455 T13-10)", () => {
+  const places = loadContent().places;
+  for (const words of ["Dog", [42], []]) {
+    const bad = { ...RULES, series: [{ id: "dogs-on-call", words }] };
+    assert.match(feedRuleProblems(bad, places).join(), /series dogs-on-call: needs words to match/, `words=${JSON.stringify(words)}`);
+    assert.doesNotThrow(() => mapEvents({ ...EVENTS, weekly: [], events: [EVENTS.events[0]] }, bad));
+  }
+});
+
+/* Q-1455 (CodeRabbit PR #13, T13-11): only a type the rules file itself names counts as configured. A type
+   that merely exists on Object.prototype (constructor, toString) is unnamed and shown as other. */
+test("an event type found only on Object.prototype is not a configured type (Q-1455 T13-11)", () => {
+  const night = (id, type) => ({ id, type, title: "An example evening", short: "", date: "2026-10-25", endDate: "2026-10-25", start: "18:00", end: "19:00", room: "", full: false });
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [night("p1", "constructor"), night("p2", "toString")] }, RULES);
+  assert.deepEqual(r.unnamed, [
+    { type: "constructor", shown: [{ program: "other", events: ["p1"] }] },
+    { type: "toString", shown: [{ program: "other", events: ["p2"] }] },
+  ]);
+  assert.deepEqual(r.events.dated.map((e) => e.program), ["other", "other"]);
+});
+
 /* The five types the 12 November 2026 publish found unnamed (11 events shown as other) are named in the
    shipped rules: each maps to the Other program, and the two with a page of their own link to it the way
    their series already did. An event of any of the five is no longer reported unnamed. */
