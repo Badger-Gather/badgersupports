@@ -34,10 +34,18 @@ export const ROOM_MAPS = {
   "room-sac-multipurpose-map.png": { from: "room-sac-4th-floor-map.png", seed: [100, 700], room: [16, 481, 206, 723] },
 };
 
+// The fixed boxes below (MARKED and every ROOM_MAPS room) were measured on this one plan size, and
+// at() indexes the raw buffer as 3-channel. Any other size or channel count would apply those boxes
+// to the wrong pixels, so drawRoomMap refuses it instead of writing a wrong map (Q-1464, T13-12).
+const PLAN_W = 1280, PLAN_H = 766, PLAN_CHANNELS = 3;
+
 const clamp = (v) => Math.max(0, Math.min(1, v));
 
 export async function drawRoomMap(parentBuf, spec) {
   const { data, info } = await sharp(parentBuf, { failOn: "error" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (info.width !== PLAN_W || info.height !== PLAN_H || info.channels !== PLAN_CHANNELS || data.length !== PLAN_W * PLAN_H * PLAN_CHANNELS) {
+    throw new Error(`the floor plan is ${info.width}x${info.height} with ${info.channels} channel(s) (${data.length} bytes), not the ${PLAN_W}x${PLAN_H} ${PLAN_CHANNELS}-channel plan the room boxes were measured on: the plan changed`);
+  }
   const W = info.width, H = info.height, px = Buffer.from(data);
   const at = (x, y) => (y * W + x) * 3;
 
