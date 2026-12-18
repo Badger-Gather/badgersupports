@@ -18,6 +18,7 @@ import url from "node:url";
 import zlib from "node:zlib";
 import { buildTransitData } from "./transit.mjs";
 import { isDirect } from "./direct.mjs";
+import { replaceFilesSync } from "./atomic-write.mjs";
 
 const ROOT = path.join(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const GTFS_URL = "https://transitdata.cityofmadison.com/GTFS/mmt_gtfs.zip";
@@ -69,8 +70,12 @@ export async function refreshTransit({ fetchImpl = fetch, dir = path.join(ROOT, 
   const { client, schedule } = buildTransitData({ ...files, panels });
   const downloaded = new Date().toISOString().slice(0, 10);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "transit-data.json"), JSON.stringify({ downloaded, ...client }) + "\n");
-  fs.writeFileSync(path.join(dir, "schedule.json"), JSON.stringify({ downloaded, ...schedule }) + "\n");
+  /* The two artifacts are one generation: the build reads them independently, so they are
+     staged together and replaced together — a failed refresh never leaves a mixed pair. */
+  replaceFilesSync([
+    { file: path.join(dir, "transit-data.json"), data: JSON.stringify({ downloaded, ...client }) + "\n" },
+    { file: path.join(dir, "schedule.json"), data: JSON.stringify({ downloaded, ...schedule }) + "\n" },
+  ]);
   return { client, schedule };
 }
 

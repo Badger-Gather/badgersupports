@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import { isDirect } from "./direct.mjs";
+import { writeFileAtomicSync } from "./atomic-write.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const API = "https://public.enroll.wisc.edu";
@@ -144,7 +145,7 @@ export async function pullCourses({ log = () => {} } = {}) {
 if (isDirect(import.meta.url)) {
   try {
     const file = await pullCourses({ log: (s) => console.log(s) });
-    fs.writeFileSync(path.join(ROOT, "content/fixtures/courses.json"), JSON.stringify(file, null, 2) + "\n");
+    writeFileAtomicSync(path.join(ROOT, "content/fixtures/courses.json"), JSON.stringify(file, null, 2) + "\n");
     console.log(`courses: wrote ${file.courses.length} mapped courses to content/fixtures/courses.json`);
   } catch (e) {
     console.error(`courses: pull failed, the data file is unchanged: ${e.message}`);

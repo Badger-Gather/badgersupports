@@ -28,6 +28,7 @@ import { SETTING_CHECKS, cleanHubEvent } from "../src/shared/structure.mjs";
 import { placeProblems } from "../src/render/places.mjs";
 import { hubEventProblems } from "../src/render/hubevents.mjs";
 import { finish } from "./finish.mjs";
+import { replaceFilesSync } from "./atomic-write.mjs";
 
 export const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 
@@ -87,7 +88,8 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   const shown = path.relative(root, bundlePath) || bundlePath;
   if (!fs.existsSync(bundlePath)) throw new Error(`there is no records file at ${shown} — download it from the staff page first (Words part, "Download the Records File") and save it there.`);
   let bundle;
-  try { bundle = JSON.parse(fs.readFileSync(bundlePath, "utf8")); }
+  let bundleText;
+  try { bundleText = fs.readFileSync(bundlePath, "utf8"); bundle = JSON.parse(bundleText); }
   catch (e) { throw new Error(`the records file at ${shown} cannot be read: ${e.message}`); }
 
   const before = readTree(root);
@@ -117,12 +119,18 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   }
   if (refused.length) throw stop(refused.map((p) => `the build's checks refuse the written record: ${p}`));
 
-  const written = [];
-  const put = (rel, obj, raw) => { fs.writeFileSync(path.join(root, rel), stringifyLike(raw, obj)); written.push(rel); };
+  /* Every target's complete new content is staged first and the files are replaced
+     together (ops/atomic-write.mjs): a write that fails part-way leaves each target
+     holding its previous content — never a truncated or half-updated recovery file —
+     so the write-back can simply be run again. */
+  const targets = [];
+  const put = (rel, obj, raw) => targets.push({ file: path.join(root, rel), rel, data: stringifyLike(raw, obj) });
   if (bundle.settings) put("content/site.json", merged.site, before.raws.site);
   if (bundle.mood) put("content/widgets/mood.json", merged.mood, before.raws.mood);
   if (bundle.events) put("content/hub-events.json", merged.hub, before.raws.hub);
   if (bundle.rooms) for (const id of Object.keys(bundle.rooms)) put(`content/places/${before.placeFiles[id]}`, merged.places[id], before.raws.places[id]);
+  replaceFilesSync(targets);
+  const written = targets.map((t) => t.rel);
 
   /* Read back and prove it: every record now stands in its file as the bundle holds it, and
      nothing the bundle does not name has moved — the settings' other words, the mood file's
@@ -141,8 +149,20 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     const kept = (hub) => (hub.events || []).filter((e) => !(e.id in bundle.events));
     if (after.hub.about !== before.hub.about || after.hub.schema !== before.hub.schema || !sameJson(kept(after.hub), kept(before.hub))) verify.push("content/hub-events.json: something outside the saved events changed while writing");
   }
-  if (verify.length) throw stop([...verify.map((p) => `written, but not proved: ${p}`), `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`]);
+  const standingPath = path.join(root, "content/records.json");
+  const external = path.resolve(bundlePath) !== path.resolve(standingPath);
+  if (verify.length) {
+    /* The build's standing check looks only in content/ (recordsStandingProblems below),
+       so an external records file whose write-back wrote files it could not prove would
+       be invisible to it. Leave the bundle standing where the build looks, so the next
+       build refuses instead of publishing over unproved files. */
+    if (external) { try { fs.copyFileSync(bundlePath, standingPath); } catch { /* the stop below still names the kept records file */ } }
+    throw stop([...verify.map((p) => `written, but not proved: ${p}`), `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`]);
+  }
 
+  /* A standing copy left by an earlier unproved write-back of this same bundle has now
+     been proved; take it out with the bundle itself. */
+  if (external && fs.existsSync(standingPath) && fs.readFileSync(standingPath, "utf8") === bundleText) fs.rmSync(standingPath);
   fs.rmSync(bundlePath);
   const records = [
     ...(bundle.settings ? ["the site settings"] : []),
@@ -155,19 +175,29 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   return { written, records };
 }
 
-/* What a build says about a records file still standing in content/: nothing when there is
-   none; otherwise the reasons it must not be built over — the records the files do not hold
-   (the write-back was skipped), or the file itself left standing after its write-back. */
-export function recordsStandingProblems(root = ROOT) {
-  const p = path.join(root, "content/records.json");
-  if (!fs.existsSync(p)) return [];
-  let bundle;
-  try { bundle = JSON.parse(fs.readFileSync(p, "utf8")); }
-  catch { return ["content/records.json cannot be read — run node ops/write-back.mjs to write its records into the files, or take the file out."]; }
-  const files = readTree(root);
-  const stale = staleRecords(files, bundle, { media: mediaIds(root), places: files.places });
-  if (!stale.length) return ["content/records.json is still in the site, but its records already stand in the files — take it out (a finished write-back removes it) and build again."];
-  return [`content/records.json: the files do not hold ${stale.length === 1 ? "this saved record" : `these ${stale.length} saved records`}: ${stale.map((s) => s.label).join(", ")}. Run node ops/write-back.mjs to write them into the files before building, or this publish leaves the files stale.`];
+/* What a build says about a records file still standing: nothing when there is none;
+   otherwise the reasons it must not be built over — the records the files do not hold
+   (the write-back was skipped), or the file itself left standing after its write-back.
+   The build asks about the standing content/records.json; a caller that ran a write-back
+   from an external FILE names that file too, so a bundle outside content/ is checked
+   against the files instead of being invisible here. */
+export function recordsStandingProblems(root = ROOT, bundleFile = null) {
+  const standing = path.join(root, "content/records.json");
+  const paths = [standing];
+  if (bundleFile) { const abs = path.resolve(bundleFile); if (abs !== path.resolve(standing)) paths.push(abs); }
+  const problems = [];
+  for (const p of paths) {
+    if (!fs.existsSync(p)) continue;
+    const shown = p === standing ? "content/records.json" : (path.relative(root, p) || p);
+    let bundle;
+    try { bundle = JSON.parse(fs.readFileSync(p, "utf8")); }
+    catch { problems.push(`${shown} cannot be read — run node ops/write-back.mjs to write its records into the files, or take the file out.`); continue; }
+    const files = readTree(root);
+    const stale = staleRecords(files, bundle, { media: mediaIds(root), places: files.places });
+    if (!stale.length) problems.push(`${shown} is still in the site, but its records already stand in the files — take it out (a finished write-back removes it) and build again.`);
+    else problems.push(`${shown}: the files do not hold ${stale.length === 1 ? "this saved record" : `these ${stale.length} saved records`}: ${stale.map((s) => s.label).join(", ")}. Run node ops/write-back.mjs to write them into the files before building, or this publish leaves the files stale.`);
+  }
+  return problems;
 }
 
 if (isDirect(import.meta.url)) {
