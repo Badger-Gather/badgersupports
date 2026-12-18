@@ -173,6 +173,15 @@ test('non-string identities are isolated before rendering or generating paths', 
   }
 });
 test('an unavailable editorial store never resurrects opted-out built profiles', async () => {
+  /* Seed a baked profile into the snapshot first (T11-26): with an empty snapshot roster
+     this test could pass even if the broken-store path resurrected built profiles, because
+     there would be nothing to resurrect. */
+  const baked = mapTeam({ people: [structuredClone(PERSON)] }).team;
+  assert.equal(baked.people.length, 1, 'the seeded snapshot roster carries the baked profile (T11-26)');
+  assert.equal(baked.people[0].name, PERSON.name);
+  const seeded = structuredClone(SERVER);
+  seeded.render.team = structuredClone(baked); seeded.render.data.team = structuredClone(baked);
+  useContent(seeded);
   reply.publicTeam.people = []; useStore({ kind: 'broken', get: async () => { throw new Error('store unavailable'); }, set: async () => { throw new Error('store unavailable'); } });
   const list = await quietly(() => get('/about/our-team/')); assert.equal(list.headers.get('cache-control'), 'no-store'); assert.doesNotMatch(await list.text(), /Avery Example/);
   const profile = await quietly(() => get('/about/our-team/avery-example/')); assert.equal(profile.status, 503); assert.doesNotMatch(await profile.text(), /Avery Example/);
@@ -252,7 +261,10 @@ test('the resources fallback ends after days, not minutes (PF-11): past it the c
   const held = await quietly(() => sharedNow(SERVER.render));
   assert.equal(held.resources.value.resources.length, baseResources.resources.length, 'inside its days, the last good list still stands');
   assert.equal(held.resources.unavailable, false);
-  clock += RESOURCES_FALLBACK_MS; forgetShared();
+  /* Independent elapsed time (T11-27): three days spelled out here, not the implementation's
+     RESOURCES_FALLBACK_MS constant, so a wrong constant in the implementation cannot make
+     this test advance exactly to its own (wrong) boundary and pass. */
+  clock += 3 * 24 * 60 * 60_000 + 1; forgetShared();
   const gone = await quietly(() => sharedNow(SERVER.render));
   assert.equal(gone.resources.unavailable, true, 'past three days of outage the catalogue no longer presents itself as current');
   assert.equal(gone.resources.value.resources.length, 0);
