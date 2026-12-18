@@ -45,13 +45,24 @@ export function connectConfig() {
   return cfg && ssoSecret.length >= 32 ? { ...cfg, ssoSecret, statusCheck: process.env.CONNECT_SESSION_STATUS === "on" } : null;
 }
 
+/* Connect's address must be https, except on this machine: a plain-http address is accepted only
+   for a loopback host (the local rig), never for a host the signed calls would cross a network to
+   reach (Q-1472: PR #14 T14-M8, PR #13 T13-S1). */
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+export function connectUrlAllowed(url) {
+  if (!/^https?:\/\/[^\s/]+$/.test(url)) return false;
+  let parsed;
+  try { parsed = new URL(url); } catch { return false; }
+  return parsed.protocol === "https:" || LOOPBACK_HOSTS.has(parsed.hostname);
+}
+
 /* Connect's address and the service key, without the sign-in secret: enough for the reads the build
    and the events refresh make. Null when any is missing. */
 export function serviceConfig(env = process.env) {
   const url = String(env.CONNECT_URL || "").replace(/\/+$/, "");
   const keyId = String(env.PUBLIC_SITE_SERVICE_KEY_ID || "");
   const secret = String(env.PUBLIC_SITE_SERVICE_SECRET || "");
-  if (!/^https?:\/\/[^\s/]+$/.test(url) || !keyId || secret.length < 32) return null;
+  if (!connectUrlAllowed(url) || !keyId || secret.length < 32) return null;
   return { url, keyId, secret, fetch: globalThis.fetch };
 }
 
@@ -100,7 +111,9 @@ export async function call(cfg, body, { timeout = TIMEOUT_MS } = {}) {
   };
   let res;
   try {
-    res = await (cfg.fetch || globalThis.fetch)(target.href, { method: "POST", headers, body: raw, signal: AbortSignal.timeout(timeout) });
+    /* redirect: "error" — a signed request is never followed to another host (Q-1472: PR #14 T14-M9);
+       a redirect answer fails the call as connect.unreachable instead. */
+    res = await (cfg.fetch || globalThis.fetch)(target.href, { method: "POST", headers, body: raw, redirect: "error", signal: AbortSignal.timeout(timeout) });
   } catch {
     throw Object.assign(new Error("Connect did not answer."), { code: "connect.unreachable" });
   }

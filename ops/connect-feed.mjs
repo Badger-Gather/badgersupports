@@ -30,7 +30,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { call, serviceConfig } from "../netlify/lib/connect.mjs";
+import { call, connectUrlAllowed, serviceConfig } from "../netlify/lib/connect.mjs";
 import { addDays } from "../src/render/events.mjs";
 import { chicagoDate } from "../src/render/context.mjs";
 import { validChicagoInstant } from "../src/shared/chicago-time.mjs";
@@ -67,7 +67,7 @@ export function feedConfigGaps(given = process.env) {
   const env = buildEnv(given);
   const out = [];
   const url = String(env.CONNECT_URL || "");
-  if (!/^https?:\/\/[^\s/]+$/.test(url.replace(/\/+$/, ""))) out.push(url ? "CONNECT_URL is not an address such as https://connect.example.org" : "CONNECT_URL is missing");
+  if (!connectUrlAllowed(url.replace(/\/+$/, ""))) out.push(url ? "CONNECT_URL is not an address such as https://connect.example.org" : "CONNECT_URL is missing");
   if (!env.PUBLIC_SITE_SERVICE_KEY_ID) out.push("PUBLIC_SITE_SERVICE_KEY_ID is missing");
   const secret = String(env.PUBLIC_SITE_SERVICE_SECRET || "");
   const hint = given.PUBLISH_SERVICE_SECRET ? "" : " (on the laptop the publish file passes it as PUBLISH_SERVICE_SECRET)";
