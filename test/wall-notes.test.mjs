@@ -11,7 +11,7 @@ test("a clean list of notes passes", () => {
 
 test("an answer with no list, an empty note, an over-long note or a repeat is refused", () => {
   assert.equal(wallProblems(null).length, 1);
-  assert.equal(wallProblems([]).length, 1);
+  assert.equal(wallProblems(undefined).length, 1);
   assert.match(wallProblems(["Fine", "  "])[0], /empty/);
   assert.match(wallProblems(["x".repeat(281)])[0], /281 characters/);
   assert.match(wallProblems(["Same", "Same"])[0], /repeats/);
@@ -25,4 +25,11 @@ test("the file written is the wall content shape, marked as a pull, not a sample
   assert.equal(f.sourceUpdatedAt, "2026-11-12");
   assert.deepEqual(f.notes, ["You are valued"]);
   assert.match(f.provenance, /WEB Tech Dashboard/);
+});
+
+test("an all-hidden sheet (an empty shown list) passes and writes an empty fixture", () => {
+  assert.deepEqual(wallProblems([]), []);
+  const f = wallFile([], "2026-12-18");
+  assert.deepEqual(f.notes, []);
+  assert.equal(f.fixture, false);
 });
