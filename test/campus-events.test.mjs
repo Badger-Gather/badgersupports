@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { parseUwEvent, parseUnionFeed, countUnionTitles, mergeCampusEvents, fromConnectRows, fetchCampusEvents, fixtureCampusEvents } from "../ops/campus-feed.mjs";
+import { parseUwEvent, parseUnionFeed, countUnionTitles, mergeCampusEvents, fromConnectRows, fetchCampusEvents, fixtureCampusEvents, plainText, isUnionFeed } from "../ops/campus-feed.mjs";
 import { canonicalPlaceName } from "../src/shared/place-names.mjs";
 
 const uwRows = JSON.parse(fs.readFileSync(new URL("./fixtures/campus-uw.json", import.meta.url), "utf8"));
@@ -83,6 +83,43 @@ test("a failed feed is named in the report; both failing throws", async () => {
   const r2 = await fetchCampusEvents({ fetchImpl: oneDown, today: "2026-11-11" });
   assert.ok(r2.report.dropped.some((d) => d.includes("Union feed could not be read")), r2.report.dropped.join("; "));
   await assert.rejects(() => fetchCampusEvents({ fetchImpl: async () => { throw new Error("down"); }, today: "2026-11-11" }));
+});
+
+test("Q-1454 T13-2: an out-of-range numeric entity is left as written and cannot abort a feed read", () => {
+  assert.equal(plainText("A &#1114112; B"), "A &#1114112; B");
+  assert.equal(plainText("A &#x110000; B"), "A &#x110000; B");
+  assert.equal(plainText("&#65;&#x42;"), "AB", "an in-range entity still decodes");
+  const r = parseUwEvent({ id: 999003, title: "Talk &#1114112; Night", description: "", startDate8601: "2026-11-12T17:00:00-06:00", endDate8601: null, allDayEvent: false, cost: "", url: "", sponsor: "Example", tags: [], location: "", building: null });
+  assert.ok(r.event, "one bad entity does not drop the whole event");
+});
+
+test("Q-1454 T13-1: a successful Union response that is not a feed is a failed read, not a fresh empty list", async () => {
+  assert.equal(isUnionFeed(unionXml), true);
+  assert.equal(isUnionFeed("<html><body>Not found</body></html>"), false);
+  const htmlUnion = async (url) => url.includes("today.wisc.edu") ? { ok: true, json: async () => uwRows } : url.endsWith("feed") ? { ok: true, text: async () => "<html><body>Error</body></html>" } : { ok: true, text: async () => unionXml };
+  const r = await fetchCampusEvents({ fetchImpl: htmlUnion, today: "2026-11-11" });
+  assert.equal(r.report.read.union, 0);
+  assert.ok(r.report.dropped.some((d) => d.includes("Union feed could not be read")), r.report.dropped.join("; "));
+  const bothBad = async (url) => url.includes("today.wisc.edu") ? { ok: false, status: 500, json: async () => [] } : htmlUnion(url);
+  await assert.rejects(() => fetchCampusEvents({ fetchImpl: bothBad, today: "2026-11-11" }), "both sources bad still throws, so the build falls back to its last good list");
+});
+
+test("Q-1454 T13-3: the merge window uses Chicago midnights in daylight saving time too", () => {
+  const base = { id: "x", title: "Old", start: "2026-06-30T10:00:00-05:00", end: "2026-06-30T11:00:00-05:00", allDay: false, place: null, organizer: null, sources: [{ source: "uw", name: "UW", url: null }], cost: null, status: null, tags: [], categories: [], blurb: null, badger: false };
+  const late = { ...base, id: "late", title: "Late", start: "2026-06-30T23:30:00-05:00", end: "2026-07-01T00:30:00-05:00" };
+  const kept = mergeCampusEvents({ uw: [late] }, { from: "2026-07-01", to: "2026-07-02" });
+  assert.deepEqual(kept.events.map((e) => e.id), ["late"], "an event running past Chicago midnight on a daylight-saving day is inside the window");
+  const early = { ...base, id: "early", title: "Early", start: "2026-07-02T00:30:00-05:00", end: "2026-07-02T01:30:00-05:00" };
+  const out = mergeCampusEvents({ uw: [early] }, { from: "2026-06-30", to: "2026-07-01" });
+  assert.equal(out.events.length, 0, "an event after Chicago midnight at the far end is outside the window");
+});
+
+test("Q-1454 T13-4: cancelled Connect rows leave the explorer list and other stated statuses carry through", () => {
+  const mk = (event, status) => ({ event, title: "Thing " + event, short: "Thing " + event, status, startsAt: "2026-11-12T18:00:00-06:00", endsAt: "2026-11-12T20:00:00-06:00", place: { name: "Hub" }, href: "/x/", tagline: null });
+  const out = fromConnectRows([mk("c1", "cancelled"), mk("m1", "moved"), mk("n1", null), { ...mk("c2", null), cancelled: true }]);
+  assert.deepEqual(out.map((e) => e.id), ["badger-m1", "badger-n1"], "cancelled rows, by status or by flag, are not listed as normal upcoming cards");
+  assert.equal(out[0].status, "moved", "a stated status carries through instead of being dropped");
+  assert.equal(out[1].status, null, "an unstated status stays absent");
 });
 
 test("the prototype fixture spans the three sources and starts today", () => {
