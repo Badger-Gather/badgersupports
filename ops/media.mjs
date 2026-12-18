@@ -39,6 +39,28 @@ const QUALITY = { avif: 50, webp: 72, jpg: 76 };
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const DERIVED = "derived:";
 
+/* Read a response body chunk by chunk, so the caller's deadline signal bounds the whole
+   read — a source that sends its headers and then stalls cannot hang the build — and a
+   byte limit is enforced as the bytes arrive instead of after the whole body has been
+   buffered. Only fetchLink passes a limit, so the limit error is worded for it. */
+async function readBody(res, limit = Infinity) {
+  if (!res.body) return Buffer.alloc(0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel().catch(() => {});
+      throw new Error("is larger than 25 MB");
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks, total);
+}
+
 function parentOf(item, items) {
   const parent = items.find((p) => p.id === item.source.slice(DERIVED.length));
   if (!parent) throw new Error(`${item.id}: its source ${item.source} names no photo in the manifest`);
@@ -49,17 +71,17 @@ export function loadManifest() {
   return JSON.parse(fs.readFileSync(path.join(ROOT, "media", "manifest.json"), "utf8"));
 }
 
-async function fetchOriginal(item) {
+export async function fetchOriginal(item, originalsDir = ORIG) {
   if (item.source.startsWith(DERIVED)) throw new Error(`${item.id}: is drawn by ops/room-map.mjs, not downloaded`);
   // A drive: source is a cropped copy of a photo in the shared Drive, not a public file: there is
   // nothing to download, and the crop is what the sha256 records.
   if (item.source.startsWith("drive:")) throw new Error(`${item.id}: comes from the shared Drive (${item.source.slice(6)}). Copy and crop it from the synced Drive, then save it as local/media-originals/${item.localFile}`);
-  const res = await fetch(item.source, { headers: { "User-Agent": "Mozilla/5.0 (BSS media fetch)", Referer: item.sourcePage } });
+  const res = await fetch(item.source, { signal: AbortSignal.timeout(FETCH_MS), headers: { "User-Agent": "Mozilla/5.0 (BSS media fetch)", Referer: item.sourcePage } });
   if (!res.ok) throw new Error(`${item.id}: source answered ${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
+  const buf = await readBody(res);
   if (sha256(buf) !== item.sha256) throw new Error(`${item.id}: downloaded file does not match the manifest's sha256 — the source photo changed; review it before updating the manifest`);
-  fs.mkdirSync(ORIG, { recursive: true });
-  fs.writeFileSync(path.join(ORIG, item.localFile), buf);
+  fs.mkdirSync(originalsDir, { recursive: true });
+  fs.writeFileSync(path.join(originalsDir, item.localFile), buf);
   return buf;
 }
 
@@ -67,7 +89,7 @@ async function deriveOriginal(item, items, originalsDir) {
   const parent = parentOf(item, items), spec = ROOM_MAPS[item.localFile];
   if (spec?.from !== parent.localFile) throw new Error(`${item.id}: ops/room-map.mjs draws no ${item.localFile} from ${parent.localFile}`);
   const from = path.join(originalsDir, parent.localFile);
-  const parentBuf = fs.existsSync(from) ? fs.readFileSync(from) : await fetchOriginal(parent);
+  const parentBuf = fs.existsSync(from) ? fs.readFileSync(from) : await fetchOriginal(parent, originalsDir);
   if (sha256(parentBuf) !== parent.sha256) throw new Error(`${parent.id}: local original does not match the manifest's sha256`);
   const { png } = await drawRoomMap(parentBuf, spec);
   if (sha256(png) !== item.sha256) throw new Error(`${item.id}: the map ops/room-map.mjs draws does not match the manifest's sha256 — the script changed; look at the new map before updating the manifest`);
@@ -130,7 +152,7 @@ export async function buildMedia(outDir, { fetchMissing = false, log = () => {},
   for (const item of manifest.items) {
     const src = path.join(originalsDir, item.localFile);
     const buf = fs.existsSync(src) ? fs.readFileSync(src)
-      : item.source.startsWith(DERIVED) ? await deriveOriginal(item, manifest.items, originalsDir) : await fetchOriginal(item);
+      : item.source.startsWith(DERIVED) ? await deriveOriginal(item, manifest.items, originalsDir) : await fetchOriginal(item, originalsDir);
     if (sha256(buf) !== item.sha256) throw new Error(`${item.id}: local original does not match the manifest's sha256`);
     encoded += await encodeItem(item, buf, outDir, files, log);
   }
@@ -174,9 +196,7 @@ async function fetchLink(link, { production = false } = {}) {
   const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   if (!type.startsWith("image/")) throw new Error(`is a ${type || "page"}, not a photo. Right-click the photo and copy its image address; for Google Drive, share the file as "Anyone with the link" and paste the file's link`);
   if (Number(res.headers.get("content-length")) > MAX_BYTES) throw new Error("is larger than 25 MB");
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > MAX_BYTES) throw new Error("is larger than 25 MB");
-  return buf;
+  return readBody(res, MAX_BYTES);
 }
 
 /* Fetch (once) and encode every linked photo.
@@ -209,11 +229,15 @@ export async function buildLinks(links, outDir, { fetchMissing = false, producti
       alt: r.alt,
       focal: r.focal || [50, 50],
     };
-    if (!fs.existsSync(img)) {
-      fs.mkdirSync(cacheDir, { recursive: true });
-      fs.writeFileSync(img, buf);
-      fs.writeFileSync(rec, JSON.stringify({ link: r.link, fetched: new Date().toISOString(), sha256: item.sha256, width: item.width, height: item.height, format: meta.format }, null, 2) + "\n");
-    }
+    fs.mkdirSync(cacheDir, { recursive: true });
+    if (!fs.existsSync(img)) fs.writeFileSync(img, buf);
+    // The record is what linkPlaceholders serves from, so it is repaired whenever it is
+    // missing or no longer describes the image on disk — not only when the image is new.
+    let kept = null;
+    try { kept = JSON.parse(fs.readFileSync(rec, "utf8")); } catch { kept = null; }
+    const record = { link: r.link, fetched: kept?.fetched || new Date().toISOString(), sha256: item.sha256, width: item.width, height: item.height, format: meta.format };
+    if (!kept || kept.link !== record.link || kept.sha256 !== record.sha256 || kept.width !== record.width || kept.height !== record.height || kept.format !== record.format)
+      fs.writeFileSync(rec, JSON.stringify(record, null, 2) + "\n");
     encoded += await encodeItem(item, buf, outDir, files, log, encodeDir);
     items.push(item);
   }
