@@ -92,20 +92,30 @@ async function getJson(u) {
   return r.json();
 }
 
-async function searchTerm(code, firstPageOnly = false) {
+export async function searchTerm(code, firstPageOnly = false) {
   const hits = [];
   const seen = new Set();
+  let found = null;
   for (let page = 1; page <= MAX_PAGES; page++) {
     const r = await fetch(`${API}/api/search/v2`, { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/json" },
       body: JSON.stringify({ selectedTerm: code, queryString: "*", filters: [PUBLISHED], page, pageSize: PAGE }) });
     if (!r.ok) throw new Error(`search ${code}: HTTP ${r.status}`);
     const d = await r.json();
-    if (firstPageOnly) return typeof d?.found === "number" ? d.found : 0;
-    if (!Array.isArray(d.hits) || typeof d.found !== "number") throw new Error(`search ${code}: the answer was not in the shape this pull reads`);
+    /* Every path validates the answer's shape first — the past-term probe included.
+       A malformed 200 (e.g. {}) is not a genuine zero: reading it as one would stop
+       the past-term walk in pullCourses and silently drop recent terms. */
+    if (!Array.isArray(d?.hits) || typeof d?.found !== "number") throw new Error(`search ${code}: the answer was not in the shape this pull reads`);
+    if (firstPageOnly) return d.found;
+    found = d.found;
     let fresh = 0;
     for (const h of d.hits) if (h?.courseId && !seen.has(h.courseId)) { seen.add(h.courseId); hits.push(h); fresh++; }
     if (hits.length >= d.found || !fresh) break;
   }
+  /* The walk can end short of `found` — a repeated page (no fresh hits) or the
+     MAX_PAGES cap. That result is partial, and pullCourses writes the fixture
+     from whatever searchTerm returns, so an incomplete walk fails the pull
+     instead of returning its partial hits. */
+  if (found === null || hits.length < found) throw new Error(`search ${code}: incomplete pagination — the pull collected ${hits.length} of the ${found === null ? "courses the search reported" : `${found} courses the search reported`}, so nothing was written from a partial result`);
   return hits;
 }
 
