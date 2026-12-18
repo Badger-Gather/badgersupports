@@ -2,7 +2,14 @@
 /* Publish triage against the known-failure register (7 December 2026, the
  * publish-streamlining build, on the SPILL pattern of the same week).
  *
- *   node ops/known-failure-triage.mjs <check-log> [--register=<path>] [--today=<YYYY-MM-DD>]
+ *   node ops/known-failure-triage.mjs <check-log> [--register=<path>] [--today=<YYYY-MM-DD>] [--expected-shards=<n>]
+ *
+ * --expected-shards=<n> (Q-1460, T16-1): the publish gate joins one log per
+ * shard, and each shard prints exactly one gating-lane verdict line. When the
+ * caller names the expected shard count and fewer verdict lines are present,
+ * a shard's log is missing from the join and the triage is INCOMPLETE — a
+ * shortfall is never a clean report. Without the option, behaviour is as
+ * before (a single-log triage expects nothing).
  *
  * It reads a log of the test step (ops/test-runner.mjs, as check.mjs prints
  * it) and the register at test/known-failures.json, and reports each failure
@@ -55,6 +62,8 @@ const opt = (name, dflt) => {
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const registerPath = opt("register", path.join(ROOT, "test", "known-failures.json"));
 const today = opt("today", new Date().toISOString().slice(0, 10));
+const expectedShardsRaw = opt("expected-shards", null);
+const expectedShards = expectedShardsRaw === null ? null : Number(expectedShardsRaw);
 
 function main() {
   if (!logPath) {
@@ -111,6 +120,11 @@ function main() {
 
   /* ---- must have measured ---- */
   const incomplete = [];
+  if (expectedShards !== null && (!Number.isInteger(expectedShards) || expectedShards < 0)) {
+    incomplete.push(`--expected-shards=${expectedShardsRaw} is not a non-negative integer — the expected shard count could not be read, so no shard shortfall could be ruled out`);
+  } else if (expectedShards !== null && verdictLines < expectedShards) {
+    incomplete.push(`expected ${expectedShards} shard verdict line(s) but found ${verdictLines} gating-lane verdict line(s) — a shard log is missing from the joined log, so failures in the missing shard(s) were never classified`);
+  }
   if (!verdictLines) {
     incomplete.push("no gating-lane verdict line was found — this does not look like a test-step log, and nothing in it was classified");
   } else if (failedFiles.size && !failures.length) {

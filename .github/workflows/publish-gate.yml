@@ -156,7 +156,7 @@ jobs:
 
   report:
     name: report — the triage over the joined logs
-    needs: [check, test, quarantine]
+    needs: [check, test, quarantine, plan]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -177,6 +177,15 @@ jobs:
           set +e
           JOINED="$RUNNER_TEMP/joined.log"
           : > "$JOINED"
+          # Name every expected shard log that is missing (Q-1460, T16-1): a
+          # glob join used to pass silently over a shard that never uploaded,
+          # and the triage then reported clean over a partial join.
+          TOTAL=${{ fromJSON(needs.plan.outputs.matrix).total }}
+          for i in $(seq 1 "$TOTAL"); do
+            if [ ! -f "$RUNNER_TEMP/logs/test-shard-$i-log/test-shard-$i.log" ]; then
+              echo "MISSING SHARD LOG: test-shard-$i.log (shard $i of $TOTAL) — its failures are not in this report"
+            fi
+          done
           for f in "$RUNNER_TEMP"/logs/fast-check-log/fast-check.log \
                    "$RUNNER_TEMP"/logs/test-shard-*-log/test-shard-*.log \
                    "$RUNNER_TEMP"/logs/quarantine-log/quarantine.log; do
@@ -184,4 +193,4 @@ jobs:
           done
           echo "recorded job exits:"
           grep -h "^JOB_EXIT=" "$JOINED" || echo "  (none recorded — a job did not reach its log)"
-          node ops/known-failure-triage.mjs "$JOINED"
+          node ops/known-failure-triage.mjs "$JOINED" --expected-shards="$TOTAL"

@@ -51,6 +51,19 @@ const opt = (name, dflt) => {
 };
 const named = args.filter((a) => !a.startsWith("--"));
 const shardArg = opt("shard", null);
+/* An invalid shard selector fails closed (Q-1460, T13-26): --shard=4/3 and
+ * NaN selectors used to plan zero files and report success. The selector must
+ * be <i>/<n> with integers, n >= 1 and 1 <= i <= n; anything else is a usage
+ * error, named, exit 2 — before any planning or running happens. */
+if (shardArg !== null) {
+  const m = /^(\d+)\/(\d+)$/.exec(shardArg);
+  const i = m ? Number(m[1]) : NaN, n = m ? Number(m[2]) : NaN;
+  if (!m || !(n >= 1) || !(i >= 1) || i > n) {
+    console.error(`test-runner: invalid --shard selector "${shardArg}" — expected <i>/<n> with integers, n >= 1 and 1 <= i <= n`);
+    finish(2);
+    await new Promise(() => {}); /* finish() exits once the streams drain; park here so nothing plans or runs first */
+  }
+}
 const laneArg = opt("lane", null);
 const summaryPath = opt("summary", null);
 const timingsPath = opt("timings", path.join(ROOT, "ops", "test-timings.json"));
