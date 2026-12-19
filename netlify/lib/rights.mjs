@@ -127,14 +127,21 @@ export async function submissionsForAddress(address, run = { many }) {
  * held until there is one. Once a row is sent its payload is cut back to the template and the
  * reference, so a sent copy or a verified address does not sit in the queue. */
 
-async function queueMail({ template, to, subject, text, dedupe, requestRef = null }) {
+/* The insert alone, on any query runner: a caller carrying out a request transition runs
+ * it inside that transition's transaction, so the queued mail and the state it belongs to
+ * commit together or not at all (PR #14, T14-39). */
+async function insertMail({ template, to, subject, text, dedupe, requestRef = null }, run = q) {
   const sender = receiptSender();
   const held = !sender || !connectConfig();
-  await q(
+  await run(
     `INSERT INTO outbox (kind, submission_id, dedupe_key, state, hold_reason, payload)
      VALUES ('mail.rights', NULL, $1, $2, $3, $4::jsonb) ON CONFLICT (dedupe_key) DO NOTHING`,
     [dedupe, held ? "held" : "pending", held ? "sender-unverified" : null,
      JSON.stringify({ template, to, subject, text, sender: sender || null, requestRef })]);
+}
+
+async function queueMail(mail) {
+  await insertMail(mail);
   await spoilOutboxNote();
 }
 
@@ -207,11 +214,17 @@ export async function deliverRightsMail({ limit = 5 } = {}) {
     const p = row.payload || {};
     try {
       await call(cfg, { action: "publicRightsMail", dedupeKey: row.dedupe_key, template: `public.rights.${p.template}`, to: p.to, sender, subject: p.subject, text: p.text });
+      /* The notice is recorded BEFORE the row is marked sent (PR #14, T14-37): if the
+       * recording fails, the row is still claimed, so the catch below parks it as failed
+       * and a later run retries the recording — Connect dedupes the repeated send by the
+       * row's dedupe key, so no second copy is mailed. Marking sent first would strand
+       * the request: a 'sent' row is never selected again, and the request would stay
+       * queued with its address unscrubbed. */
+      if (p.requestRef && (p.template === "notice" || p.template === "copy")) await noteNoticeSent(p.requestRef);
       const held = await one("UPDATE outbox SET state = 'sent', sent_at = now(), last_error = NULL, claim_until = NULL, claim_token = NULL, payload = $3::jsonb WHERE id = $1 AND claim_token = $2 RETURNING id",
         [row.id, token, JSON.stringify({ template: p.template, requestRef: p.requestRef || null })]);
       if (!held) continue;
       sent++;
-      if (p.requestRef && (p.template === "notice" || p.template === "copy")) await noteNoticeSent(p.requestRef);
     } catch (e) {
       failed++;
       const wait = Math.min(2 ** (row.attempts + 1), 15);
@@ -235,8 +248,10 @@ async function noteNoticeSent(ref) {
   if (r.state === "done" && r.address) {
     /* The correction's new address rides in the outcome while the swap is live; it comes out
        with the address, so a finished record cannot be read back to either address (tier-2
-       review, finding L1). */
-    await q("UPDATE rights_requests SET address = NULL, address_hash = $2, outcome = outcome - 'newAddress' WHERE id = $1", [r.id, tombstone(r.address)]);
+       review, finding L1). The free-text fields go with it: an address the person wrote into
+       their own words, or a director wrote into the custom notice, is still the address in
+       storage, so a finished record keeps neither (PR #14, T14-40). */
+    await q("UPDATE rights_requests SET address = NULL, address_hash = $2, outcome = outcome - 'newAddress', details = '', notice_custom = NULL WHERE id = $1", [r.id, tombstone(r.address)]);
   }
 }
 
@@ -275,15 +290,29 @@ export async function exchange(rawToken, { origin } = {}) {
   if (!rawToken || typeof rawToken !== "string") return null;
   const row = await one("SELECT * FROM rights_tokens WHERE token_hash = $1", [sha256(rawToken)]);
   if (!row || row.used_at || new Date(row.expires_at) <= new Date()) return null;
-  const spent = await one("UPDATE rights_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id", [row.id]);
-  if (!spent) return null;
+  /* The token is spent LAST, once the work it authorises has completed (PR #14, T14-38):
+   * spending it first meant a failure in the swap or the session insert left the link
+   * permanently spent, and a swap whose answers had already changed could still be routed
+   * to swapExpired. A failure now leaves the link usable, and the retry re-runs the work —
+   * both operations are safe to run again (the swap's writes are conditional on the request
+   * still processing, and its notice is deduped at queueing). The spend itself stays a
+   * conditional update, so two exchanges racing on one link land exactly one success: the
+   * loser of a verify race removes the session it just created, and the loser of a swap
+   * race is refused the same way a spent link is. */
   if (row.purpose === "swap") {
     await applySwap(row);
+    const spent = await one("UPDATE rights_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id", [row.id]);
+    if (!spent) return null;
     return { kind: "swap" };
   }
   const session = randomToken();
   await q("INSERT INTO rights_sessions (id_hash, address, expires_at) VALUES ($1, $2, now() + ($3::int * interval '1 minute'))",
     [sha256(session), row.address, SESSION_MINUTES]);
+  const spent = await one("UPDATE rights_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id", [row.id]);
+  if (!spent) {
+    await q("DELETE FROM rights_sessions WHERE id_hash = $1", [sha256(session)]);
+    return null;
+  }
   return { kind: "verify", session };
 }
 
@@ -370,12 +399,21 @@ export async function processRequest(id, { origin } = {}) {
 
   if (r.kind === "access") {
     const copy = await composeCopy(r.address);
-    await queueMail({
-      template: "copy", to: r.address, subject: words("rights.mail.copy.subject"), text: copy.text,
-      dedupe: `rights:${r.ref}:copy`, requestRef: r.ref,
+    /* The copy's queueing and the request's transition commit in one transaction
+     * (PR #14, T14-39): as two statements, a mail run landing between them could send
+     * the copy and record notice_state 'sent' against a still-processing request, and
+     * this update would then overwrite it back to 'queued' — the pair was never
+     * selected again, and the address was never scrubbed. Inside one transaction the
+     * mail row is not visible to any run until the transition has committed with it. */
+    await tx(async (tr) => {
+      await insertMail({
+        template: "copy", to: r.address, subject: words("rights.mail.copy.subject"), text: copy.text,
+        dedupe: `rights:${r.ref}:copy`, requestRef: r.ref,
+      }, tr.query);
+      await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
+        [r.id, JSON.stringify({ submissions: copy.count })]);
     });
-    await q("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-      [r.id, JSON.stringify({ submissions: copy.count })]);
+    await spoilOutboxNote();
     await deliverRightsMail().catch(() => {});
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
   }
@@ -460,9 +498,15 @@ async function applySwap(tokenRow) {
       if (changed) await tr.query("UPDATE submissions SET answers = $2::jsonb WHERE id = $1", [sub.id, JSON.stringify(answers)]);
     }
   });
-  await queueMail(noticeMail(r, null));
-  await q("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-    [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed: subs.length })]);
+  /* Same atomic pairing as the access branch (PR #14, T14-39): the notice's queueing and
+   * the request's transition commit together, so no mail run can record the notice as
+   * sent against a request that does not yet show it queued. */
+  await tx(async (tr) => {
+    await insertMail(noticeMail(r, null), tr.query);
+    await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
+      [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed: subs.length })]);
+  });
+  await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
 }
 
@@ -471,14 +515,38 @@ async function applySwap(tokenRow) {
  * sent (deliver.mjs), and when a director opens the staff view — so a pass that died with its
  * function is picked up by the next ordinary event rather than waiting for a person to notice. */
 export async function processPendingRights({ origin } = {}) {
-  // One statement, not three: this pass rides every delivery run, including the ones that
-  // find no rights work at all.
-  const rows = await many(
-    `WITH dead_sessions AS (DELETE FROM rights_sessions WHERE expires_at <= now()),
-          dead_tokens AS (DELETE FROM rights_tokens WHERE expires_at <= now() - interval '7 days')
-     SELECT id FROM rights_requests WHERE state = 'processing' ORDER BY created_at LIMIT 20`);
-  for (const row of rows) await processRequest(row.id, { origin }).catch((e) => console.error(`rights: request ${row.id} waits (${e.code || e.message})`));
-  return { processed: rows.length };
+  // One statement per batch, not three: this pass rides every delivery run, including the
+  // ones that find no rights work at all.
+  /* A request can be legitimately waiting inside 'processing' — a correction whose swap
+   * link is still live, a deletion whose delivery is claimed right now — and
+   * processRequest returns it unchanged. Selecting only the oldest 20 every pass let a
+   * page of waiting requests starve every newer request behind them past its token
+   * window (PR #14, T14-36). So a pass keeps scanning past the requests it has already
+   * seen, in batches, until it has done a page's worth of real work (20 requests that
+   * moved or failed — the per-pass bound this pass has always kept), the queue is
+   * exhausted, or it has scanned 200 waiting rows. A waiting request is recognised by
+   * what processRequest returns: still processing, with the outcome it went in with. */
+  const seen = [];
+  let processed = 0, worked = 0;
+  while (worked < 20 && seen.length < 200) {
+    const rows = await many(
+      `WITH dead_sessions AS (DELETE FROM rights_sessions WHERE expires_at <= now()),
+            dead_tokens AS (DELETE FROM rights_tokens WHERE expires_at <= now() - interval '7 days')
+       SELECT id, outcome FROM rights_requests WHERE state = 'processing' AND NOT (id = ANY($1::bigint[])) ORDER BY created_at LIMIT 20`, [seen]);
+    if (!rows.length) break;
+    for (const row of rows) {
+      seen.push(row.id);
+      processed++;
+      let after = null;
+      try { after = await processRequest(row.id, { origin }); }
+      catch (e) { console.error(`rights: request ${row.id} waits (${e.code || e.message})`); worked++; }
+      const waited = after && after.state === "processing"
+        && JSON.stringify(after.outcome || {}) === JSON.stringify(row.outcome || {});
+      if (after && !waited) worked++;
+      if (worked >= 20) break;
+    }
+  }
+  return { processed };
 }
 
 /* ------------------------------------------------------------------ the staff side */
