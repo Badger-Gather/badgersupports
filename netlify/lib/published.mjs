@@ -23,10 +23,22 @@ export const REVISION_SCHEMA = "bss.revision/1";
 /* A store keeps JSON documents by key. */
 export function memoryStore() {
   const docs = new Map();
+  const etags = new Map();
+  let n = 0;
   return {
     kind: "memory",
     async get(key) { return docs.has(key) ? structuredClone(docs.get(key)) : null; },
-    async set(key, value) { docs.set(key, structuredClone(value)); },
+    async set(key, value) { docs.set(key, structuredClone(value)); etags.set(key, String(++n)); },
+    async getEntry(key) { return docs.has(key) ? { value: structuredClone(docs.get(key)), etag: etags.get(key) } : null; },
+    /* The check and the write run with no await between them, so a conditional write is
+       atomic in this instance: a second writer holding the same etag is refused. */
+    async setEntry(key, value, condition = {}) {
+      if (condition.onlyIfNew && docs.has(key)) return { modified: false };
+      if (condition.onlyIfMatch !== undefined && etags.get(key) !== condition.onlyIfMatch) return { modified: false };
+      docs.set(key, structuredClone(value));
+      etags.set(key, String(++n));
+      return { modified: true, etag: etags.get(key) };
+    },
   };
 }
 
@@ -44,6 +56,16 @@ export function blobsStore() {
     kind: "blobs",
     async get(key) { return (await open()).get(key, { type: "json" }); },
     async set(key, value) { await (await open()).setJSON(key, value); },
+    async getEntry(key) {
+      const r = await (await open()).getWithMetadata(key, { type: "json" });
+      return r ? { value: r.data, etag: r.etag } : null;
+    },
+    /* Blobs applies the condition itself (onlyIfMatch / onlyIfNew), so the check and the
+       write are one atomic operation there too. */
+    async setEntry(key, value, condition = {}) {
+      const r = await (await open()).setJSON(key, value, condition);
+      return { modified: r.modified, etag: r.etag };
+    },
   };
 }
 
@@ -151,6 +173,35 @@ export const searchIndexSet = (doc) => current().set("search-index", doc);
    nor carries it. */
 export const editorNotesGet = () => current().get("editor-notes");
 export const editorNotesSet = (doc) => current().set("editor-notes", doc);
+
+/* The notes document read as an entry: the document plus the etag of the copy that was
+   read, or null when the key is confirmed absent. A read error throws — it is never
+   reported as an absent key (lib/notes.mjs relies on that distinction). Stores a test
+   installs without getEntry are read plainly and carry no etag. */
+export async function editorNotesRead() {
+  const s = current();
+  if (typeof s.getEntry === "function") return s.getEntry("editor-notes");
+  const value = await s.get("editor-notes");
+  return value == null ? null : { value, etag: undefined };
+}
+
+/* Write the notes document only if the store still holds the copy the writer read:
+   `expected` is { etag } for an existing document or { isNew: true } for a confirmed-absent
+   key. Returns true when the write landed, false when another writer landed first.
+   A store without conditional writes is checked by version on a fresh read instead —
+   the memory and Blobs stores above both take the atomic path. */
+export async function editorNotesWrite(next, expected) {
+  const s = current();
+  if (typeof s.setEntry === "function") {
+    if (expected?.etag !== undefined) return (await s.setEntry("editor-notes", next, { onlyIfMatch: expected.etag })).modified;
+    if (expected?.isNew) return (await s.setEntry("editor-notes", next, { onlyIfNew: true })).modified;
+  }
+  const was = await s.get("editor-notes");
+  if (expected?.isNew && was != null) return false;
+  if ((was?.version ?? 0) !== next.version - 1) return false;
+  await s.set("editor-notes", next);
+  return true;
+}
 
 /* One editor's copied-notes marker (lib/notes.mjs): which notes that editor last copied, in
    what wording. A record per editor under the editor's own key, in the same store — never
