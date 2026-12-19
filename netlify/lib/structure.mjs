@@ -158,13 +158,18 @@ export function scopeFor(change, doc) {
   }
 }
 
-/* Apply one change for `who`, after `allow(scope)` has said they may. Returns { version, page?, section? }. A stale
+/* Apply one change for `who`, after `allow(scope, who)` has said they may. The scope is classified
+   from the same snapshot the change is applied from, and `allow` is awaited: it may run a further
+   gate for that scope (the router runs the publish gate for a publish-level change) and return the
+   person the change is written for, narrowed by the gate. Binding the gate to this snapshot is
+   what keeps a change that turns publish-level between an earlier read and this one from slipping
+   past the gate on scope possession alone (Q-1469). Returns { version, page?, section? }. A stale
    change is refused 409 with the version now; a stale settings change also carries the settings as saved at that
    version, and a stale room change that room as saved at it, so the staff page can show them before a second save
    replaces them knowingly. */
 export async function changeStructure(who, change, allow) {
   const before = await structureNow();
-  allow(scopeFor(change, before.doc));
+  who = (await allow(scopeFor(change, before.doc), who)) || who;
   const roomNow = (doc) => { const p = change.action === "room" && typeof change.room === "string" ? roomsAt(doc)[change.room] : null; return p ? { room: roomFields(p) } : {}; };
   const eventsNow = (doc) => (change.action === "event" ? { events: eventsAt(doc).map(hubEventFields) } : {});
   const stale = (now) => new HttpError(409, "pages.conflict", { current: now.version, ...(change.action === "settings" ? { site: settingsAt(now.doc) } : {}), ...roomNow(now.doc), ...eventsNow(now.doc) });
