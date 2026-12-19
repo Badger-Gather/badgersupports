@@ -19,6 +19,14 @@
  * A five-minute cadence spends twelve episodes an hour and is refused from the
  * seventh episode — inside its first hour.
  *
+ * Two bounds close the sustained-cadence hole (Q-1473, T14-M10/T14-M11): an
+ * episode also closes once it has lasted maxEpisodeMs, however small the gaps
+ * between its calls, so a caller just under the gap (every 4m59s, say) keeps
+ * spending episodes and is refused inside the hour instead of holding one
+ * episode open forever; and every write back is conditional on the copy that
+ * was read (Blobs onlyIfMatch / onlyIfNew), retrying on a lost race, so a
+ * delayed instance can never replace a newer episode list with its stale one.
+ *
  * On refusal the door answers quiet (the same no-work answer it gives when there
  * is nothing to do), the refusal is recorded in the Caller Log under
  * "<action>.guard-refused" — visible with its count in the staff page's Who Is
@@ -41,6 +49,7 @@ export const DB_AWAKE_GUARD = {
   maxEpisodesPerHour: 6,
   windowMs: 60 * 60 * 1000,
   episodeGapMs: 5 * 60 * 1000,
+  maxEpisodeMs: 5 * 60 * 1000,
   callers: [
     { id: "netlify-outbox", actions: ["outbox.tick"] },
     { id: "connect", actions: ["team-photo-refresh"] },
@@ -65,6 +74,33 @@ export const isGuardedCaller = (callerId, action) =>
 
 const keyFor = (callerId) => `guard/${callerId}`;
 
+/* Conditional read/write (T14-M10). readDoc returns the document with the
+ * ETag of the copy read, where the store can report one; writeDoc writes
+ * back only if that copy is still current (onlyIfMatch), or only if the key
+ * is still absent (onlyIfNew). A lost race reports false and the caller
+ * retries from a fresh read — the stale copy is never written. A store with
+ * no ETag surface (an older test seam) falls back to the plain write. */
+async function readDoc(s, key) {
+  if (typeof s.getWithMetadata === "function") {
+    const r = await s.getWithMetadata(key, { type: "json" });
+    if (!r) return { doc: null, etag: null };
+    return { doc: r.data || null, etag: r.etag || null };
+  }
+  return { doc: (await s.get(key, { type: "json" })) || null, etag: null };
+}
+
+async function writeDoc(s, key, doc, prior) {
+  if (typeof s.getWithMetadata === "function") {
+    if (prior.doc && !prior.etag) { await s.setJSON(key, doc); return true; }
+    const r = await s.setJSON(key, doc, prior.doc ? { onlyIfMatch: prior.etag } : { onlyIfNew: true });
+    return !r || r.modified !== false;
+  }
+  await s.setJSON(key, doc);
+  return true;
+}
+
+const WRITE_ATTEMPTS = 3;
+
 /* Ask the guard before a guarded caller proceeds to work.
  * { callerId, action, now } -> { allowed, guarded, episodes, breaches }
  * episodes is the count inside the rolling window after this call is counted. */
@@ -76,31 +112,46 @@ export async function guardEpisode({ callerId, action, now } = {}) {
   if (!s) { console.error(`db-awake-guard: no Blobs store; allowing ${callerId}/${action} unchecked`); return { allowed: true, guarded: true, episodes: 0, breaches: 0 }; }
   try {
     const key = keyFor(callerId);
-    const doc = (await s.get(key, { type: "json" })) || { episodes: [], lastCallAt: null, breaches: 0, lastBreachAt: null };
-    doc.episodes = (doc.episodes || []).filter((at) => t - at < DB_AWAKE_GUARD.windowMs);
-    const inOpenEpisode = doc.lastCallAt !== null && doc.lastCallAt !== undefined && t - doc.lastCallAt < DB_AWAKE_GUARD.episodeGapMs && doc.episodes.length > 0;
-    if (inOpenEpisode) {
-      doc.lastCallAt = t;
-      await s.setJSON(key, doc);
-      return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
+    /* The decision is recomputed from a fresh read on every attempt: a
+     * conditional-write loss means another instance wrote first, and this
+     * call must be judged against that newer document, not the stale one. */
+    for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+      const prior = await readDoc(s, key);
+      const doc = prior.doc || { episodes: [], lastCallAt: null, breaches: 0, lastBreachAt: null };
+      doc.episodes = (doc.episodes || []).filter((at) => t - at < DB_AWAKE_GUARD.windowMs);
+      const episodeStart = doc.episodes.length > 0 ? doc.episodes[doc.episodes.length - 1] : null;
+      /* An episode is open only while calls keep arriving inside the gap AND
+       * the episode itself is younger than maxEpisodeMs (T14-M11): a caller
+       * just under the gap can no longer hold one episode open indefinitely,
+       * resetting the database suspend timer without ever spending budget. */
+      const inOpenEpisode = doc.lastCallAt !== null && doc.lastCallAt !== undefined && episodeStart !== null
+        && t >= doc.lastCallAt && t - doc.lastCallAt < DB_AWAKE_GUARD.episodeGapMs
+        && t - episodeStart < DB_AWAKE_GUARD.maxEpisodeMs;
+      if (inOpenEpisode) {
+        doc.lastCallAt = t;
+        if (await writeDoc(s, key, doc, prior)) return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
+        continue;
+      }
+      if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour) {
+        doc.breaches = (doc.breaches || 0) + 1;
+        doc.lastBreachAt = t;
+        /* lastCallAt is not moved: a refusal opens no episode, so a caller that
+         * keeps calling inside the gap is refused again, not waved through. */
+        if (!(await writeDoc(s, key, doc, prior))) continue;
+        /* The owner-visible alert: the Caller Log row (counted per refusal, shown in
+         * Who Is Calling) plus the function's alert line. Blobs only, either way. */
+        await recordCaller({ action: `${action}.guard-refused`, callerId, token: "", userAgent: "" });
+        const alert = seam && seam.alert ? seam.alert : ({ callerId: c, action: a, episodes: e, breaches: b }) => console.error(`db-awake-guard: REFUSED ${c}/${a} — ${e} episodes in the last hour, refusal #${b}`);
+        await alert({ callerId, action, episodes: doc.episodes.length, breaches: doc.breaches });
+        return { allowed: false, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches };
+      }
+      doc.episodes.push(t);
+      doc.episodes.sort((a, b) => a - b);
+      doc.lastCallAt = Math.max(doc.lastCallAt || t, t);
+      if (await writeDoc(s, key, doc, prior)) return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
     }
-    if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour) {
-      doc.breaches = (doc.breaches || 0) + 1;
-      doc.lastBreachAt = t;
-      /* lastCallAt is not moved: a refusal opens no episode, so a caller that
-       * keeps calling inside the gap is refused again, not waved through. */
-      await s.setJSON(key, doc);
-      /* The owner-visible alert: the Caller Log row (counted per refusal, shown in
-       * Who Is Calling) plus the function's alert line. Blobs only, either way. */
-      await recordCaller({ action: `${action}.guard-refused`, callerId, token: "", userAgent: "" });
-      const alert = seam && seam.alert ? seam.alert : ({ callerId: c, action: a, episodes: e, breaches: b }) => console.error(`db-awake-guard: REFUSED ${c}/${a} — ${e} episodes in the last hour, refusal #${b}`);
-      await alert({ callerId, action, episodes: doc.episodes.length, breaches: doc.breaches });
-      return { allowed: false, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches };
-    }
-    doc.episodes.push(t);
-    doc.lastCallAt = t;
-    await s.setJSON(key, doc);
-    return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
+    console.error(`db-awake-guard: write contention; allowing ${callerId}/${action} unchecked`);
+    return { allowed: true, guarded: true, episodes: 0, breaches: 0 };
   } catch (e) {
     console.error(`db-awake-guard: Blobs failure; allowing ${callerId}/${action} unchecked (${e.message})`);
     return { allowed: true, guarded: true, episodes: 0, breaches: 0 };
