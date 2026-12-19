@@ -28,12 +28,22 @@
  * keeps the old behaviour of a live read every time.
  *
  * The store is a seam, like the published revision's (published.mjs): Netlify Blobs when
- * deployed, memory on a laptop and in the tests. A store failure is a missed copy, never a
- * failed photo: every read and write here swallows its error and the caller falls back to
- * reading Connect, exactly as the site behaved before anything was kept. */
+ * deployed, memory on a laptop and in the tests. A store failure on a read or a fill is a
+ * missed copy, never a failed photo: the caller falls back to reading Connect, exactly as
+ * the site behaved before anything was kept. A failed DROP is different (Q-1480): it is
+ * reported to the caller, because a removal that silently did not happen leaves a withdrawn
+ * portrait public. */
 
 export const PHOTO_CACHE_FRESH_MS = 30 * 60 * 1000;
+/* The absolute bound on serving a kept copy after Connect could not be read (DS-15):
+   past a day, a kept portrait is never answered from here, however it got here. */
+export const PHOTO_CACHE_MAX_MS = 24 * 60 * 60 * 1000;
 const STORE_NAME = "team-photos";
+/* A removal leaves a marker under this key in the same store (Q-1480): the marker is the
+   barrier a fill that started before the removal must not cross, and the reason a copy a
+   failed deletion left behind is still never served. A fill that starts after the removal
+   clears it. */
+const goneKey = (id) => `${id}:gone`;
 
 /* A store keeps one validated photo per upload id:
    { version: string|null, type, body: Buffer, at: epoch ms }. */
@@ -88,21 +98,57 @@ function current() {
 }
 export const photoStoreKind = () => current().kind;
 
+/* The removal marker for one upload id: the time the removal landed, or null when there is
+   none — or when the store cannot be read, which the caller treats the same way. */
+export async function photoRemovedAt(id) {
+  try { const m = await current().get(goneKey(id)); return m ? Number(m.at) || 0 : null; } catch { return null; }
+}
+
+async function removalMarker(id) {
+  try { return await current().get(goneKey(id)); } catch { return null; }
+}
+
 /* The copy kept for one upload id, or null when there is none — or when the store cannot be
-   read, which the caller treats the same way. */
+   read, which the caller treats the same way. A copy a removal predates is no copy at all:
+   the marker suppresses it even when the removal's delete failed (T14-MF7/DS-24). */
 export async function cachedPhoto(id) {
-  try { return await current().get(id); } catch (e) { console.error(`team photo cache: a kept copy could not be read (${e.code || e.message}); reading Connect instead`); return null; }
+  try {
+    const entry = await current().get(id);
+    if (!entry) return null;
+    const marker = await removalMarker(id);
+    return marker && Number(marker.at) >= Number(entry.at) ? null : entry;
+  } catch (e) { console.error(`team photo cache: a kept copy could not be read (${e.code || e.message}); reading Connect instead`); return null; }
 }
 
-/* Keep a validated photo. A failure is logged and forgotten: the photo itself was already
-   answered from the same bytes. */
+/* Keep a validated photo; the entry's `at` is when its read from Connect STARTED. Returns
+   false when a removal that landed after that start suppresses the fill (T14-MF8/DS-14) or
+   the store refuses the write; a failure is logged either way, never hidden. A fill whose
+   read started at or after the removal is the fresher evidence — a photo restored or
+   replaced — so it clears the marker and keeps the copy as usual. (The asymmetry with
+   cachedPhoto's >= is deliberate: a marker still standing over an entry means no
+   post-removal fill has cleared it, while a fill arriving with the marker's own timestamp
+   cannot be ordered against it and is trusted, because it was validated by Connect.) */
 export async function cachePhoto(id, entry) {
-  try { await current().set(id, entry); } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || e.message})`); }
+  try {
+    const marker = await removalMarker(id);
+    if (marker && Number(marker.at) > Number(entry.at)) { console.error("team photo cache: a fill that started before a removal was not kept"); return false; }
+    if (marker) { try { await current().delete(goneKey(id)); } catch { /* the fill below still lands; the marker check above runs on every read */ } }
+    await current().set(id, entry);
+    return true;
+  } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || e.message})`); return false; }
 }
 
-/* Drop one person's copy (a removal, an opt-out, a refresh that found nothing). */
+/* Drop one person's copy (a removal, an opt-out, a refresh that found nothing). The removal
+   marker is written first, so a copy the delete then fails to remove is still suppressed on
+   every read. Returns true only when the copy is gone or suppressed; a failure that leaves
+   it live is reported to the caller, never swallowed (T14-MF7/DS-24). */
 export async function dropCachedPhoto(id) {
-  try { await current().delete(id); } catch (e) { console.error(`team photo cache: a copy could not be dropped (${e.code || e.message})`); }
+  let marked = false, deleted = false;
+  try { await current().set(goneKey(id), { version: null, type: "", body: Buffer.alloc(0), at: Date.now() }); marked = true; }
+  catch (e) { console.error(`team photo cache: a removal could not be marked (${e.code || e.message})`); }
+  try { await current().delete(id); deleted = true; }
+  catch (e) { console.error(`team photo cache: a copy could not be dropped (${e.code || e.message})`); }
+  return marked || deleted;
 }
 
 /* This copy forgets everything it keeps. Tests start each case with nothing kept. */

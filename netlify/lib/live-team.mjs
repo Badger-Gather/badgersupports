@@ -13,7 +13,7 @@
    original from Connect again. */
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
 import { mapTeam, TEAM_EXPORT } from "../../ops/connect-feed.mjs";
-import { PHOTO_CACHE_FRESH_MS, cachedPhoto, cachePhoto, dropCachedPhoto } from "./team-photo-cache.mjs";
+import { PHOTO_CACHE_FRESH_MS, PHOTO_CACHE_MAX_MS, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt } from "./team-photo-cache.mjs";
 
 export const PHOTO_ID = /^p[0-9a-f]{24}$/;
 const VERSION = /^[0-9a-f]{32}$/;
@@ -57,9 +57,27 @@ function negotiatedFormat(accept) {
    purpose: a resized copy is only worth serving when it arrives promptly, and any failure —
    a slow or missing CDN included — is answered with the original bytes, so a photo is never
    lost, or left hanging, because of a resizing problem. */
+/* The one origin the image CDN may be addressed on: this site's own, from the platform's
+   configuration (SITE_ORIGIN, or the URL the platform publishes for the site) — never from
+   the request, whose URL an ingress or a caller can shape (T14-MS2). HTTPS only, apart
+   from a loopback address for a local rig. Unconfigured means no resized copy is fetched
+   at all; the caller answers with the original bytes instead. */
+function siteOrigin() {
+  for (const raw of [process.env.SITE_ORIGIN, process.env.URL]) {
+    if (!raw) continue;
+    try {
+      const u = new URL(raw);
+      if (u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return u.origin;
+    } catch { /* an unusable configured value is no configuration */ }
+  }
+  return null;
+}
+
 async function photoVariant(req, id, version, width) {
   try {
-    const cdn = new URL("/.netlify/images", new URL(req.url).origin);
+    const origin = siteOrigin();
+    if (!origin) return null;
+    const cdn = new URL("/.netlify/images", origin);
     cdn.searchParams.set("url", `/api/team-photo/${id}${version ? `?v=${version}` : ""}`);
     cdn.searchParams.set("w", width); cdn.searchParams.set("h", width); cdn.searchParams.set("fit", "cover");
     const r = await globalThis.fetch(cdn.href, { redirect: "manual", signal: AbortSignal.timeout(1200), headers: { accept: req.headers.get("accept") || "" } });
@@ -140,22 +158,35 @@ const photoFailure = (status) => new Response(null, { status, headers: { "cache-
    the bytes, so a revalidation is answered from the bytes in hand; a sized ask is answered with
    the resized copy when this site's image CDN can make one promptly, and with the original
    bytes when it cannot, exactly as before anything was kept. */
-async function servePhoto(req, id, version, width, { type, body }) {
+async function servePhoto(req, id, version, width, { type, body }, { stale = false } = {}) {
   const etag = `"${sha256Hex(Buffer.concat([Buffer.from(type + "\n"), body]))}"`;
-  const headers = { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, s-maxage=300", "netlify-vary": "query=v|w", "netlify-cache-tag": "page,team-photo", etag };
-  if ((req.method === "GET" || req.method === "HEAD") && photoTagMatches(req.headers.get("if-none-match"), etag)) return new Response(null, { status: 304, headers });
+  /* A stale fallback (DS-15) is answered no-store: serving it must not hand the kept bytes a
+     fresh public CDN lifetime. */
+  const headers = stale
+    ? { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "netlify-vary": "query=v|w", "netlify-cache-tag": "page,team-photo", etag }
+    : { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, s-maxage=300", "netlify-vary": "query=v|w", "netlify-cache-tag": "page,team-photo", etag };
+  const revalidating = req.method === "GET" || req.method === "HEAD";
   if (width) {
     const format = negotiatedFormat(req.headers.get("accept"));
     if (format) {
-      /* The resized copy's tag is bound to the original's, so it changes whenever the photo,
+      /* The representation is chosen BEFORE any tag is answered (T14-25): a sized ask is
+         revalidated against the resized copy's tag, never the original's — a tag kept from
+         an original-bytes answer names different bytes than a resized answer would carry.
+         The resized copy's tag is bound to the original's, so it changes whenever the photo,
          the width, or the negotiated format does — and names no bytes but the resized ones. */
       const vEtag = `"${sha256Hex(Buffer.from(`${etag}|w=${width}|${format}`))}"`;
       const vHeaders = { ...headers, "content-type": `image/${format}`, etag: vEtag, vary: "Accept" };
-      if ((req.method === "GET" || req.method === "HEAD") && photoTagMatches(req.headers.get("if-none-match"), vEtag)) return new Response(null, { status: 304, headers: vHeaders });
+      if (revalidating && photoTagMatches(req.headers.get("if-none-match"), vEtag)) return new Response(null, { status: 304, headers: vHeaders });
       const variant = await photoVariant(req, id, version, width);
       if (variant) return new Response(req.method === "HEAD" ? null : variant.body, { headers: { ...vHeaders, "content-type": variant.type } });
     }
+    /* The original bytes are the sized ask's fallback: they were negotiated too, so the
+       answer Varies on Accept exactly as the resized one does (T14-26). */
+    const oHeaders = { ...headers, vary: "Accept" };
+    if (revalidating && photoTagMatches(req.headers.get("if-none-match"), etag)) return new Response(null, { status: 304, headers: oHeaders });
+    return new Response(req.method === "HEAD" ? null : body, { headers: oHeaders });
   }
+  if (revalidating && photoTagMatches(req.headers.get("if-none-match"), etag)) return new Response(null, { status: 304, headers });
   return new Response(req.method === "HEAD" ? null : body, { headers });
 }
 
@@ -165,7 +196,8 @@ async function servePhoto(req, id, version, width, { type, body }) {
    five-minute window, and names the photo's current version
    (team-photo-cache.mjs sets out the whole arrangement). Any other ask is read from Connect
    as before, and what it validates is kept under the version asked for. A stale copy whose
-   re-read fails is served rather than lost, the site's last-good habit; a re-read that says
+   re-read fails is served rather than lost, the site's last-good habit, inside the absolute
+   bound team-photo-cache.mjs sets (PHOTO_CACHE_MAX_MS); a re-read that says
    the photo is gone drops the copy and answers 404. */
 /* A photo Connect says is gone, remembered five minutes (burn hunt round 3): the 404 is
    no-store, so a made-up upload id asked again reached Connect — and its database — on
@@ -185,22 +217,41 @@ export async function teamPhoto(req, id) {
   if (!PHOTO_ID.test(id) || versions.length > 1 || widths.length > 1 || [...u.searchParams.keys()].some((k) => k !== "v" && k !== "w") || (versions.length && !VERSION.test(versions[0])) || (widths.length && !PHOTO_WIDTHS.has(widths[0]))) return photoFailure(400);
   const version = versions.length ? versions[0] : null;
   const width = widths.length ? widths[0] : null;
-  const kept = version ? await cachedPhoto(id) : null;
+  /* The kept copy is loaded for EVERY ask, not only versioned ones (T14-MF5): a Connect
+     answer of "gone" must be able to evict it whatever shape the ask that learned of the
+     removal took, or a later versioned ask would serve it without re-checking Connect.
+     cachedPhoto already suppresses a copy a recorded removal predates. */
+  const kept = await cachedPhoto(id);
   const usable = kept && kept.version === version ? kept : null;
   if (usable && Date.now() - usable.at < PHOTO_CACHE_FRESH_MS) return servePhoto(req, id, version, width, usable);
   if (!version && (gonePhotos.get(id) || 0) > Date.now()) return photoFailure(404);
+  if (!version) {
+    /* Another instance's removal, recorded in the shared store: honour it for the same
+       five minutes the in-process memory above covers, without spending a Connect read. */
+    const removedAt = await photoRemovedAt(id);
+    if (removedAt && Date.now() - removedAt < 5 * 60_000) { rememberGone(id); return photoFailure(404); }
+  }
+  const startedAt = Date.now();
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
     gonePhotos.delete(id);
-    if (version) await cachePhoto(id, { version, type: got.type, body: got.body, at: Date.now() });
+    if (version) {
+      const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
+      /* A removal landed while this read was in flight (T14-MF8/DS-14): the fill was not
+         kept, and the photo is answered as gone rather than restored by this ask. */
+      if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return photoFailure(404); }
+    }
     return servePhoto(req, id, version, width, got);
   }
   if (got.outcome === "gone") {
-    if (kept) await dropCachedPhoto(id);
+    await dropCachedPhoto(id);
     rememberGone(id);
     return photoFailure(404);
   }
-  if (usable) { console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`); return servePhoto(req, id, version, width, usable); }
+  /* The last-good fallback has an absolute bound (DS-15): a kept copy older than
+     PHOTO_CACHE_MAX_MS is never served after a failed verification, and a stale answer
+     inside the bound is served no-store so it earns no new public CDN lifetime. */
+  if (usable && Date.now() - usable.at < PHOTO_CACHE_MAX_MS) { console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`); return servePhoto(req, id, version, width, usable, { stale: true }); }
   return photoFailure(got.outcome === "unavailable" ? 503 : 502);
 }
 
@@ -209,14 +260,26 @@ export async function teamPhoto(req, id) {
    A failed read keeps the copy that is there and says so; the freshness window bounds how long
    it can then be served without another read. Returns the fetch outcome. */
 export async function refreshTeamPhoto(id, version = null) {
+  const startedAt = Date.now();
   const got = await fetchFromConnect(id, version);
-  if (got.outcome === "ok") { gonePhotos.delete(id); await cachePhoto(id, { version, type: got.type, body: got.body, at: Date.now() }); }
-  else if (got.outcome === "gone") { await dropCachedPhoto(id); rememberGone(id); }
+  if (got.outcome === "ok") {
+    gonePhotos.delete(id);
+    const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
+    /* A removal landed while this read was in flight: the fill was not kept (T14-MF8/DS-14). */
+    if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return "gone"; }
+  }
+  else if (got.outcome === "gone") {
+    /* A drop that fails is its own outcome, never folded into "gone" (T14-MF7/DS-24):
+       the refresh door reports it instead of success (live-content.mjs, T14-MF4). */
+    const dropped = await dropCachedPhoto(id); rememberGone(id);
+    return dropped ? "gone" : "drop-failed";
+  }
   return got.outcome;
 }
 
-/* Connect has said a photo is gone: drop the copy this site keeps, without asking Connect. */
+/* Connect has said a photo is gone: drop the copy this site keeps, without asking Connect.
+   Returns whether the copy is gone or suppressed; a failed drop is the caller's to report. */
 export async function dropTeamPhoto(id) {
   rememberGone(id);
-  await dropCachedPhoto(id);
+  return dropCachedPhoto(id);
 }
