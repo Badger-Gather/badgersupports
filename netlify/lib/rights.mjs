@@ -381,37 +381,80 @@ export async function processRequest(id, { origin } = {}) {
   }
 
   if (r.kind === "deletion") {
-    const subs = await submissionsForAddress(r.address);
-    const ids = subs.map((s) => s.id);
-    let deliveredRefs = [];
-    if (ids.length) {
-      /* A delivery for one of these submissions is in flight right now (its outbox row is
-       * claimed): whether it lands decides if this request needs a person, so the request
-       * waits in processing for a later pass rather than purging under the sender (tier-2
-       * review, finding M2). A claim is short-lived; the next pass finds it sent or lapsed. */
-      const claimed = await one(
+    /* The whole deletion is one transaction, and it locks in a fixed order — the request row,
+     * then every outbox row it can touch (the rows of its submissions, and any queued access
+     * copy for this address) — before it decides anything:
+     *
+     *   - The purge and the outcome commit together (T14-MF9 / DS-20). If the outcome update
+     *     fails, the purge rolls back with it, so a retry still sees the submissions and the
+     *     delivered references; a second processor waits on the lock of the request row and
+     *     then finds the state no longer 'processing', so it cannot overwrite the outcome
+     *     with its own stale one.
+     *   - The claim check and the delivered snapshot are re-read under those locks
+     *     (T14-MF10 / DS-19). A delivery worker claims a row in one statement and records its
+     *     result against its claim token, and claiming needs the row lock that the claim's
+     *     SKIP LOCKED selection takes — so a worker either claimed before this transaction
+     *     (the claim check sees it and the request waits) or cannot claim until the purge
+     *     has committed and its rows are gone. No claim can start in between.
+     *   - A queued access copy (DS-18) is a mail.rights row naming no submission, so the
+     *     submission-scoped purge never saw it: its answers sat in the payload of a held or
+     *     waiting row that could still be delivered after erasure reported done. An unsent
+     *     copy for this address is cancelled here and its payload cut back to the template
+     *     and reference, the same cut a sent row gets; a copy a sender holds a live claim on
+     *     makes the request wait, like any other claimed delivery. A sent copy had its
+     *     payload cut back when it was sent, so nothing of the answers remains in it. */
+    const result = await tx(async (tr) => {
+      const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
+      if (!locked || locked.state !== "processing" || locked.kind !== "deletion") return { skipped: true };
+      const subs = await submissionsForAddress(locked.address, tr);
+      const ids = subs.map((s) => s.id);
+      await tr.many(
+        `SELECT id FROM outbox
+          WHERE submission_id = ANY($1::bigint[])
+             OR (kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $2)
+          ORDER BY id FOR UPDATE`, [ids, locked.address]);
+      const claimed = await tr.one(
         `SELECT count(*)::int AS n FROM outbox
-          WHERE submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup') AND claim_until > now()`, [ids]);
-      if (claimed.n) return r;
-    }
-    if (ids.length) {
-      deliveredRefs = (await many(
+          WHERE claim_until > now()
+            AND ((submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup'))
+              OR (kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $2
+                  AND state NOT IN ('sent', 'cancelled')))`, [ids, locked.address]);
+      if (claimed.n) return { waiting: true };
+      const deliveredRefs = ids.length ? (await tr.many(
         `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
-          WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup') AND o.state = 'sent'`, [ids])).map((x) => x.ref);
-      await tx(async (tr) => {
+          WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup') AND o.state = 'sent'`, [ids])).map((x) => x.ref) : [];
+      await tr.query(
+        `UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL,
+                payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
+          WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
+            AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
+      if (ids.length) {
         await tr.query("DELETE FROM uploads WHERE submission_id = ANY($1::bigint[])", [ids]);
         await tr.query("DELETE FROM outbox WHERE submission_id = ANY($1::bigint[])", [ids]);
         await tr.query("DELETE FROM submission_events WHERE submission_id = ANY($1::bigint[])", [ids]);
         await tr.query("DELETE FROM submissions WHERE id = ANY($1::bigint[])", [ids]);
-      });
-    }
-    if (deliveredRefs.length) {
-      await q("UPDATE rights_requests SET state = 'needs-person', reason = 'delivered', outcome = $2::jsonb WHERE id = $1",
-        [r.id, JSON.stringify({ purged: ids.length, deliveredRefs })]);
-    } else {
-      await queueMail(noticeMail(r, null));
-      await q("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-        [r.id, JSON.stringify({ purged: ids.length })]);
+      }
+      if (deliveredRefs.length) {
+        await tr.query("UPDATE rights_requests SET state = 'needs-person', reason = 'delivered', outcome = $2::jsonb WHERE id = $1",
+          [locked.id, JSON.stringify({ purged: ids.length, deliveredRefs })]);
+        return { needsPerson: true };
+      }
+      /* The notice row is queued in this same transaction (its dedupe key makes the insert
+       * on a retry a no-op), so the request can never commit as done without its notice. */
+      const notice = noticeMail(locked, null);
+      const sender = receiptSender();
+      const held = !sender || !connectConfig();
+      await tr.query(
+        `INSERT INTO outbox (kind, submission_id, dedupe_key, state, hold_reason, payload)
+         VALUES ('mail.rights', NULL, $1, $2, $3, $4::jsonb) ON CONFLICT (dedupe_key) DO NOTHING`,
+        [notice.dedupe, held ? "held" : "pending", held ? "sender-unverified" : null,
+         JSON.stringify({ template: notice.template, to: notice.to, subject: notice.subject, text: notice.text, sender: sender || null, requestRef: notice.requestRef })]);
+      await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
+        [locked.id, JSON.stringify({ purged: ids.length })]);
+      return { done: true };
+    });
+    if (result.done) {
+      await spoilOutboxNote();
       await deliverRightsMail().catch(() => {});
     }
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
