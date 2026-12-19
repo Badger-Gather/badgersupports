@@ -34,7 +34,7 @@ async function readCampus(c, today) {
   const merged = mergeCampusEvents({ badger }, { from: today, to: addDays(today, 62) });
   return {
     events: [...got.events, ...merged.events].sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.title.localeCompare(b.title)),
-    updated: got.updated, stale: connectStale, report: got.report,
+    updated: got.updated, stale: connectStale, partial: got.partial === true, report: got.report,
   };
 }
 
@@ -46,15 +46,19 @@ export async function campusEventsNow() {
     return { today, updated: c.campus?.built?.updated || null, stale: false, events: c.campus?.built?.events || [], interests, report: null };
   }
   const now = Date.now();
-  if (held && held.until > now) return held.promise;
+  if (held && held.until > now && held.today === today) return held.promise;
   const promise = readCampus(c, today).then(
     async (r) => {
       // Change-only (burn hunt round 2, 11 December 2026), as the events list beside it.
+      // Only a complete read becomes the last good copy: a stale Connect half (T14-22) or a
+      // feed that could not be read (T14-23) answers now but is never saved over the last
+      // complete list. The copy is recorded as persisted only once the store accepts the
+      // write (T14-20); a failed write is retried by the next changed read.
       const record = { events: r.events, updated: r.updated, report: r.report };
       const json = JSON.stringify(record);
-      if (json !== persistedJson) {
-        await noteSet("campus-events-last-good", record).catch(() => {});
-        persistedJson = json;
+      if (json !== persistedJson && !r.stale && !r.partial) {
+        try { await noteSet("campus-events-last-good", record); persistedJson = json; }
+        catch { /* not recorded as persisted: the next changed read writes it again */ }
       }
       return { today, ...r, interests };
     },
@@ -69,6 +73,6 @@ export async function campusEventsNow() {
       return { today, ...base, stale: true, interests };
     },
   );
-  held = { until: now + FRESH_MS, promise };
+  held = { until: now + FRESH_MS, promise, today };
   return promise;
 }

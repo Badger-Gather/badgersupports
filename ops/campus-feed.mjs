@@ -214,7 +214,7 @@ export async function fetchCampusEvents({ fetchImpl = fetch, today, days = 62 } 
   const merged = mergeCampusEvents({ uw, union }, { from: today, to });
   dropped.push(...merged.dropped);
   return {
-    events: merged.events,
+    events: merged.events, partial: failed > 0,
     report: { read: { uw: uw.length, union: union.length, unionTitles }, shown: merged.events.length, dropped },
     updated: new Date().toISOString(),
   };
