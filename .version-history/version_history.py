@@ -76,9 +76,12 @@ def layout(markdown):
     """Read the KAC period/category outline. Audience subheadings can sit below a category."""
     notes = defaultdict(list)
     periods = []
+    bullets = []  # [category, text, period] in order; a bullet's text grows with its continuation lines
+    current = None
     period, category, last_date = "", "", None
     for line in markdown.splitlines():
         if line.startswith("## "):
+            current = None
             heading = line[3:].strip()
             if heading.casefold() in {"sources", "coverage", "sources and coverage", "evidence and limitations"}:
                 period, category = "", ""
@@ -94,12 +97,24 @@ def layout(markdown):
                 require(last_date is None or latest <= last_date, "Out-of-order period: " + heading)
                 last_date = latest
         elif line.startswith("### ") and period:
+            current = None
             category = line[4:].strip()
             require(category in CATEGORIES, "Unknown change category: " + category)
         elif period and line.startswith(("- ", "* ")):
             require(category, "Place bullets under a change category in " + period)
-            notes[(category, line[2:].strip())].append(period)
+            current = [category, line[2:].strip(), period]
+            bullets.append(current)
+        elif line.startswith("#"):
+            current = None
+        elif not line.strip():
+            current = None
+        elif current is not None:
+            # A wrapped bullet's continuation line is part of that bullet: fold it into
+            # the bullet's text, so an edit touching only the continuation is accounted.
+            current[1] += " " + line.strip()
     require(periods, "Missing Unreleased section in the canonical history.")
+    for bullet_category, text, bullet_period in bullets:
+        notes[(bullet_category, text)].append(bullet_period)
     return notes
 
 
