@@ -851,7 +851,12 @@ async function geocodeRoute(req, _m, context) {
   const q = new URL(req.url).searchParams.get("q") || "";
   if (!q.trim() || q.length > 200) return json(200, { ok: true, results: { ok: false, error: "no-match" } }, { "cache-control": "no-store" });
   await rateLimit(`geocode:${connectionHash(req, context)}`, 30, 3600);
-  const results = await geocodeAddress(q);
+  /* geocodeAddress throws when the Census service cannot be reached or answers
+     badly; transit.mjs's contract is that this route turns that into a 502,
+     not the router's generic 500. */
+  let results;
+  try { results = await geocodeAddress(q); }
+  catch { return json(502, { ok: false, error: "geocode.unavailable" }, { "cache-control": "no-store" }); }
   return json(200, { ok: true, results }, { "cache-control": "no-store" });
 }
 

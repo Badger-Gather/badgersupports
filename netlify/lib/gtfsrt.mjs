@@ -20,8 +20,9 @@
  * the live feed, 15 Nov 2026): its stop_time_update messages ride at TripUpdate
  * field 2 where the published format puts them at field 3 — a candidate at
  * either number counts as a stop update only when it is shaped like one (a
- * varint sequence and a stop id), so a vehicle descriptor at field 2 is never
- * mistaken for one — and its alerts carry the title at field 10 and the body at
+ * varint sequence or a stop id — the format requires only one of them), so a
+ * vehicle descriptor at field 2 is never mistaken for one — and its alerts
+ * carry the title at field 10 and the body at
  * field 11, where the published format puts them at 9 and 10; the title is the
  * first of 9/10 the feed sent, the body the other one, or field 11's. Its stop
  * times are absolute times, not delays. */
@@ -100,11 +101,14 @@ export function decodeFeed(input) {
       const trip = tripDescriptor(first(fs, 1));
       /* Stop updates at field 3 (the published format) or field 2 (Metro's):
        * a candidate counts only when it is shaped like one — a varint stop
-       * sequence and a stop id — so the vehicle descriptor the format puts at
-       * field 2 (string fields) is never read as a stop. */
+       * sequence or a stop id (the format requires only one of the two, so a
+       * stop_id-only SKIPPED update counts) — and the vehicle descriptor the
+       * format puts at field 2 (its first field is a length-delimited trip
+       * descriptor, and it carries no stop id) has neither, so it is never
+       * read as a stop. */
       const stopBufs = [...all(fs, 3), ...all(fs, 2)].filter((s) => {
         const sf = fields(s);
-        return sf.some((f) => f.n === 1 && f.wt === 0) && sf.some((f) => f.n === 4 && f.wt === 2);
+        return sf.some((f) => f.n === 1 && f.wt === 0) || sf.some((f) => f.n === 4 && f.wt === 2);
       });
       out.tripUpdates.push({
         ...trip,
