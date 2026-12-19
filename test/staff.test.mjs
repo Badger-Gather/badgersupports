@@ -2699,3 +2699,20 @@ test("the delivery detail read: this site's stopped rows and what Connect holds,
   await age(61);
   assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())), [403, "auth.again"], "once reading lapses, the detail read asks for a fresh sign-in");
 });
+
+test("Q-1486 (T14-8): a save whose page purge fails names purgeError in the reply", async () => {
+  await freshServer();
+  usePurger(async () => { throw Object.assign(new Error("purge down"), { code: "purge.unavailable" }); });
+  const was = console.error; console.error = () => {};
+  try {
+    const fake = fakeConnect({ scopes: ["site.edit"] });
+    useConnect(fake.cfg);
+    const { cookie } = await signIn(fake);
+    const hero = serverContent().editable[HERO];
+    const saved = await (await handle(staffPost("/api/staff/edit/save", { target: HERO, expected: hero.shown, value: "badger supports, unpurged" }, cookie), ip())).json();
+    assert.equal(saved.changed, true, "the save itself is kept");
+    assert.equal(saved.purgeError, "purge.unavailable", "and the failed clearing is reported, not logged only");
+  } finally { usePurger(null); console.error = was; }
+});
+
+

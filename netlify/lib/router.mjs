@@ -515,10 +515,14 @@ async function programSwitch(req, [key], _c, who) {
   let purgeError = null;
   try {
     const forms = [...new Set(program.formOptions.map((fo) => fo.form))];
-    const tags = ["page", ...(await Promise.all(forms.map((f) => formTags(f)))).flat()];
+    /* The search index's own tag rides along (Q-1486, T14-6): the unfiltered
+       /search-index.json answer is cached under it, and without the clear a cached
+       index keeps sending visitors to pages the switch has just hidden. */
+    const tags = ["page", "search-index", ...(await Promise.all(forms.map((f) => formTags(f)))).flat()];
     await purgeTags([...new Set(tags)]);
   } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
-  return json(200, { ok: true, canSwitch: true, programs: await programsWithForms(who), ...(purgeError ? { purgeError } : {}) });
+  const searchIndexError = (await refreshSearchIndex()) ? null : "search-index.unavailable";
+  return json(200, { ok: true, canSwitch: true, programs: await programsWithForms(who), ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}) });
 }
 
 /* A save may carry a form's three word fields next to its settings. They are not settings: they
@@ -582,18 +586,21 @@ async function editSave(req, _m, context, who) {
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const r = await saveEdit(who, body);
-  let published = null, publishError = null;
+  let published = null, publishError = null, purgeError = null, searchIndexError = null;
   if (r.changed) {
     try {
       published = await publishRevision(who);
-      await refreshSearchIndex();
-      await clearTags(context, tagsFor(body.target)).catch((e) => console.error("purge:", e.code || e.message));
+      /* An incomplete search-index refresh and a failed page purge are the editor's to
+         know (Q-1486, T14-3 and T14-8): both are named in the reply, as Refresh now
+         already names its purge failure, instead of being logged only. */
+      if (!(await refreshSearchIndex({ revision: published?.n }))) searchIndexError = "search-index.unavailable";
+      try { await clearTags(context, tagsFor(body.target)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
     } catch (e) {
       publishError = e.code || "publish.unavailable";
       console.error("publish:", e.message);
     }
   }
-  return json(200, { ok: true, changed: r.changed, entry: await editEntry(body.target), waiting: await waitingCount(), published, publishError });
+  return json(200, { ok: true, changed: r.changed, entry: await editEntry(body.target), waiting: await waitingCount(), published, publishError, ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}) });
 }
 
 /* Refresh now: the pages and the event feeds drawn again from now, for someone who may edit or publish
@@ -625,14 +632,23 @@ async function refreshRoute(req, _m, context, who) {
     const last = await noteGet("last-refresh").catch(() => null);
     return json(429, { ok: false, error: "refresh.soon", scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
   }
-  let publishError = null, purgeError = null;
-  try { await publishRevision(who); await refreshSearchIndex(); } catch (e) { publishError = e.code || "publish.unavailable"; }
-  if (!publishError) await noteSet("last-refresh", { at: new Date().toISOString(), by: who.sub }).catch(() => {});
-  // The note lives in the revision's store: when that store is down, publishError says so; a failure here alone is logged.
+  let publishError = null, purgeError = null, searchIndexError = null, noteError = null;
+  try {
+    const published = await publishRevision(who);
+    if (!(await refreshSearchIndex({ revision: published?.n }))) searchIndexError = "search-index.unavailable";
+  } catch (e) { publishError = e.code || "publish.unavailable"; }
   await forgetSharedEverywhere().catch((e) => console.error("public content: refresh note unavailable", e.code || "error"));
   await forgetEventsEverywhere().catch((e) => console.error("events: the refresh note could not be written:", e.message));
   try { await clearTags(context, ["page", "events"]); } catch (e) { purgeError = e.code || "purge.unavailable"; }
-  return json(200, { ok: true, ...(await publishedNow()), ...(publishError ? { publishError } : {}), ...(purgeError ? { purgeError } : {}) });
+  /* The last-refresh note is written only once the refresh has actually completed
+     (Q-1486, T14-7): written earlier, a later site-limited 429 could name an attempt
+     whose purge or index rebuild failed as the last refresh. A failed note write is
+     reported in the reply, not swallowed. */
+  if (!publishError && !purgeError && !searchIndexError) {
+    try { await noteSet("last-refresh", { at: new Date().toISOString(), by: who.sub }); }
+    catch (e) { noteError = e.code || "refresh-note.unavailable"; console.error("refresh note:", e.code || e.message); }
+  }
+  return json(200, { ok: true, ...(await publishedNow()), ...(publishError ? { publishError } : {}), ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}), ...(noteError ? { noteError } : {}) });
 }
 
 const editsPages = (who) => { if (!can(who, "site.edit") && !can(who, "site.publish")) throw new HttpError(403, "staff.forbidden"); };
@@ -640,16 +656,16 @@ const editsPages = (who) => { if (!can(who, "site.edit") && !can(who, "site.publ
 /* After a structure change or a restore: the next revision, and every page and feed cleared, since the menu is on each
    and an address that was the 404 page may be a page now. A failure leaves the change saved and says so. */
 async function publishAll(who, context) {
-  let published = null, publishError = null;
+  let published = null, publishError = null, purgeError = null, searchIndexError = null;
   try {
     published = await publishRevision(who);
-    await refreshSearchIndex();
-    await clearTags(context, ["page", "events"]).catch((e) => console.error("purge:", e.code || e.message));
+    if (!(await refreshSearchIndex({ revision: published?.n }))) searchIndexError = "search-index.unavailable";
+    try { await clearTags(context, ["page", "events"]); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
   } catch (e) {
     publishError = e.code || "publish.unavailable";
     console.error("publish:", e.message);
   }
-  return { published, publishError };
+  return { published, publishError, ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}) };
 }
 
 async function pagesRoute(req, _m, _c, who) {

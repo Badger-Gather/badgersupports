@@ -13,7 +13,7 @@ import path from "node:path";
 import { build, ROOT } from "../ops/build.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
-import { useStore, memoryStore, searchIndexGet, searchIndexSet } from "../netlify/lib/published.mjs";
+import { useStore, memoryStore, searchIndexGet, searchIndexSet, usePurger } from "../netlify/lib/published.mjs";
 import { refreshSearchIndex } from "../netlify/lib/search-index.mjs";
 import { freshPglite, useAdapter } from "../netlify/lib/db.mjs";
 import { forgetEvents } from "../netlify/lib/live-events.mjs";
@@ -63,4 +63,22 @@ test("a publish rebuilds the index from the site as published, so a saved word b
   assert.ok(home.text.includes("badger supports, together"), "the saved hero words are in the home page's entry");
   const body = JSON.parse(await (await get()).text());
   assert.ok(body.pages.find((p) => p.path === "/").text.includes("badger supports, together"), "and the served index is the rebuilt one");
+});
+
+test("a failed search-index purge makes the refresh report failure, not success (Q-1486, T14-3)", async () => {
+  await given();
+  usePurger(async () => { throw Object.assign(new Error("purge down"), { code: "purge.unavailable" }); });
+  try {
+    assert.equal(await refreshSearchIndex(), false, "the stored index stands, but its cached copy was never cleared");
+  } finally { usePurger(null); }
+  assert.ok(await searchIndexGet(), "the rebuilt index itself was stored; only its clearing failed");
+});
+
+test("a rebuild from an older revision does not replace a newer index (Q-1486, T14-35)", async () => {
+  await given({ n: 3, edits: {} });
+  await searchIndexSet({ schema: "bss.search-index/1", pages: [{ path: "/newer/", title: "Newer", text: "newer words" }], revision: 9 });
+  assert.equal(await refreshSearchIndex({ revision: 3 }), false, "the slower, older rebuild is refused");
+  assert.deepEqual((await searchIndexGet()).pages.map((p) => p.path), ["/newer/"], "the newer index still stands");
+  assert.equal(await refreshSearchIndex({ revision: 10 }), true, "a newer rebuild still lands");
+  assert.equal((await searchIndexGet()).revision, 10);
 });
