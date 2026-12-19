@@ -26,6 +26,12 @@ import { legalNow } from "./legal.mjs";
 
 const REF_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const IDEM_RE = /^[A-Za-z0-9-]{8,64}$/;
+/* The exact shape of a server-derived key (below): "d-" plus 40 hex characters. A chosen
+   key in this shape is never honoured as chosen (Q-1500 / DS-12) — it would occupy the
+   derived namespace, so a submission whose derived key it predicted (the answers, the
+   drawing's nonce and the day are all knowable to whoever drew the form) would be
+   discarded as a duplicate of a different submission, with no payload comparison. */
+const DERIVED_KEY_RE = /^d-[0-9a-f]{40}$/;
 
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
@@ -191,7 +197,7 @@ export async function submit(key, input, { now = new Date() } = {}) {
   // it always did.
   let idem = String(field(input, "_key") || "").trim();
   const contextKey = Object.keys(context).length ? `|${canonicalJSON(context)}` : "";
-  if (!IDEM_RE.test(idem)) idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${String(field(input, "_nonce") || "")}|${chicagoDate(now)}`).slice(0, 40)}`;
+  if (!IDEM_RE.test(idem) || DERIVED_KEY_RE.test(idem)) idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${String(field(input, "_nonce") || "")}|${chicagoDate(now)}`).slice(0, 40)}`;
 
   const out = await tx(async (t) => {
     const existing = await t.one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);

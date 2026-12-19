@@ -55,6 +55,11 @@ export const LEGAL_DOC_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
 export const RESOURCE_ID_RE = /^[A-Za-z0-9_-]{1,120}$/;
 
 export const LINK_MAX = 2000;
+/* The largest raw answer validateAnswers will clean in full (Q-1500 / DS-08): four times
+   the largest answer maximum (long, 4000), so an answer whose bulk is whitespace the
+   cleanup would remove still cleans normally, while an unbounded raw answer is refused
+   "too-long" from a bounded slice instead of being cleaned at whatever size it arrived. */
+export const RAW_ANSWER_MAX = 16384;
 export const FILE_ID_RE = /^[A-Za-z0-9_-]{32}$/;
 /* Types whose answer is not one value a condition could test. */
 const UNCONDITIONAL = new Set(["links", "rank", "file", "resource", "agree"]);
@@ -333,12 +338,20 @@ export function readRaw(def, input) {
 export function validateAnswers(def, raw) {
   const errors = {};
   const typed = {};
-  for (const { q } of allQuestions(def)) typed[q.id] = clean(q, raw[q.id]);
+  const oversize = new Set();
+  for (const { q } of allQuestions(def)) {
+    const rv = raw[q.id];
+    if (typeof rv === "string" && rv.length > RAW_ANSWER_MAX) {
+      oversize.add(q.id);
+      typed[q.id] = clean(q, rv.slice(0, RAW_ANSWER_MAX));
+    } else typed[q.id] = clean(q, rv);
+  }
   const vis = visibility(def, typed);
   const answers = {};
   for (const { q } of allQuestions(def)) {
     if (!vis.questions.has(q.id)) continue;
     const v = typed[q.id];
+    if (oversize.has(q.id)) { errors[q.id] = "too-long"; answers[q.id] = v; continue; }
     if (isEmpty(v)) {
       if (q.required) errors[q.id] = "required";
       continue;
@@ -400,6 +413,18 @@ function withScheme(s) {
   return `https://${s}`;
 }
 
+/* Trailing spaces and tabs off the end of each line, in one pass over the text
+   (Q-1500 / DS-08): the multiline pattern this replaces rescanned a line's trailing
+   run from every position in it when no line-end match followed, so a 128,000-space
+   run ending in a letter cost ~44 seconds. This walk touches each character once. */
+function trimLineEnds(s) {
+  return s.split("\n").map((line) => {
+    let end = line.length;
+    while (end > 0 && (line[end - 1] === " " || line[end - 1] === "\t")) end--;
+    return line.slice(0, end);
+  }).join("\n");
+}
+
 function clean(q, v) {
   if (q.type === "rank") return rankFrom(q, v);
   if (v == null) return ["checkboxes", "file", "links"].includes(q.type) ? [] : "";
@@ -410,7 +435,7 @@ function clean(q, v) {
   if (q.type === "file") return [...new Set((Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean))];
   if (q.type === "links") return (Array.isArray(v) ? v.map(String) : String(v).split(/\r\n?|\n/)).map((s) => s.trim()).filter(Boolean).map(withScheme);
   let s = String(v).replace(/\r\n?/g, "\n");
-  s = q.type === "long" ? s.replace(/[ \t]+$/gm, "").trim() : s.replace(/\s+/g, " ").trim();
+  s = q.type === "long" ? trimLineEnds(s).trim() : s.replace(/\s+/g, " ").trim();
   if (q.type === "email") s = s.toLowerCase();
   if (q.type === "confirm") return s === "yes" ? "yes" : s ? "invalid" : "";
   return s;
