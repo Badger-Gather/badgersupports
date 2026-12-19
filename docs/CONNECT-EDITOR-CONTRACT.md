@@ -655,11 +655,11 @@ A question has an `id`, a `type`, a `label` and may have:
 | `options` | `[{ id, label }]` for a type with options; ids are permanent |
 | `resources` | `resource` only: `[{ id, name }]`, written by the build from the list the resource viewer shows; an editor never types or keeps it |
 | `allowOther` | `choice` and `checkboxes` only: adds an Other with its own words |
-| `showIf` | `{ question, equals | in | includes }` on an earlier question; not on `links`, `rank`, `file` or `resource` |
+| `showIf` | `{ question, equals \| in \| includes }` on an earlier question; not on `links`, `rank`, `file` or `resource` |
 | `maxLength, min, max, maxSelected` | tighter limits than the type's own |
 | `maxLinks` | `links` only: 1 to 10 |
 | `confirmText` | `confirm` only: the checkbox's words, when the label is a heading above them |
-| `confidential` | true: the answer goes to Connect only; the site's staff page, backups, logs and analytics leave it out |
+| `confidential` | true: the answer goes to Connect only; the site's staff page, logs and analytics leave it out, and backups leave it out too unless `BACKUP_CONFIDENTIAL` is set to `include` |
 
 A ranking arrives in Connect as `["1. Programs", …]` and is kept as option ids, first choice first. A file answer
 arrives as `"name (size)"` with a `files` list naming each file's `fileId`, `bytes` and `sha256`; the bytes are

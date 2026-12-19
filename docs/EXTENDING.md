@@ -155,8 +155,8 @@ Every word a visitor reads is editable (owner, 19 Oct 2026). A block gets its wo
   ```
 
   `where` tells an editor where the words appear. `group` must be one of the groups declared at the top of the
-  file. Words with `{{n}}` keep their placeholders through any edit, or the edit is refused and the shipped
-  text is used.
+  file. Words with `{{n}}` may keep or drop their placeholders in an edit, as the editor chooses; the edit
+  is used as written.
 
 `npm run editable` fails on words written into the template, into `aria-label`, `alt`, `title` or
 `placeholder`, passed straight to `link()`, or used as a fallback after `||`, and on a `t("key")` that is not in
