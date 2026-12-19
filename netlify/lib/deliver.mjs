@@ -226,8 +226,23 @@ async function backups(opts) {
     for (const row of rows) if (written.has(row.ref)) { await sent(row, token, { to: "backup" }); n++; } else await failed(row, token, { code: "backup.missing" });
     return { sent: n, failed: rows.length - n, configured: true };
   } catch (e) {
-    for (const row of rows) await failed(row, token, e);
-    return { sent: 0, failed: rows.length, configured: true };
+    /* The write may have partly landed: writeBackup appends a form's rows before it rewrites the
+       Start and Dashboard tabs, so a late failure can leave answers already in the workbook
+       (T14-M12). Marking every row failed and releasing its claim would leave that copy invisible
+       to a rights deletion, which collects only 'sent' rows. Reconcile once instead — writeBackup
+       is idempotent (a reference already in its tab is not written again), so the retry's answer,
+       or the references the failed attempt names on its error, say which rows are truly there;
+       only the rest are failed. */
+    let present = e?.backupPresent instanceof Set ? e.backupPresent : null;
+    try { present = await writeBackup(b, rows); }
+    catch (e2) { if (e2?.backupPresent instanceof Set) present = e2.backupPresent; }
+    if (!present) {
+      for (const row of rows) await failed(row, token, e);
+      return { sent: 0, failed: rows.length, configured: true };
+    }
+    let n = 0;
+    for (const row of rows) if (present.has(row.ref)) { await sent(row, token, { to: "backup" }); n++; } else await failed(row, token, { code: "backup.missing" });
+    return { sent: n, failed: rows.length - n, configured: true };
   }
 }
 
@@ -235,10 +250,27 @@ async function backups(opts) {
    (published.mjs, noteSet). Kinds not set up here are left out, so a row that cannot be sent never keeps
    the database awake. */
 const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", connectConfig() && receiptSender() && "mail.rights", backupConfig() && "sheets.backup"].filter(Boolean);
+/* How long a "nothing due" note is trusted (T14-M14): an empty note used to hold forever, so one
+   that landed over work — or under a world that changed — put every later scheduled run to sleep
+   indefinitely. An hour bounds it: past that, a scheduled run checks the database once and leaves
+   a fresh note behind. A note naming a due time is not bounded this way; its time is the bound. */
+export const OUTBOX_NOTE_MAX_AGE_MS = 60 * 60_000;
 async function noteNextDue() {
   const kinds = activeKinds();
-  const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
-  await noteSet("outbox-next", { at: r?.at ? new Date(r.at).toISOString() : null, kinds }).catch(() => {});
+  /* The note is written only if it did not change while the database was being asked (T14-M14):
+     a submission saved during the query spoils the note (published.mjs spoilOutboxNote), and an
+     unconditional write from the older query would land after that spoil and report "nothing due"
+     over the new work. A changed note restarts the computation from the newer state; a note that
+     keeps changing is left as its newest writer wrote it — the scheduled run trusts a spoiled
+     note (at: 0) and wakes, which is the safe direction. */
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = await noteGet("outbox-next").catch(() => undefined);
+    const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
+    const after = await noteGet("outbox-next").catch(() => undefined);
+    if (JSON.stringify(before ?? null) !== JSON.stringify(after ?? null)) continue;
+    await noteSet("outbox-next", { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() }).catch(() => {});
+    return;
+  }
 }
 
 /* Send whatever is due to Connect. force sends failed rows now, without waiting out their back-off. forms,
@@ -259,7 +291,22 @@ async function run({ limit, force, forms }) {
     [forms ? JSON.stringify(forms) : null]);
   try {
     const r = await ingest(cfg, { limit, force, forms });
-    return { ...r, configured: true };
+    if (!force) return { ...r, configured: true };
+    /* Try again is a person's decision to retry, and it covers every kind (T14-M13): a forced run
+       used to call ingest alone, so a receipt, notice or backup row that had parked in 'stuck'
+       after five failures had no path back — the scheduled run never claims stuck rows and this
+       was the only forced run. The other kinds run with the same force and form scope; the totals
+       cover everything the run sent, and each kind's own result rides along by name. */
+    const receiptsR = await receipts(cfg, { limit, force, forms });
+    const notifiesR = await notifies(cfg, { limit, force, forms });
+    const backupR = await backups({ limit, force, forms });
+    const parts = [r, receiptsR, notifiesR, backupR];
+    return {
+      sent: parts.reduce((n, p) => n + (p.sent || 0), 0),
+      failed: parts.reduce((n, p) => n + (p.failed || 0), 0),
+      configured: true,
+      ingest: r, receipts: receiptsR, notifies: notifiesR, backup: backupR,
+    };
   } finally {
     // Even a failed run rewrites when work is next due, so the scheduled run's note never
     // says "nothing due" over rows this run left waiting.
@@ -286,7 +333,10 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
   try { note = await noteGet("outbox-next"); } catch { note = undefined; }
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
   const same = note && JSON.stringify(note.kinds || []) === JSON.stringify(activeKinds());
-  if (same && (note.at === null || Date.parse(note.at) > now)) return { woke: false };
+  // a "nothing due" note holds only within its lifetime (OUTBOX_NOTE_MAX_AGE_MS): one with no
+  // writtenAt, or an old one, is not trusted — the run checks the database and leaves a fresh note
+  const emptyFresh = note?.at === null && !!note.writtenAt && Date.parse(note.writtenAt) + OUTBOX_NOTE_MAX_AGE_MS > now;
+  if (same && ((note.at === null && emptyFresh) || Date.parse(note.at) > now)) return { woke: false };
   /* The database-awake guard (lib/db-awake-guard.mjs): this point is where the run
      would wake the database, and the guard is consulted before any statement runs.
      A refused episode answers exactly as a quiet run does. Only the scheduled
