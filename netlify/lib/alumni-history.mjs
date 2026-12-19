@@ -2,7 +2,7 @@
    once inside the five-minute held window below, so a removal in Connect shows on the first draw after the window,
    and every successful read also replaces the record this site keeps
    in the publication store (owner's direction, 3 December 2026: the Connect-fed lists keep a copy to fall back on). A
-   failed or invalid read serves that kept record as the history, with no unavailable message; only when no copy has
+   failed or invalid read serves that kept record as the history, marked stale; only when no copy has
    ever been kept does a failed read show the unavailable state. Without Connect (the local rig, the tests), the kept
    record in the publication store is read directly. Its reply passes the same publicHistory check a local record does. */
 import { noteGet, noteSet } from "./published.mjs";
@@ -31,28 +31,55 @@ const settled = record => {
    the record changed. */
 const FRESH_MS = 5 * 60_000;
 let held = null;
-export function forgetAlumni() { held = null; }
+/* What the publication store is known to hold, as JSON. This is tracked apart from
+   the held copy: a record is marked persisted only when its store write actually
+   lands, so a failed write is retried by a later read instead of being suppressed
+   by the held copy's change check. */
+let persistedJson = null;
+/* One Connect read in flight, shared by every draw that arrives while it runs (the
+   oneCatalogue shape in live-content.mjs): concurrent draws after the window expires
+   start a single read, and its result lands once, in read order. */
+let inFlight = null;
+export function forgetAlumni() { held = null; inFlight = null; }
 
-export async function alumniNow(config) {
-  if (config?.enabled !== true) return { value: emptyHistory(), state: "disabled", stale: false, unavailable: false };
-  const cfg = serviceConfigNow();
-  if (cfg && held?.record && Date.now() - held.at < FRESH_MS) return settled(held.record);
+async function readNow(cfg) {
   try {
     const record = cfg ? await fromConnect(cfg) : await noteGet("public-alumni-history");
     if (!record) return { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
+    /* Validate before anything is stored or held: an invalid reply is neither written
+       to the publication store nor kept in memory, so no later draw can be served —
+       or throw on — a record that never passed publicHistory. */
+    const result = settled(record);
     // Storage failure must not turn a successful public read into an unavailable service.
     // The kept copy is rewritten only when it changed.
-    if (cfg && JSON.stringify(record) !== held?.recordJson) await noteSet("public-alumni-history", record).catch(() => {});
-    held = cfg ? { recordJson: JSON.stringify(record), record, at: Date.now() } : { recordJson: JSON.stringify(record) };
-    return settled(record);
+    if (cfg) {
+      const json = JSON.stringify(record);
+      if (json !== persistedJson) {
+        try { await noteSet("public-alumni-history", record); persistedJson = json; } catch { /* not persisted: a later read retries the write */ }
+      }
+      held = { record, at: Date.now() };
+    } else {
+      held = { recordJson: JSON.stringify(record), record };
+    }
+    return result;
   } catch (e) {
     console.error(`public content: alumni history could not be read (${e.code || "error"})`);
     if (cfg) {
       try {
         const kept = await noteGet("public-alumni-history");
-        if (kept) return settled(kept);
+        if (kept) return { ...settled(kept), stale: true };
       } catch { /* no kept copy could be read: the unavailable state below stands */ }
     }
     return { value: emptyHistory(), state: "unavailable", stale: true, unavailable: true };
   }
+}
+
+export async function alumniNow(config) {
+  if (config?.enabled !== true) return { value: emptyHistory(), state: "disabled", stale: false, unavailable: false };
+  const cfg = serviceConfigNow();
+  if (cfg && held?.record && Date.now() - held.at < FRESH_MS) return settled(held.record);
+  if (inFlight) return inFlight;
+  const promise = readNow(cfg);
+  inFlight = promise;
+  try { return await promise; } finally { if (inFlight === promise) inFlight = null; }
 }
