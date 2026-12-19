@@ -93,9 +93,11 @@ export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) 
 
 /* A save wrote one of the rows the note carries: the note is emptied at once, so the next
    draw refreshes it from the database. Never throws — a save must not fail because the
-   note could not be cleared; the 60-minute backstop still bounds the staleness. */
+   note could not be cleared; the 60-minute backstop still bounds the staleness. Returns
+   true when the note was emptied, false when it could not be: a caller whose reply would
+   otherwise read as a clean success must say the draw may lag (form-settings.mjs). */
 export async function invalidateDrawState() {
   held = null;
-  try { await noteSet(KEY, { schema: DRAW_STATE_SCHEMA, at: 0, settings: {}, states: {}, programsOff: [] }); }
-  catch (e) { console.error(`draw state: the note could not be invalidated (${e.code || e.message})`); }
+  try { await noteSet(KEY, { schema: DRAW_STATE_SCHEMA, at: 0, settings: {}, states: {}, programsOff: [] }); return true; }
+  catch (e) { console.error(`draw state: the note could not be invalidated (${e.code || e.message})`); return false; }
 }

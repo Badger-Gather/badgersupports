@@ -62,6 +62,16 @@ import { programByKey } from "../../src/shared/programs.mjs";
 export const TIERS = new Set(["public", "director"]);
 export const FORM_PER_HOUR = 40;
 
+/* The shipped definition for a form key, or null. The form map is parsed JSON, a plain
+   object: a key like "constructor" is not a form this site ships, but a plain lookup
+   finds it on the prototype — so the check is own-property, never truthiness. Every
+   public form door (state, submit, file) refuses through this, before any limiter
+   write or store read. */
+export const shippedForm = (key) => {
+  const forms = serverContent().forms || {};
+  return Object.hasOwn(forms, key) ? forms[key] : null;
+};
+
 /* `settings`: the site's saved settings (structure.mjs), laid over the build's site for a page this API draws. */
 function renderContext(settings = null) {
   const c = serverContent();
@@ -150,7 +160,7 @@ async function formState(req, [key]) {
   noQuery(req);
   /* A form this site does not ship is refused before anything is read: a junk poll
      at an invented address costs no store read and no statement. */
-  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
+  if (!shippedForm(key)) throw new HttpError(404, "form.unknown");
   /* The state a tab polls is answered from the draw state the page draw uses
      (draw-state.mjs): the switch and settings rows the published store holds, emptied
      by every save that writes them. heldOnly: while a copy stands, however old, the
@@ -171,7 +181,7 @@ async function formSubmit(req, [key], context) {
   const body = await readBody(req);
   // A form this site does not ship is refused before the limiter writes anything: junk
   // posts to invented addresses must not cost a database statement each.
-  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
+  if (!shippedForm(key)) throw new HttpError(404, "form.unknown");
   try {
     // 40 an hour per form per address: a class behind one campus address can all send it (cloud run §6)
     await rateLimit(`form:${key}:${connectionHash(req, context)}`, FORM_PER_HOUR, 3600);
@@ -212,11 +222,11 @@ async function formFile(req, [key], context) {
   // The checks that cost nothing run before the limiter writes: a file that is not a PDF,
   // or a form this site does not ship, is refused with no database statement.
   if (!isPdfType(req.headers.get("content-type"))) throw new HttpError(415, "file.notPdf");
-  if (!serverContent().forms[key]) throw new HttpError(404, "form.unknown");
+  if (!shippedForm(key)) throw new HttpError(404, "form.unknown");
   /* A question that is not a file question on the shipped form is refused here too, before
      the limiter writes and currentForm reads: question ids and types are the shipped
      definition's, whatever words Connect has changed. The open check stays in fileQuestion. */
-  const asked = questionById(serverContent().forms[key], new URL(req.url).searchParams.get("q") || "");
+  const asked = questionById(shippedForm(key), new URL(req.url).searchParams.get("q") || "");
   if (!asked || asked.type !== "file") throw new HttpError(404, "file.question");
   await rateLimit(`file:${key}:${connectionHash(req, context)}`, 20, 3600);
   const form = await currentForm(key);
@@ -548,10 +558,10 @@ async function formSettings(req, [key], _c, who) {
   need(who, `forms.switch:${key}`);
   const words = pullWordFields(body, f);
   if (Object.keys(words).length) await saveStaffWords(key, words, who);
-  await saveFormSettings(key, body, who.sub);
+  const saved = await saveFormSettings(key, body, who.sub);
   let purgeError = null;
   try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
-  return json(200, { ok: true, ...(await formsFor(who)), ...(purgeError ? { purgeError } : {}) });
+  return json(200, { ok: true, ...(await formsFor(who)), ...(purgeError ? { purgeError } : {}), ...(saved.drawError ? { drawError: saved.drawError } : {}) });
 }
 
 async function editSourceRoute(req, _m, _c, who) {
