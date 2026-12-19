@@ -258,9 +258,18 @@ for (const p of withEvents) {
   } else {
     const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2" };
     const server = http.createServer((req, res) => {
-      const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      // A malformed percent escape makes decodeURIComponent throw; uncaught,
+      // that killed the whole audit. Answer 400 and keep auditing.
+      let p;
+      try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); }
+      catch { res.writeHead(400); res.end(); return; }
+      // The build writes the gated staff client under _server/ inside this
+      // folder (ops/build.mjs, staff-client): the application serves those
+      // modules only behind a staff session, so this unauthenticated
+      // listener never serves them.
+      if (p === "/_server" || p.startsWith("/_server/")) { res.writeHead(404); res.end(); return; }
       const file = path.join(out, p.endsWith("/") || !path.extname(p) ? path.join(p, "index.html") : p);
-      if (!file.startsWith(out) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+      if (!(file === out || file.startsWith(out + path.sep)) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
       res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
       fs.createReadStream(file).pipe(res);
     });
