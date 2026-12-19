@@ -190,6 +190,28 @@ test("the staff page lists the programs, and switching one off takes a publisher
   assert.equal(unknown.status, 404);
 });
 
+/* DS-21 (Q-1497): switching a program is a publish-level act, so it passes the publish gate
+   (staff.mjs publishCheck) like the pages and export routes do — Connect's word now, and an
+   authentication within PUBLISH_FRESH_MINUTES. A publisher whose authentication is eleven
+   minutes old is refused auth.fresh and nothing switches. */
+async function staleStaffSession(scopes) {
+  const id = crypto.randomBytes(32).toString("base64url");
+  const hash = crypto.createHash("sha256").update(id).digest("hex");
+  await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at)
+           VALUES ($1, $2, $3, $4::jsonb, now() + interval '8 hours', 'password', now() - interval '11 minutes')`,
+    [hash, "test-director", "Robin Example", JSON.stringify(scopes)]);
+  return `bss_staff=${id}`;
+}
+
+test("switching a program runs the publisher session check: a stale authentication is refused and nothing switches (DS-21)", async () => {
+  await given();
+  const cookie = await staleStaffSession(["site.publish"]);
+  const move = await handle(post("/api/staff/programs/housing/switch", { state: "off", confirm: "housing" }, { headers: { cookie } }), { ip: "203.0.113.1" });
+  assert.equal(move.status, 403);
+  assert.equal((await move.json()).error, "auth.fresh");
+  assert.ok((await programsForStaff()).every((p) => p.requesting), "nothing was switched");
+});
+
 test("someone who cannot publish can see the switches but not move them", async () => {
   await given();
   const cookie = await staffSession(["site.edit"]);
