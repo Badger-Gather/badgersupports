@@ -21,7 +21,13 @@ export const json = (status, body, headers = {}) =>
 export const htmlResponse = (status, text, headers = {}) =>
   new Response(text, { status, headers: { "content-type": "text/html; charset=utf-8", ...NO_STORE, ...headers } });
 
-export const wantsJson = (req) => (req.headers.get("content-type") || "").startsWith("application/json") || (req.headers.get("accept") || "").startsWith("application/json");
+/* A media type is the type itself — case-insensitive, parameters aside — never a prefix:
+ * application/jsonx is not JSON, and Application/JSON is. */
+const mediaType = (value) => String(value || "").split(";")[0].trim().toLowerCase();
+
+export const wantsJson = (req) =>
+  mediaType(req.headers.get("content-type")) === "application/json" ||
+  String(req.headers.get("accept") || "").split(",").some((part) => mediaType(part) === "application/json");
 
 export class HttpError extends Error {
   constructor(status, code, extra = {}, headers = {}) { super(code); this.status = status; this.code = code; this.extra = extra; this.headers = headers; }
@@ -34,15 +40,15 @@ export async function readBody(req) {
   if (len > MAX_BODY) throw new HttpError(413, "body.too-large");
   const text = await req.text();
   if (Buffer.byteLength(text) > MAX_BODY) throw new HttpError(413, "body.too-large");
-  const type = req.headers.get("content-type") || "";
-  if (type.startsWith("application/json")) {
+  const type = mediaType(req.headers.get("content-type"));
+  if (type === "application/json") {
     try {
       const v = JSON.parse(text || "{}");
       if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
       return v;
     } catch { throw new HttpError(400, "body.invalid"); }
   }
-  if (type.startsWith("application/x-www-form-urlencoded")) return new URLSearchParams(text);
+  if (type === "application/x-www-form-urlencoded") return new URLSearchParams(text);
   throw new HttpError(415, "body.type");
 }
 

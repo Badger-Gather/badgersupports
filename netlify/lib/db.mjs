@@ -11,7 +11,7 @@
  * Handlers use q(text, params) and tx(fn). Values are always parameters ($1, $2 …).
  */
 
-import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 import url from "node:url";
 
@@ -125,11 +125,26 @@ export async function tx(fn) {
   }
 }
 
-export function migrationFiles() {
-  if (!existsSync(MIGRATIONS_DIR)) return [];
-  return readdirSync(MIGRATIONS_DIR).sort()
-    .map((name) => ({ name, file: path.join(MIGRATIONS_DIR, name, "migration.sql") }))
-    .filter((m) => existsSync(m.file));
+const MIGRATION_DIR = /^\d+_[a-z0-9_-]+$/;
+const MIGRATION_FILE = /^\d+_[a-z0-9_-]+\.sql$/;
+
+/* Every migration in the folder, in order, in the two forms Netlify's copy step takes
+ * (netlify/plugins/migrations-guard/check.js, migrationsIn): a numbered folder holding
+ * migration.sql, or a flat numbered .sql file. The name is the form without its suffix —
+ * the same name either way — so a flat file is applied and recorded exactly as a folder
+ * is, and a folder without its migration.sql, or any other entry, is not a migration. */
+export function migrationFiles(dir = MIGRATIONS_DIR) {
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const entry of readdirSync(dir).sort()) {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (MIGRATION_DIR.test(entry) && existsSync(path.join(full, "migration.sql"))) out.push({ name: entry, file: path.join(full, "migration.sql") });
+    } else if (MIGRATION_FILE.test(entry)) {
+      out.push({ name: entry.replace(/\.sql$/, ""), file: full });
+    }
+  }
+  return out;
 }
 
 /* Every migration, in order. Each is idempotent; bss_migrations records what ran. */

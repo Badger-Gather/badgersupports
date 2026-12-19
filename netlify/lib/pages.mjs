@@ -272,8 +272,10 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   const shifted = site && !malformed ? site.moves.get(dropSlash(pathname)) : null;
   if (shifted?.to) return new Response(null, { status: 301, headers: { location: shifted.to + u.search, ...base, ...PAGE_CACHE, "netlify-cache-tag": `page,page:${shifted.page}` } });
   // A page's address ends in "/", as the static site's do. The address goes back as it came, encoded: a header
-  // cannot carry a letter outside Latin-1, and building one throws.
-  if (!shifted && !malformed && !pathname.endsWith("/") && !path.extname(pathname)) return new Response(null, { status: 301, headers: { location: `${u.pathname}/${u.search}`, ...base, ...PAGE_CACHE } });
+  // cannot carry a letter outside Latin-1, and building one throws. Its leading slashes are collapsed to one
+  // first: a path that arrived as //… would otherwise leave as a protocol-relative address, which a browser
+  // follows to another site.
+  if (!shifted && !malformed && !pathname.endsWith("/") && !path.extname(pathname)) return new Response(null, { status: 301, headers: { location: `${u.pathname.replace(/^\/+/, "/")}/${u.search}`, ...base, ...PAGE_CACHE } });
 
   try {
     if (fault && (!site || wantsTeam)) throw fault;

@@ -53,6 +53,10 @@ export async function formsFor(who) {
   return { connect: !!connectConfig(), deliveryState: { senderVerified: !!receiptSender(), backupSet: !!backupConfig() }, forms };
 }
 
+/* A receipt whose ingest stands 'sent' while one of its files is still undelivered reads
+ * 'pending' here, as deliveryCounts reads the same case (deliver.mjs): the words on this
+ * page and the counts beside them never disagree about a stuck PDF. */
+
 /* The newest submissions to one form as delivery receipts only: each submission's reference,
    when it arrived, and whether it has reached Connect. No answer content is read here at all —
    the query never touches the answers column — so this list can stand on the staff page while
@@ -63,7 +67,9 @@ const RECEIPTS = 50;
 export async function latestReceipts(key) {
   const f = await formOrNull(key);
   const rows = await many(
-    `SELECT s.ref, s.received_at, o.state AS delivery
+    `SELECT s.ref, s.received_at, CASE WHEN o.state = 'sent' AND EXISTS
+       (SELECT 1 FROM uploads u WHERE u.submission_id = s.id AND u.delivered_at IS NULL)
+       THEN 'pending' ELSE o.state END AS delivery
        FROM submissions s LEFT JOIN outbox o ON o.submission_id = s.id AND o.kind = 'connect.ingest'
       WHERE s.form_key = $1 ORDER BY s.received_at DESC, s.id DESC LIMIT $2`, [key, RECEIPTS]);
   if (!f && !rows.length) return null;

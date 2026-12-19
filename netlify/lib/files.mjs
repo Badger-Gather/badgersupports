@@ -55,7 +55,9 @@ export async function storeFile(form, qn, { name, bytes }) {
 
 /* Send's half, inside its transaction. Each file answer's id becomes the file's record — the
    answer a submission keeps — or, for an id that is unknown, expired, for another question or
-   already sent, an error on that question. */
+   already sent, an error on that question. Expired is enforced here, at the claim: an upload
+   older than a day counts as missing whether or not a later upload has swept it (storeFile
+   sweeps only when one arrives). */
 export async function fileRecords(t, def, answers) {
   const out = { ...answers };
   const errors = {};
@@ -66,7 +68,8 @@ export async function fileRecords(t, def, answers) {
     for (const fileId of v) {
       const r = await t.one(
         `SELECT name, type, bytes, sha256 FROM uploads
-          WHERE file_id = $1 AND form_key = $2 AND question = $3 AND submission_id IS NULL FOR UPDATE`,
+          WHERE file_id = $1 AND form_key = $2 AND question = $3 AND submission_id IS NULL
+            AND created_at >= now() - interval '1 day' FOR UPDATE`,
         [fileId, def.key, id]);
       if (!r) { errors[id] = "file-missing"; break; }
       recs.push({ fileId, name: r.name, type: r.type, bytes: r.bytes, sha256: r.sha256 });
