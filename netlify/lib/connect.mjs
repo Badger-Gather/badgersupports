@@ -38,6 +38,24 @@ let override;
 /* Tests and the local rig install their own, including a fake fetch. null puts the environment back. */
 export function useConnect(cfg) { override = cfg; }
 
+/* ------------------------------------------------------------ read-only processes
+ *
+ * A verification process (the local rig and the servers the checks start, ops/dev-server.mjs)
+ * may read Connect's public lists and wording with the live service key, so a production-data
+ * build can be judged as it will really serve — but it must never write to the live service:
+ * no form base, no submission, no saved words, no mail. Such a process turns this on, and
+ * call() then refuses every action that is not a read, before anything is signed or sent.
+ * An action Connect adds later is refused too, until it is named here as a read. Production
+ * never turns it on. */
+const READ_ACTIONS = new Set([
+  "publicAlumniHistory", "publicDeliveryDetail", "publicEvents", "publicFormWording",
+  "publicLegalDocuments", "publicResourceExport", "publicSigninQuotes", "publicSsoStatus",
+  "publicTeam", "publicWallNotes",
+]);
+let readOnly = false;
+export function useReadOnlyConnect(on = true) { readOnly = on; }
+export const connectReadOnly = () => readOnly;
+
 export function connectConfig() {
   if (override !== undefined && override !== null) return override;
   const cfg = serviceConfig();
@@ -87,6 +105,7 @@ function safeEqual(a, b) {
 /* One signed POST to Connect's /api. Returns Connect's JSON, or throws connect.unreachable /
    connect.refused / connect.bad-reply. */
 export async function call(cfg, body, { timeout = TIMEOUT_MS } = {}) {
+  if (readOnly && !READ_ACTIONS.has(body?.action)) throw Object.assign(new Error(body?.action ? `Connect is read-only in this process, so ${body.action} was not sent.` : "Connect is read-only in this process, so the action was not sent."), { code: "connect.read-only" });
   const raw = JSON.stringify(body);
   const ts = String(Math.floor(Date.now() / 1000));
   const nonce = randomB64u(18);
