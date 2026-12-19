@@ -23,6 +23,7 @@ import { many } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { answerColumns, cellText } from "../../src/shared/forms.mjs";
 import { makeT } from "../../src/shared/text.mjs";
+import { effectiveForm, settingsFromRow } from "./form-settings.mjs";
 
 const META = "bss.backup";
 /* The brand's own colours (src/styles/tokens.css): cream and ink for the header, red for the title. No
@@ -49,7 +50,13 @@ export const includeConfidential = (env = process.env) => env.BACKUP_CONFIDENTIA
 export async function columnsFor(key) {
   const defs = [serverContent().forms[key], ...(await many("SELECT definition FROM form_versions WHERE form_key = $1 ORDER BY version", [key])).map((r) => r.definition)].filter(Boolean);
   const seen = new Map();
-  for (const def of defs) for (const c of answerColumns(def)) if (!seen.has(c.id)) seen.set(c.id, { ...c, def });
+  for (const def of defs) for (const c of answerColumns(def)) {
+    const kept = seen.get(c.id);
+    if (!kept) seen.set(c.id, { ...c, def });
+    /* A question confidential in any version stays confidential in the merge: answers were filed
+       under every version, so the first definition seen must not speak for the others. */
+    else if (c.confidential && !kept.confidential) seen.set(c.id, { ...kept, confidential: true });
+  }
   return [...seen.values()].filter((c) => includeConfidential() || !c.confidential);
 }
 
@@ -70,6 +77,7 @@ export async function workbookPlan({ now = new Date() } = {}) {
     `SELECT s.form_key, count(*) FILTER (WHERE o.state = 'pending')::int AS waiting, count(*) FILTER (WHERE o.state = 'failed')::int AS failed
        FROM outbox o JOIN submissions s ON s.id = o.submission_id WHERE o.kind = 'connect.ingest' GROUP BY s.form_key`)).map((r) => [r.form_key, r]));
   const state = Object.fromEntries((await many("SELECT form_key, state FROM form_state")).map((r) => [r.form_key, r.state]));
+  const settingsRows = Object.fromEntries((await many("SELECT form_key, version, settings FROM form_settings")).map((r) => [r.form_key, r]));
   const start = [
     [t("backup.start.title")],
     [t("backup.start.what")],
@@ -84,7 +92,8 @@ export async function workbookPlan({ now = new Date() } = {}) {
     ["form", "state", "total", "week", "month", "latest", "waiting", "failed"].map((k) => t(`backup.col.${k}`)),
     ...forms.map((f) => {
       const n = counts[f.key] || {}, d = delivery[f.key] || {};
-      return [f.title, (state[f.key] || f.state) === "open" ? t("backup.open") : t("backup.closed"), n.total || 0, n.week || 0, n.month || 0, n.latest ? when(n.latest) : "", d.waiting || 0, d.failed || 0];
+      const effective = effectiveForm(f, settingsFromRow(settingsRows[f.key] ?? null, f), state[f.key] || f.state, new Date(now).getTime());
+      return [f.title, effective.state === "open" ? t("backup.open") : t("backup.closed"), n.total || 0, n.week || 0, n.month || 0, n.latest ? when(n.latest) : "", d.waiting || 0, d.failed || 0];
     }),
   ];
   return { start, dashboard, forms };
@@ -137,13 +146,15 @@ export async function writeBackup({ spreadsheetId, sheets }, rows) {
   const after = await sheets.get(spreadsheetId);
   for (const [key, list] of byForm) {
     const tab = formTabs.get(key);
-    const existing = (await sheets.valuesGet(spreadsheetId, `${quoted(tab.title)}!A1:ZZ`)).values || [];
+    const existing = (await sheets.valuesGet(spreadsheetId, `${quoted(tab.title)}!A:A`)).values || [];
     const fixed = [t("backup.col.ref"), t("backup.col.received"), t("backup.col.version")];
     // the columns as they stand (kept as metadata on the tab), with any new question added at the end, so a
-    // column never moves under answers already written
-    const kept = columnIds(after, tab.sheetId);
-    const ids = [...kept];
+    // column never moves under answers already written. A kept id with no permitted column — a question
+    // now confidential, or one no definition carries — is dropped: it must not pull new answers in.
     const cols = await columnsFor(key);
+    const permitted = new Set(cols.map((c) => c.id));
+    const kept = columnIds(after, tab.sheetId).filter((id) => permitted.has(id));
+    const ids = [...kept];
     for (const c of cols) if (!ids.includes(c.id)) ids.push(c.id);
     const label = new Map(cols.map((c) => [c.id, c.label]));
     await sheets.valuesUpdate(spreadsheetId, `${quoted(tab.title)}!A1`, [[...fixed, ...ids.map((id) => label.get(id) || id)]]);
