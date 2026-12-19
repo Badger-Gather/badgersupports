@@ -98,9 +98,16 @@ document.addEventListener("click", (e) => {
    for a tab the page itself opened, so the replace is what guarantees the leaving. The pill
    is a plain link and still leaves without this file. Leaving is never measured: nothing
    here sends anything of its own, to anyone. */
-const safetyExit = document.querySelector("[data-safety-exit]");
+const safetyExit = document.querySelector("a[data-safety-exit]");
+/* Only the pill itself counts: an anchor, with an https destination. Any other element
+   carrying the mark, or a destination that is not https, leaves by the default instead —
+   a planted marker can never send the exit to nowhere or to a script. */
+function safetyExitUrl() {
+  try { const u = new URL(safetyExit?.href || ""); if (u.protocol === "https:") return u.href; } catch {}
+  return "https://www.google.com/";
+}
 function leaveQuickly() {
-  const url = safetyExit ? safetyExit.href : "https://www.google.com/";
+  const url = safetyExitUrl();
   window.open(url, "_blank");
   window.location.replace(url);
   window.close();

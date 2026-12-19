@@ -13,7 +13,7 @@ import { useConnect } from "../netlify/lib/connect.mjs";
 import { useStore, memoryStore } from "../netlify/lib/published.mjs";
 import { legalParagraphs } from "../src/render/blocks/legal.mjs";
 import legalBlock from "../src/render/blocks/legal.mjs";
-import { pageStrings, pageValues, floorValue, editProblem } from "../src/shared/edits.mjs";
+import { pageStrings, pageValues, floorValue, editProblem, applyEdits } from "../src/shared/edits.mjs";
 import { renderForm } from "../src/render/form.mjs";
 
 const form = (key) => JSON.parse(fs.readFileSync(path.join(ROOT, "content/forms", `${key}.json`), "utf8"));
@@ -130,4 +130,22 @@ test("the shipped privacy page carries its words only as the legal block's store
   const floor = floorValue(target, { site: {}, pages: [page], text: {} });
   assert.equal(floor, undefined, "the stored copy has no floor a save could name");
   assert.equal(editProblem(target, "Changed words.", floor), "edit.target", "a save naming it is refused");
+});
+
+test("Q-1498 (DS-07): a block's frame is a layout choice of the registry's frames, never a word an edit can fill with attributes", () => {
+  const page = { id: "pg-fiction", blocks: [{ id: "b-fiction", type: "text", title: "Fictional", body: ["Words."], frame: "panel" }] };
+  const target = "page:pg-fiction:b-fiction/frame";
+  assert.ok(!pageStrings(page).some((x) => x.target === target), "the frame is not offered as a word");
+  const typed = pageValues(page).find((x) => x.target === target);
+  assert.deepEqual(typed, { target, value: "panel", kind: "choice", options: ["panel", "block", "dotted", "quiet"] }, "the frame is offered as a choice of the named frames only");
+  const evil = 'panel" onclick="alert(1)';
+  const pages = structuredClone([page]);
+  const refused = applyEdits({ [target]: evil }, { site: {}, pages, text: {} });
+  assert.deepEqual(refused.problems, [`${target}: edit.choice`], "a quote-bearing frame value is refused at the save");
+  assert.deepEqual(refused.applied, []);
+  assert.equal(pages[0].blocks[0].frame, "panel", "the shipped frame stands");
+  const pages2 = structuredClone([page]);
+  const ok = applyEdits({ [target]: "dotted" }, { site: {}, pages: pages2, text: {} });
+  assert.deepEqual(ok.problems, []);
+  assert.equal(pages2[0].blocks[0].frame, "dotted", "a named frame still saves as a layout choice");
 });

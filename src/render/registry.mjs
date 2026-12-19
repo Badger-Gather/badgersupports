@@ -152,6 +152,10 @@ export function renderBlock(b, ctx) {
    its section, and the nav is not the container. A block that rendered nothing, or no
    section, keeps nothing. */
 function framed(out, frame) {
+  // Only a named frame may reach the class attribute: a value from an edits file or a
+  // hand-edited page that is not in FRAMES draws no frame at all, so it can never break
+  // out of the attribute (the build's blockProblems says the same of a shipped page).
+  if (!FRAMES.includes(frame)) return out;
   const s = String(out);
   const start = s.search(/<section\b/);
   if (start < 0) return out;

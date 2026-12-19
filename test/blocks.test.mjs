@@ -85,3 +85,15 @@ test("the shipped block stylesheets all belong to a block, and go in after block
   assert.deepEqual(files, Object.values(BLOCKS).filter((b) => b.styles).map((b) => `blocks/${b.styles}`));
   assert.ok(files.length >= 4, files.join());
 });
+
+test("Q-1498 (DS-07): a frame outside the registry's names draws no frame classes, so a stored value can never inject attributes at render", () => {
+  const ctx = context({});
+  const base = { id: "b-frame", type: "text", title: "Framed", body: ["Words."] };
+  const evil = String(renderBlock({ ...base, frame: 'panel" onclick="alert(1)' }, ctx));
+  assert.ok(!evil.includes("onclick"), "no attribute breaks out of the class attribute");
+  assert.ok(!evil.includes("frame--"), "an unnamed frame draws no frame classes");
+  const unknown = String(renderBlock({ ...base, frame: "sparkly" }, ctx));
+  assert.ok(!unknown.includes("frame--"), "an unknown frame name draws nothing");
+  const good = String(renderBlock({ ...base, frame: "quiet" }, ctx));
+  assert.match(good, /frame frame--quiet/, "a named frame still frames the section");
+});
