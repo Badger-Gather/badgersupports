@@ -10,7 +10,7 @@ import { useConnect, hmacB64u, signatureBase } from '../netlify/lib/connect.mjs'
 import { useStore, memoryStore, usePurger } from '../netlify/lib/published.mjs';
 import { usePhotoStore, memoryPhotoStore, PHOTO_CACHE_FRESH_MS } from '../netlify/lib/team-photo-cache.mjs';
 import { handlePage, useDist } from '../netlify/lib/pages.mjs';
-import { sharedNow, forgetShared, forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse, SHARED_FRESH_MS, WALL_FALLBACK_MS, RESOURCES_FALLBACK_MS } from '../netlify/lib/live-content.mjs';
+import { sharedNow, forgetShared, forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse, SHARED_FRESH_MS, WALL_FALLBACK_MS, RESOURCES_FALLBACK_MS, TEAM_FALLBACK_MS } from '../netlify/lib/live-content.mjs';
 import { WALL_DEFAULT_NOTES } from '../ops/wall-defaults.mjs';
 import { publicUpload } from '../netlify/lib/live-team.mjs';
 
@@ -89,7 +89,7 @@ test('the successful shared-page cache stays inside thirty minutes', async () =>
   const cache = (await get('/about/our-team/')).headers.get('netlify-cdn-cache-control');
   assert.ok(Number(cache.match(/s-maxage=(\d+)/)[1]) + Number(cache.match(/stale-while-revalidate=(\d+)/)[1]) <= 1800);
 });
-test('resources and Wall notes retain bounded last-good reads and the team roster keeps its last good copy without expiring', async () => {
+test('resources and Wall notes retain bounded last-good reads and the team roster keeps its last good copy for 24 hours, then stops (Q-1504)', async () => {
   await sharedNow(SERVER.render); assert.ok(writes.length); assert.ok(JSON.stringify(writes).includes(PERSON.name), 'the mapped public roster is what the store keeps');
   offline = true; clock += SHARED_FRESH_MS + 1; forgetShared();
   const old = await quietly(() => sharedNow(SERVER.render));
@@ -97,7 +97,11 @@ test('resources and Wall notes retain bounded last-good reads and the team roste
   assert.equal(old.resources.value.resources.length, baseResources.resources.length); assert.equal(old.wall.value.notes.length, 7, "the one approved note as settled, with the six defaults filling behind it");
   clock += WALL_FALLBACK_MS + 1; forgetShared();
   const expired = await quietly(() => sharedNow(SERVER.render)); assert.equal(expired.wall.unavailable, true); assert.equal(expired.wall.value.notes.length, 0); assert.ok(expired.resources.value.resources.length);
-  assert.equal(expired.team.unavailable, false); assert.equal(expired.team.value.people[0].name, PERSON.name, 'the kept roster does not expire');
+  assert.equal(expired.team.unavailable, false); assert.equal(expired.team.value.people[0].name, PERSON.name, 'inside 24 hours the kept roster still answers, as the roster');
+  clock += TEAM_FALLBACK_MS; forgetShared();
+  const rosterGone = await quietly(() => sharedNow(SERVER.render));
+  assert.equal(rosterGone.team.unavailable, true, 'past 24 hours from the last successful read the kept roster is no longer served (Q-1504, DS-02)');
+  assert.equal(rosterGone.team.value.people.length, 0, 'a withdrawn profile cannot be served from the fallback past the bound');
 });
 test('resources and moderated notes update between publishes without private team fields', async () => {
   await get('/resources/'); reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: 'A Later Approved Resource' }];
