@@ -12,21 +12,46 @@
  *
  * The store is a seam: Netlify Blobs when deployed (`@netlify/blobs`, an owner action to install), memory on
  * a laptop and in the tests. With no store, nothing is published and the editor is told so.
+ *
+ * Publishing is conditional (T14-M19, T14-M20, DS-17): the history entry for a number is written create-only
+ * and "current" is replaced only while it still holds the revision this publish read and compared against
+ * (the store's etag, via getWithTag/setIf/setNew below), so two publishers who read the same current can
+ * never allocate the same number or let the slower one's older snapshot replace the newer one — the loser
+ * re-reads and re-decides. The history stamp is read before the words it counts, so a save that lands
+ * during a publish is either in the words or ahead of the stamp, never counted as published while omitted.
  */
 
 import { one } from "./db.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { structureNow } from "./structure.mjs";
+import { sameJson } from "../../src/shared/records.mjs";
 
 export const REVISION_SCHEMA = "bss.revision/1";
 
 /* A store keeps JSON documents by key. */
 export function memoryStore() {
   const docs = new Map();
+  const tags = new Map();
+  const put = (key, value) => { docs.set(key, structuredClone(value)); tags.set(key, String((Number(tags.get(key)) || 0) + 1)); };
   return {
     kind: "memory",
     async get(key) { return docs.has(key) ? structuredClone(docs.get(key)) : null; },
-    async set(key, value) { docs.set(key, structuredClone(value)); },
+    async set(key, value) { put(key, value); },
+    /* The conditional seam publishRevision uses: a tag that changes on every write of the key, a
+       replace that lands only while the tag still matches, and a create that lands only while the
+       key is absent. Each check-and-write is one synchronous step, so no second writer in this
+       process can slip between them. */
+    async getWithTag(key) { return docs.has(key) ? { value: structuredClone(docs.get(key)), tag: tags.get(key) } : { value: null, tag: null }; },
+    async setIf(key, value, tag) {
+      if ((tags.get(key) ?? null) !== tag) return false;
+      put(key, value);
+      return true;
+    },
+    async setNew(key, value) {
+      if (docs.has(key)) return false;
+      put(key, value);
+      return true;
+    },
   };
 }
 
@@ -44,6 +69,20 @@ export function blobsStore() {
     kind: "blobs",
     async get(key) { return (await open()).get(key, { type: "json" }); },
     async set(key, value) { await (await open()).setJSON(key, value); },
+    /* The same conditional seam, on the store's own etags: setJSON with onlyIfMatch / onlyIfNew
+       answers { modified }, which is the whole contract publishRevision relies on. */
+    async getWithTag(key) {
+      const r = await (await open()).getWithMetadata(key, { type: "json" });
+      return r ? { value: r.data, tag: r.etag ?? null } : { value: null, tag: null };
+    },
+    async setIf(key, value, tag) {
+      const r = await (await open()).setJSON(key, value, tag ? { onlyIfMatch: tag } : { onlyIfNew: true });
+      return !!r?.modified;
+    },
+    async setNew(key, value) {
+      const r = await (await open()).setJSON(key, value, { onlyIfNew: true });
+      return !!r?.modified;
+    },
   };
 }
 
@@ -89,25 +128,66 @@ export async function listRevisions() {
 /* Publish every saved word and the structure now as the next revision. Returns { n, at } or throws with code
    publish.unavailable. */
 export async function publishRevision(who, { now = new Date() } = {}) {
-  const { version, doc } = await structureNow();
-  const sstamp = Number(version);
-  const edits = await revisionEdits(doc);
-  const row = await one("SELECT max(id) AS id FROM content_edit_history");
-  const stamp = Number(row?.id || 0);
   const s = current();
-  let was;
-  try { was = await s.get("current"); } catch (e) { throw Object.assign(new Error(e.message), { code: "publish.unavailable" }); }
-  // A save that read the words before a later one has nothing newer to say, and the same words are not
-  // published twice.
-  if (was && was.stamp >= stamp && (was.sstamp || 0) >= sstamp) return { n: was.n, at: was.at, kept: true };
-  const revision = { schema: REVISION_SCHEMA, n: (was?.n || 0) + 1, at: now.toISOString(), by: who?.name || "", stamp, edits, ...(sstamp ? { sstamp, structure: doc } : {}) };
-  try {
-    await s.set(`revisions/${revision.n}`, revision);
-    await s.set("current", revision);
-  } catch (e) {
-    throw Object.assign(new Error(e.message), { code: "publish.unavailable" });
+  const conditional = typeof s.getWithTag === "function" && typeof s.setIf === "function" && typeof s.setNew === "function";
+  for (let attempt = 1; ; attempt++) {
+    let was, tag = null;
+    try {
+      if (conditional) { const r = await s.getWithTag("current"); was = r.value; tag = r.tag; }
+      else was = await s.get("current");
+    } catch (e) { throw Object.assign(new Error(e.message), { code: "publish.unavailable" }); }
+    /* The stamp before the words (T14-M20): a save landing after the stamp is read is either in the
+       words this publish carries or ahead of the stamp it records — never, as before, omitted from
+       the words while the stamp already counted it as published. */
+    const row = await one("SELECT max(id) AS id FROM content_edit_history");
+    const stamp = Number(row?.id || 0);
+    const { version, doc } = await structureNow();
+    const sstamp = Number(version);
+    const edits = await revisionEdits(doc);
+    // A save that read the words before a later one has nothing newer to say, and the same words are not
+    // published twice.
+    if (was && was.stamp >= stamp && (was.sstamp || 0) >= sstamp) return { n: was.n, at: was.at, kept: true };
+    const revision = { schema: REVISION_SCHEMA, n: (was?.n || 0) + 1, at: now.toISOString(), by: who?.name || "", stamp, edits, ...(sstamp ? { sstamp, structure: doc } : {}) };
+    if (!conditional) {
+      /* A store with no conditional seam (a test double) keeps the plain write; both real stores —
+         memory and Blobs — carry the seam above. */
+      try {
+        await s.set(`revisions/${revision.n}`, revision);
+        await s.set("current", revision);
+      } catch (e) {
+        throw Object.assign(new Error(e.message), { code: "publish.unavailable" });
+      }
+      return { n: revision.n, at: revision.at };
+    }
+    try {
+      /* The number is claimed create-only (T14-M19): if another publisher already wrote this number,
+         its record stands — ours proceeds only when that record is the same snapshot, otherwise this
+         publish starts over from the current that publisher is about to land. */
+      if (!(await s.setNew(`revisions/${revision.n}`, revision))) {
+        const existing = await s.get(`revisions/${revision.n}`);
+        const sameSnapshot = existing && existing.n === revision.n && existing.stamp === revision.stamp
+          && (existing.sstamp || 0) === (revision.sstamp || 0) && sameJson(existing.edits, revision.edits)
+          && sameJson(existing.structure ?? null, revision.structure ?? null);
+        if (!sameSnapshot) {
+          if (attempt >= 50) throw Object.assign(new Error("publish kept racing another publisher"), { code: "publish.unavailable" });
+          await new Promise((r) => setTimeout(r, 25));
+          continue;
+        }
+      }
+      /* Current moves only while it still holds the revision read above (DS-17): a publisher who
+         landed a newer structure or newer words in between is never overwritten by this older
+         snapshot — this publish re-reads, and the kept check above then decides again. */
+      if (!(await s.setIf("current", revision, tag))) {
+        if (attempt >= 50) throw Object.assign(new Error("publish kept racing another publisher"), { code: "publish.unavailable" });
+        await new Promise((r) => setTimeout(r, 25));
+        continue;
+      }
+    } catch (e) {
+      if (e?.code === "publish.unavailable") throw e;
+      throw Object.assign(new Error(e.message), { code: "publish.unavailable" });
+    }
+    return { n: revision.n, at: revision.at };
   }
-  return { n: revision.n, at: revision.at };
 }
 
 /* Clearing Netlify's CDN by tag. Deployed: purgeCache from `@netlify/functions` (an owner action to install),

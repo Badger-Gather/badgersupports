@@ -73,10 +73,12 @@ async function saved() {
 }
 
 /* What visitors are shown for a place: the published revision's words, or the build's before any revision.
-   A revision that cannot be read counts as none, so a fault says "waiting" rather than "on the site". */
+   A revision that cannot be read counts as none, so a fault says "waiting" rather than "on the site": a failed
+   read is not a confirmed "nothing published" (T14-24) — the live words are then unknown, never the build's,
+   so a saved row whose words happen to equal the build's still reads as waiting instead of published. */
 async function liveWords() {
   let r = null;
-  try { r = await currentRevision(); } catch { r = null; }
+  try { r = await currentRevision(); } catch { return () => undefined; }
   return (target, e) => (r ? (r.edits[target] ?? original(e)) : e.shown);
 }
 
@@ -152,6 +154,12 @@ export async function saveEdit(who, { target, expected, value } = {}) {
   if (problem) throw new HttpError(422, problem);
   const words = value.trim();
   return tx(async (t) => {
+    /* One target, one save at a time (T14-M21): SELECT ... FOR UPDATE locks nothing when the row does not
+       exist yet, so two first saves of a place could both pass the expected check and the second upsert
+       overwrote the first while recording the build's words as its previous. The advisory lock is held to
+       the end of this transaction and is keyed by the target, so the second save waits, then reads the
+       row the first one wrote and is refused (409) against those words, as the contract promises. */
+    await t.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`content_edit:${target}`]);
     const row = await t.one("SELECT value FROM content_edits WHERE target = $1 FOR UPDATE", [target]);
     const current = row ? row.value : e.shown;
     if (expected !== current) throw new HttpError(409, "edit.conflict", { current });
