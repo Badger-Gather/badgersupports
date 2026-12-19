@@ -20,13 +20,19 @@
  * staff views — reads the database as before. handlePage's visitor draw (pages.mjs)
  * and the /api state check a form tab polls (router.mjs) pass a draw state in; the
  * staff preview (previewResponse) draws live too. The poll passes heldOnly: while a
- * copy stands, however old, the poll answers from it and runs no statement — a save
- * empties the note, so the next poll after a change refreshes it once, and the page
- * draw's hourly backstop still bounds a write no save made. A poll must never be the
- * thing that wakes the database to learn nothing changed.
+ * copy stands within the hour, the poll answers from it and runs no statement — a save
+ * empties the note, so the next poll after a change refreshes it once. A copy older
+ * than the hour refreshes even on the poll, so a save whose invalidation failed still
+ * bounds the poll's staleness to the hour (T14-33). A poll must never be the thing
+ * that wakes the database hourly to learn nothing changed.
+ *
+ * A refresh writes its snapshot only over the copy it read (the conditional store
+ * write in published.mjs): a save landing during the refresh's database read empties
+ * the note, the conditional write is refused, and the refresh reads the rows again —
+ * the post-save rows — instead of restoring the old rows as fresh (T14-MF6).
  */
 import { many } from "./db.mjs";
-import { noteGet, noteSet } from "./published.mjs";
+import { noteSet, noteGetEntry, noteSetEntry } from "./published.mjs";
 
 export const DRAW_STATE_SCHEMA = "bss.draw-state/1";
 export const DRAW_STATE_FRESH_MS = 60 * 60 * 1000;
@@ -51,49 +57,71 @@ export function forgetDrawState() { held = null; }
    it is not. A failed refresh falls back to a stale note when one exists; with no note it
    throws, and the draw falls back to its live reads and their own failure answers. */
 export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) {
-  let note = null, noteRead = true;
-  try { note = await noteGet(KEY); } catch { note = null; noteRead = false; }
+  let entry = null, noteRead = true;
+  try { entry = await noteGetEntry(KEY); } catch { entry = null; noteRead = false; }
+  let note = entry?.value ?? null;
   const noteAt = usable(note) ? note.at : null;
   const heldStands = () => held && usable(held.state) && (!noteRead || noteAt === held.noteAt);
-  /* heldOnly (the form-state poll): a standing copy answers at any age, zero
-     statements. Only an emptied or missing note — a save, or the first read ever —
-     falls through to the refresh below. */
-  if (heldOnly) {
-    if (usable(note) && note.at > 0) return note;
-    if (heldStands() && held.state.at > 0) return held.state;
-  }
   /* Within the hour either way: instances' clocks differ by seconds, and a note dated a
      moment ahead of this instance is the same copy, not a stale one. An emptied note
      (at: 0) is outside the window on either side and still refreshes. */
   const withinHour = (n) => usable(n) && Math.abs(now - n.at) < DRAW_STATE_FRESH_MS;
+  /* heldOnly (the form-state poll): a standing copy answers within the hour, zero
+     statements. An emptied or missing note — a save, or the first read ever — and a
+     copy older than the hour fall through to the refresh below, so the poll's
+     staleness is bounded by the same hour even when a save's invalidation failed. */
+  if (heldOnly) {
+    if (withinHour(note) && note.at > 0) return note;
+    if (heldStands() && withinHour(held.state) && held.state.at > 0) return held.state;
+  }
   if (withinHour(note)) return note;
   if (heldStands() && withinHour(held.state)) return held.state;
-  let fresh;
-  try {
-    const [settingsRows, stateRows, programRows] = await Promise.all([
-      many("SELECT form_key, version, settings FROM form_settings"),
-      many("SELECT form_key, state FROM form_state"),
-      many("SELECT program_key, state FROM program_state"),
-    ]);
-    fresh = {
-      schema: DRAW_STATE_SCHEMA, at: Number(now),
-      settings: Object.fromEntries(settingsRows.map((r) => [r.form_key, { version: r.version, settings: r.settings }])),
-      states: Object.fromEntries(stateRows.map((r) => [r.form_key, r.state])),
-      programsOff: programRows.filter((r) => r.state === "off").map((r) => r.program_key),
-    };
-  } catch (e) {
-    if (usable(note) && note.at > 0) return note;
-    throw e;
+  let fresh = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const [settingsRows, stateRows, programRows] = await Promise.all([
+        many("SELECT form_key, version, settings FROM form_settings"),
+        many("SELECT form_key, state FROM form_state"),
+        many("SELECT program_key, state FROM program_state"),
+      ]);
+      fresh = {
+        schema: DRAW_STATE_SCHEMA, at: Number(now),
+        settings: Object.fromEntries(settingsRows.map((r) => [r.form_key, { version: r.version, settings: r.settings }])),
+        states: Object.fromEntries(stateRows.map((r) => [r.form_key, r.state])),
+        programsOff: programRows.filter((r) => r.state === "off").map((r) => r.program_key),
+      };
+    } catch (e) {
+      if (usable(note) && note.at > 0) return note;
+      throw e;
+    }
+    let result;
+    try {
+      result = await noteSetEntry(KEY, fresh, entry
+        ? { onlyIfMatch: entry.etag, expected: entry.value }
+        : { onlyIfNew: true });
+    } catch { /* the draw goes on with what it read; the held copy bounds the next read */
+      held = { state: fresh, noteAt };
+      return fresh;
+    }
+    if (result.modified) { held = null; return fresh; }
+    /* Refused: the note moved during the read — a save emptied it, or another instance
+       refreshed it. Take the copy that now stands as the next attempt's base and read
+       the rows again, so the snapshot written is never older than the note it replaces. */
+    try { entry = await noteGetEntry(KEY); } catch { entry = null; }
+    note = entry?.value ?? null;
+    if (withinHour(note) && note.at > 0) return note;
   }
-  try { await noteSet(KEY, fresh); held = null; }
-  catch { /* the draw goes on with what it read; the held copy bounds the next read */
-    held = { state: fresh, noteAt }; }
+  /* Three refusals in a row: other writers are landing faster than this refresh can
+     read. Answer with the rows just read, unstored — the note that stands (emptied or
+     newer) makes the next draw refresh again. */
   return fresh;
 }
 
 /* A save wrote one of the rows the note carries: the note is emptied at once, so the next
-   draw refreshes it from the database. Never throws — a save must not fail because the
-   note could not be cleared; the 60-minute backstop still bounds the staleness. */
+   draw refreshes it from the database. The write is unconditional, and a refresh in
+   flight writes only over the copy it read, so this emptying always wins against it.
+   Never throws — a save must not fail because the note could not be cleared; the
+   60-minute backstop still bounds the staleness. */
 export async function invalidateDrawState() {
   held = null;
   try { await noteSet(KEY, { schema: DRAW_STATE_SCHEMA, at: 0, settings: {}, states: {}, programsOff: [] }); }

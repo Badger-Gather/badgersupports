@@ -23,10 +23,22 @@ export const REVISION_SCHEMA = "bss.revision/1";
 /* A store keeps JSON documents by key. */
 export function memoryStore() {
   const docs = new Map();
+  const etags = new Map();
+  let n = 0;
   return {
     kind: "memory",
     async get(key) { return docs.has(key) ? structuredClone(docs.get(key)) : null; },
-    async set(key, value) { docs.set(key, structuredClone(value)); },
+    async set(key, value) { docs.set(key, structuredClone(value)); etags.set(key, String(++n)); },
+    async getEntry(key) { return docs.has(key) ? { value: structuredClone(docs.get(key)), etag: etags.get(key) } : null; },
+    /* The check and the write run with no await between them, so a conditional write is
+       atomic in this instance: a second writer holding the same etag is refused. */
+    async setEntry(key, value, condition = {}) {
+      if (condition.onlyIfNew && docs.has(key)) return { modified: false };
+      if (condition.onlyIfMatch !== undefined && etags.get(key) !== condition.onlyIfMatch) return { modified: false };
+      docs.set(key, structuredClone(value));
+      etags.set(key, String(++n));
+      return { modified: true, etag: etags.get(key) };
+    },
   };
 }
 
@@ -44,6 +56,16 @@ export function blobsStore() {
     kind: "blobs",
     async get(key) { return (await open()).get(key, { type: "json" }); },
     async set(key, value) { await (await open()).setJSON(key, value); },
+    async getEntry(key) {
+      const r = await (await open()).getWithMetadata(key, { type: "json" });
+      return r ? { value: r.data, etag: r.etag } : null;
+    },
+    /* Blobs applies the condition itself (onlyIfMatch / onlyIfNew), so the check and the
+       write are one atomic operation there too. */
+    async setEntry(key, value, condition = {}) {
+      const r = await (await open()).setJSON(key, value, condition);
+      return { modified: r.modified, etag: r.etag };
+    },
   };
 }
 
@@ -128,6 +150,36 @@ export async function purgeTags(tags) {
    nothing to do never wakes the database. */
 export const noteGet = (key) => current().get(`notes/${key}`);
 export const noteSet = (key, value) => current().set(`notes/${key}`, value);
+
+/* A note read with its store entry, and a note written only over the copy that was read:
+   the draw state (lib/draw-state.mjs) refreshes through these, so a save's invalidation
+   landing during a refresh is never overwritten by the refresh's older snapshot.
+   noteGetEntry returns { value, etag }, or null when the key is confirmed absent; a read
+   error throws, never reports as absent. noteSetEntry writes only under the condition
+   ({ onlyIfNew } for a confirmed-absent key, { onlyIfMatch: etag, expected } for the copy
+   read) and reports { modified }. A store a test installs without the entry API is
+   checked by value on a fresh read instead — both production stores take the atomic
+   path. */
+export async function noteGetEntry(key) {
+  const s = current();
+  if (typeof s.getEntry === "function") return s.getEntry(`notes/${key}`);
+  const value = await s.get(`notes/${key}`);
+  return value == null ? null : { value, etag: null };
+}
+export async function noteSetEntry(key, value, condition = {}) {
+  const s = current();
+  if (typeof s.setEntry === "function") {
+    const { expected, ...cond } = condition;
+    return s.setEntry(`notes/${key}`, value, cond);
+  }
+  let cur;
+  try { cur = await s.get(`notes/${key}`); }
+  catch { await s.set(`notes/${key}`, value); return { modified: true }; }
+  if (condition.onlyIfNew && cur != null) return { modified: false };
+  if (condition.onlyIfMatch !== undefined && JSON.stringify(cur) !== JSON.stringify(condition.expected ?? null)) return { modified: false };
+  await s.set(`notes/${key}`, value);
+  return { modified: true };
+}
 
 /* New outbox work exists: empty the next-due note at once, so the scheduled run wakes and
    looks even if the run that should have sent it died first (deliver.mjs runOutbox reads a
