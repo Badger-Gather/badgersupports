@@ -120,7 +120,13 @@ export async function saveNote(who, body) {
   const selector = str(body.selector, 600);
   const fingerprint = typeof body.fingerprint === "string" && /^(|[0-9a-f]{16,64})$/.test(body.fingerprint) ? body.fingerprint : null;
   const dx = frac(pos.dx), dy = frac(pos.dy);
-  if (name == null || route == null || !route.startsWith("/") || kind == null || anchorId == null || anchorText == null
+  /* The staff page is not a note target (DS-32): its DOM is staff-only, so a note pinned there
+     would make every other editors browser resolve its selector against activity the notes
+     author cannot see, and the shared cleared state would report the answer back. The check is
+     on the exact route segment, so a public page whose name merely starts with the same
+     letters is untouched. */
+  const staffRoute = route === "/staff" || (route != null && route.startsWith("/staff/"));
+  if (name == null || route == null || !route.startsWith("/") || staffRoute || kind == null || anchorId == null || anchorText == null
     || selector == null || fingerprint == null || dx == null || dy == null) throw new HttpError(400, "notes.shape");
   const note = {
     id: `n${crypto.randomBytes(6).toString("hex")}`,
