@@ -189,6 +189,24 @@ test("an event id that cannot be a calendar file name is left out, never written
   assert.ok(dropped.every((d) => !/[\r\n]/.test(d)), "a dropped id is named without its line breaks");
 });
 
+/* DS-27 (Q-1499): a weekly id was interpolated into the calendar file name unchecked, where a dated
+   id was already allowlisted — a `../` segment in a weekly id wrote its calendar file outside the
+   calendar folder, and far enough outside the output tree altogether. */
+test("a weekly id that cannot be a calendar file name is left out, never written outside the calendar folder", async () => {
+  const wk = (id) => ({ id, title: "Example directorate", weekday: 1, start: "17:00", end: "18:00", room: "", from: null, until: null, skip: [] });
+  const { events, dropped } = mapEvents({ weekly: [wk("../../../../q1499-escape"), wk("a.b"), wk("x".repeat(113)), wk("bad\r\nid"), wk("ok_Id-1")], events: [] }, RULES);
+  assert.deepEqual(events.recurring.map((r) => r.id), ["connect-weekly-ok_Id-1"]);
+  assert.equal(dropped.length, 4);
+  assert.ok(dropped.every((d) => !/[\r\n]/.test(d)), "a dropped weekly id is named without its line breaks");
+
+  const out = path.join(ROOT, "local", "test-build-weekly-traversal");
+  await build({ production: true, feedRules: RULES, connectConfig: fakeConnect({ events: { ...EVENTS, weekly: [wk("../../../../q1499-escape"), EVENTS.weekly[0]] } }).cfg, out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", log: () => {} });
+  assert.equal(fs.existsSync(path.join(ROOT, "local", "q1499-escape.ics")), false, "no calendar file is written outside the output tree");
+  const icsFiles = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".ics")).map((e) => path.relative(out, path.join(e.parentPath ?? e.path, e.name)).split(path.sep).join("/"));
+  assert.ok(icsFiles.length > 0, "the valid weekly group's calendar file is still built");
+  assert.ok(icsFiles.every((f) => f.startsWith("calendar/")), `every calendar file stays in the calendar folder: ${icsFiles.join(", ")}`);
+});
+
 test("resources keep Connect's list and never who approved it", () => {
   const out = mapResources(RESOURCE_REPLY);
   assert.equal(out.resources.length, RESOURCES.resources.length);
