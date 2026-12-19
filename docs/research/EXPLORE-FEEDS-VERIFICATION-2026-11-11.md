@@ -20,8 +20,11 @@ time-zone question settled against the site's existing event handling. Checked l
   change (the PUBLIC-EVENT-TIME-INSTANTS concern in Connect's queue).
 - Terms: the documentation publishes no rate limit, key or attribution requirement. The explorer links
   every card to the official listing and names the source ("UW–Madison Events"), reads at most once
-  per refresh cycle, and keeps the last good answer when a read fails, so this site's load on the API
-  stays at a few requests per half hour.
+  per refresh cycle, and keeps the last good answer when a read fails. A refresh is not one request:
+  the read pages through the listing, up to 6 pages per refresh (`ops/campus-feed.mjs`), and a warm
+  function refreshes at most every 5 minutes (`FRESH_MS` in `netlify/lib/campus-events.mjs`), so this
+  site's load on the API can reach 36 UW requests per half hour per warm function, before the two
+  Wisconsin Union reads.
 
 ## Wisconsin Union events
 

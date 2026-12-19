@@ -52,7 +52,8 @@ anything outside this site yet.
 | `resource-suggestion` | **closed** until Connect files it | yes | `resources.suggestions` (asked of Connect) | Resource-editing directors | none | proposed |
 
 The two applications ask for a resume (and the staff one a cover letter) as one PDF of at most 3 MB, kept on
-this site until Connect takes it (`docs/ARCHITECTURE.md`, "Files"). Answers about work study and commitments are
+this site. Delivery to Connect does not remove it: `netlify/lib/deliver.mjs` only stamps the upload
+`delivered_at`, and the PDF stays here until a rights deletion removes it (`netlify/lib/rights.mjs`). Answers about work study and commitments are
 marked `confidential`: they go to Connect only, never to the staff page here or the backup. The letter form takes a
 recommender's letter the same way, as one PDF; nothing on it is marked confidential, and who reads letters is a
 Connect permission. Connect accepts the staff résumé/cover letter, volunteer résumé and recommendation letter under their
