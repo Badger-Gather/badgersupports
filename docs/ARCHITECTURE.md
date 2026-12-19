@@ -1,11 +1,11 @@
 # Architecture
 
 How the site is built and served, what the API does, where data lives, and what is not built yet. Every claim
-names the file that makes it true. **Nothing here runs deployed.** The Netlify project `badgersupports-public` exists (20 Oct 2026,
-renamed the same day) with no build, database or function; a draft of the built pages sits behind Netlify's team
-sign-in. `../PUBLIC-SITE-SETUP-2026-10-20/` file 6 puts the prototype build at `badgersupports-public.netlify.app`
-with its database, but has not run. So every statement about Netlify's function and database describes what the
-configuration asks for, not something seen running.
+names the file that makes it true. **The site runs deployed in production.** The Netlify project `badgersupports-public` exists (20 Oct 2026,
+renamed the same day) and serves production: `VERSION-HISTORY.md` records production deployments from
+23 October 2026 onward, and its latest production record is a Netlify production deployment for this project.
+What that record does not verify is the public-domain cutover, so statements about `www.badgersupports.org`
+pointing at this project describe the switch plan in `SWITCH.md`, not a verified cutover.
 
 ## The pieces
 

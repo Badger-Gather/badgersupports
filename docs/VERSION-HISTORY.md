@@ -365,7 +365,7 @@ Sources · [DECISIONS.md](DECISIONS.md) · [SWITCH.md](SWITCH.md) · [structure.
 
 ## 2026-10-23 to 2026-10-26 — Development period — First protected deployment and staff tools
 
-Development period. The earliest production publication found is October 23 at 1:18 a.m. CDT, titled `Website (f6cd97f)`. A separate October 25 publication included the expanded editor and outbox. [Dated October 23 record](OVERNIGHT-RUN-2026-10-23.md) · [October 25 release evidence](../WORK.md)
+Development period. The earliest production publication found is October 23 at 1:18 a.m. CDT, titled `Website (f6cd97f)`. A separate October 25 publication included the expanded editor and outbox. [Dated October 23 record](archive/OVERNIGHT-RUN-2026-10-23.md) · [October 25 release evidence](../WORK.md)
 
 ### Added
 
@@ -393,7 +393,7 @@ Development period. The earliest production publication found is October 23 at 1
 
 - The staff page checks current access and restricts retries to the reader’s own forms. Form rate limits account for shared campus connections. Photos must come from approved sources. The build rejects missing migrations and excludes developer notes, source maps and unexpected files from the site.
 
-Sources · [OVERNIGHT-RUN-2026-10-23.md](OVERNIGHT-RUN-2026-10-23.md) · [OVERNIGHT-RUN-2026-10-24.md](OVERNIGHT-RUN-2026-10-24.md) · [COMMUNICATIONS.md](COMMUNICATIONS.md)
+Sources · [OVERNIGHT-RUN-2026-10-23.md](archive/OVERNIGHT-RUN-2026-10-23.md) · [OVERNIGHT-RUN-2026-10-24.md](archive/OVERNIGHT-RUN-2026-10-24.md) · [COMMUNICATIONS.md](COMMUNICATIONS.md)
 
 ## 2026-10-19 to 2026-10-20 — Development period — Rebuild brief and first review prototype
 
