@@ -40,18 +40,24 @@ function init(root) {
     track.scrollTo({ left: items[j].offsetLeft - track.offsetLeft, behavior: reduce() ? "auto" : "smooth" });
   };
   let timer = null, stopped = false, userPaused = false;
-  const stop = () => { stopped = true; if (timer) { clearTimeout(timer); timer = null; } };
+  const stop = () => { stopped = true; if (timer) { clearTimeout(timer); timer = null; } syncPauseBtn(); };
   const tick = () => {
     timer = null;
-    if (stopped) return;
+    /* Reduced motion is re-checked at every advance (Q-1424): enabling it
+       after the advance was scheduled stops the next one, not just the
+       smooth scroll. */
+    if (stopped || reduce()) return;
     go(current() + 1);
     timer = setTimeout(tick, ADVANCE_MS);
   };
   const play = () => { if (!userPaused && !stopped && !timer && !reduce() && !document.hidden) timer = setTimeout(tick, ADVANCE_MS); };
+  /* The control's state is whether the advance is held, by a pause or by the
+     stop (Q-1424): either way it reads pressed and offers Play. */
   const syncPauseBtn = () => {
     if (!pauseBtn) return;
-    pauseBtn.setAttribute("aria-pressed", String(userPaused));
-    pauseBtn.setAttribute("aria-label", t(userPaused ? "carousel.play" : "carousel.pause"));
+    const held = userPaused || stopped;
+    pauseBtn.setAttribute("aria-pressed", String(held));
+    pauseBtn.setAttribute("aria-label", t(held ? "carousel.play" : "carousel.pause"));
   };
   /* Navigating ends a visitor's pause and the advance resumes; with no pause in force,
      the first interaction still stops the advance for good, as before. */
@@ -74,10 +80,18 @@ function init(root) {
   });
   track.addEventListener("pointerdown", () => { userPaused = false; syncPauseBtn(); stop(); });
   track.addEventListener("wheel", () => { userPaused = false; syncPauseBtn(); stop(); }, { passive: true });
-  root.addEventListener("pointerenter", pause);
-  root.addEventListener("pointerleave", play);
-  root.addEventListener("focusin", pause);
-  root.addEventListener("focusout", play);
+  /* The advance stays paused while either pause condition holds (Q-1424):
+     the pointer resting on the carousel, or focus anywhere inside it.
+     Leaving one while the other still holds does not resume it. */
+  let hovering = false, focusing = false;
+  root.addEventListener("pointerenter", () => { hovering = true; pause(); });
+  root.addEventListener("pointerleave", () => { hovering = false; if (!focusing) play(); });
+  root.addEventListener("focusin", () => { focusing = true; pause(); });
+  root.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && root.contains(e.relatedTarget)) return;
+    focusing = false;
+    if (!hovering) play();
+  });
   document.addEventListener("visibilitychange", () => (document.hidden ? pause() : play()));
   track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
   update();
