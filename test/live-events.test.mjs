@@ -352,13 +352,17 @@ test("item 17: an outage uses the last successful public read even in another co
   const before = await eventSections("pg-craft-nights", { today: TODAY });
   assert.match(Object.values(before.blocks).join(""), /Example night added later/);
   assert.match(JSON.stringify((await noteGet("events-last-good")).events), /Example night added later/, "the raw last-good source remains available for historical use");
-  useConnect(fakeConnect(PUBLISHED, { fail: true }).cfg);
+  const failing = fakeConnect(PUBLISHED, { fail: true });
+  useConnect(failing.cfg);
   const cold = await import("../netlify/lib/live-events.mjs?cold-last-good");
   const after = await quietly(() => cold.eventSections("pg-craft-nights", { today: TODAY }));
+  assert.deepEqual(failing.calls, ["publicEvents"], "the cold copy actually attempted Connect and failed (T11-18)");
   assert.equal(after.stale, true);
   assert.match(Object.values(after.blocks).join(""), /couldn’t confirm the current event schedule/);
   assert.doesNotMatch(Object.values(after.blocks).join(""), /href="[^\"]*calendar\//);
   assert.doesNotMatch(Object.values(after.blocks).join(""), /Example night one/);
+  assert.doesNotMatch(Object.values(after.blocks).join(""), /Example night added later/, "the last-good event is not presented as current in a cold outage (T11-18)");
+  assert.doesNotMatch(Object.values(after.blocks).join(""), /Example night two/, "no last-good event is presented as current in a cold outage (T11-18)");
 });
 
 test("server-rendered event pages and private previews read current Connect events without JavaScript", async () => {

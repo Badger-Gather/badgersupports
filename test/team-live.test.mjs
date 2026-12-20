@@ -26,8 +26,12 @@ if (FIXTURE_FILE !== undefined) assert.ok(REAL?.ok === true && REAL.schema === "
   "CONNECT_TEAM_FIXTURE must contain a successful bss.team/1 export with a people array");
 const ID = "p" + "a".repeat(24), VERSION = "b".repeat(32);
 const STANDALONE = { ok: true, schema: "bss.team/1", people: [
-  { id: "p" + "1".repeat(24), slug: "fictional-person", name: "Fictional Person", title: "Fictional Coordinator", group: "staff", bio: [], published: true },
-  { id: "p" + "2".repeat(24), slug: "unfinished-fictional-person", group: "volunteers", bio: [], published: true },
+  { id: "p" + "1".repeat(24), slug: "fictional-person", name: "Fictional Person", title: "Fictional Coordinator", group: "staff", bio: [], published: true,
+    aliases: ["/about/our-team/old-fictional-person"],
+    photo: { url: `https://home.badgersupports.org/p/${"p" + "1".repeat(24)}?v=${"b".repeat(32)}` } },
+  { id: "p" + "2".repeat(24), slug: "unfinished-fictional-person", group: "volunteers", bio: [], published: true,
+    aliases: ["/about/our-team/old-unfinished-fictional-person"],
+    photo: { url: `https://home.badgersupports.org/p/${"p" + "2".repeat(24)}?v=${"b".repeat(32)}` } },
 ] };
 const BASE = REAL || STANDALONE;
 const RULES = readFeedRules(ROOT);
@@ -104,6 +108,15 @@ test("production artifacts contain no baked names, individual routes, aliases or
       if (p.name) assert.ok(!value.includes(p.name), path.relative(OUT, full));
       assert.ok(!value.includes(p.slug), path.relative(OUT, full));
       assert.ok(!full.includes(p.slug), "no downloadable person file");
+      for (const alias of p.aliases || []) {
+        assert.ok(!value.includes(alias), `${path.relative(OUT, full)}: no baked alias (T11-25)`);
+        assert.ok(!full.includes(alias.split("/").at(-1)), "no downloadable alias file (T11-25)");
+      }
+      if (p.photo?.url) {
+        assert.ok(!value.includes(p.photo.url), `${path.relative(OUT, full)}: no baked profile media URL (T11-25)`);
+        assert.ok(!value.includes(p.photo.url.split("?")[0]), `${path.relative(OUT, full)}: no baked profile media path (T11-25)`);
+        assert.ok(!value.includes(`/api/team-photo/${p.id}`), `${path.relative(OUT, full)}: no baked profile media proxy (T11-25)`);
+      }
     }
   }
   assert.deepEqual(SERVER.render.team.people, []);
@@ -157,7 +170,13 @@ test("malformed individual data and unsafe optional fields do not break another 
   assert.match(body, new RegExp(p.slug));
   assert.doesNotMatch(body, /unsafe|PRIVATE-FIELD|not-public|evil\.invalid/);
   p.photo = { url: "javascript:private" };
-  assert.match(await (await visit("/about/our-team/")).text(), new RegExp(p.slug), "an unusable optional photo does not suppress an eligible person");
+  forgetShared();
+  const second = await (await visit("/about/our-team/")).text();
+  assert.match(second, new RegExp(p.slug), "an unusable optional photo does not suppress an eligible person");
+  assert.doesNotMatch(second, /javascript:private|javascript:/, "the second invalid photo is excluded from the rendered page (T11-19)");
+  const card = second.match(new RegExp(`<a[^>]*href="/about/our-team/${p.slug}/"[\\s\\S]*?</a>`))?.[0] || "";
+  assert.ok(card, "the person's rendered card is present (T11-19)");
+  assert.doesNotMatch(card, /javascript:|\/api\/team-photo\//, "the rendered card carries no trace of the second invalid photo (T11-19)");
 });
 
 test("a canonical profile always wins over another person's alias, and duplicate aliases choose nobody", async () => {
@@ -181,12 +200,15 @@ test("a Connect failure serves the kept roster while a revision failure still sh
   const p = reply.people.find((p) => p.name), url = `/about/our-team/${p.slug}/`;
   await visit(url);
   down = true;
+  forgetShared();
+  const attemptsBefore = calls.filter((x) => x === "publicTeam").length;
   for (const asked of [url, "/about/our-team/"]) {
     const r = await visit(asked), body = await r.text();
     assert.equal(r.status, 200);
     assert.match(body, new RegExp(p.name));
     assert.doesNotMatch(body, /Team profiles are temporarily unavailable/);
   }
+  assert.ok(calls.filter((x) => x === "publicTeam").length > attemptsBefore, "Connect was actually asked and failed before the kept roster answered (T11-23)");
   assert.equal((await visit("/about/faq/")).status, 200, "unrelated pages need no team connection");
   down = false;
   reply.people = [];
@@ -314,8 +336,11 @@ test("opening portrait hints follow current rendered card positions, in the kept
   body = await (await visit("/about/our-team/")).text();
   assert.equal(hints(body).length, 0, "disabled directory blocks are not hinted");
   block.enabled = true; down = true;
+  forgetShared();
+  const hintAttemptsBefore = calls.filter((x) => x === "publicTeam").length;
   const kept = await visit("/about/our-team/");
   assert.equal(kept.status, 200);
+  assert.ok(calls.filter((x) => x === "publicTeam").length > hintAttemptsBefore, "Connect was actually asked and failed before the kept-roster hints answered (T11-22)");
   const keptBody = await kept.text();
   assert.ok(hints(keptBody).length > 0, "the kept roster's opening portraits are still hinted");
   assert.ok(hints(keptBody).every(tag => !tag.includes(reply.people[2].id)), "the opted-out person leaves no hint in the kept roster either");
@@ -429,6 +454,22 @@ test("a kept photo answers revalidation itself; a change arrives by a new versio
   assert.equal(refreshed.status, 200);
   assert.notEqual(refreshed.headers.get("etag"), etag, "binary bytes cannot be decoded as text before hashing");
   assert.deepEqual(Buffer.from(await refreshed.arrayBuffer()), photoBytes);
+  /* Byte-distinct payloads that decode to the SAME text (T11-21): 0x80 and 0xfe are each
+     invalid UTF-8 and both decode to the one replacement character, so a text hash of the
+     two payloads is identical — only a byte-level ETag can tell them apart. */
+  const sameTextBytes = Buffer.concat([PNG, Buffer.from([0xfe])]);
+  assert.equal(sameTextBytes.toString(), photoBytes.toString(), "the two payloads decode to the same text (T11-21)");
+  assert.notDeepEqual(sameTextBytes, photoBytes, "the two payloads differ as bytes (T11-21)");
+  photoBytes = sameTextBytes;
+  assert.equal(await refreshTeamPhoto(ID, VERSION), "ok");
+  const reRefreshed = await request();
+  assert.equal(reRefreshed.status, 200);
+  assert.notEqual(reRefreshed.headers.get("etag"), refreshed.headers.get("etag"), "the ETag is over the bytes, not the decoded text (T11-21)");
+  assert.deepEqual(Buffer.from(await reRefreshed.arrayBuffer()), sameTextBytes);
+  photoBytes = Buffer.concat([PNG, Buffer.from([0x80])]);
+  assert.equal(await refreshTeamPhoto(ID, VERSION), "ok");
+  const restored = await request();
+  assert.equal(restored.headers.get("etag"), refreshed.headers.get("etag"), "the original bytes hash back to the original ETag (T11-21)");
   /* An unversioned ask is never answered from a kept copy: it is read live, with every check
      the proxy has always made. */
   for (const kind of ["redirect", "svg", "large", "false-raster", "stream-large", "unavailable"]) {
@@ -499,11 +540,15 @@ test("staff previews use current team and person data while keeping draft edits,
   assert.equal((await previewResponse("pg-about-faq", { edits: {}, structure: null })).status, 200);
   assert.equal(calls.length, before, "an unrelated/missing preview never reads team data");
   down = true;
+  forgetShared();
+  const previewAttemptsBefore = calls.filter((x) => x === "publicTeam").length;
   r = await previewResponse("pg-about-team", { edits, structure: null });
   assert.equal(r.status, 200);
+  assert.ok(calls.filter((x) => x === "publicTeam").length > previewAttemptsBefore, "Connect was actually asked and failed before the private preview answered (T11-20)");
   body = await r.text();
   assert.match(body, /Draft Team Heading/);
   assert.doesNotMatch(body, /Current Preview Fictional/);
+  assert.match(body, /href="\/about\/our-team\/new-preview-person\/"/, "the outage preview keeps the eligible profiles from the kept roster, not an empty roster (T11-20)");
   assert.equal(r.headers.get("cache-control"), "no-store");
   const prototype = structuredClone(SERVER);
   const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, "content/fixtures/team.json"), "utf8"));
@@ -592,7 +637,10 @@ test("phone and desktop render current team, profile navigation and outage witho
       await page.screenshot({ path: path.join(proof, `profile-${width}-${javaScriptEnabled}.png`), fullPage: true });
       assert.deepEqual(failures, []); assert.deepEqual(external, []);
       down = true;
+      forgetShared();
+      const browserAttemptsBefore = calls.filter((x) => x === "publicTeam").length;
       const r = await page.goto(`${origin}/about/our-team/`);
+      assert.ok(calls.filter((x) => x === "publicTeam").length > browserAttemptsBefore, "Connect was actually asked and failed before the browser's kept-roster result (T11-24)");
       assert.equal(r.status(), 200); await page.locator(".person-link").first().waitFor();
       assert.equal(await page.getByText("Team profiles are temporarily unavailable. Please try again later.").count(), 0);
       await page.screenshot({ path: path.join(proof, `kept-roster-${width}-${javaScriptEnabled}.png`), fullPage: true });
