@@ -19,13 +19,23 @@ import { useCallerLog, callerRows } from "../netlify/lib/caller-log.mjs";
 
 function memoryStore() {
   const m = new Map();
+  const etags = new Map();
   let writes = 0;
+  let version = 0;
   return {
     get writes() { return writes; },
     async get(key) { return m.has(key) ? structuredClone(m.get(key)) : null; },
-    async setJSON(key, value) { writes++; m.set(key, structuredClone(value)); return { modified: true }; },
+    async getWithMetadata(key) { return m.has(key) ? { data: structuredClone(m.get(key)), etag: etags.get(key), metadata: {} } : null; },
+    async setJSON(key, value, opts = {}) {
+      writes++;
+      if (opts.onlyIfNew && m.has(key)) return { modified: false };
+      if (opts.onlyIfMatch && (!m.has(key) || etags.get(key) !== opts.onlyIfMatch)) return { modified: false };
+      m.set(key, structuredClone(value));
+      etags.set(key, `etag-${++version}`);
+      return { modified: true, etag: etags.get(key) };
+    },
     async list({ prefix = "" } = {}) { return { blobs: [...m.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }; },
-    async delete(key) { m.delete(key); },
+    async delete(key) { m.delete(key); etags.delete(key); },
   };
 }
 
@@ -42,6 +52,7 @@ test("the budget and caller list live in the one named config", () => {
   assert.equal(DB_AWAKE_GUARD.maxEpisodesPerHour, 6);
   assert.equal(DB_AWAKE_GUARD.windowMs, 60 * 60 * 1000);
   assert.equal(DB_AWAKE_GUARD.episodeGapMs, 5 * 60 * 1000);
+  assert.equal(DB_AWAKE_GUARD.maxEpisodeMs, 5 * 60 * 1000, "an episode has a maximum duration (T14-M11)");
   assert.deepEqual(DB_AWAKE_GUARD.callers.map((c) => c.id), ["netlify-outbox", "connect"]);
 });
 
@@ -132,6 +143,44 @@ test("(d) the guard's own path, and a refused outbox run, run zero database stat
   assert.equal(cut.woke, false, "the refused run answers quiet, like a run with nothing due");
   assert.equal(cut.guardRefused, true);
   assert.deepEqual(seen, [], "after the cut the database is never touched");
+});
+
+test("(e) a sustained just-under-the-gap cadence spends episodes and is refused inside the hour (T14-M11)", async () => {
+  seamOn(memoryStore());
+  clock = T0;
+  let firstRefusalAt = null;
+  for (let i = 0; i < 20 && firstRefusalAt === null; i++) {
+    const r = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick" });
+    if (!r.allowed) firstRefusalAt = clock;
+    clock += 299 * 1000;
+  }
+  assert.equal(firstRefusalAt, T0 + 3588 * 1000, "the 4m59s cadence is refused at minute 59.8, inside its first hour");
+  const state = await guardState("netlify-outbox");
+  assert.equal(state.episodes.length, 6, "the sustained cadence spent the full six-episode budget");
+  assert.equal(state.breaches, 1);
+});
+
+test("(f) a delayed write never replaces a newer episode list (T14-M10)", async () => {
+  const base = memoryStore();
+  let release; const gate = new Promise((r) => { release = r; });
+  let sets = 0;
+  const slow = {
+    ...base,
+    async setJSON(key, value, opts) { sets++; if (sets === 1) await gate; return base.setJSON(key, value, opts); },
+  };
+  seamOn(slow);
+  clock = T0;
+  const delayed = guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick" });
+  await new Promise((r) => setTimeout(r, 50));
+  clock = T0 + 6 * 60 * 1000;
+  const newer = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick" });
+  assert.equal(newer.allowed, true);
+  release();
+  const delayedResult = await delayed;
+  assert.equal(delayedResult.allowed, true, "the delayed caller is re-judged against the newer document, not dropped");
+  const state = await guardState("netlify-outbox");
+  assert.deepEqual(state.episodes, [T0, T0 + 6 * 60 * 1000], "both episodes survive: the delayed write lost its race, retried, and merged");
+  assert.equal(state.lastCallAt, T0 + 6 * 60 * 1000, "lastCallAt never moves backwards");
 });
 
 test("both service doors consult the guard before their work", () => {
