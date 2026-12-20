@@ -141,6 +141,9 @@ export function mapEvents(reply, rules) {
   const wk = rules.weekly || {};
   for (const w of reply.weekly || []) {
     if (!Number.isInteger(w?.weekday) || w.weekday < 0 || w.weekday > 6 || !HM.test(w.start || "")) { dropped.push(`weekly ${w?.id || "?"}: no weekday or start time`); continue; }
+    // A weekly id becomes a file name too (`calendar/connect-weekly-<id>.ics`), so it takes the same
+    // allowlist as a dated id above: anything else is left out, never written outside the calendar folder.
+    if (!EVENT_ID.test(String(w.id || ""))) { dropped.push(`weekly ${JSON.stringify(String(w.id || "?").slice(0, 40))}: id is not letters, digits, - or _`); continue; }
     recurring.push({
       id: `connect-weekly-${w.id}`, program: wk.program || "peer", title: wk.title || w.title || "Peer support group",
       weekday: w.weekday, start: w.start, ...(HM.test(w.end || "") ? { end: w.end } : {}),

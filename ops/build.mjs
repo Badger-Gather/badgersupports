@@ -827,10 +827,18 @@ export async function build({ production = false, launch = production, today = n
   }
 
   // One calendar file per upcoming dated event: the round calendar button on its card opens it.
+  // An event id is a file name here, from Connect or the fixture: the joined path must stay inside
+  // the calendar folder, or the build refuses rather than write outside the output tree.
+  const calendarDir = path.join(out, "calendar");
+  const calendarFile = (eventId) => {
+    const file = path.join(out, icsPath(eventId));
+    if (!file.startsWith(calendarDir + path.sep)) throw new Error(`event ${eventId}: its calendar file would be written outside the calendar folder`);
+    return file;
+  };
   const stamp = `${day.replace(/-/g, "")}T000000Z`;
   const calendar = nextDated(content.events, day, Infinity).filter(hasCalendarTimes);
   for (const r of calendar) {
-    const file = path.join(out, icsPath(r.event));
+    const file = calendarFile(r.event);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, eventIcs(r, { place: content.places[r.placeId] || (r.place ? { name: r.place.name } : null), origin: content.site.origin, stamp }));
   }
@@ -838,7 +846,7 @@ export async function build({ production = false, launch = production, today = n
   const weeklyFiles = new Map();
   for (const r of rowsBetween(content.events, day, 7)) if (r.recurring && hasCalendarTimes(r) && !weeklyFiles.has(r.event) && !calendar.some((c) => c.event === r.event)) weeklyFiles.set(r.event, r);
   for (const r of weeklyFiles.values()) {
-    const file = path.join(out, icsPath(r.event));
+    const file = calendarFile(r.event);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, eventIcs(r, { place: content.places[r.placeId] || (r.place ? { name: r.place.name } : null), origin: content.site.origin, stamp }));
   }
