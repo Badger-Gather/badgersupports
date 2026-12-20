@@ -112,6 +112,10 @@ test("a place entered by its short name is the Student Mental Health Hub", () =>
   assert.equal(canonicalPlaceName("S-MHH"), "Student Mental Health Hub");
   assert.equal(canonicalPlaceName("smhh"), "Student Mental Health Hub");
   assert.equal(canonicalPlaceName("S-MHH, Student Activity Center"), "Student Mental Health Hub, Student Activity Center");
+  assert.equal(canonicalPlaceName("S M H H"), "Student Mental Health Hub", "the fully spaced alias alone (Q-1420)");
+  assert.equal(canonicalPlaceName("S M H H, Student Activity Center"), "Student Mental Health Hub, Student Activity Center", "the fully spaced alias inside a longer label (Q-1420)");
+  assert.equal(canonicalPlaceName("Room S M H H"), "Room Student Mental Health Hub", "the fully spaced alias at the end of a longer label (Q-1420)");
+  assert.equal(canonicalPlaceName("Smith Hall"), "Smith Hall", "a name that merely starts alike is as written (Q-1420)");
   assert.equal(canonicalPlaceName("Memorial Union"), "Memorial Union", "other places are as written");
   assert.equal(canonicalPlaceName(null), null, "no place stated stays no place");
 

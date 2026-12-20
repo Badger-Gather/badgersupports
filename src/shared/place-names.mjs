@@ -19,8 +19,9 @@ const FULL_BY_SHORT = new Map([
 
 const wordsOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/ +/g, " ");
 
-/* A short name standing in a longer place string: "S-MHH" or "SMHH" as its own word. */
-const SHORT_IN_TEXT = /\bs(?:[\s.\-]*mhh|mhh)\b/gi;
+/* A short name standing in a longer place string: "S-MHH", "SMHH" or the fully
+   spaced "S M H H", each as its own word (Q-1420). */
+const SHORT_IN_TEXT = /\bs[\s.\-]*m[\s.\-]*h[\s.\-]*h\b/gi;
 
 /* The place name as this site shows it: a value that is the short name, or carries it as its
    own word, names the Student Mental Health Hub; anything else is returned as written. A value
