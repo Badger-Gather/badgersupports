@@ -231,7 +231,7 @@ function photoControl(entry) {
     cap.textContent = p ? (p.alt || p.id) : current;
     for (const [id, tile] of tiles) { tile.classList.toggle("is-chosen", id === current); tile.setAttribute("aria-checked", String(id === current)); }
   };
-  const toggle = el("button", { type: "button", className: "btn photo-replace" }, swapIcon(), t("edit.photo.replace"));
+  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.photo.choose") });
   toggle.setAttribute("aria-expanded", "false");
   toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
   for (const p of library) {
@@ -245,9 +245,8 @@ function photoControl(entry) {
     tiles.push([p.id, tile]);
     grid.append(tile);
   }
-  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", { className: "photo-pick-togglewrap" }, toggle), grid);
+  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", {}, toggle), grid);
   Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
-  pick.replaceButton = toggle;
   draw();
   return pick;
 }
@@ -373,35 +372,6 @@ function showEntry(entry, from) {
   d.revert.hidden = entry.current === entry.original;
   d.status.textContent = entry.waiting ? t("edit.waitingNote") : "";
   d.save.disabled = d.revert.disabled = false;
-  /* Option C (Q-1432): a photo field opens as the minimal box — titled Photo, the round
-     close instead of Cancel, the picker's button on the action row as Replace photo beside
-     Done, and the original line, Put Back the Original, the section settings, Earlier
-     Versions and the saved-by line folded under More options. Nothing is dropped, only
-     re-shelved, and the save is the same save. Any other kind gets the box exactly as it
-     was: the shelving is undone here on every open that is not a photo. */
-  const photo = entry.kind === "media";
-  d.box.classList.toggle("edit-dialog--photo", photo);
-  d.heading.textContent = photo ? t("edit.dialog.photoTitle") : t("edit.dialog.title");
-  d.closeX.hidden = !photo;
-  d.more.hidden = !photo;
-  d.more.open = false;
-  d.cancel.hidden = photo;
-  d.label.hidden = photo;
-  d.key.hidden = photo;
-  for (const b of d.actions.querySelectorAll(".photo-replace")) b.remove();
-  if (photo) {
-    d.where.hidden = true;
-    d.more.append(d.original, d.revert, d.section, d.history, d.by);
-    if (fresh.replaceButton) d.actions.insertBefore(fresh.replaceButton, d.save);
-    d.save.textContent = t("edit.dialog.done");
-  } else {
-    d.form.insertBefore(d.original, d.currentLine);
-    d.form.insertBefore(d.by, d.status);
-    d.actions.insertBefore(d.revert, d.save);
-    d.form.insertBefore(d.section, d.more);
-    d.form.insertBefore(d.history, d.more);
-    d.save.textContent = t("edit.save");
-  }
   historyAsked++;
   d.history.open = false;
   d.versions.replaceChildren();
@@ -541,41 +511,6 @@ function copyIcon() {
   const p = document.createElementNS(NS, "path");
   p.setAttribute("d", "M15.5 9V5.5a1 1 0 0 0-1-1h-10a1 1 0 0 0 1 1v10a1 1 0 0 0 1 1H9");
   svg.append(rect, p);
-  return svg;
-}
-
-/* The swap arrows on Replace photo in the photo box (Q-1432), built here as nodes the way
-   pencil() above is: two arrows passing each other, for trading the photo in place for
-   another from the library. */
-function swapIcon() {
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("class", "ic");
-  svg.setAttribute("data-i", "swap");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  for (const d of ["M4 7h12.5", "M13.5 3.8L16.7 7L13.5 10.2", "M20 17H7.5", "M10.5 13.8L7.3 17L10.5 20.2"]) {
-    const p = document.createElementNS(NS, "path");
-    p.setAttribute("d", d);
-    svg.append(p);
-  }
-  return svg;
-}
-
-/* The cross in the photo box's round close (Q-1432), built here as nodes the way pencil()
-   above is. */
-function xIcon() {
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("class", "ic");
-  svg.setAttribute("data-i", "x");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const p = document.createElementNS(NS, "path");
-  p.setAttribute("d", "M6 6l12 12M18 6L6 18");
-  svg.append(p);
   return svg;
 }
 
@@ -1274,21 +1209,10 @@ function build() {
   const sectionTitle = el("summary");
   const sectionList = el("div", { className: "edit-section-list" });
   const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
-  const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
-  const label = el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") });
-  const actions = el("div", { className: "edit-actions" }, cancel, revert, saveB, link);
-  /* Option C (Q-1432): a photo field's box carries a round close in its top corner instead
-     of Cancel, and one More options fold holding what the box used to spread out — the
-     original line, Put Back the Original, the section settings, Earlier Versions and the
-     saved-by line. Both are built with the box and shown only for a photo; open() shelves
-     and un-shelves the pieces on every open. */
-  const closeX = el("button", { type: "button", className: "edit-x", hidden: true }, xIcon());
-  closeX.setAttribute("aria-label", t("edit.close"));
-  const moreFold = el("details", { className: "edit-more", hidden: true }, el("summary", { textContent: t("edit.dialog.more") }));
   const form = el("form", { className: "edit-form" },
-    heading, where, strip, key,
-    label, value, original, currentLine, by, status,
-    actions, section, earlier, moreFold);
+    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, strip, key,
+    el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
+    el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
   /* Cancel and Escape ask once when the box holds words that were never saved (WF89-23):
@@ -1303,15 +1227,14 @@ function build() {
     keep.focus();
   };
   cancel.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
-  closeX.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
   box.addEventListener("cancel", (e) => { if (editDirty() && !ui.dialog.okClose) { e.preventDefault(); askEditDiscard(); } });
   box.addEventListener("close", () => { ui.dialog.okClose = false; if (opened?.from?.isConnected) opened.from.focus(); });
-  box.append(closeX, form);
+  box.append(form);
 
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
   drawBar();
 }
 
