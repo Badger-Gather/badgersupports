@@ -106,7 +106,18 @@ const quoted = (title) => `'${String(title).replace(/'/g, "''")}'`;
 
 /* Write the outbox rows given (deliver.mjs), and the Start Here and Dashboard tabs. Returns the set of
    references now in the workbook, which is what turns a row `sent`. */
-export async function writeBackup({ spreadsheetId, sheets }, rows) {
+export async function writeBackup(arg, rows) {
+  /* The references written before a failure ride on the error (backupPresent): the append for one
+     form lands before the Start and Dashboard rewrites, so a throw late in the run can leave answers
+     already in the workbook. The caller (deliver.mjs backups) reconciles against that set instead of
+     marking every row failed — a row reported failed while its copy sits in the workbook is a copy a
+     rights deletion cannot see, because deletion collects only 'sent' rows (Q-1474, T14-M12). */
+  const present = new Set();
+  try { return await writeBackupInner(arg, rows, present); }
+  catch (e) { if (e && typeof e === "object") e.backupPresent = present; throw e; }
+}
+
+async function writeBackupInner({ spreadsheetId, sheets }, rows, present) {
   const meta = await sheets.get(spreadsheetId);
   const tabs = new Map();
   let nextId = 1000;
@@ -133,7 +144,6 @@ export async function writeBackup({ spreadsheetId, sheets }, rows) {
   }
   if (adds.length) await sheets.batchUpdate(spreadsheetId, adds);
 
-  const present = new Set();
   const after = await sheets.get(spreadsheetId);
   for (const [key, list] of byForm) {
     const tab = formTabs.get(key);

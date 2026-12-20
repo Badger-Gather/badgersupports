@@ -9,9 +9,9 @@ import { handle } from "../netlify/lib/router.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { useAdapter, many, q, one } from "../netlify/lib/db.mjs";
-import { deliverOnce, deliverDue, deliveriesSettled, runOutbox, deliveryCounts, MAX_WAIT_MINUTES, MAX_ATTEMPTS } from "../netlify/lib/deliver.mjs";
+import { deliverOnce, deliverDue, deliveriesSettled, runOutbox, deliveryCounts, MAX_WAIT_MINUTES, MAX_ATTEMPTS, spoilOutboxNote } from "../netlify/lib/deliver.mjs";
 import { useBackup, workbookPlan, COLOURS } from "../netlify/lib/backup.mjs";
-import { noteSet } from "../netlify/lib/published.mjs";
+import { noteSet, noteGet } from "../netlify/lib/published.mjs";
 
 const ip = (n = 1) => ({ ip: `198.51.100.${n}` });
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -291,4 +291,91 @@ test("one submission, everything set up: one Connect record, one receipt, one sh
   assert.equal(connect.mailed.size, 1);
   assert.equal(sheets.book.sheets.find((s) => s.developerMetadata.some((m) => m.metadataValue === "form:workshop-request")).values.length, 2, "a header and one row");
   assert.deepEqual((await rows("connect.ingest")).map((r) => r.state), ["sent"]);
+});
+
+/* Q-1474 (T14-M13): a row that parked in 'stuck' after five failures could only be retried for the
+   Connect ingest: the staff Try again run called ingest alone, so a stuck receipt, notice or backup
+   row had no path back. A forced run now carries every kind, with the same force and form scope. */
+test("a forced Try again run retries stuck receipt, notice and backup rows, not only the ingest", async () => {
+  const connect = fakeConnect();
+  const sheets = fakeSheets();
+  const shipped = serverContent().forms["workshop-request"];
+  await waiting(1, { connect, sheets, forms: { "workshop-request": { ...shipped, workflow: { ...shipped.workflow, receipt: "on" } } } });
+  process.env.RECEIPT_SENDER = "directors@badgersupports.org";
+  await q("UPDATE outbox SET state = 'stuck', attempts = 5, claim_until = NULL, claim_token = NULL");
+  const r = await deliverDue({ force: true });
+  assert.equal(connect.mailed.size, 1, "the stuck receipt was sent");
+  assert.equal(connect.notified.size, 1, "the stuck notice was sent");
+  const tab = sheets.book.sheets.find((s) => s.developerMetadata.some((m) => m.metadataValue === "form:workshop-request"));
+  assert.equal(tab.values.length, 2, "the stuck backup row reached the workbook (header and one row)");
+  assert.deepEqual((await many("SELECT DISTINCT state FROM outbox")).map((x) => x.state), ["sent"], "every kind's row is sent");
+  assert.ok(r.sent >= 3, "the forced run reports the other kinds it sent, not only the ingest");
+});
+
+/* Q-1474 (T14-M12): writeBackup appends a form's rows before it rewrites the Start and Dashboard
+   tabs, so a failure in those later writes threw with the answers already in the workbook — and
+   backups() marked every row failed and released its claim, leaving a Sheets copy no rights
+   deletion could see (deletion collects 'sent' rows). The writer now names the references it did
+   write on the error, and backups() reconciles once before failing any row. */
+test("a backup failure after the append does not mark a written row failed: it is reconciled and sent", async () => {
+  const sheets = fakeSheets();
+  const realUpdate = sheets.valuesUpdate;
+  let updates = 0;
+  sheets.valuesUpdate = async (...a) => {
+    updates++;
+    if (updates === 2) throw Object.assign(new Error("the Start tab write failed"), { code: "backup.test" });
+    return realUpdate(...a);
+  };
+  await waiting(1, { connect: fakeConnect(), sheets });
+  const r = await runOutbox();
+  assert.equal(r.backup.sent, 1, "the row that reached the workbook is reported sent, not failed");
+  assert.equal((await rows("sheets.backup"))[0].state, "sent", "and its outbox row says sent, so a rights deletion can see the copy");
+  const tab = sheets.book.sheets.find((s) => s.developerMetadata.some((m) => m.metadataValue === "form:workshop-request"));
+  assert.equal(tab.values.length, 2, "the answer is in the workbook exactly once");
+});
+
+/* Q-1474 (T14-M14, conditional write): noteNextDue used to write its next-due note unconditionally
+   from a query that could predate a new submission, so a stale "nothing due" note could land after
+   the submission's spoil of the note and put the scheduled run back to sleep indefinitely. The note
+   is now re-read before it is written; a change during the query restarts the computation. */
+test("a submission landing while the next-due note is computed is not overwritten by the stale note", async () => {
+  const connect = fakeConnect();
+  const db = await waiting(1, { connect });
+  await deliverOnce();
+  assert.equal((await rows("connect.ingest"))[0].state, "sent");
+  let armed = true;
+  useAdapter({
+    ...db,
+    query: async (...a) => {
+      const out = await db.query(...a);
+      if (armed && String(a[0]).includes("min(greatest")) {
+        armed = false;
+        // The query's answer is already fixed; only now does the new work land and spoil the note,
+        // exactly as intake saves a submission and then spoils it.
+        await db.query("UPDATE outbox SET state = 'pending', next_at = now(), sent_at = NULL WHERE kind = 'connect.ingest'");
+        await spoilOutboxNote();
+      }
+      return out;
+    },
+    transaction: (fn) => db.transaction(fn),
+  });
+  try { await deliverOnce(); } finally { useAdapter(db); }
+  const note = await noteGet("outbox-next");
+  assert.ok(note && note.at !== null, "the note names the new work instead of saying nothing is due");
+  const out = await runOutbox();
+  assert.equal(out.woke, true, "the scheduled run wakes for the new work");
+  assert.equal((await rows("connect.ingest"))[0].state, "sent");
+});
+
+/* Q-1474 (T14-M14, lifetime): a "nothing due" note used to hold forever, so if one ever landed over
+   work (or the world changed under it) every later scheduled run reported no work. An empty note
+   now carries when it was written and is trusted for at most an hour. */
+test("a nothing-due note older than its lifetime no longer keeps the scheduled run asleep", async () => {
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString() });
+  const out = await runOutbox();
+  assert.equal(out.woke, true, "the stale empty note is not trusted: the run checks the database");
+  assert.equal(out.ingest.sent, 1, "and the waiting row is sent");
+  assert.deepEqual(await runOutbox(), { woke: false }, "the fresh note the run leaves behind is trusted again");
 });
