@@ -1080,6 +1080,15 @@ function pagesSection(me, onData) {
     now = r.body;
     draw();
   }
+  /* A conflict refreshes only the version the next send is checked against
+     (Q-1408): redrawing the list would destroy the drawer the person is typing
+     their page details into, so their words stay where they are and the retry
+     is checked against the version as it now stands. */
+  async function refreshVersion() {
+    const r = await call("/api/staff/pages").catch(offline);
+    if (!section.isConnected || r.status !== 200 || !now) return;
+    now.version = r.body.version;
+  }
   /* Send one change; on success the list is drawn again from the server. Returns whether it saved. */
   async function send(button, change, done) {
     if (isBusy(button)) return false;
@@ -1087,7 +1096,7 @@ function pagesSection(me, onData) {
     const r = await call("/api/staff/pages", { method: "POST", body: { ...change, expected: now.version } }).catch(offline);
     undo();
     if (!section.isConnected) return false;
-    if (r.status !== 200) { failed(r); if (r.status === 409) await load(); return false; }
+    if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
     problem.hidden = true;
     say(r.body.publishError ? t("staff.edit.updateFailed") : done);
     published();
@@ -1249,6 +1258,7 @@ function settingsSection(me) {
     if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
     now = r.body;
     syncSettings();
+    syncMood();
     draw();
   }
   function draw() {
@@ -1370,6 +1380,7 @@ function settingsSection(me) {
     el("h3", { textContent: t("staff.mood.title") }), el("p", { textContent: t("staff.mood.help") }), moodProblem,
     moodRowsBox, el("div", { className: "staff-actions" }, moodAdd, moodSave));
   let moodFilled = null;
+  let moodSeen = null;
   function moodRow(m = {}) {
     const emoji = textInput(m.emoji || "");
     const label = textInput(m.label || "");
@@ -1415,6 +1426,15 @@ function settingsSection(me) {
     moodRowsBox.replaceChildren(...(now.moodCheckin?.moods || []).map(moodRow));
     moodSync();
     moodFilled = JSON.stringify(collectMood());
+    moodSeen = { version: now.version, values: JSON.stringify(now.moodCheckin?.moods || []) };
+  }
+  /* The mood set's own version token (Q-1408): the settings part's token tracks
+     the settings values, not these, so the mood save is tracked against the set
+     the rows were filled from. The token moves with the pages version only
+     while the set on the server is still that set — the same rule syncSettings
+     keeps for the settings token. */
+  function syncMood() {
+    if (moodSeen && JSON.stringify(now.moodCheckin?.moods || []) === moodSeen.values) moodSeen = { ...moodSeen, version: now.version };
   }
   function moodPart() {
     if (moodFilled === null || JSON.stringify(collectMood()) === moodFilled) fillMood();
@@ -1434,7 +1454,7 @@ function settingsSection(me) {
   async function sendMood() {
     if (isBusy(moodSave)) return false;
     const undo = busy(moodSave, t("staff.pages.saving"));
-    const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: seen.version } }).catch(offline);
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: moodSeen ? moodSeen.version : seen.version } }).catch(offline);
     undo();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) await load(); return false; }
@@ -1828,10 +1848,13 @@ function eventsSection() {
       description: description.value.trim(), label: label.value.trim(), lead: lead.value.trim(),
       body: lines(bodyTa), details: lines(detailsTa),
       photos: [hs1.value, hs2.value, hs3.value].filter(Boolean),
-      primary: primaryLabel.value.trim() || primaryHref.value.trim() ? { label: primaryLabel.value.trim(), href: primaryHref.value.trim() } : null,
+      /* Fields the form does not edit are carried from the record as it stands
+         (Q-1408): the primary link's icon, and a third highlights or programme
+         photo — the record allows three and the form offers two pickers. */
+      primary: primaryLabel.value.trim() || primaryHref.value.trim() ? { label: primaryLabel.value.trim(), href: primaryHref.value.trim(), ...(ev?.primary?.icon ? { icon: ev.primary.icon } : {}) } : null,
       links: moreLinks.read(), peopleTitle: peopleTitle.value.trim(), people: people.read(),
-      highlights: hiTitle.value.trim() ? { title: hiTitle.value.trim(), body: lines(hiBody), items: hiItems.read(), photos: [his1.value, his2.value].filter(Boolean) } : null,
-      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value].filter(Boolean), links: prLinks.read() } : null,
+      highlights: hiTitle.value.trim() ? { title: hiTitle.value.trim(), body: lines(hiBody), items: hiItems.read(), photos: [his1.value, his2.value, ev?.highlights?.photos?.[2]].filter(Boolean) } : null,
+      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value, ps2.value, ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
       gallery: gallerySelects.map((s) => s.value).filter(Boolean),
       place: place.value || null, directionsTitle: directionsTitle.value.trim() });
     let started = null, seenVersion = list.version, startedRecord = ev ? JSON.stringify(ev) : null;
