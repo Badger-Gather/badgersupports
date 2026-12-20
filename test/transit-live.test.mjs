@@ -201,3 +201,16 @@ test("Q-1398: alert addresses are scheme-checked before they become links, and s
   assert.match(src, /bindTooltip\(document\.createTextNode\(s\.name\)\)/, "the stop name is bound as a text node");
   assert.doesNotMatch(src, /bindTooltip\(s\.name\)/, "never as a string Leaflet would read as markup");
 });
+test("Q-1397: lookups and the vehicle read run under deadlines, submissions keep their own state, and Add works with no rows", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  const geocode = src.slice(src.indexOf("async function geocode"), src.indexOf("/* The wait's skeleton"));
+  assert.match(geocode, /signal: limit\.signal/, "each address lookup runs under the deadline");
+  const readBuses = src.slice(src.indexOf("async function readBuses"), src.indexOf("/* — from your address — */"));
+  assert.match(readBuses, /signal: limit\.signal/, "the vehicle read runs under the deadline");
+  assert.match(readBuses, /finally \{ limit\.clear\(\); \}/, "and clears it when it settles");
+  assert.match(src, /const rowTemplate = rows\(\)\[0\]\?\.cloneNode\(true\) \|\| null;/, "a template row is kept");
+  assert.match(src, /const first = rows\(\)\[0\] \|\| rowTemplate;/, "Add clones the template when no row stands");
+  assert.match(src, /function armSkeleton\(run, inputs\)/, "the skeleton state is per-submission");
+  assert.match(src, /const mySeq = \+\+submitSeq;/, "each submission takes its own number");
+  assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 2, "a superseded submission stops after each wait");
+});
