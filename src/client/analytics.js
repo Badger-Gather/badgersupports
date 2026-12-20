@@ -4,7 +4,10 @@
    "bss-analytics" island, and only when the build was given a verified id; without the island
    this file does nothing at all. The page's own label decides first and the path second, and
    only then does the tag load, told to send no page view of its own: the one page_view sent
-   here carries the path alone, never a query string or a fragment. Events arrive as
+   here carries the path alone, never a query string or a fragment, and the page_location and
+   page_referrer the tag would otherwise take in full from the address bar and the referring
+   page are set here in the same stripped form, so a referring page's query string (a search's
+   terms, a filter's token) cannot ride along through them either. Events arrive as
    "bss:analytics" announcements (src/client/form.js) and go out only when the dictionary below
    names them and every value offered is on its closed list. No user id, no Connect identity,
    no answer and no free text is ever set: none of it is in the dictionary. */
@@ -36,6 +39,21 @@ export function cleanEvent(name, detail = {}, lists = {}) {
   return out;
 }
 
+/* An address with its query string and fragment removed — origin and path only — or an
+   empty string when there is no usable address. The tag takes page_location from the
+   address bar and page_referrer from the referring page by default, query strings and
+   all; the forwarder sets both itself, in this stripped form, on the config and on the
+   page_view it sends, so neither channel can carry a token, a filter or search terms. */
+export function urlWithoutQuery(url) {
+  if (typeof url !== "string" || url === "") return "";
+  try {
+    const parsed = new URL(url);
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return "";
+  }
+}
+
 /* The paths measurement never runs on, whatever a page's label says: the staff pages, where
    sign-in happens, and the API's pages. Those pages carry the "none" label as well; this is
    the second lock, in case one does not. */
@@ -58,14 +76,22 @@ function start() {
   const gtag = (...args) => window.dataLayer.push(args);
   window.gtag = gtag;
   gtag("js", new Date());
-  gtag("config", config.id, { send_page_view: false });
+  gtag("config", config.id, {
+    send_page_view: false,
+    page_location: urlWithoutQuery(location.href),
+    page_referrer: urlWithoutQuery(document.referrer),
+  });
 
   const tag = document.createElement("script");
   tag.async = true;
   tag.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(config.id)}`;
   document.head.appendChild(tag);
 
-  gtag("event", "page_view", { page_path: location.pathname });
+  gtag("event", "page_view", {
+    page_path: location.pathname,
+    page_location: urlWithoutQuery(location.href),
+    page_referrer: urlWithoutQuery(document.referrer),
+  });
   document.addEventListener("bss:analytics", (event) => {
     const { name, ...detail } = event.detail || {};
     const params = cleanEvent(name, detail, config);

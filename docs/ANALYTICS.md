@@ -48,7 +48,10 @@ analytics: it holds one number per mood per day, and `netlify/lib/mood.mjs` send
 
 ## The event dictionary
 
-Every event the site may send, with every parameter it may carry. Anything not in this table is dropped.
+Every event the forwarder may send, with every parameter it may carry. Anything not in this table is dropped
+by the forwarder. This dictionary governs the forwarder's own sends only: Enhanced measurement, switched on
+in the GA4 data stream (see "What switching it on takes" below), collects its own events — form interactions,
+site search terms and outbound clicks — outside this dictionary, and the forwarder does not control them.
 
 | Event | When | Parameters | Status |
 |---|---|---|---|
@@ -91,7 +94,12 @@ thing that may load Google's tag, and it decides before loading it.
    carry `none`; the path check is a second lock in case one does not. The resource viewer's page carries
    `none`, so the label refuses it.
 4. **Only then load the tag**, configured to send no page view of its own. Send `page_view` by hand, with the
-   path stripped of its query string and `#`. URL tokens and filters never leave the page.
+   path stripped of its query string and `#`. The tag would otherwise take `page_location` from the full
+   address and `page_referrer` from the referring page, query strings included — a referring search or
+   resource page's `?q=` among them — so the forwarder sets both itself, on the config and on the
+   `page_view`, in the same stripped form (origin and path only, no query string and no `#`). That covers
+   the forwarder's own sends; it does not cover Enhanced measurement, which Google collects on its own
+   (see "What switching it on takes" below) and which this page does not claim to strip.
 5. **Forward `bss:analytics` events through the dictionary.** An unknown name is dropped. A parameter not listed
    for that event is dropped. A value outside its closed list (a form key, a place id) ends the event.
 6. **Never set** a user id, a Connect account id, a name, an email address, a reference such as `WR-…`, an
@@ -135,7 +143,7 @@ From `../../MASTER-PROMPT.md` §9, and where each one is held:
 | Mood check-in taps | the block is `none`; its section is `off`; `mood.js` announces nothing |
 | Answers and free text | `form.js` announces only the form's key |
 | Names, email addresses, references, record ids | not in the dictionary |
-| URL tokens and query strings | `page_path` is the path alone |
+| URL tokens and query strings | the forwarder sends `page_path` as the path alone and sets `page_location` and `page_referrer` in the same stripped form; Enhanced measurement's own collection is outside the forwarder's control |
 | Any Connect identity | no user id is ever set |
 
 ## Not checked
