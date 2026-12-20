@@ -204,3 +204,13 @@ test("Q-1394: a SPILL share block without a copy label is a named problem, so no
   const out = String(renderBlock({ ...full, body: [], plainLabel: "Smaller", copied: "Copied" }, ctx({})));
   for (const m of out.match(/<button type="button" class="btn" data-share-copy>([^<]*)<\/button>/g) || []) assert.ok(m.replace(/<[^>]+>/g, "").trim().length > 0, "every copy button has a name: " + m);
 });
+test("Q-1422: the section marker picks the section nearest the scroll threshold", () => {
+  const src = read("src/client/secnav.js");
+  assert.match(src, /let nearest = -Infinity;/, "the marker compares distances, not bar order");
+  assert.match(src, /if \(top <= mid && top > nearest\) \{ nearest = top; current = a; \}/, "the greatest top still over the line wins");
+});
+
+test("Q-1422: accessibility Reset restores the system theme", () => {
+  const src = read("src/client/accessibility.js");
+  assert.match(src, /const DEFAULTS = \{ text: 100, theme: "system",/, "the defaults follow the system, as the file's header promises");
+});

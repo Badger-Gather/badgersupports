@@ -88,3 +88,8 @@ test("WF89-72: at 150% text the header row may wrap instead of scrolling sideway
   const css = read("src/styles/base.css");
   assert.ok(css.includes('html[data-a11y-text="150"] .site-header .wrap { flex-wrap: wrap; }'), "the header wraps at the largest text size");
 });
+
+test("Q-1422: the navigation reset closes open submenus", () => {
+  const src = read("src/client/site.js");
+  assert.match(src, /if \(!open\) for \(const d of menus\) d\.open = false;/, "setMenu closing the menu closes its submenus too");
+});
