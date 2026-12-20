@@ -14,7 +14,7 @@ import { build, ROOT } from "../ops/build.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { freshPglite, useAdapter, q } from "../netlify/lib/db.mjs";
-import { useStore, memoryStore } from "../netlify/lib/published.mjs";
+import { useStore, memoryStore, purged, usePurger, noteGet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { submit, setSwitch } from "../netlify/lib/intake.mjs";
@@ -286,4 +286,36 @@ test("the programs answer names a program's forms only for a reader the forms vi
   assert.equal(seen.forms[0].state, "open");
   assert.equal(seen.forms[0].opensAt, undefined);
   assert.equal(seen.forms[0].googleForm, undefined);
+});
+
+test("switching a program off clears the search-index tag and rebuilds the index (Q-1486, T14-6)", async () => {
+  await given();
+  const cookie = await staffSession(["site.publish"]);
+  const before = purged().length;
+  const off = await handle(post("/api/staff/programs/housing/switch", { state: "off", confirm: "housing" }, { headers: { cookie } }), { ip: "203.0.113.1" });
+  assert.equal(off.status, 200);
+  const body = await off.json();
+  assert.equal(body.purgeError, undefined);
+  assert.equal(body.searchIndexError, undefined, "the index was rebuilt for the switch");
+  assert.ok(purged().slice(before).includes("search-index"), "the cached search index is cleared when a program goes off");
+});
+
+test("Refresh now records last-refresh only after a completed refresh, and a failed note write is reported (Q-1486, T14-7)", async () => {
+  await given();
+  const cookie = await staffSession(["site.edit"]);
+  const was = console.error; console.error = () => {};
+  try {
+    usePurger(async () => { throw Object.assign(new Error("purge down"), { code: "purge.unavailable" }); });
+    try {
+      const r = await (await handle(post("/api/staff/refresh", {}, { headers: { cookie } }), { ip: "203.0.113.1" })).json();
+      assert.equal(r.purgeError, "purge.unavailable");
+      assert.equal(await noteGet("last-refresh"), null, "an incomplete refresh is not recorded as the last refresh");
+    } finally { usePurger(null); }
+    await q("DELETE FROM rate_limits");
+    const base = memoryStore();
+    useStore({ kind: "note-flaky", get: (k) => base.get(k), set: (k, v) => (k === "notes/last-refresh" ? Promise.reject(Object.assign(new Error("note down"), { code: "note.unavailable" })) : base.set(k, v)) });
+    const r2 = await (await handle(post("/api/staff/refresh", {}, { headers: { cookie } }), { ip: "203.0.113.1" })).json();
+    assert.equal(r2.noteError, "note.unavailable", "a failed last-refresh write is reported in the reply");
+    assert.equal(await noteGet("last-refresh"), null);
+  } finally { console.error = was; }
 });

@@ -2785,3 +2785,19 @@ test("Q-1471 T14-M6: re-sign-in replaces the old session even when the callback 
   assert.equal((await meFor(`bss_staff=${session}; bss_staff_hint=1`)).canRead, true, "the replacement session works");
   assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 1, "exactly one session row remains");
 });
+test("Q-1486 (T14-8): a save whose page purge fails names purgeError in the reply", async () => {
+  await freshServer();
+  usePurger(async () => { throw Object.assign(new Error("purge down"), { code: "purge.unavailable" }); });
+  const was = console.error; console.error = () => {};
+  try {
+    const fake = fakeConnect({ scopes: ["site.edit"] });
+    useConnect(fake.cfg);
+    const { cookie } = await signIn(fake);
+    const hero = serverContent().editable[HERO];
+    const saved = await (await handle(staffPost("/api/staff/edit/save", { target: HERO, expected: hero.shown, value: "badger supports, unpurged" }, cookie), ip())).json();
+    assert.equal(saved.changed, true, "the save itself is kept");
+    assert.equal(saved.purgeError, "purge.unavailable", "and the failed clearing is reported, not logged only");
+  } finally { usePurger(null); console.error = was; }
+});
+
+
