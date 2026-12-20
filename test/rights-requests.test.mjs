@@ -391,3 +391,13 @@ test("the records copy lead and closing line name what the copy actually carries
   assert.match(intro, /not attached/, "the lead says the files themselves are not attached");
   assert.match(end, /listed by name only/, "the closing line repeats that files are names only");
 });
+test("Q-1395: the rights page script deadlines its calls, confirms only with a reference, and retries a failed exchange", () => {
+  const src = fs.readFileSync(new URL("../src/client/rights.js", import.meta.url), "utf8");
+  assert.match(src, /import \{ deadline \} from "\.\/fetch-timeout\.js"/);
+  assert.match(src, /body: JSON\.stringify\(body\), signal: limit\.signal/, "the posts run under the deadline");
+  assert.match(src, /"\/api\/rights\/session", \{ headers: \{ accept: "application\/json" \}, signal: limit\.signal \}/, "the session read runs under the deadline");
+  assert.match(src, /if \(!r\.body\.ref\) \{ fail\(\[t\("rights\.error\.failed"\)\]\); return; \}/, "no confirmation without a readable reference");
+  assert.match(src, /else if \(r\) show\("expired"\)/, "an answered refusal is the expired state");
+  assert.match(src, /#t=\$\{match\[1\]\}/, "a network failure restores the token so a reload retries the exchange");
+  assert.match(src, /show\("start"\);\s*\n\s*fail\(\[t\("rights\.error\.failed"\)\]\)/, "and reports the failed try instead of calling the link expired");
+});

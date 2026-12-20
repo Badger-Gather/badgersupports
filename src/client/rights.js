@@ -7,6 +7,7 @@
  * answered by email, never on this page. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const form = document.querySelector("[data-rights-form]");
 if (form) {
@@ -29,11 +30,17 @@ if (form) {
     errorsBox.hidden = false;
     errorsBox.focus();
   };
+  /* Every call runs under the shared deadline (fetch-timeout.js): a request that hangs
+     is aborted when it passes, so the caller's failure state takes over and send()'s
+     finally restores the button, instead of the wait standing forever. */
   const post = async (path, body) => {
-    const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body) });
-    let j = {};
-    try { j = await r.json(); } catch { /* an unreadable answer is a failure like any other */ }
-    return { status: r.status, body: j };
+    const limit = deadline();
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), signal: limit.signal });
+      let j = {};
+      try { j = await r.json(); } catch { /* an unreadable answer is a failure like any other */ }
+      return { status: r.status, body: j };
+    } finally { limit.clear(); }
   };
   /* One send at a time: the button rests while its call is out, and the status line says so. */
   const send = async (button, work) => {
@@ -62,8 +69,12 @@ if (form) {
       const details = form.querySelector("#rights-details").value;
       const r = await send(fileButton, () => post("/api/rights/file", { kind, details })).catch(() => null);
       if (!r || r.status !== 200) { fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]); return; }
+      /* The confirmation stands only with the reference the visitor is told to keep:
+         a 200 without one is not a filing anyone can point to, so it fails like any
+         other failed filing instead of showing the sent state. */
+      if (!r.body.ref) { fail([t("rights.error.failed")]); return; }
       const ref = states.sent.querySelector("[data-rights-ref]");
-      if (ref) ref.textContent = r.body.ref ? t("rights.form.ref", { ref: r.body.ref }) : "";
+      if (ref) ref.textContent = t("rights.form.ref", { ref: r.body.ref });
       show("sent");
     }
   });
@@ -77,10 +88,23 @@ if (form) {
     const r = await post("/api/rights/exchange", { token: match[1] }).catch(() => null);
     if (r && r.status === 200 && r.body.state === "form") show("form");
     else if (r && r.status === 200 && r.body.state === "swapped") show("swapped");
-    else show("expired");
+    else if (r) show("expired");
+    else {
+      /* No answer at all: the network failed, not the link. The token goes back into
+         the address's fragment — where it never reaches a server log — so reloading
+         the page retries the exchange, and the start state reports the failed try
+         instead of calling a good link expired. */
+      history.replaceState(null, "", `${location.pathname}#t=${match[1]}`);
+      show("start");
+      fail([t("rights.error.failed")]);
+    }
   } else {
-    const r = await fetch("/api/rights/session", { headers: { accept: "application/json" } }).catch(() => null);
-    const j = r ? await r.json().catch(() => ({})) : {};
+    const limit = deadline();
+    let j = {};
+    try {
+      const r = await fetch("/api/rights/session", { headers: { accept: "application/json" }, signal: limit.signal }).catch(() => null);
+      j = r ? await r.json().catch(() => ({})) : {};
+    } finally { limit.clear(); }
     if (j.verified) show("form");
   }
 }
