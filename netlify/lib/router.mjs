@@ -242,7 +242,7 @@ async function formFile(req, [key], context) {
    Connect does not answer. Never cached at the edge: a switch in Connect reaches the page within five minutes. */
 async function signinQuotesRoute(req) {
   noQuery(req);
-  return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store", "netlify-cdn-cache-control": "public, s-maxage=60" });
+  return json(200, { ok: true, quotes: await signinQuotes(connectConfig()) }, { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" });
 }
 
 /* The check-in's set as published now: the build's, with a publisher's saved feelings laid over
