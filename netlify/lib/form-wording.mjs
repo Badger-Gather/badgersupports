@@ -21,8 +21,9 @@ const RETRY_MS = 60_000;
 const TIMEOUT_MS = 4000;
 const sent = new Map();          // form key -> { sig, until } : the base this instance last sent, or a failed send's wait
 let read = { until: 0, forms: null, source: "" };
+let readGen = 0;                 // bumped whenever the read cache is dropped, so a read already in flight cannot put back what a save cleared
 
-export function forgetFormWording() { sent.clear(); read = { until: 0, forms: null, source: "" }; }
+export function forgetFormWording() { sent.clear(); readGen++; read = { until: 0, forms: null, source: "" }; }
 
 async function postBase(cfg, def, slots) {
   const r = await call(cfg, { action: "publicFormDefinitions", forms: [{ id: def.key, version: def.version, slots }] }, { timeout: TIMEOUT_MS });
@@ -46,6 +47,7 @@ async function sendBase(cfg, def, now) {
 
 async function changesNow(cfg, now) {
   if (read.source === cfg.url && read.until > now) return read.forms;
+  const gen = readGen;
   let forms = read.source === cfg.url ? read.forms : null;
   try {
     const r = await call(cfg, { action: "publicFormWording" }, { timeout: TIMEOUT_MS });
@@ -54,12 +56,13 @@ async function changesNow(cfg, now) {
   } catch (e) {
     console.error(`form wording: Connect's changes could not be read (${e.code || "error"})`);
   }
-  read = { until: now + FRESH_MS, forms, source: cfg.url };
+  if (gen === readGen) read = { until: now + FRESH_MS, forms, source: cfg.url };
   return forms;
 }
 
 /* The form as it should read now. Without Connect set up, the form as it came. */
 export async function wordedForm(def, { now = Date.now() } = {}) {
+  now = Number(now); // callers pass a Date as often as a timestamp; the cache arithmetic below needs a number
   const cfg = serviceConfigNow();
   if (!cfg || !def?.key) return def;
   await sendBase(cfg, def, now);
@@ -147,13 +150,14 @@ async function sendFormBase(cfg, def) {
 /* Connect's current overrides for one form, read now rather than from the minute's cache; the read
    refreshes the cache too, so what the site draws next is at most this old. */
 async function freshWording(cfg, key) {
+  const gen = readGen;
   const r = await call(cfg, { action: "publicFormWording" }, { timeout: TIMEOUT_MS });
   if (r.schema !== FORM_WORDING_SCHEMA || !r.forms || typeof r.forms !== "object" || Array.isArray(r.forms)) throw Object.assign(new Error("Unexpected reply"), { code: "connect.bad-reply" });
-  read = { until: Date.now() + FRESH_MS, forms: r.forms, source: cfg.url };
+  if (gen === readGen) read = { until: Date.now() + FRESH_MS, forms: r.forms, source: cfg.url };
   return r.forms[key] || null;
 }
 
-function dropWordingReads() { read = { until: 0, forms: null, source: "" }; }
+function dropWordingReads() { readGen++; read = { until: 0, forms: null, source: "" }; }
 
 /* Save a form's changed word fields to Connect. `fields` carries only the fields that differ from
    the words the form currently reads (the router compares); slots that already read as asked are
