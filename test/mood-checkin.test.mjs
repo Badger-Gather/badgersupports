@@ -69,3 +69,9 @@ test("the block draws each feeling as its emoji over its word, naming its colour
   assert.match(buttons[0], /data-color="#a40000"/);
   assert.doesNotMatch(out, /\sstyle=/, "the markup carries no inline style");
 });
+
+test("Q-1418: a refused save marker keeps the visit's fallback, and a failed check-in clears the pressed state", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/mood.js"), "utf8");
+  assert.match(src, /let kept = false;\s*try \{ sessionStorage\.setItem\(COUNTED, btn\.value\); kept = true; \} catch \{ \/\* a refused store leaves this visit as it was \*\/ \}\s*finish\(kept\);/, "the buttons stay down only when the marker was kept");
+  assert.match(src, /if \(!keep\) for \(const b of buttons\) \{ b\.disabled = false; b\.setAttribute\("aria-pressed", "false"\); \}/, "freeing the buttons after a failure unmarks the tap");
+});
