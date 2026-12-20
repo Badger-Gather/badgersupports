@@ -80,9 +80,10 @@ first. The switch changes one record.
 4. ~~**Redirects with a final `/`.**~~ Fixed (queue item 3a): `redirectFor()` in `netlify/lib/pages.mjs` matches as
    Netlify's matcher does, so the answer no longer depends on whether Netlify applies `_redirects` before the page
    function (still not documented). Tests: `test/published.test.mjs`.
-5. **The privacy policy** describes Google Sites, Analytics and Forms. A draft of what the site does now is
-   `docs/archive/PRIVACY-POLICY-DRAFT-2026-10-30.md` (queue item 4); after the owner's and a legal review it replaces
-   `content/pages/privacy-policy.json`.
+5. **The privacy policy** describes Google Sites, Analytics and Forms. Do not use the 30 October 2026 draft
+   (`docs/archive/PRIVACY-POLICY-DRAFT-2026-10-30.md`, queue item 4) as this step's source: the owner's reviewed
+   text of 14 November 2026 superseded it (`docs/archive/INDEX.md`). That reviewed text, after the owner's and a
+   legal review, is what replaces `content/pages/privacy-policy.json`.
 6. **Publish** the commit the switch will serve, with `../PUBLISH-WEBSITE-2026-10-23.command` (setup folder, parts 2 and 3).
    `2bab970`, with the item 3a fix, was published 30 Oct (deploy `6ae54b99`); publish again if the site changes first.
 7. **Shorten the undo.** If Squarespace offers a lower TTL for the `www` record (not checked), set it at least one
@@ -127,10 +128,14 @@ script): every live address and its `/` form, the 12 shortlinks, the ribbons spe
 
 1. **Squarespace Domains**: set the `www` CNAME back to `ghs.googlehosted.com`.
 2. Leave Netlify as it is. The custom domain and site protection do no harm while DNS points away.
+3. Staff reach this site at `badgersupports-public.netlify.app` while DNS points away.
 
 This works only while Google Sites still holds its custom address, so **do not remove www from Google Sites' custom
 domains** until the owner closes the switch. Visitors return to Google Sites as their DNS answer expires (the TTL
-above). No form submission is stranded either way: the production forms are closed and link their Google Forms.
+above). Submissions need care, not an assumption: the shipped forms are open (their files carry `state: "open"`, and
+`effectiveForm()` keeps a form open unless the database form switch, a window, or a Google-Form link closes it),
+so close a form through the form switch before reverting DNS if its submissions must stop, and check the site
+at `badgersupports-public.netlify.app` for submissions that arrived after the revert.
 
 ## After it holds
 

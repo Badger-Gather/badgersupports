@@ -87,7 +87,7 @@ uses them:
 | replace | `/resources/general`, `/basic-needs`, `/health`, `/identity-based` | `/resources/` | yes | Four rows: one list, and each old path 301s to `?topic=` (`RESOURCES-VIEWER-2026-10-20.md`) |
 | new | | `/forms/workshop-request/` | yes | |
 | new | | `/forms/programming-feedback/` | yes | Anonymous |
-| new | | `/staff/` | yes | Refuses everyone until Connect sign-in exists |
+| new | | `/staff/` | yes | Staff only: Connect sign-in exists — the router registers the auth callback and `staff.mjs` runs the session flow; the served host's callback must be registered in Connect (see `SWITCH.md`) |
 | new | | `/directions/` | yes | Every published room |
 
 ## Team-member addresses

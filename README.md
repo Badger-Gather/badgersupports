@@ -34,7 +34,7 @@ A gate's result is its printed line, not its exit code. Read the output.
 | `ops/` | The build, the development server, the checks, screenshots |
 | `test/` | The test suites |
 | `docs/` | The written record: development guide, architecture, design, decisions |
-| `WORK.md` | Where the work stands and what is left, in order |
+| `WORK.md` | History only since 7 December 2026 — the queue of record is the board in `~/workspace/queue/`; do not add new items here |
 
 ## How a change reaches badgersupports.org
 
@@ -83,8 +83,8 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
    volunteer roles go to hiring@badgersupports.org. Credentials live only in the owner's
    GitHub and Netlify accounts and on the owner's laptop — this section names where things
    live, never their values.
-5. **Handing over.** A departing operator updates this section and the open items in
-   [WORK.md](WORK.md), and records any decision they settled in
+5. **Handing over.** A departing operator updates this section and the open items on the queue
+   board (`~/workspace/queue/board.json`; human view `board.html`), and records any decision they settled in
    [docs/DECISIONS.md](docs/DECISIONS.md), before they leave. A handover does not count as
    complete while the check suite's instruction-drift report is warning that this section is
    stale.
@@ -99,7 +99,7 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
 
 ## Where the records live
 
-- [WORK.md](WORK.md) — where the work stands and what is left, in order: the queue
+- The queue board (`~/workspace/queue/board.json`; human view `board.html`) — where the work stands and what is left, in order: the queue of record since 7 December 2026. [WORK.md](WORK.md) is history only; do not add new items there
 - [docs/README.md](docs/README.md) — the development guide: commands, layout, and what each check does
 - [docs/DESIGN.md](docs/DESIGN.md) — how the site looks, and why
 - [docs/ACTIVE-RULES.md](docs/ACTIVE-RULES.md) — the current rule index
