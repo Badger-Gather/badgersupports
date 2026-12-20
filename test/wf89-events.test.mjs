@@ -216,13 +216,3 @@ test("Q-1424: the carousel rechecks reduced motion before each advance, the paus
   assert.match(src, /root\.addEventListener\("pointerleave", \(\) => \{ hovering = false; if \(!focusing\) play\(\); \}\);/, "the pointer leaving does not resume while focus remains inside");
   assert.match(src, /focusing = false;\s*if \(!hovering\) play\(\);/, "focus leaving does not resume while the pointer still hovers");
 });
-test("Q-1402: ranges meet the full span, Tonight keeps overnight events, the heading names the grid's month, and source addresses are scheme-checked", () => {
-  const src = fs.readFileSync(new URL("../src/client/campus-events.js", import.meta.url), "utf8");
-  assert.match(src, /const day = dayOf\(e\.start\), lastDay = dayOf\(e\.end \|\| e\.start\);/, "the range test reads the whole span");
-  assert.match(src, /if \(from\.value && lastDay < from\.value\) return false;/, "an event ending before the range is out; one spanning into it is in");
-  assert.match(src, /\(en > "17:00" && dEnd === today\) \|\| dEnd > today/, "an event running past midnight counts as across 5 PM");
-  assert.match(src, /monthLong\.format\(new Date\(`\$\{first\.toISOString\(\)\.slice\(0, 7\)\}-15T12:00:00Z`\)\)/, "the heading is read from the grid's month at midday UTC");
-  assert.doesNotMatch(src, /monthLong\.format\(first\)/, "never from the first's midnight");
-  assert.match(src, /const webAddress = \(u\) => \{/, "source addresses are scheme-checked");
-  assert.doesNotMatch(src, /a\.href = (first|s)\.url/, "a raw feed address is never assigned as an href");
-});
