@@ -16,7 +16,7 @@
  * no hand-drawn diagram anywhere. Addresses are looked up by /api/geocode and
  * are not kept; the words above the button say so before anyone types. */
 
-import { html, jsonIsland } from "../html.mjs";
+import { html, attrs, jsonIsland } from "../html.mjs";
 import { icon } from "../icons.mjs";
 
 const MAX_ADDRESSES = 5;
@@ -26,9 +26,9 @@ const badge = (route, big = false) => html`<span class="bus-badge bus-badge--r${
 const freeTag = (ctx, route) => (route && route.free ? html` <span class="bus-free">${ctx.t("explore.bus.free")}</span>` : "");
 const dayFmt = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 const feedSpan = (feed) => {
-  if (!feed?.from || !feed?.to) return "";
-  const from = new Date(`${feed.from}T12:00:00Z`);
-  const to = new Date(`${feed.to}T12:00:00Z`);
+  if (!feed?.start || !feed?.end) return "";
+  const from = new Date(`${feed.start}T12:00:00Z`);
+  const to = new Date(`${feed.end}T12:00:00Z`);
   const year = to.getUTCFullYear();
   const sameYear = from.getUTCFullYear() === year;
   return ` (feed ${feed.version}, ${dayFmt.format(from)}${sameYear ? "" : ` ${from.getUTCFullYear()}`} – ${dayFmt.format(to)} ${year})`;
@@ -108,7 +108,7 @@ export default {
     <div data-bus-route-rows>${waiting}</div>
     <div class="bus-routegrid">
       <ol class="bus-strip bus-strip--r${routes[home]?.name || ""}" data-bus-strip>
-        ${hv ? hvStops.map((si, i) => html`<li${i === 0 || i === hvStops.length - 1 ? ` class="key"` : ""}><button type="button" class="bus-stopbtn${i === homeStopPos ? " is-here" : ""}" data-bus-stop="${si}" aria-pressed="${i === homeStopPos ? "true" : "false"}">${data.stops[si]?.name || ""}</button></li>`) : ""}
+        ${hv ? hvStops.map((si, i) => html`<li${attrs({ class: i === 0 || i === hvStops.length - 1 ? "key" : null })}><button type="button" class="bus-stopbtn${i === homeStopPos ? " is-here" : ""}" data-bus-stop="${si}" aria-pressed="${i === homeStopPos ? "true" : "false"}">${data.stops[si]?.name || ""}</button></li>`) : ""}
       </ol>
       <div class="bus-mapwrap" role="region" aria-label="${ctx.t("explore.bus.mapLabel")}">
         <div class="bus-map" data-bus-map></div>

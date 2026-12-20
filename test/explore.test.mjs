@@ -37,6 +37,14 @@ test("EXPLORE-BUS: the built bus page carries the 80's stop strip and variant ch
   assert.ok(data.variants?.[data.home]?.length >= 1, "the island's home route has variants");
   assert.ok(data.shapes?.length >= 1, "the island carries the shapes the variants name");
 });
+test("EXPLORE-BUS: the credit line carries the feed span, and the strip's endpoints carry the key class (Q-1383)", () => {
+  const page = builtPage("explore/bus-routes");
+  const feed = read("content/transit/transit-data.json").feed;
+  assert.match(page, new RegExp(`\\(feed ${feed.version},`), "the feed version and span stand in the credit line (feedSpan reads the feed's start/end)");
+  const keys = [...page.matchAll(/<li class="key">/g)].length;
+  assert.equal(keys, 2, "the strip's first and last stops carry the key class, built through attrs()");
+});
+
 const fixtureResources = read("content/fixtures/resources.json").resources;
 const own = fixtureResources.find((r) => r.id === "greater-university-tutoring-service");
 
