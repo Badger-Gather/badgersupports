@@ -19,7 +19,7 @@
  * read as it always was.
  */
 
-import { BLOCKS } from "../render/registry.mjs";
+import { BLOCKS, FRAMES } from "../render/registry.mjs";
 import { ICONS } from "../render/icons.mjs";
 import { embedProblems } from "../render/blocks/embed.mjs";
 import { linkProblem } from "./links.mjs";
@@ -31,7 +31,7 @@ export const EDITS_SCHEMA = "bss.edits/1";
    ops/refresh-legal.mjs — the site's editing surfaces never offer it, and a saved edit naming it finds no
    floor here and is refused. */
 const STRUCTURAL = new Set([
-  "id", "type", "href", "media", "icon", "anchor", "form", "variant", "heading", "place", "person", "program",
+  "id", "type", "href", "media", "icon", "anchor", "form", "variant", "heading", "frame", "place", "person", "program",
   "path", "schema", "analytics", "photo", "photos", "aliases", "home", "kind", "group", "card", "show", "source",
   "tone", "startsOn", "endsOn", "file", "lang", "connectOrigin", "liveOrigin", "origin", "url", "accessibilityEmail",
   "description", "category", "series", "questionIds", "topic", "fallback",
@@ -153,6 +153,8 @@ export function kindAt(blockType, path, value) {
   if (path.length !== 1) return null;
   if (last === "enabled") return { kind: "boolean" };
   if (last === "startsOn" || last === "endsOn") return { kind: "date" };
+  // a block's frame is a layout choice, not words: only the registry's frames may be saved
+  if (last === "frame") return { kind: "choice", options: FRAMES };
   const spec = String(BLOCKS[blockType]?.fields?.[last] || "").replace(/!$/, "");
   if (spec.startsWith("choice:")) return { kind: "choice", options: spec.slice(7).split("|") };
   if (spec === "number") return { kind: "number" };

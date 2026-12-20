@@ -162,3 +162,14 @@ test("Q-1417: mood bars keep a visible bar at 150% text on a phone, the spacing 
   const pop = layout.slice(layout.indexOf(".alumni-pop {"), layout.indexOf(".alumni-pop-head"));
   assert.match(pop, /overflow-y: auto;/, "the Alumni popup scrolls within its capped height");
 });
+test("Q-1498 (DS-07): a frame outside the registry's names draws no frame classes, so a stored value can never inject attributes at render", () => {
+  const ctx = context({});
+  const base = { id: "b-frame", type: "text", title: "Framed", body: ["Words."] };
+  const evil = String(renderBlock({ ...base, frame: 'panel" onclick="alert(1)' }, ctx));
+  assert.ok(!evil.includes("onclick"), "no attribute breaks out of the class attribute");
+  assert.ok(!evil.includes("frame--"), "an unnamed frame draws no frame classes");
+  const unknown = String(renderBlock({ ...base, frame: "sparkly" }, ctx));
+  assert.ok(!unknown.includes("frame--"), "an unknown frame name draws nothing");
+  const good = String(renderBlock({ ...base, frame: "quiet" }, ctx));
+  assert.match(good, /frame frame--quiet/, "a named frame still frames the section");
+});

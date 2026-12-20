@@ -103,3 +103,12 @@ test("the pill is styled as a pill in the brand red, at least 44px tall", () => 
   assert.match(rule, /right: 1rem/);
   assert.match(rule, /bottom: 1rem/);
 });
+
+test("Q-1498 (DS-33): the script counts only the pill itself — an anchor with an https destination — and falls back to Google otherwise", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/site.js"), "utf8");
+  const exit = src.slice(src.indexOf("The Safety Exit"), src.indexOf("/* Icons move"));
+  assert.match(exit, /querySelector\("a\[data-safety-exit\]"\)/, "the lookup names an anchor, not any element carrying the mark");
+  assert.match(exit, /u\.protocol === "https:"/, "the destination's scheme is checked before it is used");
+  assert.match(exit, /return "https:\/\/www\.google\.com\/"/, "anything else leaves by the default");
+  assert.doesNotMatch(exit, /safetyExit \? safetyExit\.href/, "the first matching element's href is never used unchecked");
+});
