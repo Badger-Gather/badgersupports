@@ -17,7 +17,7 @@
 
 import { html, attrs } from "../html.mjs";
 import { go, link } from "../context.mjs";
-import { icon } from "../icons.mjs";
+import { icon, ICONS } from "../icons.mjs";
 import { resourceVisible } from "./resources.mjs";
 import { craftGallery } from "../../shared/structure.mjs";
 import { rowsBetween, groupByDate, dateParts, timeRange, weekday } from "../events.mjs";
@@ -120,6 +120,8 @@ export function cardProblems(b) {
     if (typeof it.title !== "string" || !it.title.trim()) out.push(`${at}: a card needs a title`);
     if (it.lines != null && !(Array.isArray(it.lines) && it.lines.every((l) => typeof l === "string"))) out.push(`${at}: lines are a list of text`);
     if (it.link != null && !(typeof it.link.href === "string" && typeof it.link.label === "string")) out.push(`${at}: a link has a label and an address`);
+    if (it.icon != null && !ICONS.includes(it.icon)) out.push(`${at}: no icon "${it.icon}"`);
+    if (it.link?.icon != null && !ICONS.includes(it.link.icon)) out.push(`${at}: no icon "${it.link.icon}"`);
     if (it.program != null && !["peer", "craft", "workshops", "other"].includes(it.program)) out.push(`${at}: program is peer, craft, workshops or other`);
   }
   if (!(b.items || []).length) out.push(`${b.id}: a cards block needs at least one card`);

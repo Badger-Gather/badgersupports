@@ -139,6 +139,9 @@ test("a cards or words block that is missing a part fails the build instead of s
   assert.ok(cardProblems({ id: "b", items: [{ ...card, title: " " }] }).some((x) => /needs a title/.test(x)));
   assert.ok(cardProblems({ id: "b", items: [{ ...card, lines: "5 PM" }] }).some((x) => /list of text/.test(x)));
   assert.ok(cardProblems({ id: "b", items: [{ ...card, link: { label: "Go" } }] }).some((x) => /label and an address/.test(x)));
+  assert.deepEqual(cardProblems({ id: "b", items: [{ ...card, icon: "calendar" }] }), [], "a known icon is no problem");
+  assert.ok(cardProblems({ id: "b", items: [{ ...card, icon: "starship" }] }).some((x) => /no icon "starship"/.test(x)), "an unknown card icon is a problem, not a render throw (Q-1378)");
+  assert.ok(cardProblems({ id: "b", items: [{ ...card, link: { href: "/x/", label: "Go", icon: "starship" } }] }).some((x) => /no icon "starship"/.test(x)), "an unknown link icon is a problem too");
   assert.ok(cardProblems({ id: "b", items: [] }).some((x) => /at least one card/.test(x)));
   assert.deepEqual(wordProblems({ id: "b", items: ["Stress", { text: "Housing", size: 3 }] }), []);
   assert.ok(wordProblems({ id: "b", items: [{ text: "Housing", size: 4 }] }).some((x) => /1, 2 or 3/.test(x)));
