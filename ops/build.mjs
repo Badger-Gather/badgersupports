@@ -275,6 +275,7 @@ export function loadContent({ production = false, launch = production, textEdits
 
   const ids = new Set();
   const paths = new Set();
+  const outputFiles = new Map();
   for (const { f, page } of files) {
     const at = `content/pages/${f}`;
     if (page.schema !== "bss.page/1") problems.push(`${at}: schema must be bss.page/1`);
@@ -284,6 +285,11 @@ export function loadContent({ production = false, launch = production, textEdits
     if (!page.file && !/^\/([a-z0-9-]+\/)*$/.test(page.path || "")) problems.push(`${at}: path must start and end with "/" and use a–z, 0–9 and hyphens`);
     if (paths.has(page.path)) problems.push(`${at}: duplicate path ${page.path}`);
     paths.add(page.path);
+    if (page.file || page.path) {
+      const outFile = pageOutputFile(page);
+      if (outputFiles.has(outFile)) problems.push(`${at}: duplicate output file ${outFile}: page ${outputFiles.get(outFile)} writes the same file, so one page would silently overwrite the other`);
+      else outputFiles.set(outFile, page.id);
+    }
     if (!page.title) problems.push(`${at}: needs a title`);
     if (page.program !== undefined && !PROGRAMS.includes(page.program)) problems.push(`${at}: program is one of ${PROGRAMS.join(", ")}, or left out for brand red`);
     for (const p of blockProblems(page)) problems.push(`${at}: ${p}`);
@@ -393,8 +399,10 @@ export function loadContent({ production = false, launch = production, textEdits
   for (const p of previewPages) if (paths.has(p.path)) throw new Error(`content/forms: ${p.path} is also a page in content/pages`);
   const eventPages = hubEventPages(hubEvents, makeT(text));
   for (const p of eventPages) if (paths.has(p.path) || roomPages.some((r) => r.path === p.path) || peoplePages.some((r) => r.path === p.path)) throw new Error(`content/hub-events.json: ${p.path} is also a page in content/pages or a made page`);
+  const allPages = [...pages, ...roomPages, ...peoplePages, ...eventPages, ...previewPages];
+  for (const p of duplicateOutputProblems(allPages)) throw new Error(`content: ${p}`);
   return {
-    site, routes, media, links: [...links.values()], mood, forms: served, pages: [...pages, ...roomPages, ...peoplePages, ...eventPages, ...previewPages], places, events, hubEvents, wall, team, alumni, alumniState, alumniSource, resources, courses, textRegistry, text,
+    site, routes, media, links: [...links.values()], mood, forms: served, pages: allPages, places, events, hubEvents, wall, team, alumni, alumniState, alumniSource, resources, courses, textRegistry, text,
     editable: editableWords({ site, pages, text }, { ...floor, text: floorText }, textRegistry),
     edits: { applied: overlay.applied, skipped: overlay.problems },
     builtEdits: Object.fromEntries(overlay.applied.map(target => [target, edits[target].trim()])),
@@ -625,6 +633,28 @@ export function unnamedLines(unnamed = []) {
   });
 }
 
+/* The file a page is written to, relative to the output folder: its own `file` when it
+   names one, otherwise its path's index.html. Two pages resolving to one file would
+   silently overwrite each other in the write loop, so the resolved name — not only
+   the path — is what duplicate checks compare. */
+export function pageOutputFile(page) {
+  const rel = page.file ? page.file : `${String(page.path || "").replace(/^\//, "")}index.html`;
+  return path.posix.normalize(rel);
+}
+
+export function duplicateOutputProblems(pages) {
+  const seen = new Map();
+  const problems = [];
+  for (const page of pages || []) {
+    if (!page.file && !page.path) continue;
+    const file = pageOutputFile(page);
+    const first = seen.get(file);
+    if (first) problems.push(`pages ${first.id} and ${page.id} both write the output file ${file}`);
+    else seen.set(file, page);
+  }
+  return problems;
+}
+
 export async function build({ production = false, launch = production, today = null, out = path.join(ROOT, "dist"), serverDir = path.join(ROOT, ".build"), media = true, fetchMedia = false, textEdits = {}, edits = undefined, editsFloors = undefined, connect = production, connectConfig = undefined, feedRules = null, log = () => {} } = {}) {
   /* A records file still standing in content/ means a publish was assembled without its
    * write-back (ops/write-back.mjs): the build would ship files that do not hold the records
@@ -653,9 +683,11 @@ export async function build({ production = false, launch = production, today = n
   if (production) {
     try {
       const got = await fetchCampusEvents({ today: day, fetchImpl: connectConfig?.fetch || fetch });
-      campusData = { events: [...got.events, ...mergeCampusEvents({ badger: badgerCampus }, campusWindow).events].sort(byStart), updated: got.updated, stale: false, report: got.report };
+      const events = [...got.events, ...mergeCampusEvents({ badger: badgerCampus }, campusWindow).events].sort(byStart);
+      campusData = { events, updated: got.updated, stale: false, report: { ...got.report, shown: events.length } };
     } catch (e) {
-      campusData = { events: mergeCampusEvents({ badger: badgerCampus }, campusWindow).events, updated: null, stale: true, report: { read: { uw: 0, union: 0, unionTitles: 0 }, shown: badgerCampus.length, dropped: [`the campus feeds could not be read at build (${e.message})`] } };
+      const events = mergeCampusEvents({ badger: badgerCampus }, campusWindow).events;
+      campusData = { events, updated: null, stale: true, report: { read: { uw: 0, union: 0, unionTitles: 0 }, shown: events.length, dropped: [`the campus feeds could not be read at build (${e.message})`] } };
     }
   } else {
     campusData = { events: [...fixtureCampusEvents(day), ...badgerCampus].sort(byStart), updated: null, stale: false, report: null };
@@ -773,10 +805,12 @@ export async function build({ production = false, launch = production, today = n
   const pending = new Map();
   const pageReport = [];
   const dataFiles = [];
+  const dupOut = duplicateOutputProblems(content.pages);
+  if (dupOut.length) throw Object.assign(new Error(`The build would write one page over another:\n  ${dupOut.join("\n  ")}`), { problems: dupOut });
   for (const page of content.pages) {
     const ctx = makeContext({ site: content.site, media: allMedia, builtPaths, programs: new Map([...programs, ...sectionPrograms(page)]), routes: content.routes, data, text: content.text, today: day, prototype, assets, liveEvents: !!feed, path: page.path || null, buildInfo: info });
     const html = String(renderPage(ctx, page));
-    const file = page.file ? path.join(out, page.file) : path.join(out, page.path, "index.html");
+    const file = path.join(out, pageOutputFile(page));
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
     /* What a block on this page held back for its script to fetch on first use (ctx.defer):
