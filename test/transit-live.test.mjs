@@ -185,3 +185,11 @@ test("round 3: junk stops and routes do not read Metro's feeds", async () => {
   assert.deepEqual(veh.vehicles, []);
   assert.equal(reads, 0, "neither junk ask read a feed");
 });
+
+test("Q-1396: bus answers apply only to the selection they were fetched for, and a stale live prediction is dropped", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  assert.match(src, /const superseded = \(\) => data\.stops\[state\.stop\]\?\.id !== stopId \|\| data\.routes\[state\.route\]\.name !== routeName;/, "the route read names its selection");
+  assert.match(src, /if \(superseded\(\)\) return "route-superseded";/, "a superseded route answer is not applied, on success or failure");
+  assert.equal((src.match(/return "buses-superseded"/g) || []).length, 2, "the vehicle read checks before and after reading the body");
+  assert.match(src, /if \(d\.live && Date\.parse\(d\.time\) < Date\.now\(\) - 120_000\) continue;/, "a live prediction two minutes past is dropped instead of standing at Due");
+});
