@@ -193,3 +193,13 @@ test("Q-1407: a delivery-detail response lands only in the dialog opening that a
   assert.match(sections, /const asked = page;/, "the sections load captures the page it asked for");
   assert.match(sections, /if \(page !== asked\) return;/, "a sections response for a previous selection is discarded before it is assigned or drawn");
 });
+
+test("Q-1409: a page card carries its own actions without opening Sections, and a numeric feeling label gets an id the server accepts", () => {
+  const src = read("src/client/staff.js");
+  assert.match(src, /side\.length && el\("div", \{ className: "staff-actions" \}, \.\.\.side\)/, "the card renders its page actions in its own actions row");
+  assert.ok(!src.includes("sections.attach"), "opening Sections no longer inserts the page actions");
+  assert.ok(!src.includes("attach(nodes, drawer)"), "the sections box no longer takes the card's actions and drawer in");
+  const slug = src.slice(src.indexOf("const moodSlug"), src.indexOf("function collectMood"));
+  assert.match(slug, /feeling_\$\{slug\}/, "a slug that does not start with a letter is prefixed");
+  assert.match(slug, /\.slice\(0, 40\)/, "a generated id stays within the server's 40-character limit");
+});
