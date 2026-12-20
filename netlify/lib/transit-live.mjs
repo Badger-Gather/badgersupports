@@ -125,9 +125,8 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         if (!active.has(trip.service)) continue;
         const route = index.schedule.routes[trip.route];
         if (!route) continue;
-        if (routeName && route.name !== routeName) continue;
+        if (routeName && route.name !== routeName && route.id !== routeName) continue;
         const schedMs = dayStart + e.sec * 1000;
-        if (schedMs < now - BEHIND_MS || schedMs > now + AHEAD_MS) continue;
         let ms = schedMs, live = false, delaySec = null, cancelled = false;
         const tu = byTrip.get(trip.id);
         if (tu) {
@@ -143,6 +142,13 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
             ms = schedMs + tu.delay * 1000; delaySec = tu.delay; live = true;
           }
         }
+        /* The window is judged on the time the bus is now expected, not the
+         * scheduled time: a prediction has no upper bound, so a bus more than
+         * BEHIND_MS late is still upcoming once its delay is laid over the
+         * schedule. A cancelled trip keeps its scheduled time for the window,
+         * as before. */
+        const winMs = cancelled ? schedMs : ms;
+        if (winMs < now - BEHIND_MS || winMs > now + AHEAD_MS) continue;
         if (!cancelled && ms < now - 60_000) continue;
         /* A trip evaluated on both service days is one bus, not two. */
         const key = `${trip.id}|${ms}`;
@@ -202,9 +208,12 @@ async function rtFeed(kind, fetchImpl) {
 
 const stopList = (param) => [...new Set(String(param || "").split(",").map((s) => s.trim()).filter(Boolean))].slice(0, 48);
 
-/* The timetable's last service day: the feed's own end where it names one, and every service's
-   end — the latest of them is the last day a bus runs on this timetable. */
-export const timetableEnd = (schedule) => [schedule?.feed?.end, schedule?.feed?.to, ...(schedule?.services || []).map((s) => s.end)]
+/* The timetable's last service day: the feed's own end where it names one, every service's
+   end, and every date a dated exception adds a service on (type 1 in schedule.exceptions —
+   a bus runs that day even when it falls past the feed and service ends) — the latest of
+   them is the last day a bus runs on this timetable. */
+export const timetableEnd = (schedule) => [schedule?.feed?.end, schedule?.feed?.to, ...(schedule?.services || []).map((s) => s.end),
+  ...Object.entries(schedule?.exceptions || {}).filter(([, list]) => (list || []).some(([, type]) => type === 1)).map(([d]) => d)]
   .filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1) || null;
 
 /* GET /api/transit/departures?stops=<gtfs ids>&route=<name> */
@@ -229,6 +238,10 @@ export async function transitDepartures(searchParams, { fetchImpl = fetch, now =
     stops[schedule.stops[si]] = list;
     for (const d of list) routeSet.add(d.route);
   }
+  /* Alerts name routes by their GTFS id, which need not equal the name the
+   * departures carry: every route in the set contributes both spellings, so
+   * an alert for one of these routes is not missed on the difference. */
+  for (const r of schedule.routes || []) if (routeSet.has(r.name) || routeSet.has(r.id)) { routeSet.add(r.name); routeSet.add(r.id); }
   /* Past the timetable's last service day the answer says so (workflow audit PF-6): the lists
      below are empty then because the timetable has ended, and the page says that — with the day
      it ended and when the timetable was last updated — instead of leaving an empty list to be
@@ -249,12 +262,17 @@ export async function transitVehicles(searchParams, { fetchImpl = fetch } = {}) 
      for it (burn hunt round 3). With no timetable the check cannot be made and the feed
      answers as before. */
   const schedule = serverContent().transit?.schedule;
-  if (routeName && schedule?.routes?.length && !schedule.routes.some((r) => r.name === routeName || r.id === routeName)) {
+  const routeRec = routeName && schedule?.routes?.length
+    ? schedule.routes.find((r) => r.name === routeName || r.id === routeName) : null;
+  if (routeName && schedule?.routes?.length && !routeRec) {
     return { ok: true, live: false, generatedAt: new Date().toISOString(), vehicles: [] };
   }
+  /* The feed names vehicles by GTFS route id, the page asks by the route's
+   * name or id: both spellings of the resolved route match. */
+  const routeIds = new Set(routeName ? [routeName, routeRec?.id].filter(Boolean) : []);
   const veh = await rtFeed("vehicles", fetchImpl);
   const vehicles = (veh?.vehicles || [])
-    .filter((v) => v.lat != null && v.lon != null && (!routeName || v.routeId === routeName))
+    .filter((v) => v.lat != null && v.lon != null && (!routeName || routeIds.has(v.routeId)))
     .map((v) => ({ route: v.routeId, trip: v.tripId, lat: v.lat, lon: v.lon, bearing: v.bearing }));
   return { ok: true, live: !!veh, generatedAt: new Date().toISOString(), vehicles };
 }
