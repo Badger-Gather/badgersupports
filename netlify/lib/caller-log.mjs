@@ -15,6 +15,17 @@
  * at most one small write a minute from a warm instance. Documents older than thirty days are
  * deleted on flush. Only a hash prefix of the presented token/key id is kept, never a secret.
  *
+ * Bounds (Q-1482): the buffer is a hard-capped map — unverified identities (a label any
+ * visitor can present at the health door) are kept individually only up to a small number
+ * per action and hour and aggregate into the shared unknown bucket past it, so unsigned
+ * callbacks cannot grow instance memory or spend one Blobs write per invented label.
+ * Flushes write the hour document conditionally on the copy read, retrying the merge when
+ * another instance lands first, so concurrent flushes cannot lose records; overflow past
+ * the per-hour caller cap aggregates under a neutral unknown entry, never under the
+ * latest caller's identity; and the first call of a new hour flushes any slot still
+ * holding counts from an earlier hour, so pending counts are never stranded by the turn
+ * of the hour.
+ *
  * KNOWN_CALLERS is the registry: a caller id in it, calling an action it lists, is known and
  * carries its expected cadence; anything else is flagged unknown in the owner's view
  * (the staff page's Who Is Calling view, publishers only). When a script ID first appears
@@ -27,6 +38,9 @@ const STORE = "public-caller-log";
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const FLUSH_EVERY_MS = 60 * 1000;
 const CALLER_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const MAX_CALLERS_PER_HOUR = 200;
+const MAX_BUFFER_SLOTS = 500;
+const MAX_UNVERIFIED_PER_HOUR = 32;
 
 /* cadenceMinutes: the expected gap between calls, or null for event-driven/manual callers.
  * actions: exact op names, or a prefix ending in "." matching every op under it. */
@@ -37,10 +51,12 @@ export const KNOWN_CALLERS = [
 
 /* Tests: useCallerLog({ store, now }) puts an in-memory store and a clock in place. */
 let seam = null;
-const buffer = new Map(); // caller|action|hour -> { entry, pending, flushedAt }
+const buffer = new Map(); // caller|action|hour -> { entry, pending, flushedAt, unverified, hourKey }
+let sweptHour = "";
 export function useCallerLog(s) {
   seam = s || null;
   buffer.clear();
+  sweptHour = "";
 }
 const now = () => (seam && seam.now ? seam.now() : Date.now());
 
@@ -83,21 +99,52 @@ async function prune(s, t) {
   } catch { /* retention is best effort; the next flush tries again */ }
 }
 
-async function flush(s, keyIn, slot, t) {
-  let key = keyIn;
+/* Read the hour document with the etag of the copy read, where the store offers one
+ * (Netlify Blobs does; a test store without getWithMetadata takes the plain path). */
+async function readDoc(s, docKey) {
+  if (typeof s.getWithMetadata === "function") {
+    const r = await s.getWithMetadata(docKey, { type: "json" });
+    if (!r) return { doc: null, etag: null };
+    return { doc: r.data || null, etag: r.etag || null };
+  }
+  return { doc: await s.get(docKey, { type: "json" }), etag: undefined };
+}
+
+/* Write only if the document is still the copy read (or still absent); returns false
+ * when another instance landed first, so the caller re-reads and merges again. A store
+ * without conditional writes takes the plain write and reports success. */
+async function writeDoc(s, docKey, doc, etag) {
+  if (etag === undefined) { await s.setJSON(docKey, doc); return true; }
+  const r = await s.setJSON(docKey, doc, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+  return !r || r.modified !== false;
+}
+
+async function flush(s, slot, t) {
   const docKey = hourKey(slot.entry.lastAtMs);
-  const doc = (await s.get(docKey, { type: "json" })) || { hour: docKey.slice(7), callers: {} };
-  if (!doc.callers[key] && Object.keys(doc.callers).length >= 200) key = `unknown|${slot.entry.action}`;
-  const prior = doc.callers[key];
-  doc.callers[key] = {
-    ...slot.entry,
-    count: (prior?.count || 0) + slot.pending,
-    firstAt: prior && prior.firstAt < slot.entry.firstAt ? prior.firstAt : slot.entry.firstAt,
-  };
-  delete doc.callers[key].lastAtMs;
-  await s.setJSON(docKey, doc);
-  slot.pending = 0;
-  slot.flushedAt = t;
+  for (let attempt = 0; attempt < 3 && slot.pending > 0; attempt++) {
+    const pending = slot.pending;
+    const { doc: found, etag } = await readDoc(s, docKey);
+    const doc = found || { hour: docKey.slice(7), callers: {} };
+    let key = `${slot.entry.callerId}|${slot.entry.action}`;
+    let entry = slot.entry;
+    if (!doc.callers[key] && Object.keys(doc.callers).length >= MAX_CALLERS_PER_HOUR) {
+      /* The hour is full: the count aggregates under a neutral unknown entry, never
+       * under this caller's identity or token fingerprint. */
+      key = `unknown|${slot.entry.action}`;
+      entry = { ...slot.entry, callerId: "unknown", tokenFingerprint: "", userAgent: "", known: false, verified: false };
+    }
+    const prior = doc.callers[key];
+    const merged = {
+      ...entry,
+      count: (prior?.count || 0) + pending,
+      firstAt: prior && prior.firstAt < entry.firstAt ? prior.firstAt : entry.firstAt,
+    };
+    delete merged.lastAtMs;
+    doc.callers[key] = merged;
+    if (!(await writeDoc(s, docKey, doc, etag))) continue;
+    slot.pending -= pending;
+    slot.flushedAt = t;
+  }
   await prune(s, t);
 }
 
@@ -109,28 +156,67 @@ export async function recordCaller({ action, callerId, token, userAgent, verifie
     const s = store();
     if (!s) return;
     const t = now();
-    const id = cleanCallerId(callerId) || "unknown";
+    let id = cleanCallerId(callerId) || "unknown";
+    let tok = token;
+    let ua = userAgent;
+    let ver = !!verified;
     const act = String(action || "unknown").slice(0, 80);
-    const key = `${id}|${act}|${hourKey(t)}`;
-    let slot = buffer.get(key);
-    if (!slot) {
-      slot = { pending: 0, flushedAt: 0, entry: null };
-      buffer.set(key, slot);
+    const hk = hourKey(t);
+    if (!ver && id !== "unknown") {
+      /* Unverified labels are free for anyone to invent: keep only the first few
+       * distinct ones per action and hour individually; the rest aggregate into
+       * the shared unknown bucket with no fingerprint or agent kept. */
+      const distinct = new Set();
+      let keep = false;
+      for (const v of buffer.values()) {
+        if (v.unverified && v.hourKey === hk && v.entry?.action === act && v.entry.callerId !== "unknown") {
+          distinct.add(v.entry.callerId);
+          if (v.entry.callerId === id) keep = true;
+        }
+      }
+      if (!keep && distinct.size >= MAX_UNVERIFIED_PER_HOUR) { id = "unknown"; tok = ""; ua = ""; }
     }
+    if (id === "unknown") ver = false;
+    const key = `${id}|${act}|${hk}`;
+    let slot = buffer.get(key);
+    let folded = false;
+    if (!slot) {
+      if (buffer.size >= MAX_BUFFER_SLOTS) {
+        /* Hard cap, pending slots included: fold into the action's unknown bucket
+         * when it exists; otherwise drop this record rather than grow the map. */
+        const bucket = buffer.get(`unknown|${act}|${hk}`);
+        if (!bucket) return;
+        slot = bucket;
+        folded = true;
+      } else {
+        slot = { pending: 0, flushedAt: 0, entry: null, unverified: !ver, hourKey: hk };
+        buffer.set(key, slot);
+      }
+    }
+    if (folded) { id = "unknown"; tok = ""; ua = ""; ver = false; }
     const at = new Date(t).toISOString();
     slot.entry = {
       callerId: id,
       action: act,
-      ...classify(id, act), known: verified && classify(id, act).known, verified: !!verified,
-      tokenFingerprint: tokenFingerprint(token),
-      userAgent: String(userAgent || "").slice(0, 200),
+      ...classify(id, act), known: ver && classify(id, act).known, verified: ver,
+      tokenFingerprint: tokenFingerprint(tok),
+      userAgent: String(ua || "").slice(0, 200),
       firstAt: slot.entry?.firstAt || at,
       lastAt: at,
       lastAtMs: t,
     };
     slot.pending += 1;
-    if (buffer.size > 500) for (const [k, v] of buffer) if (!v.pending) buffer.delete(k);
-    if (t - slot.flushedAt >= FLUSH_EVERY_MS) await flush(s, `${id}|${act}`, slot, t);
+    if (t - slot.flushedAt >= FLUSH_EVERY_MS) await flush(s, slot, t);
+    if (hk !== sweptHour) {
+      /* The hour has turned: flush every earlier-hour slot still holding counts and
+       * retire its empty slots, so nothing pending is stranded in a past hour. */
+      sweptHour = hk;
+      for (const [k, v] of buffer) {
+        if (v.hourKey === hk) continue;
+        if (v.pending > 0) await flush(s, v, t);
+        if (!v.pending) buffer.delete(k);
+      }
+    }
   } catch { /* identification must never break the door it watches */ }
 }
 
