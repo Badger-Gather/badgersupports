@@ -41,6 +41,7 @@ export function forgetEvents() { held = null; persistedJson = null; goneCalendar
    list search. Bounded; a cold instance still pays once. An event created under an id
    asked for in the last five minutes appears when the memory lapses. */
 const goneCalendar = new Map();
+let calendarToken; // the refresh token this copy last cleared its remembered misses for (T14-28)
 
 /* Refresh now, in whichever running copy took it, writes a new token beside the revision. A copy whose held list was
    asked for under another token asks Connect again, so no copy draws a list held from before the refresh into the
@@ -78,8 +79,10 @@ export async function eventsNow(ev, now = Date.now()) {
       // rewrote the whole last-good list whether it had moved or not.
       const json = JSON.stringify(events);
       if (json !== persistedJson) {
-        await noteSet("events-last-good", { source: serviceConfigNow()?.url || "", events }).catch(() => {});
-        persistedJson = json;
+        // Recorded as persisted only once the store accepts the write (T14-27); a failed
+        // write is retried by the next changed read instead of being trusted as saved.
+        try { await noteSet("events-last-good", { source: serviceConfigNow()?.url || "", events }); persistedJson = json; }
+        catch { /* not recorded as persisted: the next changed read writes it again */ }
       }
       return { events, stale: false };
     },
@@ -132,6 +135,13 @@ export async function eventSections(pageId, { today = chicagoDate(), now = Date.
 export async function calendarFile(eventId, { today = chicagoDate(), now = Date.now() } = {}) {
   const c = serverContent();
   if (!c.events) return null;
+  // A miss remembered before a Refresh Now on another copy is dropped when the token
+  // moves (T14-28): the refresh check cannot stay behind the miss it is meant to clear.
+  const token = await forgetToken();
+  if (token !== undefined && token !== calendarToken) {
+    if (calendarToken !== undefined) goneCalendar.clear();
+    calendarToken = token;
+  }
   if ((goneCalendar.get(eventId) || 0) > now) return null;
   const { events, stale } = await eventsNow(c.events, now);
   const r = nextDated(events, today, Infinity, null, now).find((x) => x.event === eventId)

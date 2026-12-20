@@ -35,13 +35,20 @@ export async function legalNow({ now = Date.now() } = {}) {
   if (!cfg) return null;
   if (held.source === cfg.url && held.until > now && held.value !== undefined) return held.value;
   let value = null;
+  let storedJson = held.json;
   try {
     value = legalDocuments(await call(cfg, { action: "publicLegalDocuments" }));
     // The kept copy is rewritten only when the documents changed (burn hunt round 2,
     // 11 December 2026): every successful read used to rewrite the whole note,
     // unchanged or not, on the five-minute cadence. The note's `at` anchors no
     // expiry, so an unchanged copy needs no fresh stamp.
-    if (JSON.stringify(value) !== held.json) await noteSet(STORE, { source: cfg.url, at: now, documents: value }).catch(() => {});
+    const json = JSON.stringify(value);
+    if (json !== held.json) {
+      // Counted as stored only once the store accepts the write (T14-32); a failed write
+      // leaves the remembered fingerprint untouched, so the next read writes it again.
+      try { await noteSet(STORE, { source: cfg.url, at: now, documents: value }); storedJson = json; }
+      catch { /* not stored: the next read writes it again */ }
+    }
   } catch (e) {
     console.error(`public content: legal documents could not be read (${e.code || "error"})`);
     try {
@@ -49,6 +56,6 @@ export async function legalNow({ now = Date.now() } = {}) {
       value = kept?.source === cfg.url && kept.documents && typeof kept.documents === "object" ? kept.documents : null;
     } catch { value = null; }
   }
-  held = { until: now + FRESH_MS, value, source: cfg.url, json: value ? JSON.stringify(value) : held.json };
+  held = { until: now + FRESH_MS, value, source: cfg.url, json: value ? storedJson : held.json };
   return value;
 }
