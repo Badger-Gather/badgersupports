@@ -25,7 +25,7 @@
 
 import crypto from "node:crypto";
 import { HttpError } from "./http.mjs";
-import { editorNotesGet, editorNotesSet, editorCopiedGet, editorCopiedSet } from "./published.mjs";
+import { editorNotesRead, editorNotesWrite, editorCopiedGet, editorCopiedSet } from "./published.mjs";
 
 export const NOTES_SCHEMA = "bss.notes/1";
 export const COPIED_SCHEMA = "bss.notes-copied/1";
@@ -34,20 +34,39 @@ const NOTES_LIMIT = 1000;
 const str = (v, max) => (typeof v === "string" && v.length <= max ? v : null);
 const frac = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : null);
 
-async function doc() {
-  const was = await editorNotesGet().catch(() => null);
-  if (was && was.schema === NOTES_SCHEMA && Array.isArray(was.notes) && Number.isInteger(was.version)) return was;
-  return { schema: NOTES_SCHEMA, version: 0, notes: [] };
+/* The document as it stands, with the condition a write built on this read must carry.
+   Only a confirmed-absent key reads as the empty document at version 0: a read error, or a
+   stored value that is not a notes document, refuses with notes.unavailable — building a
+   write on a false empty document could replace every note the store actually holds. */
+async function read() {
+  let entry;
+  try { entry = await editorNotesRead(); } catch { throw new HttpError(503, "notes.unavailable"); }
+  if (entry == null) return { was: { schema: NOTES_SCHEMA, version: 0, notes: [] }, expected: { isNew: true } };
+  const was = entry.value;
+  if (!was || was.schema !== NOTES_SCHEMA || !Array.isArray(was.notes) || !Number.isInteger(was.version)) throw new HttpError(503, "notes.unavailable");
+  return { was, expected: { etag: entry.etag } };
 }
+
+async function doc() { return (await read()).was; }
 
 function refuseStale(body, was) {
   if (!Number.isInteger(body?.version)) throw new HttpError(400, "notes.shape");
   if (body.version !== was.version) throw new HttpError(409, "notes.conflict", { version: was.version, notes: was.notes });
 }
 
-async function write(was, notes) {
+/* The version check and the write are one conditional store operation (published.mjs,
+   editorNotesWrite): if another editor's write landed after this read, the store refuses
+   and the caller gets the same 409 refusal refuseStale gives a stale read, carrying the
+   document as it now stands — never a silent overwrite of the other editor's notes. */
+async function write(readResult, notes) {
+  const { was, expected } = readResult;
   const next = { schema: NOTES_SCHEMA, version: was.version + 1, notes };
-  await editorNotesSet(next);
+  let landed;
+  try { landed = await editorNotesWrite(next, expected); } catch { throw new HttpError(503, "notes.unavailable"); }
+  if (!landed) {
+    const now = await read();
+    throw new HttpError(409, "notes.conflict", { version: now.was.version, notes: now.was.notes });
+  }
   return { version: next.version, notes: next.notes };
 }
 
@@ -96,7 +115,8 @@ function noteText(body) {
 /* Create a note, change one's words, or mark one cleared. Changing the words leaves the
    fingerprint as it was made: a reworded note does not clear itself. */
 export async function saveNote(who, body) {
-  const was = await doc();
+  const r = await read();
+  const was = r.was;
   refuseStale(body, was);
   if (body.id != null) {
     const note = was.notes.find((n) => n.id === body.id);
@@ -106,7 +126,7 @@ export async function saveNote(who, body) {
     } else {
       note.text = noteText(body);
     }
-    return write(was, was.notes);
+    return write(r, was.notes);
   }
   if (was.notes.length >= NOTES_LIMIT) throw new HttpError(400, "notes.full");
   const page = body.page && typeof body.page === "object" ? body.page : {};
@@ -140,21 +160,23 @@ export async function saveNote(who, body) {
     fingerprint,
     state: "open",
   };
-  return write(was, [...was.notes, note]);
+  return write(r, [...was.notes, note]);
 }
 
 /* Take one note off the list, whichever state it is in. */
 export async function removeNote(who, body) {
-  const was = await doc();
+  const r = await read();
+  const was = r.was;
   refuseStale(body, was);
   if (!was.notes.some((n) => n.id === body.id)) throw new HttpError(404, "notes.unknown");
-  return write(was, was.notes.filter((n) => n.id !== body.id));
+  return write(r, was.notes.filter((n) => n.id !== body.id));
 }
 
 /* Clear all: every note, open and cleared — or, with scope "cleared", only the cleared ones. */
 export async function clearNotes(who, body) {
-  const was = await doc();
+  const r = await read();
+  const was = r.was;
   refuseStale(body, was);
   if (body.scope != null && body.scope !== "all" && body.scope !== "cleared") throw new HttpError(400, "notes.shape");
-  return write(was, body.scope === "cleared" ? was.notes.filter((n) => n.state !== "cleared") : []);
+  return write(r, body.scope === "cleared" ? was.notes.filter((n) => n.state !== "cleared") : []);
 }
