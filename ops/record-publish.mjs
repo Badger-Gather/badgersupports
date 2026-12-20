@@ -36,12 +36,42 @@ export function publishLine({ date, version, commit, deploy }) {
   return `${date} · Public ${version ? `v${version}` : "(pre-versioning)"} · commit ${commit} · Netlify deploy ${deploy}`;
 }
 
+/* One named argument, in either documented form: `--name value` or `--name=value`.
+ * A flag with no value, or followed by another flag, counts as not named. */
+export function parseArg(argv, name) {
+  const flag = `--${name}`;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === flag) {
+      const v = argv[i + 1];
+      return v && !v.startsWith("--") ? v : null;
+    }
+    if (a.startsWith(`${flag}=`)) return a.slice(flag.length + 1) || null;
+  }
+  return null;
+}
+
+/* The same commit can be named by its short SHA or its full SHA: the identities
+ * match when one, lower-cased, is a prefix of the other (never for a stub under
+ * four characters, which could stand for many commits). */
+export function sameCommit(a, b) {
+  const x = String(a ?? "").trim().toLowerCase();
+  const y = String(b ?? "").trim().toLowerCase();
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [short, long] = x.length < y.length ? [x, y] : [y, x];
+  return short.length >= 4 && long.startsWith(short);
+}
+
 /* Append the line at the head of PUBLISHES.md's ## Publishes list (newest first).
  * Returns true when the line was written, false when it already stood there. */
 export function appendPublish(entry, file = PUBLISHES_FILE) {
   const line = publishLine(entry);
   const text = fs.readFileSync(file, "utf8");
-  const dupe = text.split("\n").some((l) => l.includes(`commit ${entry.commit}`) && l.includes(`Netlify deploy ${entry.deploy}`));
+  const dupe = text.split("\n").some((l) => {
+    const m = l.match(/· commit (\S+) · Netlify deploy (\S+)\s*$/);
+    return m !== null && sameCommit(m[1], entry.commit) && m[2] === entry.deploy;
+  });
   if (dupe) return false;
   const lines = text.split("\n");
   const head = lines.findIndex((l) => l.trim() === "## Publishes");
@@ -54,7 +84,7 @@ export function appendPublish(entry, file = PUBLISHES_FILE) {
 }
 
 if (isDirect(import.meta.url)) {
-  const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=") || null;
+  const arg = (name) => parseArg(process.argv, name);
   try {
     const deploy = arg("deploy");
     if (!deploy) throw new Error("name the publish's deploy: node ops/record-publish.mjs --deploy <deploy id>");

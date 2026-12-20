@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildInfo, siteVersion } from "../ops/build-info.mjs";
 import { newestHistoryVersion, versionProblems } from "../ops/version-check.mjs";
-import { publishLine, appendPublish } from "../ops/record-publish.mjs";
+import { publishLine, appendPublish, parseArg, sameCommit } from "../ops/record-publish.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -78,6 +78,41 @@ test("appendPublish: the line heads the list, and a repeat writes nothing", () =
   assert.ok(once.indexOf("commit f2f4888") < once.indexOf("commit 87d8057"), "the new line stands first");
   assert.equal(appendPublish(entry, file), false);
   assert.equal(fs.readFileSync(file, "utf8"), once);
+});
+
+test("parseArg: the documented space form and the equals form both name a value (T13-23)", () => {
+  assert.equal(parseArg(["--deploy", "6b056645"], "deploy"), "6b056645");
+  assert.equal(parseArg(["--deploy=6b056645"], "deploy"), "6b056645");
+  assert.equal(parseArg(["--commit=abc=def"], "commit"), "abc=def");
+  assert.equal(parseArg(["--date", "2026-11-28", "--deploy", "6b056645"], "deploy"), "6b056645");
+  assert.equal(parseArg(["--deploy"], "deploy"), null);
+  assert.equal(parseArg(["--deploy", "--commit", "f2f4888"], "deploy"), null);
+  assert.equal(parseArg(["--deploy="], "deploy"), null);
+  assert.equal(parseArg(["--deployx", "6b056645"], "deploy"), null);
+  assert.equal(parseArg([], "deploy"), null);
+});
+
+test("sameCommit: a short SHA and the full SHA of one commit match (T13-24)", () => {
+  assert.equal(sameCommit("f2f4888", "f2f4888abcdef0123456789abcdef01234567"), true);
+  assert.equal(sameCommit("F2F4888ABCDEF0123456789ABCDEF01234567", "f2f4888"), true);
+  assert.equal(sameCommit("f2f4888", "f2f4888"), true);
+  assert.equal(sameCommit("f2f4888", "87d8057abcdef0123456789abcdef01234567"), false);
+  assert.equal(sameCommit("f2f", "f2f4888"), false);
+  assert.equal(sameCommit("", "f2f4888"), false);
+});
+
+test("appendPublish: re-recording with the full SHA after the short SHA writes nothing (T13-24)", () => {
+  const dir = tempRoot(undefined);
+  const file = path.join(dir, "PUBLISHES.md");
+  fs.writeFileSync(file, "# Publishes\n\n## Publishes\n\n");
+  const shortEntry = { date: "2026-11-28", version: "1.0.0", commit: "f2f4888", deploy: "bbb" };
+  assert.equal(appendPublish(shortEntry, file), true);
+  const once = fs.readFileSync(file, "utf8");
+  assert.equal(appendPublish({ ...shortEntry, commit: "f2f4888abcdef0123456789abcdef01234567" }, file), false);
+  assert.equal(fs.readFileSync(file, "utf8"), once);
+  assert.equal(appendPublish({ ...shortEntry, commit: "f2f4888abcdef0123456789abcdef01234567", deploy: "ccc" }, file), true);
+  assert.equal(appendPublish({ ...shortEntry, commit: "87d8057", deploy: "bb" }, file), true);
+  assert.equal(appendPublish({ ...shortEntry, deploy: "bb" }, file), true);
 });
 
 test("this repository keeps the convention: package.json and the history agree", () => {
