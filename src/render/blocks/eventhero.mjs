@@ -67,7 +67,9 @@ export default {
   render(b, ctx) {
     const src = ctx.data.events;
     if (!src) throw new Error(`${b.id}: no event source "${b.source}"`);
-    const [next] = nextDated(src, ctx.today, 1, { program: b.program, series: b.series }, ctx.now);
+    /* The hero's next event is the next one that is happening: a cancelled event is never
+       presented as the program's next (it still stands in the lists, marked cancelled). */
+    const [next] = nextDated(src, ctx.today, Infinity, { program: b.program, series: b.series }, ctx.now).filter((r) => !r.cancelled);
     const prog = programForEvents(b.program, b.series);
     const photos = (b.photos || []).slice(0, 3);
     const sizes = ["(max-width: 860px) 46vw, 24rem", "(max-width: 860px) 23vw, 14rem", "(max-width: 860px) 23vw, 14rem"];

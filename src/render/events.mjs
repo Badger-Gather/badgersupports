@@ -84,7 +84,10 @@ function row(src, e, date, cancelled = false) {
     short: e.short || e.title,
     note: e.note || null,
     status: e.status || null,
-    cancelled: !!cancelled,
+    /* Cancelled is one fact with two sources: a session a series skips (the caller says so)
+       and a dated event the feed itself marks cancelled. Every reader checks the row's
+       cancelled, so both sources land on it. */
+    cancelled: !!cancelled || e.status === "cancelled",
     recurring: !dated,
     weekday: dated ? null : e.weekday,
     seriesFrom: dated ? null : (e.from || null),
