@@ -203,3 +203,13 @@ test("Q-1409: a page card carries its own actions without opening Sections, and 
   assert.match(slug, /feeling_\$\{slug\}/, "a slug that does not start with a letter is prefixed");
   assert.match(slug, /\.slice\(0, 40\)/, "a generated id stays within the server's 40-character limit");
 });
+
+test("Q-1413: the retained page keeps no console dialogs, the console module load is bounded, and a timed-out body read counts as failed", () => {
+  const src = read("src/client/staff-signin.js");
+  assert.match(src, /document\.querySelectorAll\("dialog\.staff-dialog, \[data-edit-ui\]"\)\.forEach\(\(n\) => n\.remove\(\)\)/, "pagehide removes the console's body-level dialogs and edit layer");
+  const mount = src.slice(src.indexOf("async function mountConsole"), src.indexOf("async function check"));
+  assert.match(mount, /Promise\.race\(\[\s*import\("\/api\/staff\/client\/staff\.js"\),/, "the module load races a deadline");
+  assert.match(mount, /limit\.signal\.addEventListener\("abort"/, "the deadline's abort settles the race");
+  const call = src.slice(src.indexOf("async function call"), src.indexOf("/* Where Sign in comes back to"));
+  assert.match(call, /if \(body === null\) return \{ status: 0, body: \{\} \};/, "an unreadable body is a failed call, not an empty answer under a good status");
+});
