@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { build, ROOT } from "../ops/build.mjs";
-import { resourceProblems } from "../src/render/blocks/resources.mjs";
+import { resourceProblems, resourceCard } from "../src/render/blocks/resources.mjs";
+import { makeContext } from "../src/render/context.mjs";
+import { resolveText } from "../src/shared/text.mjs";
 
 const OUT = path.join(ROOT, "local", "test-build-resources");
 const read = (p) => fs.readFileSync(path.join(OUT, p), "utf8");
@@ -155,6 +157,9 @@ test("a resource list with a topic it cannot draw fails the build", () => {
   assert.match(bad([{ id: "Food Bank", label: "Food", category: "housing" }]).join(), /lower-case letters/);
   assert.match(bad([{ id: "a1", label: "A", category: "housing" }, { id: "b1", label: "B", category: "housing" }]).join(), /two topics name housing/);
   assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: ["b1"] }, { id: "b1", label: "B", category: "legal_rights" }]).join(), /"b1" names two topics/);
+  assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: "old-name" }]).join(), /aliases are a list/, "a string aliases value is refused as a list problem, not spread as characters (Q-1389)");
+  assert.doesNotThrow(() => bad([{ id: "a1", label: "A", category: "housing", aliases: 42 }]), "a non-list aliases value never makes the validator itself throw (Q-1389)");
+  assert.match(bad([{ id: "a1", label: "A", category: "housing", aliases: 42 }]).join(), /aliases are a list/);
 });
 
 test("the list offers Cost, Location, Access and Audience filters for what its cards carry, behind a Filters button, and a clear-all", () => {
@@ -170,4 +175,18 @@ test("the list offers Cost, Location, Access and Audience filters for what its c
   const a = fixture.find((x) => (x.audience || []).includes("students"));
   assert.match(card(a.id), /data-audience="[^"]*\bstudents\b/, "a card carries its audiences for the filter");
   assert.match(page, /data-fgroup="audience" data-fopt="students">Students</, "the Audience group offers the audiences its cards carry, under their plain names");
+});
+
+test("Q-1389: the card's button stands only for an https address; the phone link is unchanged", () => {
+  const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "text.json"), "utf8"));
+  const ctx = makeContext({ site: {}, media: { items: [] }, text: resolveText(registry), today: "2026-10-20", data: {} });
+  const rec = (over) => ({ id: "x", name: "Example", summary: "Words.", categories: [], primaryCategory: "mental_emotional_health", ...over });
+  const web = String(resourceCard(rec({ url: "https://example.org/" }), ctx, new Map()));
+  assert.match(web, /class="btn res-go"/, "an https address gets the button");
+  assert.match(web, /href="https:\/\/example\.org\/"/);
+  for (const url of ["http://example.org/", "tel:555-0199", "mailto:help@example.org"]) {
+    const out = String(resourceCard(rec({ url, contact: { phone: "555-0199" } }), ctx, new Map()));
+    assert.doesNotMatch(out, /res-go/, `${url}: no visit button for a non-https address`);
+    assert.match(out, /res-tel/, `${url}: the phone link still stands`);
+  }
 });

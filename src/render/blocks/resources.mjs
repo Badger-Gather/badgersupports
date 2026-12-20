@@ -190,7 +190,12 @@ function sourceLine(r, ctx) {
    head sits before any h2, so it is called with heading "h2" there; blocks.css styles
    .res-card h2 exactly as .res-card h3, so the card looks the same. */
 export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } = {}) {
-  const href = r.source?.url || r.action?.url || r.url;
+  /* The card's one button is a visit to the resource's website, so it stands only for an
+     https address: a record whose address is a phone number, an email or an http page
+     keeps its card (and its phone link below), without a button that would open a
+     non-web link. */
+  const rawHref = r.source?.url || r.action?.url || r.url;
+  const href = typeof rawHref === "string" && /^https:\/\//i.test(rawHref) ? rawHref : null;
   const phone = r.contact?.phone;
   const topic = topicOf.get(r.primaryCategory);
   const where = WHERE[r.location?.campus];
@@ -321,7 +326,12 @@ export function resourceProblems(b) {
   for (const [i, tp] of b.topics.entries()) {
     const at = `${b.id}: topics[${i}]`;
     if (!tp || typeof tp !== "object") { out.push(`${at}: a topic is an object`); continue; }
-    for (const id of [tp.id, ...(tp.aliases || [])]) {
+    /* The aliases' shape is settled before they are spread into the id list: a value that
+       is not a list would spread as its characters (a string) or throw (anything else),
+       and the renderer joins the same list into the chip's data-aliases. */
+    if (tp.aliases != null && !Array.isArray(tp.aliases)) out.push(`${at}: aliases are a list`);
+    const aliases = Array.isArray(tp.aliases) ? tp.aliases : [];
+    for (const id of [tp.id, ...aliases]) {
       if (!/^[a-z][a-z0-9-]{1,40}$/.test(id || "")) out.push(`${at}: "${id}" must be lower-case letters, digits and hyphens (it is the topic's web address)`);
       else if (ids.has(id)) out.push(`${at}: "${id}" names two topics`);
       ids.add(id);
@@ -330,7 +340,6 @@ export function resourceProblems(b) {
     if (!CATEGORIES.includes(tp.category)) out.push(`${at}: category must be one of ${CATEGORIES.join(", ")}`);
     else if (cats.has(tp.category)) out.push(`${at}: two topics name ${tp.category}`);
     cats.add(tp.category);
-    if (tp.aliases != null && !Array.isArray(tp.aliases)) out.push(`${at}: aliases are a list`);
   }
   return out;
 }
