@@ -123,6 +123,22 @@ test('a stale refusal from Connect is the settings conflict the screens already 
   } finally { useConnect(null); }
 });
 
+test('settings that fail validation are refused before any wording is written to Connect (Q-1470, T14-M2)', async () => {
+  await freshServer();
+  const fake = fakeConnect(); useConnect(fake.cfg);
+  try {
+    const key = 'workshop-request', cookie = await session([`forms.switch:${key}`]);
+    const f = await currentForm(key);
+    const r = await sendSettings(key, { ...f.settings, title: 'Fictional New Title', opensAt: '2099-02-01T12:00', closesAt: '2099-01-01T12:00' }, cookie);
+    assert.equal(r.status, 400);
+    assert.equal((await r.json()).error, 'settings.order');
+    assert.equal(fake.calls.filter(c => c.action === 'publicSaveFormWording').length, 0, 'no wording reaches Connect when the settings are invalid');
+    assert.equal(fake.calls.length, 0, 'validation runs before the first Connect call of the save');
+    assert.equal((await readFormSettings(key)).version, 0, 'the local save was not attempted either');
+    assert.equal((await many('SELECT * FROM form_settings_history')).length, 0);
+  } finally { useConnect(null); }
+});
+
 test('without Connect configured, a word change is refused and a settings-only save still works', async () => {
   await freshServer();
   const key = 'workshop-request', cookie = await session([`forms.switch:${key}`]);

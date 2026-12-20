@@ -53,7 +53,7 @@ import { hiringContext } from "../../src/shared/identifiers.mjs";
 import { staffClientFile } from "./staff-client.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
 import { composeSite } from "../../src/render/site.mjs";
-import { saveFormSettings, SWITCH_FIELDS } from "./form-settings.mjs";
+import { saveFormSettings, validateFormSettings, SWITCH_FIELDS } from "./form-settings.mjs";
 import { saveStaffWords, WORD_FIELDS } from "./form-wording.mjs";
 import { programsForStaff, setProgramState } from "./programs.mjs";
 import { recordCaller, callerRows } from "./caller-log.mjs";
@@ -547,6 +547,11 @@ async function formSettings(req, [key], _c, who) {
   /* Every field the settings hold is the switch permission's, so every save is too. */
   need(who, `forms.switch:${key}`);
   const words = pullWordFields(body, f);
+  /* The settings are checked before anything is written: the words go to Connect, an outside
+     store this save cannot take back, so a save the settings check would refuse (a bad shape,
+     date or order) must be refused before the wording write, not after it. saveFormSettings
+     checks again inside its own write, exactly as before. */
+  validateFormSettings(body);
   if (Object.keys(words).length) await saveStaffWords(key, words, who);
   await saveFormSettings(key, body, who.sub);
   let purgeError = null;
