@@ -86,7 +86,10 @@ export function simplifyShape(points, tolM = 15) {
 function thinOpen(points, tolM) {
   if (points.length < 3) return points.slice();
   const p = Math.PI / 180;
-  const xy = points.map((q) => [q.lon * p * EARTH_M * Math.cos(q.lat * p), q.lat * p * EARTH_M]);
+  /* One reference latitude for the whole shape (T13-17): scaling each point by
+   * its own latitude put the points in inconsistent metrics. */
+  const refCos = Math.cos((points.reduce((sum, q) => sum + q.lat, 0) / points.length) * p);
+  const xy = points.map((q) => [q.lon * p * EARTH_M * refCos, q.lat * p * EARTH_M]);
   const keep = new Array(points.length).fill(false);
   keep[0] = keep[points.length - 1] = true;
   const stack = [[0, points.length - 1]];
@@ -98,7 +101,10 @@ function thinOpen(points, tolM) {
     const len = Math.hypot(dx, dy) || 1;
     let far = -1, farD = tolM;
     for (let i = a + 1; i < b; i++) {
-      const d = Math.abs((xy[i][0] - ax) * dy - (xy[i][1] - ay) * dx) / len;
+      /* Distance to the segment, not its infinite line (T13-16): clamp the
+       * projection onto the segment before measuring. */
+      const tt = Math.max(0, Math.min(1, ((xy[i][0] - ax) * dx + (xy[i][1] - ay) * dy) / (len * len)));
+      const d = Math.hypot(xy[i][0] - (ax + tt * dx), xy[i][1] - (ay + tt * dy));
       if (d > farD) { farD = d; far = i; }
     }
     if (far >= 0) { keep[far] = true; stack.push([a, far], [far, b]); }
@@ -157,9 +163,18 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
       headsign: (t.trip_headsign || "").trim(), shape: t.shape_id || "", times: [],
     });
   }
+  /* GTFS names its columns in the header row (T13-M8): read the fields by
+   * header name, never by fixed position, so a reordered file still reads. */
+  let stCols = null;
   for (const line of String(stopTimesTxt || "").split(/\r?\n/)) {
-    if (!line || line.startsWith("trip_id")) continue;
-    const [trip, , dep, stop, seq] = line.split(",");
+    if (!line) continue;
+    if (!stCols) {
+      const head = line.split(",");
+      stCols = { trip: head.indexOf("trip_id"), dep: head.indexOf("departure_time"), stop: head.indexOf("stop_id"), seq: head.indexOf("stop_sequence") };
+      continue;
+    }
+    const cells = line.split(",");
+    const trip = cells[stCols.trip], dep = cells[stCols.dep], stop = cells[stCols.stop], seq = cells[stCols.seq];
     const t = trips.get(trip);
     if (!t || !stopIdx.has(stop)) continue;
     const sec = gtfsSeconds(dep);
@@ -203,8 +218,17 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
   }
   const exceptions = {};
   for (const d of parseCsv(calendarDatesTxt)) {
-    if (!serviceIdx.has(d.service_id) || !/^\d{8}$/.test(d.date || "")) continue;
+    if (!/^\d{8}$/.test(d.date || "")) continue;
     const date = ymd(d.date);
+    /* A service named only by calendar_dates (T13-M9) still runs on its added
+     * days: give it a service row with no weekly pattern, its span covering
+     * its exception dates, so its trips are not dropped as service -1. */
+    if (!serviceIdx.has(d.service_id)) {
+      serviceIdx.set(d.service_id, services.length);
+      services.push({ id: d.service_id, days: [0, 0, 0, 0, 0, 0, 0], start: date, end: date });
+    }
+    const svc = services[serviceIdx.get(d.service_id)];
+    if (svc.days.every((x) => x === 0)) { if (date < svc.start) svc.start = date; if (date > svc.end) svc.end = date; }
     (exceptions[date] = exceptions[date] || []).push([serviceIdx.get(d.service_id), Number(d.exception_type) || 0]);
   }
   for (const t of tripRows) t.service = serviceIdx.get(t.service) ?? -1;
