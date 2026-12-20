@@ -18,8 +18,11 @@ const MARKER = /AbortController|AbortSignal|\bdeadline\b|\btimeout\b|\bsignal\b/
 /* The files carrying the fault at 9bd7762, when this ratchet was set. Each
    leaves the list in the same change that gives its fetch a deadline:
    rights.js (Q-1395), resources.js (Q-1401), schedule.js (Q-1399),
-   edit.js (Q-1411/Q-1412). */
-const BASELINE = ["src/client/edit.js", "src/client/resources.js", "src/client/rights.js", "src/client/schedule.js"];
+   edit.js (Q-1411/Q-1412). The first three landed in the Public assembly of
+   19 December 2026 and left the list there, that assembly being the first
+   change where the ratchet and the fixes exist together; edit.js still
+   carries the fault and stays listed. */
+const BASELINE = ["src/client/edit.js"];
 
 test("Q-1431: no new fetch() without a deadline in client code", () => {
   const faults = [];
