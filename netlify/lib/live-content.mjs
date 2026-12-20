@@ -46,7 +46,7 @@ const SPECS = {
   wall: { action: 'publicWallNotes', schema: WALL_EXPORT, field: 'notes', map: r => mapWall(r).wall },
 };
 
-export function forgetShared() { held.clear(); teamHeld = null; forgetAlumni(); }
+export function forgetShared() { held.clear(); teamHeld = null; teamFlight = null; forgetAlumni(); }
 export async function forgetSharedEverywhere() {
   forgetShared();
   await noteSet(FORGET, { token: crypto.randomUUID() });
@@ -85,9 +85,10 @@ async function oneCatalogue(snap, kind, now, token) {
       const was = persisted.get(storeKey);
       const json = JSON.stringify(value);
       if (!was || was.json !== json || now - was.at > span / 2) {
-        // Storage failure must not turn a successful public read into an unavailable service.
-        await noteSet(storeKey, record).catch(() => {});
-        persisted.set(storeKey, { json, at: now });
+        // Storage failure must not turn a successful public read into an unavailable service,
+        // and must not be recorded as persisted (T14-30): only a write the store accepts marks
+        // the copy persisted, so a later read retries a write the store refused.
+        try { await noteSet(storeKey, record); persisted.set(storeKey, { json, at: now }); } catch { /* the read itself already succeeded */ }
       }
       return { value, stale: false, unavailable: false };
     } catch (e) {
@@ -132,39 +133,79 @@ export const TEAM_FUSE_MS = 2_000;
    (ops/connect-feed.mjs) drops everything that is not a published public field before
    teamNow returns it. */
 let teamHeld = null;
-async function teamCatalogue(now) {
-  /* Inside the held window the last successful read answers and Connect is not asked
+/* The one roster read in flight, shared by every concurrent draw (T14-29, the
+   oneCatalogue shape): a draw that arrives while a read is running joins it instead
+   of starting another Connect read, and the result it settles on — success or the
+   kept-copy fallback — is held for the window, so a failing Connect is not re-asked
+   on every draw either. Each read carries a sequence number and only the newest
+   read may commit: a slow read that lands after a newer one has committed neither
+   rewrites the kept copy nor replaces the held roster (T14-MF3). The held copy also
+   carries the shared refresh token it was read under, so Refresh Now on another
+   instance ends its window early (T14-31). */
+let teamFlight = null;
+let teamSeq = 0;
+let teamCommittedSeq = 0;
+async function teamCatalogue(now, token) {
+  /* Inside the held window the last settled read answers and Connect is not asked
      again (owner's ruling, 14 December 2026; the window is SHARED_FRESH_MS, the one
-     resources and the wall keep). forgetShared() clears teamHeld, so a refresh still
-     reaches this instance at once. What does not repeat either is the kept copy's
-     write: it is rewritten only when the roster changed. */
-  if (teamHeld && teamHeld.until > now) return { value: teamHeld.value, stale: false, unavailable: false };
+     resources and the wall keep), unless Refresh Now has moved the shared token on.
+     forgetShared() clears teamHeld, so a refresh still reaches this instance at once.
+     What does not repeat either is the kept copy's write: it is rewritten only when
+     the roster changed. */
+  if (teamHeld && teamHeld.until > now && (token === undefined || teamHeld.token === token)) return { value: teamHeld.value, stale: teamHeld.stale, unavailable: teamHeld.unavailable };
+  if (teamFlight && (token === undefined || teamFlight.token === token)) return teamFlight.promise;
   const cfg = serviceConfigNow();
   const source = cfg?.url || '';
   const storeKey = `public-content-${hash(source).slice(0, 16)}-team`;
+  const seq = ++teamSeq;
+  const flight = { seq, token, promise: null };
   /* A store failure never turns a successful read into an unavailable section. */
   const persist = async value => { try { await noteSet(storeKey, { source, at: now, value }); } catch { /* the read itself already succeeded */ } };
-  const attempt = teamNow();
-  try {
-    const value = await Promise.race([
-      attempt,
-      new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
-    ]);
-    if (JSON.stringify(value) !== teamHeld?.valueJson) await persist(value);
-    teamHeld = { valueJson: JSON.stringify(value), value, until: now + SHARED_FRESH_MS };
-    return { value, stale: false, unavailable: false };
-  } catch (e) {
-    /* The read failed or outlasted the fuse. A slow read that lands later still replaces the
-       kept copy for the next draw; a failed one is reported here, once. */
-    attempt.then(persist, () => {});
-    console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
-    let previous = null;
-    try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
-    if (previous?.source === source && previous.value && Array.isArray(previous.value.people)) return { value: previous.value, stale: false, unavailable: false };
-    /* No roster has ever been received, so there is no copy to fall back on: the unavailable
-       state stands, as it did before the roster was kept. */
-    return { value: empty('team'), stale: true, unavailable: true };
-  }
+  flight.promise = (async () => {
+    const attempt = teamNow();
+    let attemptSettled = false, attemptFailed = false;
+    attempt.then(() => { attemptSettled = true; }, () => { attemptSettled = true; attemptFailed = true; });
+    try {
+      const value = await Promise.race([
+        attempt,
+        new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
+      ]);
+      if (seq <= teamCommittedSeq) return teamHeld ? { value: teamHeld.value, stale: teamHeld.stale, unavailable: teamHeld.unavailable } : { value, stale: false, unavailable: false };
+      teamCommittedSeq = seq;
+      if (JSON.stringify(value) !== teamHeld?.valueJson) await persist(value);
+      teamHeld = { valueJson: JSON.stringify(value), value, until: now + SHARED_FRESH_MS, token, stale: false, unavailable: false };
+      return { value, stale: false, unavailable: false };
+    } catch (e) {
+      /* The read failed or outlasted the fuse. A slow read that lands later still replaces
+         the kept copy for the next draw — but only while it is still the newest read: a
+         read a newer one has superseded lands nowhere (T14-MF3). A failed one is
+         reported here, once. */
+      attempt.then(async value => {
+        if (seq !== teamSeq || seq <= teamCommittedSeq) return;
+        teamCommittedSeq = seq;
+        await persist(value);
+        teamHeld = { valueJson: JSON.stringify(value), value, until: Date.now() + SHARED_FRESH_MS, token, stale: false, unavailable: false };
+      }, () => {});
+      console.error(`public content: team could not be refreshed (${e.code || 'error'})`);
+      let previous = null;
+      try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
+      const result = previous?.source === source && previous.value && Array.isArray(previous.value.people)
+        ? { value: previous.value, stale: false, unavailable: false }
+        : { value: empty('team'), stale: true, unavailable: true };
+      /* No roster has ever been received, so there is no copy to fall back on: the
+         unavailable state stands, as it did before the roster was kept. A read that
+         genuinely failed settles here, so its fallback is held for the window and
+         Connect is not re-asked on every draw (T14-29); a read that merely outlasted
+         the fuse is still in flight, so nothing is held — the next draw starts a
+         fresh read, and the in-flight one may still land above. */
+      if (attemptSettled && attemptFailed) teamHeld = { valueJson: result.unavailable ? undefined : JSON.stringify(result.value), value: result.value, until: now + SHARED_FRESH_MS, token, stale: result.stale, unavailable: result.unavailable };
+      return result;
+    }
+  })();
+  teamFlight = flight;
+  const clear = () => { if (teamFlight === flight) teamFlight = null; };
+  flight.promise.then(clear, clear);
+  return flight.promise;
 }
 
 export function combineShared(...parts) {
@@ -176,12 +217,12 @@ export function combineShared(...parts) {
 export async function sharedNow(snap, { now = Date.now(), kinds = ['team', 'resources', 'wall'] } = {}) {
   if (snap?.prototype || snap?.shared?.source !== 'connect') return null;
   const wanted = kinds.filter(k => (k === 'alumni' || k === 'legal' || k === 'team' || SPECS[k]) && (k === 'alumni' || k === 'legal' || k === 'resources' || snap.shared.exports?.[k] === true));
-  const token = wanted.some(k => SPECS[k]) ? await tokenNow() : undefined;
+  const token = wanted.some(k => SPECS[k] || k === 'team') ? await tokenNow() : undefined;
   const entries = await Promise.all(wanted.map(async kind => {
     if (kind === 'alumni') return [kind, await alumniNow(snap.alumniSource)];
     if (kind === 'legal') return [kind, { value: await legalNow({ now }), stale: false, unavailable: false }];
     if (kind !== 'team') return [kind, await oneCatalogue(snap, kind, now, token)];
-    return [kind, await teamCatalogue(now)];
+    return [kind, await teamCatalogue(now, token)];
   }));
   return combineShared(Object.fromEntries(entries));
 }
