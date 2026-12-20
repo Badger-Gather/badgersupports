@@ -1,8 +1,11 @@
 /* Approved public catalogues between publishes. Resources and Wall notes use bounded last-good
    records in the existing publication store; the team roster is kept in the same store since the
-   owner's direction of 3 December 2026, but without an expiry and without ever being presented
-   as stale or unavailable — a failed or slow read from Connect shows the last roster this site
-   received, and no visitor is told it may be out of date. Until a first roster has been
+   owner's direction of 3 December 2026. Inside its bound (24 hours from the last successful
+   read — the owner's ruling of 17 December 2026, Q-1504, amending the 3 December direction
+   that it never expire) a failed or slow read from Connect shows the last roster this site
+   received, presented as the roster, with no visitor told it may be out of date; past the
+   bound the kept roster is no longer served, so a profile withdrawn in Connect cannot stay
+   on the public site indefinitely behind a failed read. Until a first roster has been
    received there is no copy to show, and a failed read reports unavailable as it did before.
    One failed catalogue never replaces
    another with an empty success. Only mapped public data is persisted — and, since 23 November
@@ -32,6 +35,11 @@ export const WALL_FALLBACK_MS = 30 * 60_000;
    outage does not stay on the public site indefinitely. Past it the catalogue reports
    unavailable and the Resources page says the list could not be refreshed. */
 export const RESOURCES_FALLBACK_MS = 3 * 24 * 60 * 60_000;
+/* The team roster fallback's own bound (Q-1504, owner's ruling 17 December 2026): the kept
+   roster answers for at most 24 hours from its last successful read. Inside the bound it is
+   served as the roster, unlabelled; past it the catalogue reports unavailable, as it did
+   before any roster had been received. */
+export const TEAM_FALLBACK_MS = 24 * 60 * 60_000;
 const held = new Map();
 /* What this instance last wrote as each catalogue's kept copy, and when: the copy is
    rewritten only when the catalogue changed, or when its stamp is half the fallback
@@ -126,10 +134,13 @@ export const TEAM_FUSE_MS = 2_000;
    Connect shows on the first draw after the window — the team pages are themselves held
    by the CDN for twenty-five minutes, so the window costs no real removal latency. A
    read that fails — or does not answer within the fuse — serves the roster from the last
-   successful read. Unlike resources and the wall, the kept roster never expires and is
+   successful read. Unlike resources and the wall, the kept roster inside its bound is
    never labelled stale or unavailable: the team sections show it as the roster, with no
    unavailable message and no out-of-date notice, and a removal in Connect takes effect
-   on the next successful read. Only the mapped public roster is kept — mapTeam
+   on the next successful read. The bound is 24 hours from the last successful read
+   (TEAM_FALLBACK_MS; owner's ruling of 17 December 2026, Q-1504): past it the kept copy
+   is refused and the catalogue reports unavailable, so a withdrawn profile cannot be
+   served from the fallback indefinitely. Only the mapped public roster is kept — mapTeam
    (ops/connect-feed.mjs) drops everything that is not a published public field before
    teamNow returns it. */
 let teamHeld = null;
@@ -190,10 +201,12 @@ async function teamCatalogue(now, token) {
       let previous = null;
       try { previous = await noteGet(storeKey); } catch { /* no kept copy could be read */ }
       const result = previous?.source === source && previous.value && Array.isArray(previous.value.people)
+          && Number.isFinite(previous.at) && now - previous.at <= TEAM_FALLBACK_MS
         ? { value: previous.value, stale: false, unavailable: false }
         : { value: empty('team'), stale: true, unavailable: true };
-      /* No roster has ever been received, so there is no copy to fall back on: the
-         unavailable state stands, as it did before the roster was kept. A read that
+      /* No roster has ever been received — or the kept copy is past its 24-hour
+         bound (Q-1504) — so there is no copy to fall back on: the unavailable state
+         stands, as it did before the roster was kept. A read that
          genuinely failed settles here, so its fallback is held for the window and
          Connect is not re-asked on every draw (T14-29); a read that merely outlasted
          the fuse is still in flight, so nothing is held — the next draw starts a

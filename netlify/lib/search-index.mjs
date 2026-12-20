@@ -9,13 +9,19 @@
  * named function-served list instead). What it serves is the index rebuilt at the last publish
  * (refreshSearchIndex, called by the router wherever a revision is published), kept in the
  * published store; before the first such publish, the build's own index from the snapshot
- * stands in. One builder (src/render/search-index.mjs) makes both, so they cannot drift. */
+ * stands in. One builder (src/render/search-index.mjs) makes both, so they cannot drift.
+ *
+ * A rebuild also drops the person-page entry of anyone who is not in the current published
+ * roster (Q-1504, Deep Scan DS-04; owner's ruling 17 December 2026): a profile withdrawn in
+ * Connect leaves the saved index at the next rebuild, rather than the stored index keeping
+ * the person's name and biography until some later publish happens to replace it. */
 
 import { serverContent } from "./content.mjs";
 import { searchIndexGet, searchIndexSet, purgeTags, currentRevision } from "./published.mjs";
 import { siteNow } from "./pages.mjs";
 import { searchIndex } from "../../src/render/search-index.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
+import { publicPeople, TEAM_PATH } from "../../src/render/team.mjs";
 
 export const SEARCH_INDEX_SCHEMA = "bss.search-index/1";
 
@@ -28,6 +34,22 @@ export async function searchIndexAnswer() {
   const snap = serverContent().render;
   if (Array.isArray(snap?.data?.searchIndex)) return { schema: SEARCH_INDEX_SCHEMA, pages: snap.data.searchIndex };
   return null;
+}
+
+/* The person-page entries of a rebuilt index, judged against the current published roster
+   (Q-1504, DS-04): an entry addressed to a person's own page stays only while that person
+   is in the roster; every other entry — including the team page itself — is untouched.
+   With no roster to judge against (team missing, not merely empty) the index is left as
+   built: an empty roster is a judgement (everyone withdrawn), a missing one is not. */
+export function dropWithdrawnProfiles(pages, team) {
+  if (!team) return pages;
+  const slugs = new Set(publicPeople(team).map((p) => p.slug));
+  return pages.filter((entry) => {
+    if (typeof entry?.path !== "string" || !entry.path.startsWith(TEAM_PATH) || entry.path === TEAM_PATH) return true;
+    const slug = entry.path.slice(TEAM_PATH.length).replace(/\/$/, "");
+    if (!slug || slug.includes("/")) return true;
+    return slugs.has(slug);
+  });
 }
 
 /* Rebuild the index from the site as it stands after a publish, and keep it beside the
@@ -43,9 +65,10 @@ export async function refreshSearchIndex({ revision } = {}) {
     const rev = revision != null ? Number(revision) : Number((await currentRevision())?.n || 0);
     const site = await siteNow();
     if (!site) return false;
-    const pages = searchIndex(
+    const pages = dropWithdrawnProfiles(searchIndex(
       { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site },
       { today: chicagoDate() },
+<<<<<<< HEAD
     );
     const stored = await searchIndexGet().catch(() => null);
     if (stored && Number(stored.revision || 0) > rev) {
@@ -59,6 +82,11 @@ export async function refreshSearchIndex({ revision } = {}) {
       console.error(`search index: the rebuilt index was stored but its cache tag could not be cleared (${e.code || e.message}); the refresh is incomplete`);
       return false;
     }
+=======
+    ), site.data?.team);
+    await searchIndexSet({ schema: SEARCH_INDEX_SCHEMA, pages });
+    await purgeTags(["search-index"]).catch(() => {});
+>>>>>>> origin/public-q1504-roster-search-retention-2026-12-18
     return true;
   } catch (e) {
     console.error(`search index: the publish-time rebuild failed (${e.code || e.message}); the last good index stands`);
