@@ -31,9 +31,12 @@ const HEADING_LEAF = new Set(["title", "heading", "name", "label", "q"]);
 
 export function searchIndex(content, { today } = {}) {
   const strings = (page) => pageStrings({ ...page, blocks: liveBlocks(page, today) });
+  /* One rule for what search may point at, used for the pages themselves and for the page
+     the resource results land on. */
+  const indexable = (page) => !page.noindex && !page.file && page.id !== "pg-search" && page.generated !== "form-preview";
   const out = [];
   for (const page of content.pages) {
-    if (page.noindex || page.file || page.id === "pg-search" || page.generated === "form-preview") continue;
+    if (!indexable(page)) continue;
     const ss = strings(page);
     /* Headings and block titles go in first, in full, before body text fills the cap
        (WF89-60): a page's ending sections stay findable instead of being cut off. */
@@ -64,7 +67,9 @@ export function searchIndex(content, { today } = {}) {
     const text = [...parts, ...rest].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
     out.push({ path: page.path, title: bareTitle(page.title, [content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
   }
-  const resPage = content.pages.find((p) => (p.blocks || []).some((b) => b.type === "resources"));
+  /* The resources land on an indexable page whose resources block a visitor would see
+     today — the same tests as the index itself, not the first page carrying the block. */
+  const resPage = content.pages.find((p) => indexable(p) && liveBlocks(p, today).some((b) => b.type === "resources"));
   const records = content.resources?.resources;
   if (resPage && Array.isArray(records)) {
     for (const r of records) {
