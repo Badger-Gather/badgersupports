@@ -38,6 +38,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
+import { finish } from "./finish.mjs";
 
 const args = process.argv.slice(2);
 const logPath = args.find((a) => !a.startsWith("--"));
@@ -51,7 +52,8 @@ const checkExit = opt("check-exit", null);
 
 if (!logPath) {
   console.error("usage: node ops/known-failures.mjs <check-log> [--list=<known-failures.json>] [--check-exit=<n>]");
-  process.exit(2);
+  finish(2);
+  await new Promise(() => {}); /* finish() exits once the streams drain; park here so no report is attempted first */
 }
 
 const list = JSON.parse(fs.readFileSync(listPath, "utf8"));
@@ -79,8 +81,12 @@ for (const line of lines) {
     continue;
   }
   // Public gate line (column 0, two spaces): "FAIL  tests — 646 passed, 4 failed".
-  if ((m = /^FAIL\s{2}(.+?)(?:\s+—\s+.*)?$/.exec(line))) {
-    const ev = { text: `FAIL ${m[1]}`, step: true, block: [], parent: null, publicGate: true };
+  // The tally is part of the step's text (Q-1460, T13-28): a coversStep entry
+  // matches a step by its label AND tally, so the tally must survive into the
+  // event text — a label-only pattern must not be able to cover any count.
+  if ((m = /^FAIL\s{2}(.+?)\s+—\s+(\d+ passed, \d+ failed.*)$/.exec(line)) ||
+      (m = /^FAIL\s{2}(.+?)(?:\s+—\s+.*)?$/.exec(line))) {
+    const ev = { text: m[2] ? `FAIL ${m[1]} — ${m[2]}` : `FAIL ${m[1]}`, step: true, block: [], parent: null, publicGate: true };
     events.push(ev);
     currentStep = ev;
     continue;
@@ -106,9 +112,12 @@ for (const line of lines) {
 }
 
 /* A runner can name one failure twice (SPILL prints FAILED TWICE and then lists the
- * file again in its lane summary). One failure, one event: later duplicates go. */
+ * file again in its lane summary). One failure, one event: later duplicates go —
+ * but only duplicates under the SAME parent step (Q-1460, T13-27): the same text
+ * named under a different parent step is a separate event, and parentless events
+ * collapse only with parentless ones. */
 for (let i = events.length - 1; i >= 0; i--) {
-  if (events.slice(0, i).some((e) => e.text === events[i].text)) {
+  if (events.slice(0, i).some((e) => e.text === events[i].text && e.parent === events[i].parent)) {
     if (events[i].parent) events[i].parent.block = events[i].parent.block.filter((d) => d !== events[i]);
     events.splice(i, 1);
   }
@@ -148,4 +157,7 @@ if (checkExit !== null && Number(checkExit) !== 0 && events.length === 0) {
   console.log(`NEW FAILURE: the check run exited ${checkExit} but named no failure — a run with no verdict did not pass.`);
 }
 console.log(`known-failures report: ${events.length} failure(s) named, ${unknown.length} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — reported only; this report never fails the job`);
-process.exit(0);
+/* End through finish() (Q-1460, DS-30): the report is long and its summary line
+ * is the verdict other gates read; a bare process.exit() can drop whatever a
+ * pipe has not yet taken, the summary included. */
+finish(0);

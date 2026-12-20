@@ -46,6 +46,10 @@ const fail = (why) => {
 const logPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pr-gate-")), "check.log");
 const run = spawnSync("node", [path.join(HERE, "check.mjs"), "--no-media"], { cwd: ROOT, encoding: "utf8", maxBuffer: MAX });
 if (run.error) fail(`the check run could not start (${run.error.message})`);
+/* A killed check run fails closed (Q-1460, T13-M6): run.status is null on a
+ * signal, which used to map to checkExit 1 and could still report green when
+ * the partial log named one already-known failure and no NEW FAILURE line. */
+if (run.signal) fail(`the check run was killed (${run.signal}) — a run cut short produced no verdict`);
 const log = (run.stdout || "") + (run.stderr || "");
 process.stdout.write(log);
 fs.writeFileSync(logPath, log);
@@ -56,7 +60,12 @@ const out = (report.stdout || "") + (report.stderr || "");
 process.stdout.write(out);
 if (report.error) fail(`the known-failures report could not start (${report.error.message})`);
 if (report.status !== 0) fail(`the known-failures report itself failed (exit ${report.status})`);
-if (!out.includes("known-failures report:")) fail("the known-failures report produced no verdict");
+/* The summary must be the report's own anchored summary line, as the last
+ * non-empty line (Q-1460, DS-30): a log line merely containing the words
+ * "known-failures report:" anywhere no longer counts as a verdict. */
+const outLines = out.split("\n").filter((l) => l.trim().length);
+const summaryLine = outLines.length ? outLines[outLines.length - 1] : "";
+if (!/^known-failures report: \d+ failure\(s\) named, /.test(summaryLine)) fail("the known-failures report produced no verdict");
 
 const fresh = out.split("\n").filter((l) => l.includes("NEW FAILURE:"));
 if (fresh.length) fail(`${fresh.length} new failure(s) named`);

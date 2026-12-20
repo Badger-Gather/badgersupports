@@ -107,7 +107,6 @@ const SHORT_EXITS = {
   "deps-match.mjs": "a verdict line and at most a few differences",
   "contract.mjs": "one line",
   "courses.mjs": "one failure line on a failed pull",
-  "known-failures.mjs": "its report, ending in the summary line",
   "pr-gate.mjs": "one failure line when a contributor pull request does not merge",
   "refresh-legal.mjs": "one line when the Connect service configuration is not set",
   "a11y-crosscheck.mjs": "a line per page as it scans and a three-line summary",
@@ -118,6 +117,9 @@ const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs
   /* The publish-streamlining commands (7 December 2026): the test step runner, its shard planner,
      and the publish triage each print a report and end through finish(). */
   "test-runner.mjs", "gate-shards.mjs", "known-failure-triage.mjs",
+  /* Q-1460 (DS-30): the known-failures report now ends through finish() too — its summary line is the
+     verdict other gates read, and a bare process.exit() could drop it from a pipe. */
+  "known-failures.mjs",
   /* The behaviour suite's twelve group files (C-40): each prints a report and ends through
      finish(). The shared harness is a module, not a command, and ends nothing. */
   "interact-menu.mjs", "interact-uploads.mjs", "interact-workshop.mjs", "interact-staff.mjs",
