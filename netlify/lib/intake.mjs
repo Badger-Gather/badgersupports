@@ -40,7 +40,10 @@ const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
    closed, with its own message. The pages draw forms from this too (pages.mjs). */
 export async function currentForm(key, { now = Date.now(), draw = null } = {}) {
   if (!KEY_RE.test(String(key))) return null;
-  let def = serverContent().forms[key] || null;
+  /* Own property, as in router.mjs (shippedForm): the form map is parsed JSON, so a key
+     like "constructor" would otherwise find the prototype, not a shipped form. */
+  const forms = serverContent().forms || {};
+  let def = Object.hasOwn(forms, key) ? forms[key] : null;
   if (!def) return null;
   // Connect's changed words are the form's words; the site's own form settings govern only its switch fields.
   def = await wordedForm(def, { now });
@@ -174,7 +177,13 @@ export async function submit(key, input, { now = new Date() } = {}) {
   // The trap field: only automated spam fills it. It is told it succeeded and nothing is kept.
   if (String(field(input, "_website") || "").trim()) return { ok: true, ref: newRef(def), def, trapped: true };
 
-  const versionSeen = Number(field(input, "_version")) || null;
+  /* The version the page held, as the database will store it: version_seen is an integer
+     column, so a value that is not a positive integer (a fractional 1.5 above all) is
+     refused here as a bad request instead of failing the insert as a server error.
+     Absent or empty keeps its old meaning: the page named no version. */
+  const versionRaw = field(input, "_version");
+  const versionSeen = versionRaw == null || String(versionRaw).trim() === "" ? null : Number(versionRaw);
+  if (versionSeen !== null && (!Number.isInteger(versionSeen) || versionSeen < 1)) throw new HttpError(400, "form.version");
   const check = validateAnswers(def, raw);
   const agreed = agreementsOf(def, check.answers);
   if (Object.keys(agreed.errors).length) Object.assign(check, { ok: false, errors: { ...check.errors, ...agreed.errors } });
@@ -200,17 +209,32 @@ export async function submit(key, input, { now = new Date() } = {}) {
     // id is cleared from what is given back, so the page asks for the file again.
     const files = await fileRecords(t, def, check.answers);
     if (files.errors) {
+      /* A twin send with the same key may have claimed a shared upload a moment ago: the
+         file reads as missing here, but the twin's submission is this send's answer, not
+         an error on its question. The twin's commit is what released the file lock, so
+         its row is visible to this read. */
+      const twin = await t.one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);
+      if (twin) return { ok: true, ref: twin.ref, def, duplicate: true };
       const back = { ...raw };
       for (const id of Object.keys(files.errors)) back[id] = [];
       return { ok: false, error: "answers.invalid", errors: files.errors, version: def.version, versionSeen, def, raw: back, context };
     }
     let row = null;
     for (let attempt = 0; !row && attempt < 5; attempt++) {
+      /* No conflict target: a twin send that committed first conflicts on
+         (form_key, idem_key), a minted ref that is already taken conflicts on (ref) —
+         either must leave this insert a no-op, never an error, so the twin's row can be
+         read back below and a ref collision can be retried with a fresh ref. Naming
+         only (ref) here let the idem conflict raise and fail the losing send. */
       row = await t.one(
         `INSERT INTO submissions (ref, form_key, form_version, version_seen, idem_key, answers, anonymous, context)
          VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8::jsonb)
-         ON CONFLICT (ref) DO NOTHING RETURNING id, ref`,
+         ON CONFLICT DO NOTHING RETURNING id, ref`,
         [newRef(def), def.key, def.version, versionSeen, idem, JSON.stringify(files.answers), !!def.anonymous, JSON.stringify(context)]);
+      if (!row) {
+        const twin = await t.one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);
+        if (twin) return { ok: true, ref: twin.ref, def, duplicate: true };
+      }
     }
     if (!row) throw new Error("could not mint a unique reference");
     await claimFiles(t, row.id, files.ids);

@@ -88,7 +88,10 @@ export async function saveFormSettings(key, input, by) {
   validateFormSettings(input);
   const saved = await tx(t => writeFormSettings(t, key, input, by));
   /* The page draw holds these rows in the published store (draw-state.mjs): a save empties
-     that note at once, so the next draw reads the new settings from the database. */
-  await invalidateDrawState();
-  return saved;
+     that note at once, so the next draw reads the new settings from the database. When the
+     note cannot be emptied the save still stands — Send reads the database live — but the
+     result carries drawError, so the staff reply does not report a clean success while a
+     page draw can still show the old settings (the router's purgeError shape). */
+  if (await invalidateDrawState()) return saved;
+  return { ...saved, drawError: "draw.unavailable" };
 }
