@@ -139,3 +139,15 @@ test("Q-1415: the Get Involved questions override and the no-buttons pagehead ru
   assert.equal(bare, 6, "all six copies of the no-buttons rule stand");
   assert.equal(scoped, bare, "every copy is inside the wide-screen query, so below 861px the side panel stacks");
 });
+test("Q-1416: the crisis panel and edit controls stay dark in dark mode, and the pressed mood label follows its colour's luminance", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const search = fs.readFileSync(path.join(root, "src/styles/blocks/sitesearch.css"), "utf8");
+  assert.match(search, /html\.a11y-dark \.srch-crisis \{ background: var\(--ink-fixed\); \}/, "the crisis panel keeps a dark background in dark mode");
+  const blocks = fs.readFileSync(path.join(root, "src/styles/blocks.css"), "utf8");
+  assert.match(blocks, /html\.a11y-dark \.edit-toggle, html\.a11y-dark \.edit-live \{ background: var\(--ink-fixed\); \}/, "the edit button and live line keep a dark background in dark mode");
+  const moodCss = fs.readFileSync(path.join(root, "src/styles/blocks/mood.css"), "utf8");
+  assert.match(moodCss, /\.mood-btn\[aria-pressed="true"\] \{ background: var\(--mood\); color: var\(--mood-ink, var\(--cream\)\);/, "the pressed label reads the per-colour ink");
+  const moodJs = fs.readFileSync(path.join(root, "src/client/mood.js"), "utf8");
+  assert.match(moodJs, /b\.style\.setProperty\("--mood-ink", moodInk\(b\.dataset\.color\)\)/, "the client lays the ink beside each colour");
+  assert.match(moodJs, /lum > 0\.22 \? "var\(--ink-fixed\)" : "var\(--cream\)"/, "a light colour gets the dark ink, a deep one the cream");
+});

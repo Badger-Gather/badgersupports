@@ -2244,6 +2244,11 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-copy-notes .ic { width: 18px; height: 18px; }
 .edit-live { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-card); background: var(--ink); color: var(--cream); font-size: var(--fs-small); max-width: 26rem; }
 .edit-live:empty { display: none; }
+/* The edit button and its live line are dark surfaces in both modes (Q-1416):
+   --ink flips to the cream in dark mode, which would leave their cream
+   contents on a near-white ground. The toggle's hover (--ink-deep) stays
+   dark in both modes and needs no override. */
+html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-fixed); }
 .edit-more { width: min(26rem, calc(100vw - 2 * var(--s4))); max-height: min(60dvh, 32rem); overflow-y: auto; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--menu-shadow); }
 .edit-more h2 { font-size: var(--fs-h3); margin-bottom: var(--s3); }
 .edit-more h3 { font-size: var(--fs-body); margin: var(--s4) 0 var(--s2); color: var(--accent); }
