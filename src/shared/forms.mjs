@@ -122,6 +122,9 @@ export function definitionProblems(def) {
   const seen = new Map(); // question id -> question, in order: a condition may only look backwards
   let answerable = 0;
   for (const section of def.sections) {
+    /* A malformed entry is a problem row, never a throw (Q-1406): the checks below
+       dereference the entry throughout. */
+    if (!section || typeof section !== "object") { add("section-shape", "sections"); continue; }
     const at = `sections.${section.id}`;
     if (!ID_RE.test(String(section.id || ""))) add("section-id-shape", at);
     if (seenSections.has(section.id)) add("section-id-duplicate", at);
@@ -130,16 +133,24 @@ export function definitionProblems(def) {
     if (proseProblem(section.intro)) add("prose-shape", `${at}.intro`);
     if (section.showIf) conditionProblems(section.showIf, seen, at, add);
     for (const q of section.questions || []) {
+      if (!q || typeof q !== "object") { add("question-shape", at); continue; }
       const qat = `${at}.${q.id}`;
       if (!ID_RE.test(String(q.id || ""))) add("question-id-shape", qat);
+      /* The __other suffix is reserved for the generated answer key of an
+         Other-allowing question: an authored question wearing it would collide
+         with that key (Q-1406). */
+      if (String(q.id || "").endsWith(OTHER)) add("question-id-other-suffix", qat);
       if (seen.has(q.id)) add("question-id-duplicate", qat);
-      const type = QUESTION_TYPES[q.type];
+      /* Only the registry's own keys are types: a name the object inherits
+         (constructor, toString) is not a question type (Q-1406). */
+      const type = Object.hasOwn(QUESTION_TYPES, q.type) ? QUESTION_TYPES[q.type] : undefined;
       if (!type) { add("type-unknown", qat); seen.set(q.id, q); continue; }
       if (!String(q.label || "").trim()) add("label-missing", qat);
       if (type.options) {
         if (!Array.isArray(q.options) || q.options.length === 0) add("options-missing", qat);
         const ids = new Set();
         for (const o of q.options || []) {
+          if (!o || typeof o !== "object") { add("option-shape", qat); continue; }
           if (!ID_RE.test(String(o.id || ""))) add("option-id-shape", `${qat}.${o.id}`);
           if (ids.has(o.id)) add("option-id-duplicate", `${qat}.${o.id}`);
           if (!String(o.label || "").trim()) add("option-label-missing", `${qat}.${o.id}`);
@@ -191,7 +202,7 @@ export function definitionProblems(def) {
     "email-list": { email: ["email", true] },
   }[def.key];
   if (delivery) {
-    const qs = def.sections.flatMap(s => (s.questions || []).map(q => ({ q, section: s })));
+    const qs = def.sections.filter((s) => s && typeof s === "object").flatMap((s) => (s.questions || []).filter((q) => q && typeof q === "object").map((q) => ({ q, section: s })));
     for (const [id, [type, required]] of Object.entries(delivery)) {
       const row = qs.find(({ q }) => q.id === id);
       if (required && (!row || row.q.required !== true || row.q.showIf || row.section.showIf)) add("delivery-required", id);
@@ -244,7 +255,7 @@ function conditionProblems(cond, seen, at, add) {
   if (UNCONDITIONAL.has(target.type)) { add("condition-target-type", at); return; }
   const ops = ["equals", "in", "includes"].filter((k) => k in cond);
   if (ops.length !== 1) { add("condition-operator", at); return; }
-  const optionIds = new Set((target.options || []).map((o) => o.id));
+  const optionIds = new Set((target.options || []).map((o) => o?.id));
   const values = ops[0] === "in" ? cond.in : [cond[ops[0]]];
   if (!Array.isArray(values) || values.length === 0) add("condition-values", at);
   if (QUESTION_TYPES[target.type]?.options) {
@@ -346,7 +357,17 @@ export function validateAnswers(def, raw) {
       typed[q.id] = clean(q, rv.slice(0, RAW_ANSWER_MAX));
     } else typed[q.id] = clean(q, rv);
   }
-  const vis = visibility(def, typed);
+  /* Visibility is read from the values as the answers will carry them (Q-1406):
+     the renderers — the review, the confirmation, the correction page — compute
+     it on the validated answers, where a ranking stands as its ordered list,
+     not the option-to-rank map it is cleaned to. Reading it here from the
+     cleaned map instead lets the two disagree about which questions are live. */
+  const shaped = {};
+  for (const { q } of allQuestions(def)) {
+    const v = typed[q.id];
+    shaped[q.id] = q.type === "rank" && !isEmpty(v) && !typeProblem(q, v) ? rankOrder(q, v) : v;
+  }
+  const vis = visibility(def, shaped);
   const answers = {};
   for (const { q } of allQuestions(def)) {
     if (!vis.questions.has(q.id)) continue;
@@ -368,6 +389,21 @@ export function validateAnswers(def, raw) {
         answers[`${q.id}${OTHER}`] = other || "";
       }
     }
+  }
+  /* Settle the two readings (Q-1406): whatever a renderer would compute from
+     these answers must find every answered question visible, so anything the
+     answers' own reading hides is dropped — answer, error and Other words
+     alike — until the readings agree. */
+  for (let pass = 0; pass < 4; pass++) {
+    const settled = visibility(def, answers);
+    let changed = false;
+    for (const { q } of allQuestions(def)) {
+      if (settled.questions.has(q.id)) continue;
+      if (q.id in answers) { delete answers[q.id]; changed = true; }
+      if (q.id in errors) { delete errors[q.id]; changed = true; }
+      if (`${q.id}${OTHER}` in answers) { delete answers[`${q.id}${OTHER}`]; changed = true; }
+    }
+    if (!changed) break;
   }
   return { ok: Object.keys(errors).length === 0, answers, errors };
 }
@@ -472,6 +508,9 @@ function typeProblem(q, v) {
       return DATE_RE.test(v) && realDate(v) ? null : "date-shape";
     case "datetime":
       if (!(DATETIME_RE.test(v) && realDate(v.slice(0, 10)))) return "datetime-shape";
+      /* The shape allows any two digits for the hour and the minute; the time
+         itself must exist (Q-1406). */
+      if (Number(v.slice(11, 13)) > 23 || Number(v.slice(14, 16)) > 59) return "datetime-shape";
       if (q.minAheadDays != null && v.slice(0, 10) < chicagoDatePlus(q.minAheadDays)) return "datetime-early";
       return null;
     case "confirm":
