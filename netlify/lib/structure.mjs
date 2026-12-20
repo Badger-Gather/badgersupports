@@ -8,7 +8,7 @@
  * as a save. It never deletes a page: a page made since that revision is retired, so its id is never given again.
  */
 
-import { one, many, tx } from "./db.mjs";
+import { one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { editableFor, revisionEdits, original, problemFor } from "./edits.mjs";
@@ -222,23 +222,37 @@ function restoredDoc(theirs, ours) {
    history row, as a save is), and the structure is written again, all in one transaction. A value the build no longer
    accepts stays as it is and is counted. `expected` is restoreToken() as the editor read it. */
 export async function restoreRevision(who, revision, expected) {
-  const now = await structureNow();
-  const doc = restoredDoc(revision.structure, now.doc);
-  const map = editableFor(doc);
-  const rows = new Map((await many("SELECT target, value FROM content_edits")).map((r) => [r.target, r.value]));
-  const changes = [];
-  let skipped = 0;
-  for (const [target, e] of Object.entries(map)) {
-    const want = revision.edits?.[target] ?? original(e);
-    const have = rows.has(target) ? rows.get(target) : e.shown;
-    if (want === have) continue;
-    if (problemFor(target, e, want)) { skipped++; continue; }
-    changes.push([target, want, have]);
-  }
+  /* Everything is read and decided inside the transaction, after both tables are locked (T14-M17):
+     the change list used to be computed from reads taken before the transaction, while the token check
+     inside locked only site_structure — an edit save committing after that check (a save locks only its
+     own row) was overwritten by the restore's precomputed writes, with the wrong previous value recorded.
+     Locking content_edits EXCLUSIVE makes a save wait (its row lock and its inserts conflict), and
+     recomputing from the locked state means the token, the words compared and the previous values
+     recorded are all the state the restore actually replaces. */
   const version = await tx(async (t) => {
     await t.query("LOCK TABLE site_structure IN EXCLUSIVE MODE");
+    await t.query("LOCK TABLE content_edits IN EXCLUSIVE MODE");
     const s = await structureNow(t);
-    if (`${s.version}:${await stampNow(t)}` !== String(expected)) throw new HttpError(409, "versions.conflict", { current: `${s.version}:${await stampNow(t)}` });
+    const token = `${s.version}:${await stampNow(t)}`;
+    if (token !== String(expected)) throw new HttpError(409, "versions.conflict", { current: token });
+    const doc = restoredDoc(revision.structure, s.doc);
+    const map = editableFor(doc);
+    /* Places that did not exist at the restored revision are not the restore's to rewrite (T14-M18):
+       restoredDoc keeps a page or section made since then retired, but its targets were never part of
+       that revision, so falling back to their original words would write those words over edits saved
+       since. They are skipped whole — the restore leaves their saved words exactly as they stand. */
+    const thenMap = editableFor(revision.structure || emptyStructure());
+    const rows = new Map((await t.many("SELECT target, value FROM content_edits")).map((r) => [r.target, r.value]));
+    const changes = [];
+    let skipped = 0;
+    for (const [target, e] of Object.entries(map)) {
+      if (!Object.hasOwn(thenMap, target)) continue;
+      const want = revision.edits?.[target] ?? original(e);
+      const have = rows.has(target) ? rows.get(target) : e.shown;
+      if (want === have) continue;
+      if (problemFor(target, e, want)) { skipped++; continue; }
+      changes.push([target, want, have]);
+    }
     for (const [target, value, previous] of changes) {
       await t.query(
         `INSERT INTO content_edits (target, value, previous, edited_by, edited_name) VALUES ($1, $2, $3, $4, $5)
@@ -251,9 +265,9 @@ export async function restoreRevision(who, revision, expected) {
     const row = await t.one(
       "INSERT INTO site_structure (doc, action, page_id, edited_by, edited_name) VALUES ($1::jsonb, $2, NULL, $3, $4) RETURNING id",
       [JSON.stringify(doc), `restore:${revision.n}`, who.sub, who.name]);
-    return String(row.id);
+    return { version: String(row.id), words: changes.length, skipped };
   });
-  return { version, words: changes.length, skipped };
+  return version;
 }
 
 /* ---------- the records file: what a publish writes back into the content files ---------- */
