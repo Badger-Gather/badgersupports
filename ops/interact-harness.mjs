@@ -286,9 +286,16 @@ export async function showField(page, selector) {
   }, selector).catch(() => {});
 }
 
+/* The workshop form refuses a date less than 14 days ahead (minAheadDays in
+   content/forms/workshop-request.json), judged in Chicago time at submit time, so the
+   option dates are computed from the run day - a fixed date passes the calendar once
+   and then fails for ever after (the a11y.mjs send hit exactly this). 21/22/23 days
+   ahead keeps a clear margin over the 14-day rule. */
+const workshopOptionDate = (days) => `${addDays(chicagoDate(), days)}T18:00`;
+
 export async function fillWorkshop(page) {
   for (const [id, v] of [["name", "Avery Example"], ["email", "avery@example.org"], ["affiliation", "Example Hall Council"], ["attendees", "25"],
-    ["option_1", "2026-11-02T18:00"], ["option_2", "2026-11-03T18:00"], ["option_3", "2026-11-04T18:00"],
+    ["option_1", workshopOptionDate(21)], ["option_2", workshopOptionDate(22)], ["option_3", workshopOptionDate(23)],
     ["location", "Example Hall lounge"], ["group_notes", "First workshop for the group."], ["access_needs", "None known."]]) {
     await showField(page, `#f-${id}`);
     await page.fill(`#f-${id}`, v);
