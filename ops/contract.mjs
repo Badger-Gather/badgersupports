@@ -90,7 +90,7 @@ export function contract() {
     ["noindex", "keep this page out of search engines"],
     ["program", "the colour the page wears: `peer` (green), `craft` (purple) or `workshops` (blue); left out, brand red. The header, footer and announcements stay red on every page"],
     ["blocks", "the page's blocks, in order; each has a permanent `b-…` id, a type below, `enabled`, and optional `startsOn` / `endsOn`"],
-  ]) w(`| \`${f}\` | ${d} |`);
+  ]) w(`| \`${f}\` | ${cell(d)} |`);
   w();
   w("## Blocks");
   w();
@@ -153,7 +153,7 @@ export function contract() {
     ["arrivePhoto", "an optional photo under the last line of the steps, of what a visitor sees on arriving"],
     ["note", "one closing line"],
     ["aliases", "old addresses that should 301 to this room's page"],
-  ]) w(`| \`${f}\` | ${d} |`);
+  ]) w(`| \`${f}\` | ${cell(d)} |`);
   w();
   w(`## Team (Connect's public profiles, \`${TEAM_SCHEMA}\`)`);
   w();
@@ -179,7 +179,7 @@ export function contract() {
     ["photo", "a photo the member uploaded to Connect; with none, the card shows their initials"],
     ["contact", "only if the member chose to publish one: a badgersupports.org address"],
     ["aliases", "the member's old address on this site, to 301 to the new one"],
-  ]) w(`| \`${f}\` | ${d} |`);
+  ]) w(`| \`${f}\` | ${cell(d)} |`);
   w();
   w(`## Forms (\`${FORM_SCHEMA}\`, \`content/forms/\`)`);
   w();
@@ -206,8 +206,8 @@ export function contract() {
     ["maxLength, min, max, maxSelected", "tighter limits than the type's own"],
     ["maxLinks", "`links` only: 1 to 10"],
     ["confirmText", "`confirm` only: the checkbox's words, when the label is a heading above them"],
-    ["confidential", "true: the answer goes to Connect only; the site's staff page, backups, logs and analytics leave it out"],
-  ]) w(`| \`${f}\` | ${d} |`);
+    ["confidential", "true: the answer goes to Connect only; the site's staff page, logs and analytics leave it out, and backups leave it out too unless `BACKUP_CONFIDENTIAL` is set to `include`"],
+  ]) w(`| \`${f}\` | ${cell(d)} |`);
   w();
   w("A ranking arrives in Connect as `[\"1. Programs\", …]` and is kept as option ids, first choice first. A file answer");
   w("arrives as `\"name (size)\"` with a `files` list naming each file's `fileId`, `bytes` and `sha256`; the bytes are");
