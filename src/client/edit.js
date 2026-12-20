@@ -588,6 +588,8 @@ let noteOpened = null;        // { note } for a saved note, { draft, pin } for o
 let pinLayer = null;
 
 const here = () => location.pathname;
+/* The staff page, by its exact route segment: the one page whose DOM is staff-only. */
+const onStaffPage = () => here() === "/staff" || here().startsWith("/staff/");
 const openNotes = () => (notesDoc ? notesDoc.notes.filter((n) => n.state === "open") : []);
 
 /* A short hash of a note's words. A note carries no updated-at, and an edit to its words
@@ -618,12 +620,18 @@ function noteNumbers(list = openNotes()) {
 }
 
 /* The elements a note could be pinned to on this page: its edit target's marked elements first,
-   then whatever its selector finds. */
+   then whatever its selector finds. Resolution is scoped to the note's own page and never runs
+   on the staff page (DS-32): a selector resolved against staff-only DOM - or against the
+   editor's own UI - would let checkNotes persist a shared cleared state that reports back
+   whether privileged elements exist and what they hold, to every editor who can read the
+   notes document. A note the server already holds for the staff page therefore finds no
+   candidates anywhere, and is never cleared by a check. */
 function candidatesOf(note) {
   const out = [];
+  if (note.page.route !== here() || onStaffPage()) return out;
   if (note.anchor.kind === "edit-target" && marks.has(note.anchor.id)) out.push(...marks.get(note.anchor.id).filter((n) => n.isConnected));
   if (note.selector) {
-    try { const n = document.querySelector(note.selector); if (n && !out.includes(n)) out.push(n); } catch { /* a selector the page no longer matches is no candidate */ }
+    try { const n = document.querySelector(note.selector); if (n && !n.closest("[data-edit-ui]") && !out.includes(n)) out.push(n); } catch { /* a selector the page no longer matches is no candidate */ }
   }
   return out;
 }
