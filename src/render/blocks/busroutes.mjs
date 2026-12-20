@@ -132,6 +132,7 @@ export default {
     <p class="bus-go"><button type="submit" class="btn btn--big">${ctx.t("explore.bus.compare")}</button></p>
   </form>
   <div class="bus-status" aria-live="polite"><p data-bus-addr-status></p></div>
+  <p class="sr-only" aria-live="polite" data-bus-addr-live></p>
   <div data-bus-address-results></div>
   <p class="bus-door">${ctx.t("explore.bus.door")} <a href="https://transitapp.com">${ctx.t("explore.bus.transitApp")}</a> · <a href="https://www.google.com/maps">${ctx.t("explore.bus.googleMaps")}</a></p>
   ${b.credit ? html`<p class="bus-credit">${b.credit}${feedSpan(data.feed)}</p>` : ""}

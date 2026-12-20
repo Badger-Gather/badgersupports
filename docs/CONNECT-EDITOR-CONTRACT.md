@@ -33,19 +33,6 @@ Reads: nothing but its own fields · analytics: `page` · photos load eager
 |---|---|---|
 | `text` | one line of text | **required** |
 | `link` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
-| `startsAt` | datetime |  |
-| `endsAt` | datetime |  |
-
-### Pop-up — `popup`
-
-Reads: nothing but its own fields · analytics: `none` · photos load eager · browser module `popup.js`
-
-| Field | Type | |
-|---|---|---|
-| `text` | one line of text | **required** |
-| `link` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
-| `startsAt` | datetime |  |
-| `endsAt` | datetime |  |
 
 ### Hero — `hero`
 
@@ -685,10 +672,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1340 keys. Keys are permanent. Required text cannot be published empty; a
+1333 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (60)
+### Every page (58)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -740,8 +727,6 @@ the site adds the markup.
 | `a11y.statusReset` | Back to the defaults. | The Accessibility settings panel: the status line after Reset to defaults is pressed. |  |
 | `a11y.statusSession` | Choices are not being saved in this browser. | The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
-| `popup.label` | Notice | A page pop-up's name, read by screen readers. |  |
-| `popup.close` | Close | A page pop-up: the button that closes it. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team’s real inbox. | Second sentence of the prototype strip. | optional |
 | `embed.play` | Play the Reel | Button on an Instagram video; pressing it loads Instagram’s player. |  |
@@ -1097,7 +1082,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (736)
+### Staff page and edit button (726)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1524,12 +1509,6 @@ the site adds the markup.
 | `staff.sections.field.title` | Heading, if it has one | Staff page, label of a new section's heading. |  |
 | `staff.sections.field.words` | Words, with a blank line between paragraphs | Staff page, label of a new section's words. |  |
 | `staff.sections.field.after` | Put it after | Staff page, label of where a new section goes. |  |
-| `staff.sections.field.kind` | Kind | Staff page, label of what a new section is. |  |
-| `staff.sections.field.text` | Text | Staff page, label of a new banner's or pop-up's words. |  |
-| `staff.sections.field.linkLabel` | Link label | Staff page, label of a new banner's or pop-up's link words. |  |
-| `staff.sections.field.linkHref` | Link address | Staff page, label of a new banner's or pop-up's link address. |  |
-| `staff.sections.field.starts` | Starts (optional) | Staff page, label of when a new banner or pop-up starts showing. |  |
-| `staff.sections.field.ends` | Ends (optional) | Staff page, label of when a new banner or pop-up stops showing. |  |
 | `staff.sections.add.button` | Add Section | Staff page, button that adds a section. |  |
 | `staff.sections.done.add` | Section added. | Staff page, said after a section is added. |  |
 | `staff.sections.done.copy` | Section copied. | Staff page, said after a section is copied. |  |
@@ -1541,12 +1520,8 @@ the site adds the markup.
 | `staff.sections.error.linked` | A link on the site lands on this section. Change that link first. | Staff page, a section a link lands on. |  |
 | `staff.sections.error.words` | Write the words with no links and no < or > marks, up to 2,000 characters a paragraph. | Staff page, refused words for a new section. |  |
 | `staff.sections.error.title` | Keep the heading to 120 characters, with no links and no < or > marks. | Staff page, a refused heading for a new section. |  |
-| `staff.sections.error.notice` | This page already has one of those. Edit the one it has. | Staff page, a banner or pop-up added to a page that already has one. |  |
-| `staff.sections.error.link` | A link needs both its words and an address that starts with https:// or /. | Staff page, a refused link for a new banner or pop-up. |  |
-| `staff.sections.error.window` | Check the start and end: the end must be after the start. | Staff page, a refused start or end for a new banner or pop-up. |  |
 | `staff.sections.error.changed` | The page changed in a way this cannot take. Reload this page and try again. | Staff page, a section change the page can no longer take. |  |
 | `staff.sections.kind.announcement` | Announcement strip | Staff page, kind of section in a page's list of sections. |  |
-| `staff.sections.kind.popup` | Pop-up | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.hero` | Hero | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.schedule` | Event timetable | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.program` | Program section | Staff page, kind of section in a page's list of sections. |  |
@@ -1949,7 +1924,7 @@ the site adds the markup.
 | `search.kind.question` | Question — opens the answer on its page | On the search page: the label on a result that is a question, above its wording. |  |
 | `search.scope` | This searches the words on this website’s pages and its resources. Resources also have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (88)
+### Explore Campus (93)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1998,6 +1973,11 @@ the site adds the markup.
 | `explore.bus.looking` | Looking up the addresses… | On the Bus Route Explorer: the status while addresses are being placed. |  |
 | `explore.bus.lookingCount` | Looking up address {{n}} of {{total}}… | On the Bus Route Explorer: the status while each address is being placed, when more than one address was given. | `{{n}}` `{{total}}` |
 | `explore.bus.working` | Working out the bus routes… | On the Bus Route Explorer: the status while the comparison runs. |  |
+| `explore.bus.doneOne` | Bus results are ready for 1 address. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes for one placed address. It is not shown as text. |  |
+| `explore.bus.doneAll` | Bus results are ready for {{n}} addresses. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and every address was placed. It is not shown as text. | `{{n}}` |
+| `explore.bus.doneSome` | Bus results are ready for {{placed}} of {{total}} addresses. The rest could not be placed — each one's card says what to check. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and at least one address could not be placed. It is not shown as text. | `{{placed}}` `{{total}}` |
+| `explore.bus.doneNone` | None of the {{total}} addresses could be placed. Each result card says what to check. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and no address could be placed. It is not shown as text. | `{{total}}` |
+| `explore.bus.doneNoneOne` | The address could not be placed. The result card says what to check. | On the Bus Route Explorer: the screen-reader announcement when the address lookup finishes and the one address could not be placed. It is not shown as text. |  |
 | `explore.bus.notFound` | No match near Madison for “{{q}}”. Add a street number and street in Madison and try again. | On the Bus Route Explorer: when an address cannot be placed. | `{{q}}` |
 | `explore.bus.lookupFailed` | The address lookup is not answering just now, so “{{q}}” could not be placed. Try again. | On the Bus Route Explorer: when the address lookup service itself fails while placing an address — the address the visitor typed is not the problem. | `{{q}}` |
 | `explore.bus.outsideArea` | “{{q}}” matched {{place}}, which is outside the Madison area this explorer covers. Check the address and try again. | On the Bus Route Explorer: when an address resolves to a place outside the area the comparison covers, so no comparison is run for it. | `{{q}}` `{{place}}` |
