@@ -184,3 +184,12 @@ test("WF89-88: the versions list says how much each version carries", async () =
   assert.ok(list[0].words >= 1, "and that count is not the empty revision's zero");
   assert.equal(list[0].structure, !!revision.structure, "the list's structure flag is the revision's own");
 });
+
+test("Q-1407: a delivery-detail response lands only in the dialog opening that asked for it, and a sections response for a previous page selection is rejected", () => {
+  const src = read("src/client/staff.js");
+  const detail = src.slice(src.indexOf("async function loadDeliveryDetail"), src.indexOf("function deliveryDetailView"));
+  assert.match(detail, /if \(!detailBox \|\| detailBox\.form !== f\) return;/, "the delivery response checks the dialog still shows the form it was fetched for");
+  const sections = src.slice(src.indexOf("function sectionsBox"), src.indexOf("function pagesSection"));
+  assert.match(sections, /const asked = page;/, "the sections load captures the page it asked for");
+  assert.match(sections, /if \(page !== asked\) return;/, "a sections response for a previous selection is discarded before it is assigned or drawn");
+});
