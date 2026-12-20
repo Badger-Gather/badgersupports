@@ -81,6 +81,38 @@ function parseRedirects() {
 
 const matches = (pattern, p) => (pattern.endsWith("*") ? p.startsWith(pattern.slice(0, -1)) : p === pattern);
 
+/* A served file must be the directory itself or inside it at a path boundary: a raw
+   startsWith(DIST) also passes a sibling whose name merely begins with the same
+   characters (a dist-evil folder), which is how the static route read files
+   outside dist/. */
+export function insideDir(dir, file) {
+  return file === dir || file.startsWith(dir + path.sep);
+}
+
+/* The largest body the adapter will buffer for /api/: the application ceilings are
+   64 KB for JSON (netlify/lib/http.mjs MAX_BODY) and 3 MB for a file upload
+   (src/shared/forms.mjs), so 8 MiB covers a multipart upload with room to spare
+   while still refusing an unbounded stream before routing, auth or any
+   application limit runs. */
+export const MAX_API_BODY = 8 * 1024 * 1024;
+
+/* Buffer one /api/ request body with a ceiling: a declared length over the ceiling
+   is refused before a byte is read, and a stream that grows past it is refused as
+   soon as it does, never after Buffer.concat of an unbounded body. Throws an
+   error carrying status 413; the caller answers with that status. */
+export async function collectApiBody(req, max = MAX_API_BODY) {
+  const declared = Number(req.headers?.["content-length"] || 0);
+  if (declared > max) { const e = new Error("request body too large"); e.status = 413; throw e; }
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > max) { const e = new Error("request body too large"); e.status = 413; throw e; }
+    chunks.push(c);
+  }
+  return Buffer.concat(chunks);
+}
+
 async function standIns() {
   const { default: sharp } = await import("sharp");
   const flat = () => sharp({ create: { width: 16, height: 12, channels: 3, background: { r: 200, g: 200, b: 200 } } });
@@ -99,12 +131,16 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
   const stand = media ? null : await standIns();
 
   const server = http.createServer(async (req, res) => {
-    const u = new URL(req.url, `http://${req.headers.host}`);
     try {
+      // Inside the try on purpose: a malformed Host header makes this URL
+      // construction throw, and outside the try that rejection killed the
+      // whole server process.
+      const u = new URL(req.url, `http://${req.headers.host}`);
       if (u.pathname.startsWith("/api/")) {
-        const chunks = [];
-        for await (const c of req) chunks.push(c);
-        const request = new Request(u, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks) });
+        let body;
+        try { body = await collectApiBody(req); }
+        catch (e) { if (e?.status === 413) { res.writeHead(413); res.end(); req.destroy(); return; } throw e; }
+        const request = new Request(u, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
         const response = await handle(request, { ip: req.socket.remoteAddress });
         const headers = Object.fromEntries(response.headers);
         if (headers.location) headers.location = netlifyLocation(u.search, response.status, headers.location);
@@ -127,7 +163,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
       const r = redirects.get(pathname) || redirects.get(pathname.replace(/\/$/, ""));
       if (r) { res.writeHead(r.status, { location: r.to }); res.end(); return; }
       let file = path.join(DIST, pathname);
-      if (!file.startsWith(DIST)) { res.writeHead(400); res.end(); return; }
+      if (!insideDir(DIST, file)) { res.writeHead(400); res.end(); return; }
       if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
       let status = 200;
       if (!fs.existsSync(file)) {
@@ -153,6 +189,11 @@ if (isDirect(import.meta.url)) {
   const today = arg("today") || null;
   const media = !process.argv.includes("--no-media");
   if (arg("connect")) useLocalConnect(arg("connect"));
+  // Without --connect the rig talks to no Connect at all (the local-only
+  // guarantee in the header): an inherited CONNECT_URL from the environment
+  // of the caller is cleared, never left active and reported as the Connect
+  // this rig uses.
+  else delete process.env.CONNECT_URL;
   if (!process.argv.includes("--no-build")) {
     const { build } = await import("./build.mjs");
     const r = await build({ today, media });
