@@ -22,6 +22,9 @@ test("the one inline script is the one the policy allows, and nothing styles inl
   const hash = crypto.createHash("sha256").update(INLINE_JS).digest("base64");
   assert.match(read("_headers"), new RegExp(`script-src 'self' 'sha256-${hash.replace(/[+/]/g, "\\$&")}'`));
   assert.match(read("_headers"), /style-src 'self';/);
+  const delivered = read("index.html").match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(delivered, "the home page delivers an inline script");
+  assert.equal(crypto.createHash("sha256").update(delivered[1]).digest("base64"), hash, "the script the policy allows is the script the page actually delivers");
   for (const p of pages()) {
     const html = read(p);
     assert.doesNotMatch(html, /\sstyle="/, `${p} has a style attribute`);

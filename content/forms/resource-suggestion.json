@@ -16,7 +16,7 @@
         {
           "id": "name",
           "type": "short",
-          "label": "Your Name",
+          "label": "Resource Name",
           "required": true,
           "maxLength": 200
         },

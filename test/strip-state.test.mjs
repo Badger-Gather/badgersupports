@@ -49,16 +49,39 @@ test("a page with no announcement strip has no flagged entries", async () => {
   assert.ok(entries.every((e) => e.strip === undefined), "none is flagged");
 });
 
+test("the strip's date entries stand among its entries, each carrying the flag", async () => {
+  const entries = await editSource(stripPage.id);
+  for (const e of entries) {
+    if (e.target.startsWith(PREFIX)) assert.equal(e.strip, true, `every strip entry carries the flag: ${e.target}`);
+  }
+  const dates = entries.filter((e) => e.target.startsWith(PREFIX) && e.kind === "date");
+  assert.ok(dates.length, "the strip has date entries among its values");
+  assert.ok(dates.some((e) => e.target === `${PREFIX}endsOn`), "the strip's end date is one of them");
+  for (const e of dates) assert.equal((await editEntry(e.target)).strip, true, `${e.target}: the date entry read on its own carries the flag`);
+});
+
 test("one entry read back after a save keeps the flag, and the flag is the only addition", async () => {
   const before = await editEntry(TEXT);
   assert.equal(before.strip, true);
-  const { strip, ...rest } = before;
-  assert.ok(rest.target === TEXT && typeof rest.current === "string", "the rest of the entry is the usual shape");
+  assert.deepEqual(Object.keys(before).sort(), ["current", "original", "shown", "strip", "target", "waiting", "where"],
+    "an unsaved strip entry's full shape: the word, its three states, its section, and the flag — nothing else");
+  assert.equal(before.shown, before.original, "an unsaved word shows as the files hold it");
+  assert.equal(before.current, before.original, "and stands as its current value");
+  assert.equal(before.waiting, false, "nothing waits on an unsaved entry");
+  assert.equal(before.where, "Announcement strip", "the entry names its section");
   const neighbour = (await editSource(stripPage.id)).find((e) => e.target.startsWith(`page:${stripPage.id}:`) && !e.target.startsWith(PREFIX));
   assert.equal((await editEntry(neighbour.target)).strip, undefined, "a neighbouring section's entry has no flag");
   const who = { sub: "fictional-editor", name: "Fictional Editor" };
   const now = await editEntry(ENABLED);
-  await saveEdit(who, { target: ENABLED, expected: now.current, value: now.current === "false" ? "true" : "false" });
+  const flipped = now.current === "false" ? "true" : "false";
+  await saveEdit(who, { target: ENABLED, expected: now.current, value: flipped });
+  const after = await editEntry(ENABLED);
+  assert.equal(after.current, flipped, "the saved switch value is what a fresh read of the entry returns");
+  assert.deepEqual(Object.keys(after).sort(), ["at", "by", "current", "kind", "original", "shown", "strip", "target", "waiting"],
+    "a saved strip entry's full shape: the value fields, its kind, the flag, and who saved it when — nothing else");
+  assert.equal(after.kind, "boolean", "the switch entry keeps its kind");
+  assert.equal(after.by, "Fictional Editor", "the saved entry names its saver");
+  assert.equal(after.waiting, true, "the saved value waits: no published revision carries it yet");
   assert.equal((await editEntry(TEXT)).strip, true, "still flagged after the switch is saved");
-  assert.equal((await editEntry(ENABLED)).strip, true, "the switch entry itself is flagged");
+  assert.equal(after.strip, true, "the switch entry itself is flagged");
 });

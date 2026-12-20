@@ -6537,7 +6537,7 @@
     },
     "rights.mail.copy.intro": {
       "group": "forms",
-      "text": "You asked for a copy of the records associated with your email address. Here is everything this website holds that is tied to that address.",
+      "text": "You asked for a copy of the records associated with your email address. Here are the form answers this website holds that are tied to that address. Files you sent with a form are listed by name; the files themselves are not attached.",
       "where": "The records copy email, under its heading."
     },
     "rights.mail.copy.formLine": {
@@ -6552,7 +6552,7 @@
     },
     "rights.mail.copy.end": {
       "group": "forms",
-      "text": "That is everything this website holds under your email address.",
+      "text": "Those are the form answers this website holds under your email address, with any files listed by name only.",
       "where": "The records copy email, its last line."
     },
     "rights.mail.done.subject": {

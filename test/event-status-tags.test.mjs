@@ -68,6 +68,13 @@ test("the status gate stands: both tags hidden until a state class shows one", (
     "a state rule shows Happening Now on a happening row");
   assert.ok(all.some((r) => selectorsOf(r.sel).some((s) => s.includes(".is-past") && s.includes(".ended-tag")) && setsDisplay(r.body)),
     "a state rule shows Ended on a past row");
+  /* The cancelled tag has no CSS gate: it is revealed at render, standing only on a
+     cancelled row (src/render/event-status.mjs), and carries its own style rule. */
+  const statusSrc = fs.readFileSync(path.join(ROOT, "src", "render", "event-status.mjs"), "utf8");
+  const condAt = statusSrc.indexOf('row?.cancelled || row?.status === "cancelled"');
+  const tagAt = statusSrc.indexOf('class="cancelled-tag"');
+  assert.ok(condAt > -1 && tagAt > condAt, "the cancelled tag renders only when the row is cancelled");
+  assert.ok(all.some((r) => selectorsOf(r.sel).includes(".cancelled-tag")), "the stylesheet carries the cancelled tag's own rule");
 });
 
 test("no blanket span rule reaches the status tags in a container that holds them", () => {
@@ -75,7 +82,7 @@ test("no blanket span rule reaches the status tags in a container that holds the
   for (const r of all) {
     if (!setsDisplay(r.body)) continue;
     for (const sel of selectorsOf(r.sel)) {
-      if (!/(?:^|\s|>)span$/.test(sel)) continue; // only a bare span element is a blanket rule
+      if (!/(?:^|\s|>)span(?::not\([^)]*\))*$/.test(sel)) continue; // a bare span element is a blanket rule, with or without :not(...) exclusions after it
       const containers = TAG_CONTAINERS.filter((c) => sel.includes(`.${c}`));
       if (!containers.length) continue;
       const missing = TAGS.filter((t) => !sel.includes(`:not(.${t})`));

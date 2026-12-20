@@ -75,7 +75,7 @@ test("a broken record is refused, naming what is wrong", () => {
   assert.ok(bad({ photos: ["m-no-such-photo"] }).some((p) => p.includes("m-no-such-photo")), "a photo the library does not hold");
   assert.ok(bad({ place: "no-such-room" }).some((p) => p.includes("no-such-room")), "a room that is not published");
   assert.ok(bad({ path: "initiatives/open-house" }).some((p) => p.includes("path")), "an address without its slashes");
-  assert.ok(bad({ id: "open-house-2", path: "/initiatives/open-house/" }).length >= 0, "shape alone is fine");
+  assert.deepEqual(bad({ id: "open-house-2", path: "/initiatives/open-house/" }), [], "shape alone is fine: a record of a valid shape produces no problems");
 });
 
 const fictional = (over = {}) => ({ schema: "bss.hubevent/1", id: "spring-open-house", path: "/initiatives/spring-open-house/",

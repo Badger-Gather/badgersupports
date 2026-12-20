@@ -369,3 +369,25 @@ test("the page draws at its unadvertised address, is never indexed, and the addr
   walk(ROOT);
   assert.deepEqual(hits, [], `the unadvertised segment appears only in rights.mjs (found: ${hits.join(", ")})`);
 });
+
+test("the records copy lead and closing line name what the copy actually carries (Q-1445)", () => {
+  const doc = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "text.json"), "utf8"));
+  const texts = doc.texts || doc.entries || doc;
+  const entry = (key) => {
+    const find = (o) => {
+      if (!o || typeof o !== "object") return null;
+      if (o[key] && typeof o[key] === "object" && typeof o[key].text === "string") return o[key].text;
+      for (const v of Object.values(o)) { const r = find(v); if (r !== null) return r; }
+      return null;
+    };
+    return find(texts);
+  };
+  const intro = entry("rights.mail.copy.intro");
+  const end = entry("rights.mail.copy.end");
+  assert.ok(intro && end, "both copy lines exist");
+  assert.doesNotMatch(intro, /everything this website holds/, "the lead must not promise the files themselves, which are not attached");
+  assert.doesNotMatch(end, /everything this website holds/, "the closing line must not promise the files themselves, which are not attached");
+  assert.match(intro, /listed by name/, "the lead says files are listed by name");
+  assert.match(intro, /not attached/, "the lead says the files themselves are not attached");
+  assert.match(end, /listed by name only/, "the closing line repeats that files are names only");
+});

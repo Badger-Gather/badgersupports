@@ -12,6 +12,9 @@ import { freshServer, post, ORIGIN } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { q } from "../netlify/lib/db.mjs";
 import { currentRevision, editorNotesGet, editorCopiedGet } from "../netlify/lib/published.mjs";
+import { build } from "../ops/build.mjs";
+import { useContent } from "../netlify/lib/content.mjs";
+import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -88,16 +91,22 @@ test("a note is created with its author, read back by another editor, and change
 test("a stale version is refused with the document as it stands, and drops nothing", async () => {
   await freshServer();
   const robin = await session(["site.edit"]);
-  await send("/api/staff/notes/save", { version: 0, ...NOTE }, robin);
+  const first = await (await send("/api/staff/notes/save", { version: 0, ...NOTE }, robin)).json();
+  const firstNote = first.notes[0];
   const stale = await send("/api/staff/notes/save", { version: 0, ...NOTE, text: "A second editor, writing from the first read." }, robin);
   assert.equal(stale.status, 409);
   const body = await stale.json();
   assert.equal(body.error, "notes.conflict");
   assert.equal(body.version, 1);
   assert.equal(body.notes.length, 1, "the refusal carries the list as it stands, and the first note survives");
+  assert.deepEqual(body.notes.map((n) => [n.id, n.text]), [[firstNote.id, NOTE.text]], "the note that survives the conflict is the first editor's note, word for word");
   const retry = await send("/api/staff/notes/save", { version: body.version, ...NOTE, text: "A second editor, writing from the first read." }, robin);
   assert.equal(retry.status, 200);
-  assert.equal((await retry.json()).notes.length, 2);
+  const retried = await retry.json();
+  assert.equal(retried.notes.length, 2);
+  assert.deepEqual(retried.notes.map((n) => n.text), [NOTE.text, "A second editor, writing from the first read."], "the retry adds the second editor's note beside the first, neither replacing the other");
+  assert.equal(retried.notes[0].id, firstNote.id, "the first note keeps its id through the retry");
+  assert.ok(retried.notes[1].id && retried.notes[1].id !== firstNote.id, "and the retried note is a note of its own");
 });
 
 test("a note that is not shaped like a note is refused", async () => {
@@ -145,12 +154,35 @@ test("remove takes one note; clear takes the cleared, or all", async () => {
 
 test("notes are kept beside the published revision, never in it, and reach no visitor", async () => {
   await freshServer();
+  const out = path.join(ROOT, "local/test-build-notes");
+  await build({ out, serverDir: path.join(out, "_server"), media: false, today: "2026-10-20", edits: {} });
+  useContent(JSON.parse(fs.readFileSync(path.join(out, "_server/server.json"), "utf8")));
+  useDist(out);
   const robin = await session(["site.edit"]);
-  await send("/api/staff/notes/save", { version: 0, ...NOTE }, robin);
+  const secret = "A note only editors should ever see.";
+  const made = await (await send("/api/staff/notes/save", { version: 0, ...NOTE, text: secret }, robin)).json();
+  const note = made.notes[0];
   assert.equal(await currentRevision(), null, "writing a note publishes nothing");
   const doc = await editorNotesGet();
   assert.equal(doc.schema, "bss.notes/1");
   assert.equal(doc.notes.length, 1);
+  /* Publish a revision the way an editor does, then read the revision and a visitor's page:
+     the note stands beside neither. */
+  const source = await (await get("/api/staff/edit/source?page=pg-home", robin)).json();
+  const hero = source.entries.find((e) => e.target === "page:pg-home:b-home-hero/title");
+  assert.ok(hero, "the home page's title can be edited");
+  const saved = await send("/api/staff/edit/save", { target: hero.target, expected: hero.current, value: "Words a visitor may see" }, robin);
+  assert.equal(saved.status, 200);
+  const revision = await currentRevision();
+  assert.equal(revision.n, 1, "the edit is the published revision");
+  assert.ok(!JSON.stringify(revision).includes(secret), "the published revision carries no note's words");
+  assert.ok(!JSON.stringify(revision).includes(note.id), "and no note's id");
+  const page = await handlePage(new Request(ORIGIN + "/", { headers: { accept: "text/html" } }), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") });
+  assert.equal(page.status, 200, "a visitor's home page answers");
+  const shown = await page.text();
+  assert.ok(shown.includes("Words a visitor may see"), "the page carries the published words");
+  assert.ok(!shown.includes(secret), "and no note's words reach the visitor");
+  assert.ok(!shown.includes(note.id), "and no note's id");
   /* The only code that can ask for the notes is the edit tool's: no renderer, page script or
      other client file names the endpoints, so no signed-out page can carry a note. */
   const hits = [];
@@ -240,4 +272,9 @@ test("a marker names only notes the document holds, and a later copy replaces it
   const again = await send("/api/staff/notes/copied", { copied: {} }, robin);
   assert.equal(again.status, 200);
   assert.deepEqual((await again.json()).copied, {}, "copying with no open notes leaves an empty marker");
+  const readBack = await (await get("/api/staff/notes", robin)).json();
+  assert.deepEqual(readBack.copied, {}, "and a later read of the list returns that empty marker, not the one it replaced");
+  const storedBack = await editorCopiedGet(copiedKeyOf("fictional-robin"));
+  assert.equal(storedBack.schema, "bss.notes-copied/1");
+  assert.deepEqual(storedBack.copied, {}, "and the stored record reads back empty too");
 });

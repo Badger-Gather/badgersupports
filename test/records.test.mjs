@@ -168,7 +168,11 @@ test("a write-back that cannot write a record stops loudly, writes nothing, and 
   put("content/records.json", bad);
   assert.throws(() => writeBack({ root }), /step "s-gone"/);
   assert.ok(fs.existsSync(path.join(root, "content/records.json")), "the records file is kept, so the step can be run again");
-  assert.equal(readTree(root).places["room-a"].name, "Room A", "and no file was written");
+  const tree = readTree(root);
+  assert.equal(tree.site.name, "Old Name", "the settings file was not written");
+  assert.deepEqual(tree.mood.moods, MOOD.moods, "the feeling check-in's file was not written");
+  assert.equal(tree.places["room-a"].name, "Room A", "the room's file was not written");
+  assert.equal(tree.hub.events[0].title, "Picnic", "and the events file was not written — every destination stands as it was");
   assert.throws(() => writeBack({ root: path.join(root, "elsewhere") }), /no records file|ENOENT/, "a missing records file is named too");
 });
 

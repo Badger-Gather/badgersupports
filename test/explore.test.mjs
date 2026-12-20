@@ -52,7 +52,7 @@ const kb = (extra) => ({
 const EXPORT = [
   structuredClone(own),
   kb({ status: "approved" }),
-  kb({ id: "kb-unapproved", status: "submitted" }),
+  { ...kb({ status: "submitted" }), id: "kb-unapproved" },
   { ...structuredClone(own), id: "own-marked", name: "Own Marked Resource", source: { kind: "badger-supports", status: "approved", reviewedAt: "2026-09-01" } },
 ];
 

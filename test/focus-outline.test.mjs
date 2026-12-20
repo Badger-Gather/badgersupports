@@ -42,5 +42,6 @@ test("the announcement targets a script focuses wear no ring", () => {
 test("keyboard focus keeps its ring: the :focus-visible rules stand", () => {
   const css = allCss();
   assert.match(css, /:focus-visible\s*\{\s*outline: 3px solid var\(--focus-ring\)/, "the global keyboard ring in base.css");
-  assert.match(css, /\.field input:focus-visible/, "the form fields' keyboard ring in forms.css");
+  const field = css.match(/\.field input:focus-visible[^,{]*,[^{]*\{([^}]*)\}/)?.[1] || "";
+  assert.match(field, /outline:\s*3px solid var\(--focus-ring\)/, "the form fields' rule in forms.css lays the keyboard ring on, not just names the selector");
 });
