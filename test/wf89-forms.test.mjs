@@ -103,3 +103,17 @@ test("Q-1404: a cleared file selection cancels a queued Send, and the confirmati
   assert.match(src, /const submitted = \{ answers: check\.answers, fileWords: \{\} \};/, "the snapshot is taken at Send, from the validated answers");
   assert.match(src, /done\(form, def, body\.ref, submitted\);/, "and handed to the confirmation");
 });
+test("Q-1405: step counts agree, a draft clear refreshes ranks, upload clears drop the file name, a closed form keeps Send disabled, hidden questions lose their errors, and the state check is bounded", () => {
+  const src = fs.readFileSync(new URL("../src/client/form.js", import.meta.url), "utf8");
+  assert.match(src, /const total = ids\.length;/, "the step label counts the standing steps");
+  assert.doesNotMatch(src, /const total = sections\.length \+ 1;/, "not every section the form carries");
+  const clear = src.slice(src.indexOf("clear.addEventListener"), src.indexOf("return { save, restore, drop: store.drop }"));
+  assert.match(clear, /rankSync\(form\);/, "the draft clear re-runs the rank sync");
+  assert.match(src, /delete box\.dataset\.fileName;/, "clearing the upload id clears the review file name");
+  assert.match(src, /sending = false; if \(!closed\) submit\.disabled = false;/, "a failed send does not re-enable a closed form");
+  assert.match(src, /if \(!closed\) submit\.disabled = false;\s*\n\s*sayStatus\(""\);/, "nor does an answered one");
+  assert.match(src, /for \(const \{ q \} of allQuestions\(def\)\) if \(!vis\.questions\.has\(q\.id\)\) clearFieldError\(form, def, q\.id\);/, "a question this pass hides loses its error");
+  const check = src.slice(src.indexOf("const checkState"), src.indexOf("// \"Wait for your file\""));
+  assert.match(check, /signal: limit\.signal/, "the state check runs under the deadline");
+  assert.match(check, /finally \{ limit\.clear\(\); \}/, "through the reading of the answer");
+});

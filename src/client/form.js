@@ -43,6 +43,9 @@ function jsonBody(form) {
 
 function applyVisibility(form, def) {
   const vis = visibility(def, validateAnswers(def, rawFrom(form, def)).answers);
+  /* An error belongs to a question the visitor can see: one that this pass hides
+     loses the error drawn for it, summary entry included (Q-1405). */
+  for (const { q } of allQuestions(def)) if (!vis.questions.has(q.id)) clearFieldError(form, def, q.id);
   for (const sec of form.querySelectorAll("[data-section]")) {
     const show = vis.sections.has(sec.dataset.section);
     sec.hidden = !show;
@@ -214,7 +217,10 @@ function makeStepper(form, def) {
     current = id;
     const ids = steps();
     const at = ids.indexOf(id);
-    const total = sections.length + 1;
+    /* The label and the bar count the same steps (Q-1405): the steps standing —
+       the visible sections and the review — not every section the form carries,
+       hidden ones included. */
+    const total = ids.length;
     for (const s of sections) {
       s.el.classList.toggle("is-current", s.id === id);
       const i = ids.indexOf(s.id);
@@ -565,6 +571,10 @@ function formDraft(form, def) {
     store.drop();
     held = false;
     show();
+    /* The wipe emptied the rank selects by hand, which fires no change: the ranks
+       they had taken stay disabled in the other rows until the sync reads the
+       cleared controls again (Q-1405). */
+    rankSync(form);
     applyVisibility(form, def);
     if (status) { status.textContent = t("form.draft.cleared"); status.classList.remove("is-error"); }
   });
@@ -627,14 +637,19 @@ function enhance(form, { started = false } = {}) {
   /* The answer's fingerprint rides back to the idle rhythm (idle-poll.js): the
      state and the version are the whole of what this check can learn. */
   const checkState = async () => {
+    /* The state check runs under the shared deadline, through the reading of the
+       answer as well as its arrival: the idle rhythm waits on this poll, so a
+       check that hangs would hold every later one behind it (Q-1405). */
+    const limit = deadline();
     try {
-      const res = await fetch(`/api/forms/${key}/state`, { headers: { accept: "application/json" }, cache: "no-store" });
+      const res = await fetch(`/api/forms/${key}/state`, { headers: { accept: "application/json" }, cache: "no-store", signal: limit.signal });
       const s = await res.json();
       if (s.state === "closed") close(s.closedMessage || "");
       // Newer questions than this page has: say so now, and Send brings them in with the answers kept.
       else if (s.version && s.version !== def.version) notice(form, t("form.updated.title"), t("form.updated.ahead"));
       return `${s.state}|${s.version}`;
     } catch { /* offline: the server still decides at Send */ return null; }
+    finally { limit.clear(); }
   };
 
   // "Wait for your file" goes once nothing is going up, so it never outlasts the upload it meant.
@@ -728,7 +743,7 @@ function enhance(form, { started = false } = {}) {
       body = await res.json();
     } catch {
       sayStatus(t("form.status.network"), true);
-      sending = false; submit.disabled = false;
+      sending = false; if (!closed) submit.disabled = false;
       return;
     } finally { limit.clear(); }
     sending = false;
@@ -738,7 +753,9 @@ function enhance(form, { started = false } = {}) {
       done(form, def, body.ref, submitted);
       return;
     }
-    submit.disabled = false;
+    /* A state check may have closed the form while this send was in flight: its
+       Send stays disabled, as close() left it (Q-1405). */
+    if (!closed) submit.disabled = false;
     sayStatus("");
     if (body.error === "form.closed") { close(body.closedMessage || ""); return; }
     if (body.error === "answers.invalid") {
@@ -747,7 +764,7 @@ function enhance(form, { started = false } = {}) {
       // An upload the server no longer has is chosen again from scratch.
       for (const [id, code] of Object.entries(body.errors || {})) {
         const box = code === "file-missing" && form.querySelector(`[data-upload="${id}"]`);
-        if (box) { box.querySelector("[data-file-id]").value = ""; box.querySelector("[data-file]").value = ""; box.querySelector("[data-upload-status]").textContent = ""; }
+        if (box) { box.querySelector("[data-file-id]").value = ""; box.querySelector("[data-file]").value = ""; box.querySelector("[data-upload-status]").textContent = ""; delete box.dataset.fileName; }
       }
       showErrors(form, def, body.errors || {});
       return;
