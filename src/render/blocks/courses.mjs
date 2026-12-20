@@ -12,19 +12,24 @@
    grades or enrollment state, and nothing a visitor chooses is sent anywhere
    (src/client/courses.js filters in the page).
 
-   The page carries the first courses of each group; the whole catalogue rides in a data
-   file the build writes beside the page (courses-data.json, registered with ctx.defer),
-   and the script fetches it when the visitor first opens, scrolls to or filters the list —
-   the site search's pattern (src/render/blocks/sitesearch.mjs). The cards in the file are
-   drawn by the same courseCard as the ones on the page, so a card is written once. Without
-   a script the first courses of each group show, under the count of the whole catalogue.
+   The page carries the first courses of each group; the catalogue rides in data files
+   the build writes beside the page, split per interest at build time (Q-1331): one file
+   per interest under courses-data/ (registered with ctx.defer), and courses-data.json
+   itself a slim search index — every course's searchable words and open flag once, with
+   each interest naming its file and the catalogue positions of its courses. The script
+   fetches only the file of the interest the visitor opens, plus the index when they
+   search — the site search's pattern (src/render/blocks/sitesearch.mjs). The cards in
+   the files are drawn by the same courseCard as the ones on the page, so a card is
+   written once. Without a script the first courses of each group show, under the count
+   of the whole catalogue.
 
    The redesign (approved 15 Nov 2026) turns the interests into the page's front door:
    one tile per interest — its name, how many courses it holds, and the way in — with the
    first interest open beneath them. Availability (all, available, recently offered) and
    the search narrow inside the open interest, so the two old standing groups became a
-   filter over one list, and the data file's groups are the interests themselves
-   (bss.courses-data/2). A card carries data-open when its course has a published term,
+   filter over one list, and the data files' groups are the interests themselves
+   (per-interest files, bss.courses-group/1; the index is bss.courses-data/3). A card
+   carries data-open when its course has a published term,
    which is all the availability filter reads.
 
    Only one interest is rendered at a time, in steps: the open interest shows its first
@@ -80,12 +85,22 @@ export default {
       .filter((i) => i.list.length);
     const first = interests[0];
     const countWords = (n) => (n === 1 ? ctx.t("classes.count.one") : ctx.t("classes.count.all", { n }));
-    /* The whole catalogue, held back for the script to fetch on first use: one group per
-       interest, its cards drawn by the same hand as the page's. A course under two
-       interests rides in both groups — the union of the groups is the catalogue. */
+    /* The catalogue, held back for the script to fetch on first use, split per interest:
+       one file per interest under courses-data/, its cards drawn by the same hand as the
+       page's, and courses-data.json a slim search index over the same courses. A course
+       under two interests rides in both group files — the union of the groups is the
+       catalogue; in the index it stands once, and each interest names its courses by
+       their catalogue positions, in the same order as its file's cards. */
+    const at = new Map(all.map((c, ix) => [c, ix]));
+    for (const i of interests) {
+      ctx.defer({
+        file: `courses-data/${i.id}-data.json`,
+        body: JSON.stringify({ schema: "bss.courses-group/1", id: i.id, label: i.label, count: i.list.length, cards: i.list.map((c) => String(courseCard(c, ctx))) }) + "\n",
+      });
+    }
     ctx.defer({
       file: "courses-data.json",
-      body: JSON.stringify({ schema: "bss.courses-data/2", total: all.length, groups: interests.map((i) => ({ id: i.id, label: i.label, count: i.list.length, cards: i.list.map((c) => String(courseCard(c, ctx))) })) }) + "\n",
+      body: JSON.stringify({ schema: "bss.courses-data/3", total: all.length, courses: all.map((c) => [`${c.subject} ${c.number} ${c.title}`, c.open ? 1 : 0]), groups: interests.map((i) => ({ id: i.id, label: i.label, count: i.list.length, file: `courses-data/${i.id}-data.json`, entries: i.list.map((c) => at.get(c)) })) }) + "\n",
     });
     const updated = ctx.data.coursesUpdated;
     return html`<section class="courses band" aria-labelledby="${b.id}-h" data-block="${b.id}" data-courses data-courses-src="${ctx.path || ""}courses-data.json"><div class="wrap">
