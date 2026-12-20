@@ -123,10 +123,18 @@ export async function startSignIn(req) {
     await q("DELETE FROM auth_starts WHERE expires_at < now() - interval '1 day'");
     await q("DELETE FROM staff_sessions WHERE expires_at < now()");
   }
-  await q(`INSERT INTO auth_starts (state_hash, verifier, nonce, return_to, expires_at)
-           VALUES ($1, $2, $3, $4, now() + ($5::int * interval '1 minute'))`,
-    [sha256Hex(state), verifier, nonce, back, START_MINUTES]);
-  const fragment = new URLSearchParams({ client: CLIENT_ID, state, challenge: sha256B64u(verifier), redirect: callbackUrl(req), nonce });
+  /* Q-1471 (T14-M6): the session this sign-in replaces is bound to the start itself, hashed
+     as the session table keys it. The callback's cross-site return does not reliably carry
+     the SameSite=Lax session cookie (the H-C3 note below), so finishSignIn cannot count on
+     finding the old session in its cookie jar; the start row is what carries it. */
+  const prev = readCookies(req)[names(req).session];
+  await q(`INSERT INTO auth_starts (state_hash, verifier, nonce, return_to, expires_at, prev_session_hash)
+           VALUES ($1, $2, $3, $4, now() + ($5::int * interval '1 minute'), $6)`,
+    [sha256Hex(state), verifier, nonce, back, START_MINUTES, prev ? sha256Hex(prev) : null]);
+  /* Q-1471 (T14-M7): max_age=0 asks Connect to authenticate the person now, not to reuse the
+     authentication behind its existing session. Without it the note's auth_time can be hours
+     old on arrival, and the replacement session fails the publish freshness gate at once. */
+  const fragment = new URLSearchParams({ client: CLIENT_ID, state, challenge: sha256B64u(verifier), redirect: callbackUrl(req), nonce, max_age: "0" });
   /* The platform keeps a request's query on a redirect whose address has none of its own
      (ops/dev-server.mjs, netlifyLocation), so an address without a query would carry the visitor's
      own ?return= on to Connect exactly as sent — any length, any value — where it lands in Connect's
@@ -182,7 +190,7 @@ export async function finishSignIn(req) {
   // Spent in the statement that reads it: a second use of the same state finds nothing.
   const start = await one(`UPDATE auth_starts SET used_at = now()
                             WHERE state_hash = $1 AND used_at IS NULL AND expires_at > now()
-                        RETURNING verifier, nonce, return_to`, [sha256Hex(state)]);
+                        RETURNING verifier, nonce, return_to, prev_session_hash`, [sha256Hex(state)]);
   if (!start) throw new HttpError(400, "auth.expired");
   let who;
   try {
@@ -202,11 +210,14 @@ export async function finishSignIn(req) {
      are one statement when the browser brought an old session cookie — the delete rides
      the insert's WITH, so the callback pays one trip for the pair instead of two. With
      no old cookie there is nothing to delete and the insert stands alone, as before. */
-  if (jar[n.session]) {
+  /* The old session to end is the one bound at the start (T14-M6); the cookie is only the
+     fallback for a start that carried none. */
+  const oldHash = start.prev_session_hash || (jar[n.session] ? sha256Hex(jar[n.session]) : null);
+  if (oldHash) {
     await q(`WITH gone AS (DELETE FROM staff_sessions WHERE id_hash = $8)
              INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
              VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
-      [...newSession, sha256Hex(jar[n.session])]);
+      [...newSession, oldHash]);
   } else {
     await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
              VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
@@ -237,12 +248,47 @@ function rememberDead(hash) {
   deadSessions.set(hash, Date.now() + 10 * 60_000);
 }
 
+/* Q-1471 (T14-M4): a status note is answered from a snapshot taken when the request began.
+   Writing its narrowed scopes back unconditionally would restore scopes a newer check —
+   landed while this one was still asking Connect — already took away. The write therefore
+   carries the snapshot's checked_at: it lands only if no newer check has stamped the row
+   since. On a lost race the row is re-read once and the note is narrowed against the row's
+   current scopes under the same guard; if that also loses, the scopes narrowed against the
+   freshest read are what this request returns, and the next check settles the row. Returns
+   the scopes in force, or null when the session is over (Connect says the person is no
+   longer active, the narrowed scopes are empty, or the row is gone). */
+async function writeStatusScopes(hash, snapshot, baseScopes, note) {
+  let scopes = note.active ? narrower(baseScopes, note.scopes) : [];
+  let seen = snapshot;
+  let base = baseScopes;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (!scopes.length) {
+      await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
+      return null;
+    }
+    const r = await q(`UPDATE staff_sessions SET scopes = $2::jsonb, name = $3, checked_at = now()
+                        WHERE id_hash = $1 AND checked_at IS NOT DISTINCT FROM $4::timestamptz`,
+      [hash, JSON.stringify(scopes), note.name, seen]);
+    if (r.rowCount) return scopes;
+    const fresh = await one("SELECT scopes, checked_at FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()", [hash]);
+    if (!fresh) return null;
+    base = fresh.scopes; seen = fresh.checked_at;
+    scopes = note.active ? narrower(base, note.scopes) : [];
+  }
+  if (!scopes.length) {
+    await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
+    return null;
+  }
+  return scopes;
+}
+
 export async function sessionFrom(req) {
   const id = readCookies(req)[names(req).session];
   if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
   const hash = sha256Hex(id);
   if ((deadSessions.get(hash) || 0) > Date.now()) return null;
-  const row = await one(`SELECT sub, name, scopes, method, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
+  const row = await one(`SELECT sub, name, scopes, method, checked_at, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
+                           extract(epoch FROM now() - created_at)::float8 / 60 AS read_minutes,
                            extract(epoch FROM now() - coalesce(seen_at, created_at))::float8 / 60 AS idle_age,
                            extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
                          FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]);
@@ -259,19 +305,18 @@ export async function sessionFrom(req) {
   const who = { sub: row.sub, name: row.name, scopes: row.scopes, authAge: row.auth_age };
   const cfg = connectConfig();
   if (!cfg?.statusCheck) {
-    if (row.minutes < READ_MINUTES) return who;
+    /* Q-1471 (T14-M5): the reading hour runs from signing in (created_at), never from
+       checked_at — a publish-time status ask stamps checked_at (publishCheck), and that
+       stamp must not restart the reading clock. */
+    if (row.read_minutes < READ_MINUTES) return who;
     const reads = (s) => s.startsWith("forms.read:");
     return { ...who, scopes: who.scopes.filter((s) => !reads(s)), lapsed: who.scopes.filter(reads) };
   }
   if (row.minutes < CHECK_MINUTES) return who;
   let note;
   try { note = await sessionStatus(cfg, row.sub, row.method); } catch { return row.minutes < GRACE_MINUTES ? who : null; }
-  const scopes = note.active ? narrower(who.scopes, note.scopes) : [];
-  if (!scopes.length) {
-    await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
-    return null;
-  }
-  await q("UPDATE staff_sessions SET scopes = $2::jsonb, name = $3, checked_at = now() WHERE id_hash = $1", [hash, JSON.stringify(scopes), note.name]);
+  const scopes = await writeStatusScopes(hash, row.checked_at, who.scopes, note);
+  if (!scopes) return null;
   return { ...who, name: note.name, scopes };
 }
 
@@ -295,7 +340,7 @@ export async function sessionFrom(req) {
 export async function publishCheck(req, who) {
   const id = readCookies(req)[names(req).session];
   const hash = id ? sha256Hex(id) : "";
-  const row = hash ? await one(`SELECT sub, scopes, method,
+  const row = hash ? await one(`SELECT sub, scopes, method, checked_at,
                                    extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
                                    extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
                               FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]) : null;
@@ -306,12 +351,8 @@ export async function publishCheck(req, who) {
     let note = null;
     try { note = await sessionStatus(cfg, row.sub, row.method); } catch { note = null; }
     if (note) {
-      const scopes = note.active ? narrower(who.scopes, note.scopes) : [];
-      if (!scopes.length) {
-        await q("DELETE FROM staff_sessions WHERE id_hash = $1", [hash]);
-        throw new HttpError(401, "auth.again");
-      }
-      await q("UPDATE staff_sessions SET scopes = $2::jsonb, name = $3, checked_at = now() WHERE id_hash = $1", [hash, JSON.stringify(scopes), note.name]);
+      const scopes = await writeStatusScopes(hash, row.checked_at, who.scopes, note);
+      if (!scopes) throw new HttpError(401, "auth.again");
       out = { ...out, name: note.name, scopes };
       if (!can(out, "site.publish")) throw new HttpError(403, "staff.forbidden");
     }

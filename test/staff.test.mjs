@@ -2711,3 +2711,77 @@ test("the delivery detail read: this site's stopped rows and what Connect holds,
   await age(61);
   assert.deepEqual(await refusal(await handle(get("/api/staff/forms/workshop-request/delivery", { cookie }), ip())), [403, "auth.again"], "once reading lapses, the detail read asks for a fresh sign-in");
 });
+
+/* ------------------------------------------------------------------ Q-1471 (T14-M4–M7) */
+
+test("Q-1471 T14-M7: a sign-in start asks Connect for a fresh authentication (max_age=0)", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  const start = await handle(get("/api/auth/start?return=%2Fstaff%2F", { json: false }), ip());
+  assert.equal(start.status, 302);
+  const f = new URLSearchParams(start.headers.get("location").split("#")[1]);
+  assert.equal(f.get("max_age"), "0", "the fragment carries a freshness request, so Connect re-authenticates instead of reusing an old auth_time");
+});
+
+test("Q-1471 T14-M5: a publish-time status ask does not restart the one-hour reading clock", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  const { cookie } = await signIn(fake);
+  await age(50);
+  assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "the publish file downloads at minute 50");
+  assert.equal(fake.statusCalls, 1, "the publish-level act asked Connect once, stamping checked_at");
+  await age(11);
+  const later = await meFor(cookie);
+  assert.equal(later.canRead, false, "61 minutes after signing in, reading has lapsed even though a publish check stamped checked_at at minute 50");
+  assert.equal(later.canEdit, true, "editing still lasts the session");
+});
+
+test("Q-1471 T14-M4: a late status write does not restore scopes a newer check took away", async () => {
+  await freshServer();
+  const fake = fakeConnect({ statusCheck: true });
+  const inner = fake.cfg.fetch;
+  let raced = false;
+  const fetch = async (href, init) => {
+    if (!raced && JSON.parse(init.body).action === "publicSsoStatus") {
+      raced = true;
+      // A concurrent, newer check lands while this one is still asking Connect:
+      // it narrows the session to site.edit and stamps checked_at.
+      await q("UPDATE staff_sessions SET scopes = '[\"site.edit\"]'::jsonb, checked_at = now()");
+    }
+    return inner(href, init);
+  };
+  useConnect({ ...fake.cfg, fetch });
+  const { cookie } = await signIn(fake);
+  await age(11);
+  const me = await meFor(cookie);
+  assert.equal(raced, true, "the status check ran");
+  assert.equal(me.canRead, false, "the stale check must not give reading back");
+  assert.equal(me.canPublish, false, "the stale check must not give publishing back");
+  assert.equal(me.canEdit, true, "the newer check's narrower word stands");
+  const row = await one("SELECT scopes FROM staff_sessions");
+  assert.deepEqual(row.scopes, ["site.edit"], "the stored scopes are the newer check's, not the stale snapshot's");
+});
+
+test("Q-1471 T14-M6: re-sign-in replaces the old session even when the callback carries no session cookie", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  const first = await signIn(fake);
+  assert.equal((await meFor(first.cookie)).canRead, true);
+  // Start again with the old session cookie present (the browser has it at start),
+  // then come back the cross-site way, whose POST return does not reliably carry
+  // the SameSite=Lax session cookie — only the auth state cookie arrives.
+  const start = await handle(get("/api/auth/start?return=%2Fstaff%2F", { cookie: first.cookie, json: false }), ip());
+  assert.equal(start.status, 302);
+  const state = cookieValue(start, "bss_auth");
+  const { code, state: sentState } = fake.approve(start.headers.get("location"));
+  const back = await handle(get(`/api/auth/callback?state=${sentState}&code=${code}`, { cookie: `bss_auth=${state}`, json: false }), ip());
+  assert.equal(back.status, 302);
+  const session = cookieValue(back, "bss_staff");
+  assert.ok(session, "the replacement session cookie is set");
+  assert.equal(await meFor(first.cookie), 401, "the previous session is ended by the replacement, cookie or not");
+  assert.equal((await meFor(`bss_staff=${session}; bss_staff_hint=1`)).canRead, true, "the replacement session works");
+  assert.equal((await one("SELECT count(*)::int AS n FROM staff_sessions")).n, 1, "exactly one session row remains");
+});
