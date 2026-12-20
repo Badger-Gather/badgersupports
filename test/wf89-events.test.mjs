@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { makeContext } from "../src/render/context.mjs";
 import { renderBlock } from "../src/render/registry.mjs";
-import { eventCard } from "../src/render/blocks/exploreevents.mjs";
+import { eventCard, inTonight } from "../src/render/blocks/exploreevents.mjs";
 import { resolveText } from "../src/shared/text.mjs";
 import { rowsBetween, nextDated } from "../src/render/events.mjs";
 import { eventIcs } from "../src/render/ics.mjs";
@@ -182,4 +182,19 @@ test("Q-1385: a feed-cancelled dated event offers no sign-up or calendar action,
   assert.doesNotMatch(hero, /Cancelled Group/, "a cancelled event is never the hero's next event");
   const cards = String(renderBlock({ id: "b-e2", type: "events", title: "Nights", source: "events", program: "peer" }, ctx({ events: src, eventsState: {} })));
   assert.equal([...cards.matchAll(/evcard-cal/g)].length, 1, "only the live event's card offers a calendar link; the cancelled event's does not");
+});
+test("Q-1391: Tonight reads the end's day and clock as one, and a multi-day card names both ends", () => {
+  const today = "2026-11-11";
+  const ev = (start, end, over = {}) => ({ title: "X", start, end, allDay: false, categories: [], tags: [], sources: [{ name: "UW–Madison Events", source: "uw", url: null }], ...over });
+  assert.equal(inTonight(ev("2026-11-10T18:00:00-06:00", "2026-11-11T02:00:00-06:00"), today), false, "began yesterday at six, over by two this morning: not tonight");
+  assert.equal(inTonight(ev("2026-11-10T10:00:00-06:00", "2026-11-11T18:00:00-06:00"), today), true, "still running at five today: tonight");
+  assert.equal(inTonight(ev("2026-11-11T18:00:00-06:00", "2026-11-11T21:00:00-06:00"), today), true, "starts this evening: tonight");
+  assert.equal(inTonight(ev("2026-11-11T12:00:00-06:00", "2026-11-11T13:00:00-06:00"), today), false, "a midday event is not tonight");
+  assert.equal(inTonight(ev("2026-11-09T10:00:00-06:00", "2026-11-13T10:00:00-06:00"), today), true, "an event spanning today is tonight");
+  const card = String(eventCard(ctx({}), ev("2026-11-11T17:00:00-06:00", "2026-11-13T19:00:00-06:00"), today));
+  assert.match(card, /Fri Nov 13/, "the card names the day it ends, not only the day it starts");
+  assert.match(card, /Friday, November 13/, "the screen-reader line names the end day too");
+  const client = fs.readFileSync(new URL("../src/client/campus-events.js", import.meta.url), "utf8");
+  assert.doesNotMatch(client, /s >= "17:00"/, "the client no longer compares a start clock without its date");
+  assert.match(client, /dEnd > today \|\| en > "17:00"/, "the client's Tonight reads the end's day and clock as one, like the server");
 });
