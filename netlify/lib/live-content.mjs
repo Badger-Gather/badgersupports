@@ -305,10 +305,16 @@ export async function teamPhotoRefreshResponse(req) {
       || (body.v !== undefined && !VERSION_RE.test(body.v)) || (body.gone !== undefined && typeof body.gone !== "boolean")) {
     return refreshReply(400, { ok: false, error: "refresh.invalid" });
   }
-  if (body.gone) await dropTeamPhoto(body.id);
+  if (body.gone) {
+    /* A drop that fails is reported, never folded into success (T14-MF4): until this change
+       the gone branch could not fail at all, because the drop swallowed its own errors. */
+    const dropped = await dropTeamPhoto(body.id);
+    if (!dropped) return refreshReply(502, { ok: false, error: "refresh.drop-failed" });
+  }
   else {
     const outcome = await refreshTeamPhoto(body.id, body.v ?? null);
     if (outcome === "bad") return refreshReply(502, { ok: false, error: "refresh.failed" });
+    if (outcome === "drop-failed") return refreshReply(502, { ok: false, error: "refresh.drop-failed" });
     if (outcome === "unavailable") return refreshReply(503, { ok: false, error: "refresh.unavailable" });
   }
   /* The CDN holds photo answers under this tag; clear it so a replaced or dropped copy is not
