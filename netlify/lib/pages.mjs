@@ -59,9 +59,9 @@ const FALLBACK_CACHE = { "cache-control": "public, max-age=0, must-revalidate", 
 
 let composed = null; // { key, site }
 
-function siteFor(snap, revision, shared = null) {
-  const key = (revision ? `${revision.n}:${revision.stamp}:${revision.sstamp || 0}` : "none") + (shared?.key || "");
-  if (composed?.key !== key || composed.snap !== snap) composed = { key, snap, site: composeSite(snap, revision?.edits, revision?.structure || null, shared) };
+function siteFor(snap, revision, shared = null, today = chicagoDate()) {
+  const key = (revision ? `${revision.n}:${revision.stamp}:${revision.sstamp || 0}` : "none") + (shared?.key || "") + `@${today}`;
+  if (composed?.key !== key || composed.snap !== snap) composed = { key, snap, site: composeSite(snap, revision?.edits, revision?.structure || null, shared, today) };
   return composed.site;
 }
 
@@ -209,7 +209,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   let wantsTeam = false;
   try {
     if (!fault || snap?.shared) {
-      site = siteFor(snap, revision, shared);
+      site = siteFor(snap, revision, shared, today);
       /* Q-1329: the resources and wall catalogues are fetched only when the page this draw
          will show actually reads them, the way alumni, legal and team are gated below. The
          page is found on the site composed without them — a page's blocks do not depend on
@@ -221,20 +221,20 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
       const kinds = catalogueKinds(shownPage);
       if (kinds.length) {
         shared = await sharedNow(snap, { kinds });
-        site = siteFor(snap, revision, shared);
+        site = siteFor(snap, revision, shared, today);
       }
       if (showsAlumni(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
         shared = combineShared(shared, await sharedNow(snap, { kinds: ["alumni"] }));
-        site = siteFor(snap, revision, shared);
+        site = siteFor(snap, revision, shared, today);
       }
       if (showsLegal(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
         shared = combineShared(shared, await sharedNow(snap, { kinds: ["legal"], now }));
-        site = siteFor(snap, revision, shared);
+        site = siteFor(snap, revision, shared, today);
       }
       wantsTeam ||= !!(snap?.shared?.exports?.team && (teamPath(pathname) || showsTeam(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))));
       if (wantsTeam) {
         shared = combineShared(shared, await sharedNow(snap, { kinds: ["team"] }));
-        site = siteFor(snap, revision, shared);
+        site = siteFor(snap, revision, shared, today);
         if (!fault && shared?.team?.value && !shared.team.unavailable && !malformed) {
           // Current canonical pages win; a shared alias never chooses a person.
           const direct = site.pages.some(p => trimSlash(p.path || "") === trimSlash(pathname));
@@ -247,7 +247,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
       if (snap.liveEvents && showsEvents(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
         const { events, stale } = await eventsNow(c.events, now);
         shared = combineShared(shared, { events: { value: events, stale } });
-        site = siteFor(snap, revision, shared);
+        site = siteFor(snap, revision, shared, today);
       }
     }
   } catch (e) { fault = e; }
@@ -327,7 +327,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {
       try {
-        const safe = composeSite(snap, undefined, null, { team: { value: { ...snap.team, people: [] }, stale: true, unavailable: true } });
+        const safe = composeSite(snap, undefined, null, { team: { value: { ...snap.team, people: [] }, stale: true, unavailable: true } }, today);
         const unavailable = safe.pages.find(p => p.id === "pg-about-team");
         return html(503, renderSitePage(snap, safe, unavailable, today, null, { now }), PRIVATE_FAILURE);
       } catch {
@@ -354,30 +354,30 @@ export async function previewResponse(pageId, { edits, structure, today = chicag
     /* Q-1329, the same gate as the page draw: the previewed page is found on the site
        composed without the catalogues, and only the kinds it actually reads are fetched. */
     let shared = null;
-    let site = composeSite(c.render, edits, structure, shared);
+    let site = composeSite(c.render, edits, structure, shared, today);
     const candidate = [...site.pages, ...site.drafts].find(p => p.id === pageId);
     const kinds = catalogueKinds(candidate);
     if (kinds.length) {
       shared = await sharedNow(c.render, { kinds });
-      site = composeSite(c.render, edits, structure, shared);
+      site = composeSite(c.render, edits, structure, shared, today);
     }
     if (showsAlumni(candidate)) {
       shared = combineShared(shared, await sharedNow(c.render, { kinds: ["alumni"] }));
-      site = composeSite(c.render, edits, structure, shared);
+      site = composeSite(c.render, edits, structure, shared, today);
     }
     if (showsLegal(candidate)) {
       shared = combineShared(shared, await sharedNow(c.render, { kinds: ["legal"], now }));
-      site = composeSite(c.render, edits, structure, shared);
+      site = composeSite(c.render, edits, structure, shared, today);
     }
     wantsTeam ||= !!(c.render.shared?.exports?.team && !c.render.prototype && (pageId.startsWith("pg-person-") || showsTeam(candidate)));
     if (wantsTeam) {
       shared = combineShared(shared, await sharedNow(c.render, { kinds: ["team"] }));
-      site = composeSite(c.render, edits, structure, shared);
+      site = composeSite(c.render, edits, structure, shared, today);
     }
     if (c.render.liveEvents && showsEvents(candidate)) {
       const { events, stale } = await eventsNow(c.events, now);
       shared = combineShared(shared, { events: { value: events, stale } });
-      site = composeSite(c.render, edits, structure, shared);
+      site = composeSite(c.render, edits, structure, shared, today);
     }
     const failedTeam = wantsTeam && shared?.team?.unavailable;
     const page = [...site.pages, ...site.drafts].find((p) => p.id === pageId) || (failedTeam ? site.pages.find(p => p.id === "pg-about-team") : null);

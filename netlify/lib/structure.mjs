@@ -19,6 +19,7 @@ import { variantName, variantWidths } from "../../src/render/media.mjs";
 import { EVENT_LIMITS } from "../../src/render/hubevents.mjs";
 import { ICONS } from "../../src/render/icons.mjs";
 import { composeSite } from "../../src/render/site.mjs";
+import { chicagoDate } from "../../src/render/context.mjs";
 
 const parse = (d) => (typeof d === "string" ? JSON.parse(d) : d);
 
@@ -37,7 +38,7 @@ export const restoreToken = async () => `${(await structureNow()).version}:${awa
 export async function siteAsSaved(doc) {
   const snap = serverContent().render;
   if (!snap) throw new HttpError(503, "pages.unavailable");
-  return composeSite(snap, await revisionEdits(doc), doc);
+  return composeSite(snap, await revisionEdits(doc), doc, null, chicagoDate());
 }
 
 /* The site's settings as drawn at structure `doc`: the build's, with that version's saved ones laid over them. */

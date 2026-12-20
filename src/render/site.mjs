@@ -42,9 +42,12 @@ export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits =
    document, whether Connect has published it or the block is drawing the copy it carries (its `fallback`,
    refreshed from Connect's published text by ops/refresh-legal.mjs). Legal text is edited only in Connect, so
    the page's own words are never a second version beside it. A legal block that can draw neither way — nothing
-   published, no stored copy — leaves the page as it was authored. */
-function withLegal(pages, legal) {
-  const draws = (b) => b.type === "legal" && (!!legal?.[b.doc] || (typeof b.fallback === "string" && b.fallback.trim() !== ""));
+   published, no stored copy — leaves the page as it was authored, and so does one that is not live: switched
+   off, or outside its startsOn/endsOn window on `today` (the same rule liveBlocks applies at render), because
+   a block that will not draw must not strip the page it sits on. */
+function withLegal(pages, legal, today) {
+  const live = (b) => b.enabled !== false && (!today || ((!b.startsOn || b.startsOn <= today) && (!b.endsOn || today <= b.endsOn)));
+  const draws = (b) => b.type === "legal" && live(b) && (!!legal?.[b.doc] || (typeof b.fallback === "string" && b.fallback.trim() !== ""));
   return pages.map((p) => {
     const blocks = p.blocks || [];
     if (!blocks.some(draws)) return p;
@@ -54,7 +57,7 @@ function withLegal(pages, legal) {
   });
 }
 
-export function composeSite(snap, edits = snap.builtEdits || {}, structure = null, shared = null) {
+export function composeSite(snap, edits = snap.builtEdits || {}, structure = null, shared = null, today = null) {
   const team = shared?.team?.value || snap.team;
   const liveData = { ...snap.data, ...(snap.data?.mood ? { mood: layMood(snap.data.mood, structure?.settings) } : {}), ...(shared?.events ? { events: shared.events.value, eventsState: shared.events } : {}), ...(shared?.team ? { team, teamState: shared.team } : {}), ...(shared?.resources ? { resources: shared.resources.value.resources, resourcesUpdated: shared.resources.value.sourceUpdatedAt, resourcesState: shared.resources } : {}), ...(shared?.wall ? { wallNotes: shared.wall.value.notes, wallState: shared.wall } : {}), ...(shared?.alumni ? { alumni: shared.alumni.value, alumniState: shared.alumni.state } : {}), ...(shared?.legal ? { legal: shared.legal.value || {} } : {}) };
   const site = laySettings(structuredClone(snap.floor.site), structure?.settings);
@@ -70,7 +73,7 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
   const hubEvents = layHubEvents(snap.hubEvents, structure?.events, { media: new Set((snap.media?.items || []).map((m) => m.id)), places });
   const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
-  const pages = withLegal(laid.pages, liveData.legal);
+  const pages = withLegal(laid.pages, liveData.legal, today || snap.buildInfo?.built || null);
   const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
   return {
     site, pages, drafts: laid.drafts, retired: laid.retired, moves: laid.moves, offMenu: laid.offMenu, all: [...pages, ...laid.drafts, ...laid.retired],
