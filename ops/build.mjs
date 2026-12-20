@@ -50,6 +50,7 @@ import { blockProblems, BLOCKS, refreshes } from "../src/render/registry.mjs";
 import { workshopProblems } from "../src/render/blocks/workshops.mjs";
 import { embedProblems } from "../src/render/blocks/embed.mjs";
 import { cardProblems } from "../src/render/blocks/cards.mjs";
+import { programProblems } from "../src/render/blocks/program.mjs";
 import { wordProblems } from "../src/render/blocks/words.mjs";
 import { ribbonProblems } from "../src/render/blocks/ribbons.mjs";
 import { resourceProblems, resourceVisible } from "../src/render/blocks/resources.mjs";
@@ -319,7 +320,7 @@ export function loadContent({ production = false, launch = production, textEdits
     if (b.type === "resources") for (const p of resourceProblems(b)) problems.push(`content/pages: ${page.id}.${p}`);
     if (b.type === "embed") for (const p of embedProblems(b)) problems.push(`content/pages: ${page.id}.${b.id}: ${p}`);
     if (b.type === "program" && b.embed) for (const p of embedProblems(b.embed)) problems.push(`content/pages: ${page.id}.${b.id}: video ${p}`);
-    if (b.type === "program" && !b.photos?.length && !(b.variant === "feature" && b.embed) && b.variant !== "topics") problems.push(`content/pages: ${page.id}.${b.id}: a ${b.variant} section needs photos${b.variant === "feature" ? " or a video" : ""}`);
+    if (b.type === "program") for (const p of programProblems(b)) problems.push(`content/pages: ${page.id}.${p}`);
     if (b.type === "schedule") for (const d of b.dropIn || []) if (!["peer", "craft", "workshops", "other"].includes(d.program) || !d.href) problems.push(`content/pages: ${page.id}.${b.id}: each drop-in page names a program (peer, craft, workshops or other) and an address`);
     if (b.type === "hero") for (const c of b.circles || []) if (!c.media || !c.label || !c.href) problems.push(`content/pages: ${page.id}.${b.id}: each circle needs a photo, a label and an address`);
   }

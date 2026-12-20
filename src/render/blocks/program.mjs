@@ -138,3 +138,18 @@ export default {
     return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""}${b.boxed ? " is-boxed" : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
   },
 };
+
+/* Why a program block cannot be published, as a list of reasons: each variant names the
+   fields its renderer reads unguarded, so a block missing them is refused here instead of
+   throwing at render — topics reads its topics, feature and gallery read their photos
+   (a feature may carry a video instead of a photo). */
+export function programProblems(b) {
+  const out = [];
+  if (b.variant === "topics") {
+    if (!Array.isArray(b.topics) || !b.topics.length) out.push(`${b.id}: a topics section needs topics`);
+    else for (const [i, t] of b.topics.entries()) if (!t || typeof t.term !== "string" || !t.term.trim()) out.push(`${b.id}: topics[${i}] needs a term`);
+  } else if (!b.photos?.length && !(b.variant === "feature" && b.embed)) {
+    out.push(`${b.id}: a ${b.variant} section needs photos${b.variant === "feature" ? " or a video" : ""}`);
+  }
+  return out;
+}
