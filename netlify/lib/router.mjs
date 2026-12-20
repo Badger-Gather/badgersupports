@@ -355,6 +355,21 @@ async function staffClient(_req, [name]) {
    handling runs after the answer. The staff pair is the director surface a request needing
    a person waits on, held to the site.publish scope like the records file. */
 const rightsField = (body, name) => (typeof body?.get === "function" ? body.get(name) : body?.[name]);
+
+/* The records-start address precheck, decided by length and index checks instead of a
+   backtracking pattern (Q-1500 / DS-03): the pattern this replaces ran on an address of
+   any length before the rate limiter, and its two domain runs could rescan a long dotted
+   domain from every dot in it. The set accepted is exactly the pattern's set — one "@",
+   no whitespace, a non-empty local part, and a domain holding a dot with at least one
+   character on each side — with one bound added: an address is at most 254 characters,
+   the form rules' own email maximum (src/shared/forms.mjs, QUESTION_TYPES.email). */
+function rightsEmailShaped(value) {
+  const s = String(value || "").trim();
+  if (s.length < 3 || s.length > 254) return false;
+  const at = s.indexOf("@");
+  if (at < 1 || at !== s.lastIndexOf("@") || /\s/.test(s)) return false;
+  return s.slice(at + 2, -1).includes(".");
+}
 function rightsCookieValue(req) {
   for (const part of (req.headers.get("cookie") || "").split(";")) {
     const i = part.indexOf("=");
@@ -370,7 +385,7 @@ async function rightsStart(req, _m, context) {
   const email = rightsField(body, "email");
   // An address that is not shaped like one gets the same answer as any other, with no
   // limiter write behind it.
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || "").trim())) return json(200, { ok: true });
+  if (!rightsEmailShaped(email)) return json(200, { ok: true });
   await rateLimit(`rights:${connectionHash(req, context)}`, 10, 3600);
   const origin = new URL(req.url).origin;
   afterReply(context, () => startRequest(email, { origin }));
