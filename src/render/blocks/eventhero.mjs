@@ -1,7 +1,8 @@
 /* The top of a program's page: the name on the program's colour, on the brand's crumpled paper, one
    line on what it is, and the next event as a card that carries everything needed to come — the
-   date, the time, the room — with the page's one big button, Drop in, which leads to the room's
-   directions (a room with no directions page yet keeps the words, unlinked). Adding it to a calendar sits beside it as a quieter pill.
+   date, the time, the room — with the page's one big button: Drop in, to the room's directions,
+   for a walk-in event (a room with no directions page yet keeps the words, unlinked), or the
+   event's own sign-up for one that needs registering. Adding it to a calendar sits beside it as a quieter pill.
    Up to three photos of people at past events stand beside it, one large and two small.
 
    The card is an event card (class `evcard`, the same data attributes), so schedule.js marks it
@@ -23,6 +24,15 @@ import { eventClass, eventTags, timeContact, unavailableEvents } from "../event-
 import { programForEvents } from "../../shared/programs.mjs";
 
 function feature(ctx, b, r) {
+  /* The card's big button is the event's own way in, on the timetable's rule (schedule.mjs):
+     a walk-in event drops in at its room; an event that needs registering offers its sign-up
+     instead of a Drop in button it cannot honour. */
+  const action = timeUnconfirmed(r) ? timeContact(ctx)
+    : r.signup === "connect" && r.signupUrl ? link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "arrow" })
+    : r.signup === "link" && r.signupUrl ? link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.link")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "arrow" })
+    : r.signup === "link" ? html`<span>${ctx.t("schedule.signup.link")}</span>`
+    : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "pin" })
+    : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail");
   const p = dateParts(r.date, ctx.t);
   const when = timeRange(r.start, r.end, ctx.t);
   const days = dayRange(r, ctx.t);
@@ -37,7 +47,7 @@ function feature(ctx, b, r) {
       ${r.place ? html`<p class="evcard-where">${icon("pin")}<span><strong>${r.place.name}</strong>${r.place.detail ? html`<span class="where-detail"><span class="sr-only">, </span>${r.place.detail}</span>` : ""}</span></p>` : ""}
       ${r.note ? html`<p class="evcard-note">${r.note}</p>` : ""}
       <div class="feature-actions">
-        ${timeUnconfirmed(r) ? timeContact(ctx) : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}
+        ${action}
         ${hasCalendarTimes(r) ? html`<a class="go" href="${calendarHref(ctx, r.event)}"><span class="go-label">${ctx.t("events.calendar")}<span class="sr-only">: ${r.short}</span></span>${icon("calendar", "go-ic")}</a>` : ""}
         ${eventTags(ctx, r)}
       </div>

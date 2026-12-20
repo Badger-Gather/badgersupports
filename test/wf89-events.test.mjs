@@ -154,3 +154,16 @@ test("WF89-79: the timetable carousel carries a pause button, and the script wir
   assert.match(js, /data-carousel-pause/, "the script finds the toggle");
   assert.match(js, /carousel\.play/, "the toggle's label states its current action");
 });
+
+test("Q-1384: the next-event card offers sign-up for a registration event, Drop in only for a walk-in one", () => {
+  const hero = { id: "b-hero", type: "eventhero", title: "Peer Support Groups", source: "events", program: "peer" };
+  const places = { "x-room": { name: "Example Room", detail: "Example Hall", href: "/directions/x-room/" } };
+  const src = (over) => ({ places, dated: [{ id: "dated-1", program: "peer", title: "Peer Support Group", date: "2026-10-22", start: "17:00", end: "18:00", place: "x-room", ...over }], recurring: [] });
+  const reg = String(renderBlock(hero, ctx({ events: src({ signup: "connect", signupUrl: "https://connect.example.org/signup" }), eventsState: {} })));
+  assert.match(reg, /Sign Up on Connect/, "a Connect registration event offers its sign-up");
+  assert.match(reg, /href="https:\/\/connect\.example\.org\/signup"/, "the button goes to the sign-up");
+  assert.doesNotMatch(reg, /Drop In/, "no drop-in promise for an event that needs registering");
+  const walk = String(renderBlock(hero, ctx({ events: src({}), eventsState: {} })));
+  assert.match(walk, /Drop In/, "a walk-in event keeps its Drop in button");
+  assert.match(walk, /href="\/directions\/x-room\/"/, "to the room's directions");
+});
