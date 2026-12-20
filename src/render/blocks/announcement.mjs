@@ -8,7 +8,7 @@ export default {
   type: "announcement",
   label: "Announcement strip",
   placement: "top",
-  fields: { text: "text!", link: "link" },
+  fields: { text: "text!", link: "link", startsAt: "datetime", endsAt: "datetime" },
   data: [],
   analytics: "page",
   loading: "eager",

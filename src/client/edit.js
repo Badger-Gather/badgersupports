@@ -262,6 +262,7 @@ function control(entry) {
     return el("select", { id }, ...options.map(([v, label]) => el("option", { value: v, textContent: label })));
   }
   if (k === "date") return el("input", { id, type: "date" });
+  if (k === "datetime") return el("input", { id, type: "datetime-local" });
   if (k === "number") return el("input", { id, type: "number", min: 0, max: 99, step: 1 });
   return el("input", { id, type: "text", inputMode: k === "link" ? "url" : "text", maxLength: 500, spellcheck: false });
 }
@@ -277,28 +278,38 @@ function linkOf(entry, from) {
 /* Whether the announcement strip is on, read from the same values the box lists for its section:
    the strip's switch and its dates, as saved now. The renderer applies this rule (registry.mjs,
    liveBlocks): switched on, and today in Chicago inside the dates, both included. The line is
-   read-only — it adds no control; the switch and dates stay the section's values below. */
+   read-only — it adds no control; the switch and dates stay the section's values below. A strip
+   may instead carry a start and end date and time (startsAt / endsAt); the times win where both
+   stand, and now is taken in Chicago in the same written shape, so the comparison is the
+   renderer's and not this browser's clock. */
 const dayWords = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
 const dayOf = (v) => dayWords.format(new Date(`${v}T00:00:00Z`));
+const whenWords = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
+const whenOf = (v) => whenWords.format(new Date(`${v}:00Z`));
 function stripWords(entry) {
   const prefix = entry.target.slice(0, entry.target.indexOf("/") + 1);
   const saved = (name) => entries.get(prefix + name)?.current;
-  const startsOn = saved("startsOn") || null, endsOn = saved("endsOn") || null;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const today = `${parts.year}-${parts.month}-${parts.day}`;
+  const timed = !!(saved("startsAt") || saved("endsAt"));
+  const from = (timed ? saved("startsAt") : saved("startsOn")) || null;
+  const until = (timed ? saved("endsAt") : saved("endsOn")) || null;
+  const moment = timed ? `${today}T${parts.hour}:${parts.minute}` : today;
+  const show = timed ? whenOf : dayOf;
   const why = saved("enabled") === "false" ? "off"
-    : startsOn && today < startsOn ? "early"
-    : endsOn && today > endsOn ? "ended" : "on";
+    : from && moment < from ? "early"
+    : until && moment > until ? "ended" : "on";
   const head = why === "off" ? t("edit.strip.off")
-    : why === "early" ? t("edit.strip.starts", { date: dayOf(startsOn) })
-    : why === "ended" ? t("edit.strip.ended", { date: dayOf(endsOn) })
+    : why === "early" ? t("edit.strip.starts", { date: show(from) })
+    : why === "ended" ? t("edit.strip.ended", { date: show(until) })
     : t("edit.strip.on");
   /* A head that already names one date (not started, or ended) is followed by the other date
      only; the rest are followed by the whole span. */
-  const dates = why === "early" ? (endsOn ? t("edit.strip.until", { date: dayOf(endsOn) }) : "")
-    : why === "ended" ? (startsOn ? t("edit.strip.from", { date: dayOf(startsOn) }) : "")
-    : startsOn && endsOn ? t("edit.strip.dates", { from: dayOf(startsOn), to: dayOf(endsOn) })
-    : startsOn ? t("edit.strip.from", { date: dayOf(startsOn) })
-    : endsOn ? t("edit.strip.until", { date: dayOf(endsOn) }) : "";
+  const dates = why === "early" ? (until ? t("edit.strip.until", { date: show(until) }) : "")
+    : why === "ended" ? (from ? t("edit.strip.from", { date: show(from) }) : "")
+    : from && until ? t("edit.strip.dates", { from: show(from), to: show(until) })
+    : from ? t("edit.strip.from", { date: show(from) })
+    : until ? t("edit.strip.until", { date: show(until) }) : "";
   return [head, dates].filter(Boolean).join(" ");
 }
 

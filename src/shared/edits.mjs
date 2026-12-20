@@ -157,6 +157,7 @@ export function kindAt(blockType, path, value) {
   if (spec.startsWith("choice:")) return { kind: "choice", options: spec.slice(7).split("|") };
   if (spec === "number") return { kind: "number" };
   if (spec === "boolean") return { kind: "boolean" };
+  if (spec === "datetime") return { kind: "datetime" };
   return null;
 }
 const siteKindAt = (path) => (String(path.at(-1)) === "href" ? { kind: "link" } : String(path.at(-1)) === "enabled" ? { kind: "boolean" } : null);
@@ -206,6 +207,12 @@ export function valueProblem(kind, value, { options = [], media = null } = {}) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "edit.date";
     const d = new Date(`${v}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? null : "edit.date";
+  }
+  if (kind === "datetime") {
+    const m = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d$/.exec(v);
+    if (!m) return "edit.date";
+    const d = new Date(`${m[1]}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === m[1] ? null : "edit.date";
   }
   return "edit.target";
 }

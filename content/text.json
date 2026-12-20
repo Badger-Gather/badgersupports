@@ -304,6 +304,16 @@
       "text": "Announcement",
       "where": "The announcement strip's name, read by screen readers."
     },
+    "popup.label": {
+      "group": "page",
+      "text": "Notice",
+      "where": "A page pop-up's name, read by screen readers."
+    },
+    "popup.close": {
+      "group": "page",
+      "text": "Close",
+      "where": "A page pop-up: the button that closes it."
+    },
     "proto.title": {
       "group": "page",
       "text": "Prototype for review — not the live site.",
@@ -3622,6 +3632,36 @@
       "text": "Put it after",
       "where": "Staff page, label of where a new section goes."
     },
+    "staff.sections.field.kind": {
+      "group": "staff",
+      "text": "Kind",
+      "where": "Staff page, label of what a new section is."
+    },
+    "staff.sections.field.text": {
+      "group": "staff",
+      "text": "Text",
+      "where": "Staff page, label of a new banner's or pop-up's words."
+    },
+    "staff.sections.field.linkLabel": {
+      "group": "staff",
+      "text": "Link label",
+      "where": "Staff page, label of a new banner's or pop-up's link words."
+    },
+    "staff.sections.field.linkHref": {
+      "group": "staff",
+      "text": "Link address",
+      "where": "Staff page, label of a new banner's or pop-up's link address."
+    },
+    "staff.sections.field.starts": {
+      "group": "staff",
+      "text": "Starts (optional)",
+      "where": "Staff page, label of when a new banner or pop-up starts showing."
+    },
+    "staff.sections.field.ends": {
+      "group": "staff",
+      "text": "Ends (optional)",
+      "where": "Staff page, label of when a new banner or pop-up stops showing."
+    },
     "staff.sections.add.button": {
       "group": "staff",
       "text": "Add Section",
@@ -3677,6 +3717,21 @@
       "text": "Keep the heading to 120 characters, with no links and no < or > marks.",
       "where": "Staff page, a refused heading for a new section."
     },
+    "staff.sections.error.notice": {
+      "group": "staff",
+      "text": "This page already has one of those. Edit the one it has.",
+      "where": "Staff page, a banner or pop-up added to a page that already has one."
+    },
+    "staff.sections.error.link": {
+      "group": "staff",
+      "text": "A link needs both its words and an address that starts with https:// or /.",
+      "where": "Staff page, a refused link for a new banner or pop-up."
+    },
+    "staff.sections.error.window": {
+      "group": "staff",
+      "text": "Check the start and end: the end must be after the start.",
+      "where": "Staff page, a refused start or end for a new banner or pop-up."
+    },
     "staff.sections.error.changed": {
       "group": "staff",
       "text": "The page changed in a way this cannot take. Reload this page and try again.",
@@ -3685,6 +3740,11 @@
     "staff.sections.kind.announcement": {
       "group": "staff",
       "text": "Announcement strip",
+      "where": "Staff page, kind of section in a page's list of sections."
+    },
+    "staff.sections.kind.popup": {
+      "group": "staff",
+      "text": "Pop-up",
       "where": "Staff page, kind of section in a page's list of sections."
     },
     "staff.sections.kind.hero": {

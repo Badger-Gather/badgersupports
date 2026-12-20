@@ -26,7 +26,9 @@
  */
 
 import { raw } from "./html.mjs";
+import { chicagoInstant } from "../shared/chicago-time.mjs";
 import announcement from "./blocks/announcement.mjs";
+import popup from "./blocks/popup.mjs";
 import hero from "./blocks/hero.mjs";
 import schedule from "./blocks/schedule.mjs";
 import program from "./blocks/program.mjs";
@@ -67,7 +69,7 @@ import alumni from "./blocks/alumni.mjs";
 import legal from "./blocks/legal.mjs";
 import statement from "./blocks/statement.mjs";
 
-export const BLOCKS = Object.fromEntries([announcement, hero, schedule, program, wall, involve, mood, form, text, chapter, directions, places, questions, workshops, embed, events, eventhero, expect, cta, team, person, pagehead, cards, words, ribbons, spill, spillshare, staff, resources, courses, sitesearch, exploreevents, busroutes, directory, alumni, legal, statement, eventhead, featuring, gallery].map((b) => [b.type, b]));
+export const BLOCKS = Object.fromEntries([announcement, popup, hero, schedule, program, wall, involve, mood, form, text, chapter, directions, places, questions, workshops, embed, events, eventhero, expect, cta, team, person, pagehead, cards, words, ribbons, spill, spillshare, staff, resources, courses, sitesearch, exploreevents, busroutes, directory, alumni, legal, statement, eventhead, featuring, gallery].map((b) => [b.type, b]));
 
 /* What every block may carry besides its declared fields. */
 export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn", "frame"];
@@ -94,6 +96,17 @@ const isDate = (v) => {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 };
 
+/* A date and time written YYYY-MM-DDTHH:MM, read as Chicago wall time (a notice's start and
+   end: src/render/blocks/popup.mjs). The day must be a real day and the time a real time. */
+const isDateTime = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v) && isDate(v.slice(0, 10));
+
+/* The instant a written date-time falls at in Chicago, as milliseconds, or null when the wall
+   time never happens (the spring-forward gap): such a bound is judged by its day instead. */
+const atInstant = (v) => {
+  const iso = chicagoInstant(v.slice(0, 10), v.slice(11, 16));
+  return iso ? Date.parse(iso) : null;
+};
+
 /* Every problem a page's blocks have against the declarations. The build refuses a page with any. */
 export function blockProblems(page) {
   const problems = [];
@@ -113,21 +126,48 @@ export function blockProblems(page) {
     }
     for (const key of ["startsOn", "endsOn"]) if (b[key] != null && !isDate(b[key])) problems.push(`${at}: ${key} must be a date written YYYY-MM-DD`);
     if (isDate(b.startsOn) && isDate(b.endsOn) && b.startsOn > b.endsOn) problems.push(`${at}: startsOn is after endsOn, so the block would never show`);
+    for (const key of ["startsAt", "endsAt"]) if (b[key] != null && "startsAt" in (def.fields || {}) && !isDateTime(b[key])) problems.push(`${at}: ${key} must be a date and time written YYYY-MM-DDTHH:MM`);
+    if (isDateTime(b.startsAt) && isDateTime(b.endsAt) && b.startsAt >= b.endsAt) problems.push(`${at}: startsAt is not before endsAt, so the block would never show`);
     if (b.frame != null && !FRAMES.includes(b.frame)) problems.push(`${at}: frame must be one of ${FRAMES.join(", ")}`);
+  }
+  /* One notice of each kind to a page: a second strip or pop-up is a second answer to the same
+     question, so the page is refused until one is taken off (the Sections panel refuses first). */
+  for (const [type, words] of [["announcement", "announcement strip"], ["popup", "pop-up"]]) {
+    if ((page.blocks || []).filter((b) => b.type === type).length > 1) problems.push(`${page.id}: more than one ${words} on one page`);
   }
   return problems;
 }
 
 /* The page's blocks that are switched on and inside their dates (both included, Chicago time). A date takes
-   effect when the site is built: a block that ends on the 10th still shows until the next publish after it. */
+   effect when the site is built: a block that ends on the 10th still shows until the next publish after it.
+   A block may instead carry a start and end date and time (startsAt / endsAt, Chicago wall time): it shows
+   from the start, and through the end's own minute. `now` is the render's instant where the renderer has
+   one (a page drawn for a visitor); without one — a build, the search index — the window is judged by the
+   days it touches, the same coarseness the dates have always had. */
 /* Whether this block on a page is one the events refresh renders again. */
 export function refreshes(b) {
   const r = BLOCKS[b.type]?.refresh;
   return typeof r === "function" ? !!r(b) : !!r;
 }
 
-export function liveBlocks(page, today) {
-  return (page.blocks || []).filter((b) => b.enabled !== false && (!b.startsOn || b.startsOn <= today) && (!b.endsOn || today <= b.endsOn));
+export function liveBlocks(page, today, now = null) {
+  return (page.blocks || []).filter((b) => {
+    if (b.enabled === false) return false;
+    if (b.startsOn && b.startsOn > today) return false;
+    if (b.endsOn && today > b.endsOn) return false;
+    if (b.startsAt || b.endsAt) {
+      if (now == null) {
+        if (b.startsAt && b.startsAt.slice(0, 10) > today) return false;
+        if (b.endsAt && b.endsAt.slice(0, 10) < today) return false;
+      } else {
+        const from = b.startsAt ? atInstant(b.startsAt) : null;
+        const until = b.endsAt ? atInstant(b.endsAt) : null;
+        if (b.startsAt && (from == null ? b.startsAt.slice(0, 10) > today : now < from)) return false;
+        if (b.endsAt && (until == null ? b.endsAt.slice(0, 10) < today : now >= until + 60000)) return false;
+      }
+    }
+    return true;
+  });
 }
 
 /* One block's markup. The block sees only the data sources it declares: reading another stops the build, so

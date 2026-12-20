@@ -168,6 +168,18 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .alumni-pop p { margin: var(--s3) 0 0; }
 .alumni-pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
 
+/* The page pop-up (src/render/blocks/popup.mjs draws it, src/client/popup.js shows it): one
+   page's notice as a centred card — the Alumni pop-up's shape and dress, at its z-index, so
+   the Safety Exit pill stays above it, and pressable, while the notice is up. */
+.page-pop {
+  position: fixed; inset: 0; margin: auto; z-index: 30;
+  width: min(32rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 2 * var(--s4));
+  padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow);
+}
+.page-pop-text { margin: 0; }
+.page-pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
+
 /* The Associated Students of Madison pop-up (layout.mjs draws it, site.js opens it from the
    footer's funding line): a small centred modal card in the site's paper, the Alumni card's
    shape with the sign-in pop-up's scrim. The logo stands on a cream panel with its own

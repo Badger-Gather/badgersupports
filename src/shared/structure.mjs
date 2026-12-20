@@ -57,6 +57,7 @@
 
 import { BLOCKS } from "../render/registry.mjs";
 import { editProblem, valueProblem } from "./edits.mjs";
+import { linkProblem } from "./links.mjs";
 import { ICONS } from "../render/icons.mjs";
 import { EVENT_LIMITS, EVENT_PROGRAMS, HUB_EVENT_SCHEMA, sortHubEvents } from "../render/hubevents.mjs";
 
@@ -85,6 +86,13 @@ export const isProblem = (e) => e instanceof Problem;
 const fail = (code, status) => { throw new Problem(code, status); };
 
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+/* A notice's start or end, written YYYY-MM-DDTHH:MM (Chicago wall time, as the registry reads
+   it): the day must be a real day and the time a real time. */
+const isDateTimeValue = (v) => {
+  if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)) return false;
+  const d = new Date(`${v.slice(0, 10)}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v.slice(0, 10);
+};
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 function title(value) {
@@ -614,8 +622,11 @@ function copyBlocks(blocks, id) {
 /* Pages whose sections never change here: the 404 page and the staff page itself. */
 export const SECTION_FIXED = new Set(["pg-not-found", "pg-staff"]);
 const HEADS = new Set(["pagehead", "hero", "eventhero"]);
+/* A page's notices (the announcement strip and the pop-up): one of each kind to a page, so a
+   notice is never copied into a second one — it is made below, edited, or taken off. */
+const NOTICES = new Set(["announcement", "popup"]);
 export const isOpening = (b) => HEADS.has(b?.type);
-export const copyable = (type, block = null) => { const d = BLOCKS[type]; return type === "cards" ? block?.source !== "events" : !!d && !HEADS.has(type) && !(d.data || []).length && !d.client; };
+export const copyable = (type, block = null) => { const d = BLOCKS[type]; return type === "cards" ? block?.source !== "events" : !!d && !HEADS.has(type) && !NOTICES.has(type) && !(d.data || []).length && !d.client; };
 
 /* What a section is called in a list: its first words, cut to 80 characters, or "" when it has none. */
 export function sectionName(b) {
@@ -769,6 +780,8 @@ function sectionChange(doc, change, ctx, { find, authored }) {
 
   switch (change.action) {
     case "sectionAdd": {
+      const kind = change.kind || "text";
+      if (!["text", "banner", "popup"].includes(kind)) fail("section.kind");
       const stem = p.id.slice(3, 50).replace(/-+$/, "");
       let k = 1;
       while (used.has(`b-${stem}-s${k}`)) k++;
@@ -776,6 +789,31 @@ function sectionChange(doc, change, ctx, { find, authored }) {
       const at = change.after === undefined || change.after === null || change.after === "" ? shown.at(-1)?.id : change.after;
       const i = shown.findIndex((b) => b.id === at);
       if (at !== undefined && (i < 0 || i < lastOpening)) fail("section.after");
+      if (kind !== "text") {
+        /* A banner (the announcement strip) or a pop-up for this page only: one of its kind to a
+           page, its words checked like any other words, an optional link whose words and address
+           are both checked, and an optional start and end date and time (blank: always, until the
+           notice is switched off or taken off). Where it sits in the order does not matter — the
+           strip draws above the header and the pop-up over the page — it is kept in the order so
+           the page's list stays one list. */
+        const type = kind === "banner" ? "announcement" : "popup";
+        if (shown.some((b) => b.type === type)) fail("section.notice");
+        const text = clean(change.text);
+        if (!text || editProblem(`page:${p.id}:${id}/text`, text, "")) fail("section.words");
+        const label = clean(change.linkLabel);
+        const href = String(change.linkHref ?? "").trim();
+        let link = null;
+        if (label || href) {
+          if (!label || !href || editProblem(`page:${p.id}:${id}/link/label`, label, "") || linkProblem(href)) fail("section.link");
+          link = { label, href };
+        }
+        const startsAt = String(change.startsAt ?? "").trim();
+        const endsAt = String(change.endsAt ?? "").trim();
+        if ((startsAt && !isDateTimeValue(startsAt)) || (endsAt && !isDateTimeValue(endsAt)) || (startsAt && endsAt && startsAt >= endsAt)) fail("section.window");
+        sec.made[id] = { id, type, text, ...(link ? { link } : {}), ...(startsAt ? { startsAt } : {}), ...(endsAt ? { endsAt } : {}) };
+        sec.order = after(full, at, id);
+        return { doc, page: p.id, section: id };
+      }
       const t = change.title === undefined || change.title === null ? "" : clean(change.title);
       if (t && (t.length > TITLE_MAX || editProblem(`page:${p.id}:${id}/title`, t, ""))) fail("section.title");
       const body = String(change.words ?? "").split(/\n\s*\n/).map(clean).filter(Boolean);

@@ -294,13 +294,14 @@ function withDirectoryCards(blocks) {
 /* page: the page JSON. body: optional pre-rendered main content (API pages), with the browser
    modules it needs in `clients`. */
 export function renderPage(ctx, page, { body = null, status = null, clients: extra = [] } = {}) {
-  const live = body ? [] : liveBlocks(page, ctx.today);
+  const live = body ? [] : liveBlocks(page, ctx.today, ctx.now);
   const directed = withDirectoryCards(live);
   // A pagehead that fans its page's press cards is handed them here, drawn from the page's own
   // card lists: the layout is the one place that sees the whole page at once.
   const blocks = directed.map((b) => (b.type === "pagehead" && b.side === "press" ? { ...b, sideItems: pressFan(directed) } : b));
   const top = blocks.filter((b) => BLOCKS[b.type].placement === "top");
-  const main = blocks.filter((b) => BLOCKS[b.type].placement !== "top");
+  const pops = blocks.filter((b) => BLOCKS[b.type].placement === "popup");
+  const main = blocks.filter((b) => BLOCKS[b.type].placement !== "top" && BLOCKS[b.type].placement !== "popup");
   // A page built from Connect's events with a block that can show them again asks for them between
   // publishes; schedule.js does the asking (netlify/lib/live-events.mjs answers). A draw that knows
   // its own time stamps it into the page (data-drawn, on the body below), so schedule.js can tell a
@@ -377,6 +378,7 @@ ${footer(ctx)}
 ${signinPop(ctx)}
 ${alumniPop(ctx)}
 ${asmPop(ctx)}
+${pops.map((b) => renderBlock(b, ctx))}
 ${a11yPanel(ctx)}
 ${a11yButton(ctx)}
 ${safetyExit(ctx)}

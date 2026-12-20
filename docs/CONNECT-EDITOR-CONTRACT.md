@@ -33,6 +33,19 @@ Reads: nothing but its own fields · analytics: `page` · photos load eager
 |---|---|---|
 | `text` | one line of text | **required** |
 | `link` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+| `startsAt` | datetime |  |
+| `endsAt` | datetime |  |
+
+### Pop-up — `popup`
+
+Reads: nothing but its own fields · analytics: `none` · photos load eager · browser module `popup.js`
+
+| Field | Type | |
+|---|---|---|
+| `text` | one line of text | **required** |
+| `link` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+| `startsAt` | datetime |  |
+| `endsAt` | datetime |  |
 
 ### Hero — `hero`
 
@@ -672,10 +685,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1330 keys. Keys are permanent. Required text cannot be published empty; a
+1340 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (58)
+### Every page (60)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -727,6 +740,8 @@ the site adds the markup.
 | `a11y.statusReset` | Back to the defaults. | The Accessibility settings panel: the status line after Reset to defaults is pressed. |  |
 | `a11y.statusSession` | Choices are not being saved in this browser. | The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
+| `popup.label` | Notice | A page pop-up's name, read by screen readers. |  |
+| `popup.close` | Close | A page pop-up: the button that closes it. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team’s real inbox. | Second sentence of the prototype strip. | optional |
 | `embed.play` | Play the Reel | Button on an Instagram video; pressing it loads Instagram’s player. |  |
@@ -738,7 +753,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (49)
+### Homepage sections (47)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -760,8 +775,6 @@ the site adds the markup.
 | `schedule.cancelled` | Cancelled | Shown on a session or event that has been cancelled. |  |
 | `schedule.none` | Nothing is on the calendar this week. | In the timetable when Connect lists nothing for the next seven days. |  |
 | `schedule.noneMore` | Peer support groups and craft nights show up here as soon as they are scheduled. | Second line under an empty week in the timetable. |  |
-| `schedule.break` | Peer support groups are on a break this week. | In the timetable, in place of the empty week, while a peer support group break set in Connect covers today and the group sent no words of its own for it. |  |
-| `schedule.breakBack` | They start again on {{date}}. | Under the break line in the timetable: the first day a peer support group meets after the break. | `{{date}}` |
 | `program.upcomingLabel` | Next Dates | Heading over a program's next dates, read by screen readers, when the block gives none. |  |
 | `strip.prev` | Previous photo | Button that moves a photo strip back. |  |
 | `strip.next` | Next photo | Button that moves a photo strip on. |  |
@@ -1084,7 +1097,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (726)
+### Staff page and edit button (736)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1511,6 +1524,12 @@ the site adds the markup.
 | `staff.sections.field.title` | Heading, if it has one | Staff page, label of a new section's heading. |  |
 | `staff.sections.field.words` | Words, with a blank line between paragraphs | Staff page, label of a new section's words. |  |
 | `staff.sections.field.after` | Put it after | Staff page, label of where a new section goes. |  |
+| `staff.sections.field.kind` | Kind | Staff page, label of what a new section is. |  |
+| `staff.sections.field.text` | Text | Staff page, label of a new banner's or pop-up's words. |  |
+| `staff.sections.field.linkLabel` | Link label | Staff page, label of a new banner's or pop-up's link words. |  |
+| `staff.sections.field.linkHref` | Link address | Staff page, label of a new banner's or pop-up's link address. |  |
+| `staff.sections.field.starts` | Starts (optional) | Staff page, label of when a new banner or pop-up starts showing. |  |
+| `staff.sections.field.ends` | Ends (optional) | Staff page, label of when a new banner or pop-up stops showing. |  |
 | `staff.sections.add.button` | Add Section | Staff page, button that adds a section. |  |
 | `staff.sections.done.add` | Section added. | Staff page, said after a section is added. |  |
 | `staff.sections.done.copy` | Section copied. | Staff page, said after a section is copied. |  |
@@ -1522,8 +1541,12 @@ the site adds the markup.
 | `staff.sections.error.linked` | A link on the site lands on this section. Change that link first. | Staff page, a section a link lands on. |  |
 | `staff.sections.error.words` | Write the words with no links and no < or > marks, up to 2,000 characters a paragraph. | Staff page, refused words for a new section. |  |
 | `staff.sections.error.title` | Keep the heading to 120 characters, with no links and no < or > marks. | Staff page, a refused heading for a new section. |  |
+| `staff.sections.error.notice` | This page already has one of those. Edit the one it has. | Staff page, a banner or pop-up added to a page that already has one. |  |
+| `staff.sections.error.link` | A link needs both its words and an address that starts with https:// or /. | Staff page, a refused link for a new banner or pop-up. |  |
+| `staff.sections.error.window` | Check the start and end: the end must be after the start. | Staff page, a refused start or end for a new banner or pop-up. |  |
 | `staff.sections.error.changed` | The page changed in a way this cannot take. Reload this page and try again. | Staff page, a section change the page can no longer take. |  |
 | `staff.sections.kind.announcement` | Announcement strip | Staff page, kind of section in a page's list of sections. |  |
+| `staff.sections.kind.popup` | Pop-up | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.hero` | Hero | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.schedule` | Event timetable | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.program` | Program section | Staff page, kind of section in a page's list of sections. |  |
