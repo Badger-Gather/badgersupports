@@ -123,6 +123,19 @@ function seriesFor(rules, title) {
    weekly groups, dated rows from the events. Words that name no room become a place of their own,
    shown unlinked under the full form of its name (src/shared/place-names.mjs). Returns { events, dropped, unnamed }, `dropped` naming each event left out and why, and `unnamed` each
    event type the rules do not name, sorted by type, with the events of that type and the program each was shown as. */
+/* The stretches a weekly group does not meet at all (Connect's `breaks`, Q-1505/Q-1506).
+   A range is believed only when both days are dates in shape and the last is not before
+   the first; anything else is left behind, the way a malformed skipped date is. The label
+   is the group's own words for the stretch, capped the way Connect caps it. A Connect
+   that does not send breaks sends none, and nothing here changes. */
+const breaksFor = (w) => (Array.isArray(w?.breaks) ? w.breaks : [])
+  .map((b) => (b && DAY.test(b.from || "") && DAY.test(b.until || "") && b.until >= b.from
+    ? { from: b.from, until: b.until, ...(typeof b.label === "string" && b.label.trim() ? { label: b.label.trim().slice(0, 60) } : {}) }
+    : null))
+  .filter(Boolean)
+  .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
+  .slice(0, 12);
+
 export function mapEvents(reply, rules) {
   const recurring = [];
   const dated = [];
@@ -149,6 +162,7 @@ export function mapEvents(reply, rules) {
       weekday: w.weekday, start: w.start, ...(HM.test(w.end || "") ? { end: w.end } : {}),
       place: placeFor(w.room, wk.place), signup: "none",
       ...(w.from ? { from: w.from } : {}), ...(w.until ? { until: w.until } : {}), ...(w.skip?.length ? { skip: w.skip } : {}),
+      ...(breaksFor(w).length ? { breaks: breaksFor(w) } : {}),
       ...(wk.href ? { href: wk.href } : {}),
     });
   }

@@ -9,6 +9,7 @@ import { build, ROOT, loadContent, unnamedLines } from "../ops/build.mjs";
 import { TEAM_PATH, teamProblems } from "../src/render/team.mjs";
 import { feedConfig, feedConfigGaps, feedRuleProblems, mapEvents, mapResources, mapTeam, mapWall, readConnectFeed, readFeedRules, roomFor } from "../ops/connect-feed.mjs";
 import { BLOCKS } from "../src/render/registry.mjs";
+import { rowsBetween } from "../src/render/events.mjs";
 import { makeContext } from "../src/render/context.mjs";
 
 const RULES = { ...readFeedRules(ROOT), exports: { team: false, wall: false } };
@@ -585,4 +586,60 @@ test("with the exports on, the published site shows each person from their own p
     assert.doesNotMatch(body, never, path.relative(out, f));
     if (path.basename(f) !== "report.json") assert.doesNotMatch(body, /\bp222222222222222222222222\b/, path.relative(out, f));
   }
+});
+
+/* PSG BREAKS (Q-1506, 16 December 2026): a break set in Connect reaches the timetable as a
+   break — the sessions inside it are gone, not cancelled, and the panel names the break
+   and the day sessions start again. The dates mirror the winter instance: a Monday group,
+   a break from mid-October to 1 November, back on Monday 2 November. */
+const BRK_WEEKLY = [{ id: "w7", title: "Example directorate", weekday: 1, start: "17:00", end: "18:00", room: "", from: null, until: null, skip: [],
+  breaks: [{ from: "2026-10-19", until: "2026-11-01", label: "Example break" }] }];
+
+test("the feed keeps a group's break with its label", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: BRK_WEEKLY, events: [] }, RULES);
+  assert.deepEqual(events.recurring[0].breaks, [{ from: "2026-10-19", until: "2026-11-01", label: "Example break" }]);
+});
+
+test("the feed leaves a break that is not a real range behind", () => {
+  const bad = [{ ...BRK_WEEKLY[0], breaks: [{ from: "2026-11-02", until: "2026-10-26" }, { from: "soon", until: "2026-10-26" }, "nope", null] }];
+  const { events } = mapEvents({ ...EVENTS, weekly: bad, events: [] }, RULES);
+  assert.equal(events.recurring[0].breaks, undefined);
+  const none = mapEvents({ ...EVENTS, weekly: [{ ...BRK_WEEKLY[0], breaks: undefined }], events: [] }, RULES);
+  assert.equal(none.events.recurring[0].breaks, undefined, "a Connect that sends no breaks changes nothing");
+});
+
+test("sessions inside a break do not show, and do not show as cancelled", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: BRK_WEEKLY, events: [] }, RULES);
+  const rows = rowsBetween({ ...events, places: {} }, "2026-10-12", 35, { includeSkipped: true });
+  assert.deepEqual(rows.map((r) => r.date), ["2026-10-12", "2026-11-02", "2026-11-09"],
+    "the Mondays inside the break (19 and 26 October) are missing entirely; the first day back is 2 November");
+});
+
+test("a break covering its first and last day suppresses the sessions on both", () => {
+  const edge = [{ ...BRK_WEEKLY[0], breaks: [{ from: "2026-10-19", until: "2026-10-26", label: "" }] }];
+  const { events } = mapEvents({ ...EVENTS, weekly: edge, events: [] }, RULES);
+  const rows = rowsBetween({ ...events, places: {} }, "2026-10-19", 21, { includeSkipped: true });
+  assert.deepEqual(rows.map((r) => r.date), ["2026-11-02"]);
+});
+
+test("during a break the timetable shows the break and the day sessions start again", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: BRK_WEEKLY, events: [] }, RULES);
+  const ctx = makeContext({ site: {}, media: { items: [] }, data: { events: { ...events, places: {} } }, text: TEXT, today: "2026-10-20" });
+  const out = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, ctx));
+  assert.ok(out.includes("Example break"), "the panel names the break in the group's own words");
+  assert.ok(out.includes("Monday, November 2"), "and the first session day after it");
+  assert.ok(!out.includes(TEXT["schedule.none"]), "the generic empty words are not used");
+});
+
+test("a break with no label uses the site's words, and before the break the week is ordinary", () => {
+  const plain = [{ ...BRK_WEEKLY[0], breaks: [{ from: "2026-10-19", until: "2026-11-01" }] }];
+  const { events } = mapEvents({ ...EVENTS, weekly: plain, events: [] }, RULES);
+  const during = makeContext({ site: {}, media: { items: [] }, data: { events: { ...events, places: {} } }, text: TEXT, today: "2026-10-20" });
+  const outD = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, during));
+  assert.ok(outD.includes(TEXT["schedule.break"]), "the site's break words stand in for a missing label");
+  assert.ok(outD.includes(TEXT["schedule.breakBack"].replace("{{date}}", "Monday, November 2")), "with the return day filled in");
+  const before = makeContext({ site: {}, media: { items: [] }, data: { events: { ...events, places: {} } }, text: TEXT, today: "2026-10-12" });
+  const outB = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, before));
+  assert.match(outB, /class="days"/, "the week before the break lists its sessions");
+  assert.ok(!outB.includes(TEXT["schedule.break"]), "and says nothing about a break that has not started");
 });

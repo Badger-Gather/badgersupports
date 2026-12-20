@@ -655,11 +655,11 @@ A question has an `id`, a `type`, a `label` and may have:
 | `options` | `[{ id, label }]` for a type with options; ids are permanent |
 | `resources` | `resource` only: `[{ id, name }]`, written by the build from the list the resource viewer shows; an editor never types or keeps it |
 | `allowOther` | `choice` and `checkboxes` only: adds an Other with its own words |
-| `showIf` | `{ question, equals \| in \| includes }` on an earlier question; not on `links`, `rank`, `file` or `resource` |
+| `showIf` | `{ question, equals | in | includes }` on an earlier question; not on `links`, `rank`, `file` or `resource` |
 | `maxLength, min, max, maxSelected` | tighter limits than the type's own |
 | `maxLinks` | `links` only: 1 to 10 |
 | `confirmText` | `confirm` only: the checkbox's words, when the label is a heading above them |
-| `confidential` | true: the answer goes to Connect only; the site's staff page, logs and analytics leave it out, and backups leave it out too unless `BACKUP_CONFIDENTIAL` is set to `include` |
+| `confidential` | true: the answer goes to Connect only; the site's staff page, backups, logs and analytics leave it out |
 
 A ranking arrives in Connect as `["1. Programs", …]` and is kept as option ids, first choice first. A file answer
 arrives as `"name (size)"` with a `files` list naming each file's `fileId`, `bytes` and `sha256`; the bytes are
@@ -672,7 +672,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1332 keys. Keys are permanent. Required text cannot be published empty; a
+1330 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (58)
@@ -738,7 +738,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (47)
+### Homepage sections (49)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -760,6 +760,8 @@ the site adds the markup.
 | `schedule.cancelled` | Cancelled | Shown on a session or event that has been cancelled. |  |
 | `schedule.none` | Nothing is on the calendar this week. | In the timetable when Connect lists nothing for the next seven days. |  |
 | `schedule.noneMore` | Peer support groups and craft nights show up here as soon as they are scheduled. | Second line under an empty week in the timetable. |  |
+| `schedule.break` | Peer support groups are on a break this week. | In the timetable, in place of the empty week, while a peer support group break set in Connect covers today and the group sent no words of its own for it. |  |
+| `schedule.breakBack` | They start again on {{date}}. | Under the break line in the timetable: the first day a peer support group meets after the break. | `{{date}}` |
 | `program.upcomingLabel` | Next Dates | Heading over a program's next dates, read by screen readers, when the block gives none. |  |
 | `strip.prev` | Previous photo | Button that moves a photo strip back. |  |
 | `strip.next` | Next photo | Button that moves a photo strip on. |  |
@@ -1037,10 +1039,10 @@ the site adds the markup.
 | `rights.mail.swap.button` | Confirm this address | The address-confirmation email's button. |  |
 | `rights.mail.copy.subject` | Your Badger Supports records | The records copy email's subject line. |  |
 | `rights.mail.copy.heading` | Your records | The records copy email's heading. |  |
-| `rights.mail.copy.intro` | You asked for a copy of the records associated with your email address. Here are the form answers this website holds that are tied to that address. Files you sent with a form are listed by name; the files themselves are not attached. | The records copy email, under its heading. |  |
+| `rights.mail.copy.intro` | You asked for a copy of the records associated with your email address. Here is everything this website holds that is tied to that address. | The records copy email, under its heading. |  |
 | `rights.mail.copy.formLine` | {{form}} — sent {{when}} — reference {{ref}} | The records copy email, the line that heads one form's answers. | `{{form}}` `{{when}}` `{{ref}}` |
 | `rights.mail.copy.file` | You sent a file with this form: {{name}} | The records copy email, for a file sent with a form. The file itself is not attached. | `{{name}}` |
-| `rights.mail.copy.end` | Those are the form answers this website holds under your email address, with any files listed by name only. | The records copy email, its last line. |  |
+| `rights.mail.copy.end` | That is everything this website holds under your email address. | The records copy email, its last line. |  |
 | `rights.mail.done.subject` | Your Badger Supports records request | The outcome notice email's subject line. |  |
 | `rights.mail.done.deletion` | You asked us to delete the records associated with your email address. That has been done: everything this website held under that address has been deleted. | The outcome notice email, for a deletion. |  |
 | `rights.mail.done.correction` | You asked us to correct the records associated with your email address. That has been done. | The outcome notice email, for a correction. |  |
@@ -1082,7 +1084,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (730)
+### Staff page and edit button (726)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1577,10 +1579,7 @@ the site adds the markup.
 | `edit.hint` | Choose any outlined words to change them. | Read aloud and shown when the edit button is pressed. |  |
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
-| `edit.dialog.photoTitle` | Photo | Heading of the edit box when the field is a photo. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
-| `edit.dialog.done` | Done | Photo edit box, button that saves the chosen photo. |  |
-| `edit.dialog.more` | More options | Photo edit box, the fold holding the section settings and earlier versions. |  |
 | `edit.save` | Save | Edit box, save button. |  |
 | `edit.cancel` | Cancel | Edit box, cancel button. |  |
 | `edit.revert` | Put Back the Original | Edit box, button that restores the words the site shipped with. |  |
@@ -1618,7 +1617,6 @@ the site adds the markup.
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
 | `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
-| `edit.photo.replace` | Replace photo | Photo edit box, button that opens the photo library to trade the photo in place for another. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
