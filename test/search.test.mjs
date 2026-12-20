@@ -139,3 +139,13 @@ test("Q-1390: resource results land on an indexable page with a live resources b
   assert.equal(found.length, 1, "the resource is indexed once");
   assert.ok(found[0].path.startsWith("/resources/?q="), `it lands on the live, indexable Resources page (got ${found[0].path})`);
 });
+test("Q-1403: crisis guidance is applied before the index loads, and the failure line stands until a retry starts", () => {
+  const src = fs.readFileSync(new URL("../src/client/search.js", import.meta.url), "utf8");
+  const boot = src.slice(src.indexOf("input.value = new URLSearchParams"));
+  assert.ok(boot.indexOf("apply();") > -1 && boot.indexOf("apply();") < boot.indexOf("load();"), "apply() runs at startup, before load()");
+  assert.match(src, /let failed = false;/);
+  assert.match(src, /if \(!pages\) \{ count\.textContent = t\(failed \? "search\.failed" : "search\.loading"\); return; \}/, "typing with no index keeps the failure line when a load has failed");
+  const load = src.slice(src.indexOf("const load = async"), src.indexOf("input.addEventListener"));
+  assert.match(load, /failed = false;/, "a retry actually starting clears the failure");
+  assert.match(load, /failed = true;/, "a failed load sets it");
+});

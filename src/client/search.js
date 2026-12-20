@@ -93,6 +93,10 @@ for (const box of document.querySelectorAll("[data-search]")) {
 
   /* The index, once it has arrived: each page with the words it is matched by. */
   let pages = null;
+  /* A load has failed and no retry has started since: the failure line stands
+     until one does, rather than any keystroke swapping it for a loading line
+     while nothing is loading (Q-1403). */
+  let failed = false;
 
   /* Where the words matched decides the order: a word standing as its own word in the title
      first, then a word inside a title word, then a word of its own in the text, then a word
@@ -129,7 +133,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
     const q = words(input.value).split(" ").filter(Boolean);
     if (clear) clear.hidden = !input.value;
     if (crisisEl) crisisEl.hidden = !isCrisis(q);
-    if (!pages) { count.textContent = t("search.loading"); return; }
+    if (!pages) { count.textContent = t(failed ? "search.failed" : "search.loading"); return; }
     if (!q.length) {
       list.replaceChildren();
       list.hidden = true;
@@ -223,6 +227,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
      list is the read, so a hang becomes the failure line below, with Try Again, instead
      of the loading line standing over nothing. */
   const load = async () => {
+    failed = false;
     if (again) again.hidden = true;
     count.textContent = t("search.loading");
     const limit = deadline();
@@ -245,6 +250,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
       apply();
     } catch {
       pages = null;
+      failed = true;
       list.replaceChildren();
       list.hidden = true;
       if (none) none.hidden = true;
@@ -261,6 +267,10 @@ for (const box of document.querySelectorAll("[data-search]")) {
 
   input.value = new URLSearchParams(location.search).get("q") || "";
   tools.hidden = false;
+  /* The query's standing state is applied at once, before the index is asked for:
+     a crisis query shows the crisis guidance immediately, without waiting for —
+     or depending on — the index load (Q-1403). */
+  apply();
   /* The page's one job is the search: with no results being shown for a shared query,
      the box takes focus on arrival so the visitor can type at once (WF89-64). */
   if (!input.value) input.focus();
