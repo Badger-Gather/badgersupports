@@ -75,3 +75,10 @@ test("Q-1418: a refused save marker keeps the visit's fallback, and a failed che
   assert.match(src, /let kept = false;\s*try \{ sessionStorage\.setItem\(COUNTED, btn\.value\); kept = true; \} catch \{ \/\* a refused store leaves this visit as it was \*\/ \}\s*finish\(kept\);/, "the buttons stay down only when the marker was kept");
   assert.match(src, /if \(!keep\) for \(const b of buttons\) \{ b\.disabled = false; b\.setAttribute\("aria-pressed", "false"\); \}/, "freeing the buttons after a failure unmarks the tap");
 });
+test("Q-1419: the mood celebration stops the moment reduced motion is enabled", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/mood.js"), "utf8");
+  assert.match(src, /reduceMotion\.addEventListener\("change", onMotionChange\)/, "the show listens for the setting flipping mid-show");
+  assert.match(src, /function onMotionChange\(\) \{ if \(reduceMotion\.matches\) endShow\(\); \}/, "and ends the show when the flip asks for less motion");
+  assert.match(src, /if \(reduceMotion\.matches\) \{ endShow\(\); return; \}/, "the frame loop re-checks the flag before every frame");
+  assert.match(src, /setTimeout\(endShow, show\.life \+ 600\)/, "the backstop timer ends the show through the same cleanup");
+});

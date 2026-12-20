@@ -308,12 +308,27 @@ if (form && out) {
   function runShow(env, show) {
     const start = performance.now();
     let last = start;
+    /* Reduced motion asked for mid-show ends the show at once (Q-1419): the
+       change listener fires the moment the setting flips, the frame loop
+       checks the same flag before every frame in case an event is missed,
+       and either way the canvas goes and the listener is stood down. */
+    let stopped = false;
+    function endShow() {
+      if (stopped) return;
+      stopped = true;
+      reduceMotion.removeEventListener("change", onMotionChange);
+      env.canvas.remove();
+    }
+    function onMotionChange() { if (reduceMotion.matches) endShow(); }
+    reduceMotion.addEventListener("change", onMotionChange);
     (function frame(now) {
+      if (stopped) return;
+      if (reduceMotion.matches) { endShow(); return; }
       const age = now - start;
       const dt = Math.min(Math.max(now - last, 0), 50) / 16.667;
       last = now;
       env.ctx.clearRect(0, 0, env.W, env.H);
-      if (age >= show.life) { env.canvas.remove(); return; }
+      if (age >= show.life) { endShow(); return; }
       for (let i = 0; i < show.parts.length; i++) {
         const p = show.parts[i];
         const a = age - p.born;
@@ -334,7 +349,7 @@ if (form && out) {
       }
       requestAnimationFrame(frame);
     })(start);
-    setTimeout(() => env.canvas.remove(), show.life + 600);
+    setTimeout(endShow, show.life + 600);
   }
 
   function confettiBurst(btn) {

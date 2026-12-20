@@ -144,3 +144,11 @@ test("every page carries the hexagon site icon, and the icon files ship", () => 
     assert.ok(fs.statSync(path.join(OUT, "assets", "brand", f)).size > 500, f);
   }
 });
+
+test("Q-1419: an active SPILL logo sequence stops the moment reduced motion is enabled", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/spill-logo.js"), "utf8");
+  assert.match(src, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.addEventListener\("change", \(e\) => \{\s*if \(!e\.matches\) return;/, "a change listener watches the setting");
+  assert.match(src, /for \(const t of s\.timers\) clearTimeout\(t\);/, "pending ripple and splash timers are called off");
+  assert.match(src, /for \(const a of stage\.getAnimations\(\{ subtree: true \}\)\) a\.cancel\(\);/, "running animations are cancelled");
+  assert.match(src, /s\.timers\.push\(setTimeout\(\(\) => ripple\(stage\), at \* m\.duration\)\)/, "ripple timers are kept on the logo's state so they can be called off");
+});
