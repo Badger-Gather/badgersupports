@@ -31,10 +31,12 @@ async function counting() {
   useAdapter({
     kind: db.kind,
     query: async (text, params) => { seen.push(text); return db.query(text, params); },
-    transaction: (fn) => db.transaction(async (t) => fn({
+    transaction: (fn) => { seen.push("BEGIN"); return db.transaction(async (t) => fn({
       query: async (text, params) => { seen.push(text); return t.query(text, params); },
-    })),
-    exec: db.exec, end: db.end,
+      ...(typeof t.exec === "function" ? { exec: async (sql) => { seen.push(sql); return t.exec(sql); } } : {}),
+    })); },
+    exec: async (sql) => { seen.push(sql); return db.exec(sql); },
+    end: db.end,
   });
   useConnect(null);
   useBackup(null);

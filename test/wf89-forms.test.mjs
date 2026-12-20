@@ -57,9 +57,15 @@ test("WF89-36: workshop dates inside the two-week lead time are refused, in Chic
   assert.equal(past.errors.option_1, "datetime-early");
   const far = validateAnswers(def, readRaw(def, { option_1: "2099-01-01T10:00" }));
   assert.equal(far.errors.option_1, undefined);
+  const day13 = validateAnswers(def, readRaw(def, { option_1: `${chicagoDatePlus(13)}T10:00` }));
+  assert.equal(day13.errors.option_1, "datetime-early", "a date 13 days out is inside the fourteen-day lead time");
+  const day14 = validateAnswers(def, readRaw(def, { option_1: `${chicagoDatePlus(14)}T10:00` }));
+  assert.equal(day14.errors.option_1, undefined, "a date 14 days out is exactly at the fourteen-day lead time and is not refused");
   assert.match(chicagoDatePlus(0), /^\d{4}-\d{2}-\d{2}$/);
   const htmlOut = String(renderForm(def, { t }));
-  assert.match(htmlOut, /min="\d{4}-\d{2}-\d{2}T00:00"/, "the datetime control carries the same minimum");
+  const expectedMin = `${chicagoDatePlus(14)}T00:00`;
+  const renderedMins = [...htmlOut.matchAll(/min="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(renderedMins.filter((m) => m.includes("T")), [expectedMin, expectedMin, expectedMin], "every datetime control carries the exact Chicago cutoff as its minimum");
 });
 
 test("WF89-38: every file control states the PDF size limit before a file is chosen", () => {
