@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, loadContent } from "../ops/build.mjs";
-import { renderBlock } from "../src/render/registry.mjs";
+import { renderBlock, blockProblems } from "../src/render/registry.mjs";
 import { makeContext } from "../src/render/context.mjs";
 import { sectionNav } from "../src/render/secnav.mjs";
 
@@ -194,4 +194,13 @@ test("Q-1388: a profile's back link lands on its group's heading, its block anch
     const out = String(renderBlock({ id: "b-person", type: "person", person: "a" }, teamCtx([person("a", group)])));
     assert.ok(out.includes(`href="${href}"`), `${group}: the back link goes to ${href}`);
   }
+});
+test("Q-1394: a SPILL share block without a copy label is a named problem, so no copy button renders nameless", () => {
+  const base = { id: "b-share", type: "spillshare", title: "Share", primary: { href: "https://badgerspill.org/#spill-form", label: "Submit a SPILL" } };
+  const missing = blockProblems({ id: "p", blocks: [{ ...base }] }).join(" | ");
+  for (const f of ["copyCode", "copyPlain", "copyButton"]) assert.match(missing, new RegExp(`needs "${f}"`), missing);
+  const full = { ...base, copyCode: "Copy the Code", copyPlain: "Copy the Smaller Code", copyButton: "Copy the Button Code" };
+  assert.deepEqual(blockProblems({ id: "p", blocks: [full] }), []);
+  const out = String(renderBlock({ ...full, body: [], plainLabel: "Smaller", copied: "Copied" }, ctx({})));
+  for (const m of out.match(/<button type="button" class="btn" data-share-copy>([^<]*)<\/button>/g) || []) assert.ok(m.replace(/<[^>]+>/g, "").trim().length > 0, "every copy button has a name: " + m);
 });
