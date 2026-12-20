@@ -78,14 +78,17 @@ export function hubEventProblems(ev, { media = null, places = null, production =
     }
   }
   if (String(ev.peopleTitle || "").length > EVENT_LIMITS.sectionTitle) out.push(`peopleTitle is at most ${EVENT_LIMITS.sectionTitle} characters`);
-  const section = (s, at) => {
+  /* A section's photo limit is what its renderer draws: the highlights stand in an expect
+     block, which draws two; the programme stands in a topics block, which draws one. A photo
+     past the limit would be kept and counted as used, yet never shown. */
+  const section = (s, at, photoMax) => {
     if (s === undefined || s === null) return;
     if (typeof s !== "object") { out.push(`${at}: a section is a record`); return; }
     if (String(s.title || "").length > EVENT_LIMITS.sectionTitle) out.push(`${at}: its title is at most ${EVENT_LIMITS.sectionTitle} characters`);
     if (s.body !== undefined && !words(s.body, 4, EVENT_LIMITS.paragraph)) out.push(`${at}: at most 4 paragraphs`);
-    if (s.photos !== undefined) photoList(s.photos, 3, { media, production }, `${at} photos`, out);
+    if (s.photos !== undefined) photoList(s.photos, photoMax, { media, production }, `${at} photos`, out);
   };
-  section(ev.highlights, "highlights");
+  section(ev.highlights, "highlights", 2);
   if (ev.highlights?.items !== undefined) {
     if (!isList(ev.highlights.items, EVENT_LIMITS.items)) out.push(`highlights items: at most ${EVENT_LIMITS.items}`);
     else for (const it of ev.highlights.items) {
@@ -93,7 +96,7 @@ export function hubEventProblems(ev, { media = null, places = null, production =
       if (it?.icon != null && !ICONS.includes(it.icon)) out.push(`highlights items: icon "${it.icon}" is not one the site draws`);
     }
   }
-  section(ev.programme, "programme");
+  section(ev.programme, "programme", 1);
   if (ev.programme !== undefined && ev.programme !== null) {
     if (ev.programme.program !== undefined && !EVENT_PROGRAMS.includes(ev.programme.program)) out.push(`programme: its program is one of ${EVENT_PROGRAMS.join(", ")}`);
     if (ev.programme.topics !== undefined) {
@@ -144,7 +147,7 @@ export function hubEventPages(events, t) {
       body: ev.body || [], details: ev.details || [], photos: ev.photos || [], primary: ev.primary || undefined, links: ev.links || [] }];
     if (ev.people?.length) blocks.push({ id: `${at}-people`, type: "featuring", frame: "quiet", title: ev.peopleTitle || t("hubevent.peopleTitle"), people: ev.people });
     if (ev.highlights?.title) blocks.push({ id: `${at}-highlights`, type: "expect", frame: "panel", title: ev.highlights.title, body: ev.highlights.body || [], items: ev.highlights.items || [], photos: ev.highlights.photos || [] });
-    if (ev.programme?.title) blocks.push({ id: `${at}-programme`, type: "program", frame: "quiet", variant: "topics", program: ev.programme.program || "peer", title: ev.programme.title, topics: ev.programme.topics || [], photos: ev.programme.photos || [], links: ev.programme.links || [] });
+    if (ev.programme?.title) blocks.push({ id: `${at}-programme`, type: "program", frame: "quiet", variant: "topics", program: ev.programme.program || "peer", title: ev.programme.title, body: ev.programme.body || [], topics: ev.programme.topics || [], photos: ev.programme.photos || [], links: ev.programme.links || [] });
     if (ev.gallery?.length) blocks.push({ id: `${at}-gallery`, type: "gallery", frame: "quiet", photos: ev.gallery });
     blocks.push(...tail(ev, t, at));
     return { schema: "bss.page/1", id: `pg-${ev.id}`, path: ev.path, generated: "hub-event", title: ev.title,
