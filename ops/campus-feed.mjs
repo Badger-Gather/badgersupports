@@ -37,7 +37,7 @@ export function plainText(s) {
   return String(s || "")
     .replace(/<[^>]*>/g, " ")
     .replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => {
-      if (e[0] === "#") { const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return Number.isFinite(n) ? String.fromCodePoint(n) : m; }
+      if (e[0] === "#") { const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return Number.isFinite(n) && n >= 0 && n <= 0x10FFFF ? String.fromCodePoint(n) : m; }
       return ENTITIES[e.toLowerCase()] ?? m;
     })
     .replace(/\s+/g, " ")
@@ -130,7 +130,7 @@ export function countUnionTitles(xml) {
 
 /* Connect's dated rows (from nextDated) as explorer events. */
 export function fromConnectRows(rows) {
-  return (rows || []).map((r) => ({
+  return (rows || []).filter((r) => !(r?.cancelled || r?.status === "cancelled")).map((r) => ({
     id: `badger-${r.event}`,
     title: cap(plainText(r.short || r.title), 160),
     start: r.startsAt, end: r.endsAt || null,
@@ -138,7 +138,7 @@ export function fromConnectRows(rows) {
     place: r.place?.name || null,
     organizer: SOURCE_NAMES.badger,
     sources: [{ source: "badger", name: SOURCE_NAMES.badger, url: r.href || null }],
-    cost: null, status: null,
+    cost: null, status: r.status || null,
     tags: [], categories: [],
     blurb: cap(plainText(r.tagline || ""), 280) || null,
     badger: true,
@@ -174,11 +174,20 @@ export function mergeCampusEvents({ uw = [], union = [], badger = [] } = {}, { f
   for (const e of uw) put(atFullName(e));
   for (const e of union) put(atFullName(e));
   for (const e of badger) out.push(atFullName(e));
-  const fromMs = from ? Date.parse(`${from}T00:00:00-06:00`) : -Infinity;
-  const toMs = to ? Date.parse(`${to}T23:59:59-06:00`) : Infinity;
+  const fromMs = from ? Date.parse(chicagoInstant(from, "00:00")) : -Infinity;
+  const toMs = to ? Date.parse(chicagoInstant(to, "23:59")) + 59_999 : Infinity;
   const events = out.filter((e) => { const s = Date.parse(e.start); const en = Date.parse(e.end || e.start); return en >= fromMs && s <= toMs; })
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.title.localeCompare(b.title));
   return { events, dropped };
+}
+
+/* Whether a response body is the Union feed at all: an XML feed document, not an HTML error
+ * page served with a success status. A non-feed success must fail like any other bad read, so
+ * the caller falls back to its last good list instead of marking an empty list fresh. */
+export function isUnionFeed(text) {
+  const head = String(text || "").replace(/^\uFEFF/, "").trimStart();
+  const body = head.replace(/^<\?xml[\s\S]*?\?>/, "").trimStart();
+  return /^<feed[\s>]/.test(body);
 }
 
 /* Reads the two external feeds for the window. Throws only when both fail; a single failed source
@@ -203,7 +212,9 @@ export async function fetchCampusEvents({ fetchImpl = fetch, today, days = 62 } 
   try {
     const res = await fetchImpl(UNION_FEED_URL, { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`the Union feed answered ${res.status}`);
-    const parsed = parseUnionFeed(await res.text());
+    const unionText = await res.text();
+    if (!isUnionFeed(unionText)) throw new Error("the Union feed did not answer with a feed");
+    const parsed = parseUnionFeed(unionText);
     union = parsed.events; dropped.push(...parsed.dropped);
   } catch (e) { failed++; dropped.push(`the Union feed could not be read (${e.message})`); }
   try {
