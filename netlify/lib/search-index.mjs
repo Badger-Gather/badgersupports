@@ -68,8 +68,7 @@ export async function refreshSearchIndex({ revision } = {}) {
     const pages = dropWithdrawnProfiles(searchIndex(
       { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site },
       { today: chicagoDate() },
-<<<<<<< HEAD
-    );
+    ), site.data?.team);
     const stored = await searchIndexGet().catch(() => null);
     if (stored && Number(stored.revision || 0) > rev) {
       console.error(`search index: revision ${rev}'s rebuild was not written over the newer index from revision ${stored.revision}`);
@@ -82,11 +81,6 @@ export async function refreshSearchIndex({ revision } = {}) {
       console.error(`search index: the rebuilt index was stored but its cache tag could not be cleared (${e.code || e.message}); the refresh is incomplete`);
       return false;
     }
-=======
-    ), site.data?.team);
-    await searchIndexSet({ schema: SEARCH_INDEX_SCHEMA, pages });
-    await purgeTags(["search-index"]).catch(() => {});
->>>>>>> origin/public-q1504-roster-search-retention-2026-12-18
     return true;
   } catch (e) {
     console.error(`search index: the publish-time rebuild failed (${e.code || e.message}); the last good index stands`);
