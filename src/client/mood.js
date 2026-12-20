@@ -406,9 +406,7 @@ if (form && out) {
     sending = true;
     for (const b of buttons) { b.setAttribute("aria-pressed", String(b === btn)); b.disabled = true; }
     form.setAttribute("aria-busy", "true");
-    /* Freeing the buttons (a failed save) also unmarks the tap (Q-1418): the
-       pressed state belongs to a saved choice, and a failure saved nothing. */
-    const finish = (keep = false) => { sending = false; if (!keep) for (const b of buttons) { b.disabled = false; b.setAttribute("aria-pressed", "false"); } form.removeAttribute("aria-busy"); };
+    const finish = (keep = false) => { sending = false; if (!keep) for (const b of buttons) b.disabled = false; form.removeAttribute("aria-busy"); };
     out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.sending") }));
     out.hidden = false;
     let body;
@@ -455,11 +453,7 @@ if (form && out) {
     out.replaceChildren(msg, head, ul, after);
     out.hidden = false;
     out.focus();
-    /* The buttons stay down only when the marker was actually kept (Q-1418):
-       a refused store leaves this visit as it was — the stated fallback above —
-       so the buttons free up like any visit the marker does not cover. */
-    let kept = false;
-    try { sessionStorage.setItem(COUNTED, btn.value); kept = true; } catch { /* a refused store leaves this visit as it was */ }
-    finish(kept);
+    try { sessionStorage.setItem(COUNTED, btn.value); } catch { /* a refused store leaves this visit as it was */ }
+    finish(true);
   });
 }
