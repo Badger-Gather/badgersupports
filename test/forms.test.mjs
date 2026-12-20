@@ -164,3 +164,26 @@ test("words nested inside a prose fold are wording slots, and Connect's change r
   assert.equal(changed.sections[0].intro[1].body[0].heading, "Programs at a Glance");
   assert.equal(def.sections[0].intro[1].body[0].heading, "Our Core Programs");
 });
+
+test("Q-1393: on a correction page every affected control carries the error context, and so does its fieldset", () => {
+  const def = { id: "q1393", title: "T", sections: [{ id: "s", title: "S", questions: [
+    { id: "rankq", type: "rank", label: "Rank them", help: "Put them in order.", required: true, options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] },
+    { id: "pickq", type: "choice", label: "Pick one", help: "Choose.", required: true, allowOther: true, options: [{ id: "x", label: "X" }, { id: "y", label: "Y" }] },
+  ] }] };
+  const out = String(renderForm(def, { t, values: {}, errors: { rankq: "required", pickq: "other-missing" } }));
+  const tags = (re) => out.match(re) || [];
+  const selects = tags(/<select[^>]*name="rankq\.[^"]*"[^>]*>/g);
+  assert.equal(selects.length, 2);
+  for (const s of selects) { assert.match(s, /aria-invalid="true"/, s); assert.match(s, /aria-describedby="h-rankq e-rankq"/, s); }
+  const radios = tags(/<input[^>]*type="radio"[^>]*name="pickq"[^>]*>/g);
+  assert.equal(radios.length, 3, "two options plus Other");
+  for (const r of radios) { assert.match(r, /aria-invalid="true"/, r); assert.match(r, /aria-describedby="h-pickq e-pickq"/, r); }
+  const other = out.match(/<input[^>]*class="other-text"[^>]*>/)[0];
+  assert.match(other, /aria-invalid="true"/, other);
+  assert.match(other, /aria-describedby="h-pickq e-pickq"/, other);
+  const fieldsets = tags(/<fieldset[^>]*data-q="(rankq|pickq)"[^>]*>/g);
+  assert.equal(fieldsets.length, 2);
+  for (const f of fieldsets) assert.match(f, /aria-describedby="h-(rankq|pickq) e-(rankq|pickq)"/, f);
+  const clean = String(renderForm(def, { t }));
+  assert.doesNotMatch(clean, /aria-invalid/, "no error, no invalid state anywhere");
+});
