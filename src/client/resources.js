@@ -29,6 +29,7 @@
    searchable words, as before. */
 
 import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
 
 const words = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 /* A card's own words: its name, what it is, who it suits, its chips and its details, without the
@@ -288,15 +289,21 @@ for (const box of document.querySelectorAll("[data-resources]")) {
   let asking = null;
   /* One source of the whole list: the cards are the renderer's own markup, every word from
      text.json; parsed in a document of its own, where nothing loads or runs until placed. */
+  /* Each read runs under the shared deadline: a stalled primary read must be able
+     to fall back to the page's file, and a stalled fallback must reach the failed
+     state with its Try Again — without a limit, neither path can ever run (Q-1401). */
   const fetchList = async (url) => {
-    const r = await fetch(url, { headers: { accept: "application/json" } });
-    if (!r.ok) throw new Error(String(r.status));
-    const got = await r.json();
-    /* The live answer carries its cards as one joined string (Q-1330); the build file
-       carries the same cards as a list of strings. Either shape parses the same. */
-    const doc = new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html");
-    if (!doc.body.querySelector("[data-res]")) throw new Error("empty");
-    return doc;
+    const limit = deadline();
+    try {
+      const r = await fetch(url, { headers: { accept: "application/json" }, signal: limit.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      const got = await r.json();
+      /* The live answer carries its cards as one joined string (Q-1330); the build file
+         carries the same cards as a list of strings. Either shape parses the same. */
+      const doc = new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html");
+      if (!doc.body.querySelector("[data-res]")) throw new Error("empty");
+      return doc;
+    } finally { limit.clear(); }
   };
   const load = async () => {
     if (again) again.hidden = true;
@@ -327,15 +334,23 @@ for (const box of document.querySelectorAll("[data-resources]")) {
          page (data-res-file) is the fallback, as it was the only source before. */
       let doc;
       try { doc = await fetchList(box.dataset.resSrc); } catch { doc = await fetchList(box.dataset.resFile); }
-      /* Merge, not replace (WF89-17): a card already on the page keeps its element, so an
-         open Additional Details and the visitor's focus point survive the swap. Only cards
-         not already on the page are inserted, in the fetched list's order. */
+      /* Replace, not merge (Q-1401, superseding WF89-17's merge): the fetched card is
+         the card as it stands now, so a card whose content changed in Connect shows
+         its new content — under the merge its old element, and so its old words, were
+         kept. What the merge protected is carried across the swap by hand: a card
+         whose Additional Details stand open keeps them open on the new element, and
+         the focus restore below puts a summary's focus back. */
       const focusEl = document.activeElement;
       const focusCard = focusEl?.closest?.("[data-res]");
       const focusId = focusCard?.dataset.res || null;
       const focusWasSummary = !!focusId && focusEl === focusCard.querySelector("summary");
-      const existing = new Map([...list.querySelectorAll("[data-res]")].map((li) => [li.dataset.res, li]));
-      list.replaceChildren(...[...doc.body.children].map((node) => (node.dataset?.res && existing.get(node.dataset.res)) || node));
+      const openIds = new Set([...list.querySelectorAll("[data-res]")].filter((li) => li.querySelector("details")?.open).map((li) => li.dataset.res));
+      list.replaceChildren(...[...doc.body.children]);
+      for (const li of list.querySelectorAll("[data-res]")) {
+        if (!openIds.has(li.dataset.res)) continue;
+        const d = li.querySelector("details");
+        if (d) d.open = true;
+      }
       partial = false;
       buildItems();
       apply();
