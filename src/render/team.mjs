@@ -24,6 +24,14 @@ const CONTACT_RE = /@(badgersupports\.org|wisc\.edu|example\.org|example\.com)$/
 
 export const TEAM_PATH = "/about/our-team/";
 export const personPath = (slug) => `${TEAM_PATH}${slug}/`;
+/* The groups the team page gives a titled heading of their own, in its main block
+   (content/pages/about-team.json): a profile's back link lands on its group's heading.
+   Advisors stand in their own block, at that block's anchor; a group with no titled
+   heading on the page — untitled there, or not on the page at all — links to the page
+   top, never to a heading fragment that is not there. */
+export const TEAM_TITLED_GROUPS = ["directors", "associate-directors", "staff", "volunteers"];
+export const teamBackHref = (group) => group === "advisors" ? `${TEAM_PATH}#b-team-advisors`
+  : TEAM_TITLED_GROUPS.includes(group) ? `${TEAM_PATH}#b-team-${group}` : TEAM_PATH;
 
 export const initials = (name) => String(name).trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
 

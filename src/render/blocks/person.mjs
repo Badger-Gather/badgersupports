@@ -12,7 +12,7 @@ import { html } from "../html.mjs";
 import { icon } from "../icons.mjs";
 import { link } from "../context.mjs";
 import { picture } from "../media.mjs";
-import { publicPeople, initials, TEAM_PATH, personPhoto, GROUPS } from "../team.mjs";
+import { publicPeople, initials, teamBackHref, personPhoto } from "../team.mjs";
 
 /* The ways in. Nothing here is read from the person's own profile: Connect syncs no program
    memberships and no directorate for anyone (their group is a tier — directors, staff — not a
@@ -35,9 +35,9 @@ export default {
     const people = publicPeople(ctx.data.team);
     const p = people.find((x) => x.slug === b.person);
     if (!p) throw new Error(`${b.id}: "${b.person}" has no public profile`);
-    /* Back to the person's own group on the team page, not the page head (WF89-75): the group
-       headings there carry these ids, and the advisors block stands at its own anchor. */
-    const backHref = !GROUPS.includes(p.group) ? TEAM_PATH : p.group === "advisors" ? `${TEAM_PATH}#b-team-advisors` : `${TEAM_PATH}#b-team-${p.group}`;
+    /* Back to the person's own group on the team page, not the page head (WF89-75):
+       teamBackHref names which groups have a heading there to land on. */
+    const backHref = teamBackHref(p.group);
     const name = p.name || ctx.t("team.unnamed");
     const first = (p.name || "").trim().split(/\s+/)[0];
     const [lead, ...rest] = p.bio || [];
