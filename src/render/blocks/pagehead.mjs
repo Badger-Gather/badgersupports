@@ -46,7 +46,7 @@ import { picture } from "../media.mjs";
 import { ribbonArt, isRibbonTone } from "./ribbons.mjs";
 import { resourceCard, resourceVisible } from "./resources.mjs";
 
-function sidePanel(b, interestItems) {
+function sidePanel(b, ctx, interestItems) {
   const items = b.sideItems || [];
   if (b.side === "interests") {
     if (!interestItems || !interestItems.length) return "";
@@ -56,7 +56,7 @@ function sidePanel(b, interestItems) {
     return html`<div class="pagehead-side is-directory">
       ${b.sideTitle ? html`<p class="ph-side-title">${b.sideTitle}</p>` : ""}
       <ul class="ph-dir">${items.map((it) => html`<li>
-        ${it.href ? html`<a href="${it.href}">${it.name}</a>` : html`<span class="ph-dir-name">${it.name}</span>`}
+        ${it.href ? link(ctx, it.href, it.name) : html`<span class="ph-dir-name">${it.name}</span>`}
         ${it.address ? html`<span class="ph-dir-addr">${it.address}</span>` : ""}
       </li>`)}</ul>
     </div>`;
@@ -164,7 +164,7 @@ export default {
     }).filter(Boolean);
     const floatTopicOf = new Map(floaters.map(({ r, topic }) => [r.primaryCategory, topic]));
     const floatHtml = floaters.length ? html`<ul class="res-float">${floaters.map(({ r }) => resourceCard(r, ctx, floatTopicOf, { float: true, heading: "h2" }))}</ul>` : "";
-    const side = sidePanel(b, b.side === "interests" ? interestChips(ctx) : null);
+    const side = sidePanel(b, ctx, b.side === "interests" ? interestChips(ctx) : null);
     const stops = b.timeline ? yearStops(ctx) : [];
     return html`<section class="${["pagehead band", photos.length ? `has-photos has-${photos.length}` : null, b.whole ? "is-whole" : null, heroTones.length ? "has-hero-ribbons" : null, side ? "has-side" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   <div class="pagehead-words">

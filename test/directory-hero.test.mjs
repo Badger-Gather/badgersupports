@@ -64,6 +64,18 @@ test("the card follows the directory: rename a place and the band renames it too
   assert.ok(!card.includes("Office of Student Conduct and Community Standards"));
 });
 
+test("the card's links resolve the way the directory's do (Q-1379)", () => {
+  const p = page("pg-university-square");
+  const dir = p.blocks.find((b) => b.type === "directory");
+  dir.groups[0].items[0] = { ...dir.groups[0].items[0], href: "/example-room/" };
+  const html = render(p);
+  const card = panel(html);
+  const cardAnchor = card.match(/<a [^>]*>/)?.[0] || "";
+  const dirAnchor = html.slice(html.indexOf('data-block="' + dir.id + '"')).match(/<a [^>]*>/)?.[0] || "";
+  assert.ok(cardAnchor.includes("data-pending"), "the card's link is resolved, not raw: " + cardAnchor);
+  assert.equal(cardAnchor.match(/href="[^"]*"/)?.[0], dirAnchor.match(/href="[^"]*"/)?.[0], "the card and the directory resolve the same address the same way");
+});
+
 test("an opening that asks for a card on a page with no directory renders no card", () => {
   const p = {
     id: "pg-example", path: "/example/", title: "Example",
