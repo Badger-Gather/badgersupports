@@ -334,6 +334,20 @@ export function layRooms(places, rooms, { media = null } = {}) {
   return out;
 }
 
+/* A saved room's values, held to the checks a save runs (Q-1414): every word
+   within its limit and word-shaped, every step's words likewise, and every
+   step's photo an id in the library or none. Throws the save's own Problem.
+   The write-back runs this before a saved room is written into the files
+   standing as the recovery copy, as it already runs the settings and event
+   checks there. */
+export function checkRoomValues(saved, { media = null } = {}) {
+  for (const k of Object.keys(ROOM_LIMITS)) if (saved?.[k] !== undefined) roomWord(saved[k], `room.${k}`, ROOM_LIMITS[k]);
+  for (const step of Object.values(saved?.steps || {})) {
+    if (step?.text !== undefined) roomWord(step.text, "room.text", STEP_TEXT_MAX);
+    if (step?.photo !== undefined) stepPhoto(step.photo, media);
+  }
+}
+
 /* What the staff page shows of a room: its words and its steps' words and photos. */
 export const roomFields = (p) => ({ id: p.id, published: !!p.published, name: p.name || "", short: p.short || "", building: p.building || "",
   where: p.where || "", address: p.address || "", note: p.note || "", steps: (p.steps || []).map((s) => ({ id: s.id, text: s.text || "", photo: typeof s.photo === "string" ? s.photo : null })) });
