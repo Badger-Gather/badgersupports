@@ -9,6 +9,7 @@ import path from "node:path";
 import { build, ROOT } from "../ops/build.mjs";
 import { googleFormUrl, allQuestions } from "../src/shared/forms.mjs";
 import { servedForms, windowReason, windowProblems } from "../src/shared/form-window.mjs";
+import { workshopGoogleFallback } from "../src/shared/workshop-topic.mjs";
 
 const OUT = path.join(ROOT, "local", "test-build-launch");
 const read = (p) => fs.readFileSync(path.join(OUT, p), "utf8");
@@ -71,4 +72,15 @@ test("a Google Form address is built only from a well-formed id", () => {
   assert.equal(googleFormUrl({ source: { system: "google-forms", publishedId: "1FAIpQLSdExampleExampleExample" } }), google("1FAIpQLSdExampleExampleExample"));
   for (const source of [{ system: "google-forms", publishedId: "../x" }, { system: "google-forms", publishedId: "short" }, { system: "other", publishedId: "1FAIpQLSdExampleExampleExample" }, undefined])
     assert.equal(googleFormUrl({ source }), null, JSON.stringify(source));
+});
+
+test("Q-1421: a missing Google workshop URL never matches, and window dates are type-checked before parsing", () => {
+  const GOOGLE_ID = "1FAIpQLSdBv_pExBwlTtjmNwYH14zm1yN7eUqn7bqffahZ-chePbykVQ";
+  const notGoogle = { key: "workshop-request", source: { system: "connect", publishedId: GOOGLE_ID }, elsewhere: null };
+  assert.equal(workshopGoogleFallback(notGoogle), false, "a non-Google def with elsewhere: null does not match on null === null");
+  const googleDef = { key: "workshop-request", source: { system: "google-forms", publishedId: GOOGLE_ID } };
+  googleDef.elsewhere = googleFormUrl(googleDef);
+  assert.equal(workshopGoogleFallback(googleDef), true, "a real Google def with its URL still matches");
+  assert.deepEqual(windowProblems({ intakeWindow: { closesAt: ["2026-12-18T23:59"] } }).map((p) => p.code), ["window-date"], "a non-string window value is a window-date problem, not a throw");
+  assert.equal(windowReason({ opensAt: ["2026-12-18T23:59"], closesAt: "2026-12-19T00:00" }, Date.parse("2026-12-18T12:00:00Z")), null, "windowReason reads a non-string bound as no bound");
 });

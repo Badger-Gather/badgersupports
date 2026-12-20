@@ -23,7 +23,11 @@ export function workshopTopic(def, candidate) {
 }
 
 export function workshopGoogleFallback(def) {
-  return def?.key === "workshop-request" && def.source?.publishedId === GOOGLE_ID && def.elsewhere === googleFormUrl(def);
+  /* The match needs a real Google URL (Q-1421): googleFormUrl() is null for a
+     non-Google source, and a missing elsewhere is null too — null === null
+     must not read as the fallback. */
+  const url = googleFormUrl(def);
+  return def?.key === "workshop-request" && def.source?.publishedId === GOOGLE_ID && typeof url === "string" && url !== "" && def.elsewhere === url;
 }
 
 export function workshopElsewhere(def, topic) {

@@ -12,13 +12,15 @@ export function windowProblems(def) {
   if (win === undefined) return [];
   if (!win || typeof win !== "object" || Array.isArray(win) || Object.keys(win).some((k) => !WINDOW_KEYS.includes(k))) return [{ code: "window-shape", at: "intakeWindow" }];
   const out = [];
-  for (const k of WINDOW_KEYS) if (win[k] !== undefined && !(DATETIME_RE.test(String(win[k])) && chicagoInstant(...win[k].split("T")))) out.push({ code: "window-date", at: `intakeWindow.${k}` });
+  for (const k of WINDOW_KEYS) if (win[k] !== undefined && !(typeof win[k] === "string" && DATETIME_RE.test(win[k]) && chicagoInstant(...win[k].split("T")))) out.push({ code: "window-date", at: `intakeWindow.${k}` });
   if (!out.length && win.opensAt && win.closesAt && instant(win.opensAt) >= instant(win.closesAt)) out.push({ code: "window-order", at: "intakeWindow" });
   return out;
 }
 
+/* The type is checked before the parse (Q-1421): a non-string whose String()
+   happens to match the pattern is no date at all, never a throw. */
 function instant(v) {
-  return DATETIME_RE.test(String(v || "")) ? Date.parse(chicagoInstant(...v.split("T")) || "") : NaN;
+  return typeof v === "string" && DATETIME_RE.test(v) ? Date.parse(chicagoInstant(...v.split("T")) || "") : NaN;
 }
 
 /* Whether `at` (ms) falls outside a shipped intake window ({ opensAt, closesAt }, Chicago wall
