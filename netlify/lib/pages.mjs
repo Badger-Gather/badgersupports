@@ -135,6 +135,15 @@ const showsTeam = page => page?.blocks?.some(b => b.type === "team" || b.type ==
 const showsAlumni = page => page?.blocks?.some(b => b.type === "alumni" || (b.type === "pagehead" && b.timeline));
 const showsLegal = page => page?.blocks?.some(b => b.type === "legal");
 const showsEvents = page => page?.blocks?.some(refreshes);
+/* The resources catalogue is read by more than the resources block itself: the site search
+   draws its crisis records from it, a page opening floats named resource cards, and a cards
+   row may carry the {resources} count in a card line. A page shows the catalogue when any of
+   those stands on it; the wall's notes are read by the wall block alone. */
+const showsResources = page => page?.blocks?.some(b => b.type === "resources" || b.type === "sitesearch" || (b.type === "pagehead" && b.floatCards?.length) || (b.type === "cards" && (b.items || []).some(it => (it.lines || []).some(l => typeof l === "string" && l.includes("{resources}")))));
+const showsWall = page => page?.blocks?.some(b => b.type === "wall");
+/* The catalogue kinds a page's draw actually reads, so a draw asks Connect only for those
+   (Q-1329): a page with neither a resources nor a wall use issues no catalogue call at all. */
+const catalogueKinds = page => [...(showsResources(page) ? ["resources"] : []), ...(showsWall(page) ? ["wall"] : [])];
 const teamPath = pathname => pathname === "/about/our-team" || pathname.startsWith("/about/our-team/");
 const PRIVATE_FAILURE = { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "retry-after": "60" };
 
@@ -200,8 +209,20 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   let wantsTeam = false;
   try {
     if (!fault || snap?.shared) {
-      shared = await sharedNow(snap, { kinds: ["resources", "wall"] });
       site = siteFor(snap, revision, shared);
+      /* Q-1329: the resources and wall catalogues are fetched only when the page this draw
+         will show actually reads them, the way alumni, legal and team are gated below. The
+         page is found on the site composed without them — a page's blocks do not depend on
+         the catalogues — and an address with no page of its own (or a moved one) is drawn
+         as the not-found page, so that page's blocks decide there. The search index's own
+         address, and an unknown address a redirect line claims, render no page at all. */
+      const asked = site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname);
+      const shownPage = asked && !site.moves.get(dropSlash(pathname)) ? asked : FUNCTION_SERVED.includes(pathname) || (!asked && moved) ? null : site.pages.find(p => p.id === "pg-not-found");
+      const kinds = catalogueKinds(shownPage);
+      if (kinds.length) {
+        shared = await sharedNow(snap, { kinds });
+        site = siteFor(snap, revision, shared);
+      }
       if (showsAlumni(site.pages.find(p => (p.file ? `/${p.file}` : p.path) === pathname))) {
         shared = combineShared(shared, await sharedNow(snap, { kinds: ["alumni"] }));
         site = siteFor(snap, revision, shared);
@@ -328,9 +349,16 @@ export async function previewResponse(pageId, { edits, structure, today = chicag
   const headers = { "content-type": "text/html; charset=utf-8", ...base, "content-security-policy": [...csp, "frame-ancestors 'self'"].join("; "), "x-frame-options": "SAMEORIGIN", "cache-control": "no-store", "netlify-cdn-cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
   let wantsTeam = !!(c.render.shared?.exports?.team && !c.render.prototype && (pageId === "pg-about-team" || pageId.startsWith("pg-person-") || showsTeam(c.render.floor.pages.find(p => p.id === pageId)) || showsTeam(structure?.pages?.[pageId]?.page)));
   try {
-    let shared = await sharedNow(c.render, { kinds: ["resources", "wall"] });
+    /* Q-1329, the same gate as the page draw: the previewed page is found on the site
+       composed without the catalogues, and only the kinds it actually reads are fetched. */
+    let shared = null;
     let site = composeSite(c.render, edits, structure, shared);
     const candidate = [...site.pages, ...site.drafts].find(p => p.id === pageId);
+    const kinds = catalogueKinds(candidate);
+    if (kinds.length) {
+      shared = await sharedNow(c.render, { kinds });
+      site = composeSite(c.render, edits, structure, shared);
+    }
     if (showsAlumni(candidate)) {
       shared = combineShared(shared, await sharedNow(c.render, { kinds: ["alumni"] }));
       site = composeSite(c.render, edits, structure, shared);
