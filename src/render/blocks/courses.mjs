@@ -75,14 +75,18 @@ export default {
   analytics: "none",
   loading: "lazy",
   render(b, ctx) {
-    const all = (ctx.data.courses || []).filter((c) => c && c.id && (c.open || c.offered));
-    if (!all.length) return html`<section class="courses band" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
+    /* The honest empty state, shown whenever there is nothing to browse: no courses
+       at all, or courses no interest gathers (an empty or mismatched interest list). */
+    const empty = () => html`<section class="courses band" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
       <h2 id="${b.id}-h">${b.title}</h2>
       <p>${ctx.t("classes.empty")}</p>
     </div></section>`;
+    const all = (ctx.data.courses || []).filter((c) => c && c.id && (c.open || c.offered));
+    if (!all.length) return empty();
     const interests = (ctx.data.courseInterests || [])
       .map((i) => ({ ...i, list: all.filter((c) => (c.interests || []).includes(i.id)) }))
       .filter((i) => i.list.length);
+    if (!interests.length) return empty();
     const first = interests[0];
     const countWords = (n) => (n === 1 ? ctx.t("classes.count.one") : ctx.t("classes.count.all", { n }));
     /* The catalogue, held back for the script to fetch on first use, split per interest:
