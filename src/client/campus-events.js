@@ -87,11 +87,12 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (w === "tonight") {
       if (e.allDay || !intersects(today)) return false;
       if (d < today && dEnd > today) return true;
-      const s = hmFmt.format(new Date(e.start)), en = hmFmt.format(new Date(e.end || e.start));
-      /* Across 5 PM is across 5 PM whether the event ends this evening or runs past
-         midnight into tomorrow: the end's clock time alone cannot say so for an
-         overnight event, so an end on a later day counts too (Q-1402). */
-      return s >= "17:00" || (s < "17:00" && ((en > "17:00" && dEnd === today) || dEnd > today));
+      const en = hmFmt.format(new Date(e.end || e.start));
+      /* The end's day and clock read as one (Q-1391): an end on a later day counts
+         too, which is Q-1402's overnight case — an event running past midnight
+         into tomorrow is tonight, while one that began yesterday and ended in
+         the small hours is not. */
+      return dEnd > today || en > "17:00";
     }
     if (w === "weekend") {
       const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
