@@ -61,13 +61,17 @@ function inlineLinks(body, links, ctx) {
     if (!hits.length) return html`<p>${p}</p>`;
     let parts = [p];
     for (const l of hits) {
-      used.add(l);
+      let inserted = false;
       parts = parts.flatMap((part) => {
         if (typeof part !== "string") return [part];
         const i = part.indexOf(l.label);
         if (i < 0) return [part];
+        inserted = true;
         return [part.slice(0, i), link(ctx, l.href, l.label), part.slice(i + l.label.length)];
       });
+      /* A link counts as used only when it was actually spliced in: an earlier splice can
+         take the words this one's label stood in, and then it still stands as a pill. */
+      if (inserted) used.add(l);
     }
     return html`<p>${parts}</p>`;
   });
@@ -103,7 +107,7 @@ function era(b, body, ctx) {
     : body.map((p) => html`<p>${p}</p>`);
   return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
   <h2 id="${b.id}-h" class="era-head">${m ? html`<span class="era-when">${m[1]}</span> <span class="era-title">${m[2]}</span>` : html`<span class="era-title">${b.title}</span>`}</h2>
-  <div class="era-card">${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 760px) calc(100vw - 4rem), 34rem" })}</div>` : ""}<div class="text-body">${shown}${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div>
+  <div class="era-card">${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 760px) calc(100vw - 4rem), 34rem" })}</div>` : ""}<div class="text-body">${shown}${factsList(b)}${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div>
 </div></section>`;
 }
 
@@ -113,6 +117,7 @@ function panel(b, body, ctx) {
   return html`<section${attrs({ class: "text-block band is-panel", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap"><div class="note-panel">
   <h2 id="${b.id}-h">${b.title}</h2>
   <div class="note-parts">${paras.map((p, i) => html`<div class="note-part">${icons[i] ? html`<span class="note-ic">${icon(icons[i])}</span>` : ""}${p}</div>`)}</div>
+  ${factsList(b)}
   ${rest.length ? html`<ul class="more-links">${rest.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}
 </div></div></section>`;
 }
