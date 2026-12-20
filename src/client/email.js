@@ -64,6 +64,9 @@ function iconSvg(name) {
 
 let pop = null, mark = null, noteText = null, addrLine = null, openLink = null;
 let opener = null, address = "";
+/* Which opening of the popup is current (Q-1423): a copy result is written
+   only by the opening that asked for it. */
+let openSeq = 0;
 
 /* Self-dismiss (owner, 12 Nov 2026), on toast practice: left alone, the popup closes itself
    after six seconds — the toast standard is five, and this one carries an address to read and
@@ -180,7 +183,11 @@ function build() {
   copy.append(iconSvg("copy"));
   copy.setAttribute("aria-label", t("email.copyAgain"));
   copy.title = t("email.copyAgain");
-  copy.addEventListener("click", async () => say(await copyText(address)));
+  copy.addEventListener("click", async () => {
+    const mine = openSeq;
+    const ok = await copyText(address);
+    if (mine === openSeq) say(ok);
+  });
 
   openLink = document.createElement("a");
   openLink.className = "btn";
@@ -216,6 +223,9 @@ function build() {
   document.addEventListener("visibilitychange", () => clockPause("tab", document.hidden));
   /* Scrolling the popup or its link out of sight closes it at once, in every clock state. */
   window.addEventListener("scroll", scrolledAway, { capture: true, passive: true });
+  /* A viewport that shrinks after the popup opened re-places it against its
+     link (Q-1423), so the popup never stays partly off-screen. */
+  window.addEventListener("resize", () => { if (pop.open && opener && opener.isConnected) place(opener); });
   pop.addEventListener("close", () => {
     clockStop();
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
@@ -260,9 +270,13 @@ async function open(from, fullHref, addr) {
     place(from);
     pop.focus({ preventScroll: true });
   }
+  const mine = ++openSeq;
   clockFresh();
   hoverSync();
-  say(await copyText(addr));
+  const ok = await copyText(addr);
+  /* A newer popup may have opened while this copy was in flight (Q-1423):
+     its status is its own, and this result is dropped. */
+  if (mine === openSeq) say(ok);
 }
 
 function start() {
