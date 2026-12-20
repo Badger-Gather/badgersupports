@@ -16,8 +16,11 @@ import { isDirect } from "./direct.mjs";
  *
  * A function's redirect carries the request's query as Netlify sends it (netlifyLocation).
  *
- * Nothing here talks to the network: no Netlify, no email, and Connect only when --connect names
- * a local rig. Every page address is answered by the page function (netlify/lib/pages.mjs), as on
+ * Nothing here writes off this machine: no Netlify, no email, and Connect is read-only — a form
+ * drawn here may read Connect's current words, but its base is never sent to the live service
+ * and a form sent here is never delivered to it. The one full-access case is --connect naming
+ * a local rig, which takes that rig's demo keys only. Every page address is answered by the
+ * page function (netlify/lib/pages.mjs), as on
  * Netlify, so a word saved with the edit button is published to the rig's in-memory revision and shows
  * on the next load.
  */
@@ -119,7 +122,12 @@ async function standIns() {
   return { ".avif": await flat().avif().toBuffer(), ".webp": await flat().webp().toBuffer(), ".jpg": await flat().jpeg().toBuffer() };
 }
 
-export async function startServer({ port = Number(process.env.PORT) || 8899, today = null, now = null, media = true } = {}) {
+export async function startServer({ port = Number(process.env.PORT) || 8899, today = null, now = null, media = true, localConnect = false } = {}) {
+  /* A server started here is a verification server: it keeps Connect read-only (connect.mjs),
+     so the live service key a machine happens to carry can be read with but never written
+     with. Only an explicit local Connect rig (--connect, localConnect) gets full access. */
+  const { useReadOnlyConnect } = await import("../netlify/lib/connect.mjs");
+  if (!localConnect) useReadOnlyConnect(true);
   const { handle } = await import("../netlify/lib/router.mjs");
   const { useContent } = await import("../netlify/lib/content.mjs");
   const { handlePage } = await import("../netlify/lib/pages.mjs");
@@ -200,7 +208,7 @@ if (isDirect(import.meta.url)) {
     console.log(`built ${r.pages.length} pages for ${r.today}`);
   }
   const port = Number(process.env.PORT) || 8899;
-  await startServer({ port, today, media });
-  const connect = process.env.CONNECT_URL ? `Connect: ${process.env.CONNECT_URL}` : "no Connect";
+  await startServer({ port, today, media, localConnect: !!arg("connect") });
+  const connect = !process.env.CONNECT_URL ? "no Connect" : arg("connect") ? `Connect: ${process.env.CONNECT_URL} (local rig)` : `Connect: ${process.env.CONNECT_URL} (read-only)`;
   console.log(`http://localhost:${port}/  (database: PGlite in memory; ${connect}; nothing else leaves this machine)`);
 }
