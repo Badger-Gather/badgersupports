@@ -329,17 +329,20 @@ function notice(form, title, ...lines) {
   n.hidden = false;
 }
 
-function done(form, def, ref) {
+function done(form, def, ref, submitted = null) {
   /* The person's own answers, as the review step showed them, are captured before the form
      goes: the confirmation is the only copy of the reference and of what was sent, so the
-     panel carries both, with an action that prints or saves them. No email is sent. */
-  const { answers } = validateAnswers(def, rawFrom(form, def));
+     panel carries both, with an action that prints or saves them. No email is sent.
+     The answers are the snapshot the Send submitted (Q-1404): the form stays editable
+     while a send is in flight, and a confirmation drawn from the form afterwards
+     could show words that were never sent. */
+  const answers = submitted?.answers || validateAnswers(def, rawFrom(form, def)).answers;
   const vis = visibility(def, answers);
   const sent = [];
   for (const { q } of allQuestions(def)) {
     if (!vis.questions.has(q.id)) continue;
     let words;
-    if (q.type === "file") words = form.querySelector(`[data-upload="${q.id}"] [data-upload-status]`)?.textContent.trim() || "";
+    if (q.type === "file") words = (submitted?.fileWords?.[q.id] ?? form.querySelector(`[data-upload="${q.id}"] [data-upload-status]`)?.textContent.trim()) || "";
     else if (q.type === "confirm" || q.type === "agree") words = answers[q.id] ? t("form.review.yes") : "";
     else {
       const w = answerWords(q, answers[q.id]);
@@ -411,7 +414,10 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     const file = input.files && input.files[0];
     onOk();
     id.value = "";
-    if (!file) { say(""); return; }
+    /* A cleared selection settles as not-sent (Q-1404): a Send queued behind the
+       upload this selection started is cancelled, not left armed for the next
+       upload of any question to fire. */
+    if (!file) { say(""); onSettled(false); return; }
     if (!isPdf(file)) { fail(t("form.upload.notPdf"), "upload-not-pdf"); onSettled(false); return; }
     if (file.size > QUESTION_TYPES.file.maxBytes) { fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big"); onSettled(false); return; }
     if (preview) { id.value = previewFileId(); box.dataset.fileName = file.name; say(t("form.preview.file", { name: file.name })); onOk(); return; }
@@ -702,6 +708,11 @@ function enhance(form, { started = false } = {}) {
     if (!check.ok) { showErrors(form, def, check.errors); return; }
     clearErrors(form);
     if (preview) { sayStatus(t("form.preview.sent")); return; }
+    /* The answers as they are being submitted, snapshotted before the send: the
+       confirmation is built from these, not from the form as it stands when the
+       answer comes back (Q-1404). */
+    const submitted = { answers: check.answers, fileWords: {} };
+    for (const box of form.querySelectorAll("[data-upload]")) submitted.fileWords[box.dataset.upload] = box.querySelector("[data-upload-status]")?.textContent.trim() || "";
     sending = true;
     submit.disabled = true;
     sayStatus(t("form.sending"));
@@ -724,7 +735,7 @@ function enhance(form, { started = false } = {}) {
     if (res.ok && body.ok) {
       draft?.drop();
       announce("form_submit_success", { form: key });
-      done(form, def, body.ref);
+      done(form, def, body.ref, submitted);
       return;
     }
     submit.disabled = false;
