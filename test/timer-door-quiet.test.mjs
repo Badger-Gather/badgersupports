@@ -153,9 +153,11 @@ test("the legal documents' kept copy is rewritten only when the documents change
     assert.equal((await legalNow({ now: t0 }))["privacy-policy"].version, 2);
     assert.equal(writes, 1, "the first read keeps its copy");
     assert.equal((await legalNow({ now: t0 + 61_000 }))["privacy-policy"].version, 2);
-    assert.equal(writes, 1, "an unchanged re-read on the minute cadence writes nothing");
+    assert.equal(writes, 1, "inside the five-minute window the held copy answers and nothing is written");
+    assert.equal((await legalNow({ now: t0 + 301_000 }))["privacy-policy"].version, 2);
+    assert.equal(writes, 1, "an unchanged re-read past the window writes nothing");
     version = 3;
-    assert.equal((await legalNow({ now: t0 + 122_000 }))["privacy-policy"].version, 3);
+    assert.equal((await legalNow({ now: t0 + 602_000 }))["privacy-policy"].version, 3);
     assert.equal(writes, 2, "a changed document rewrites the kept copy");
   } finally { useConnect(null); forgetLegal(); }
 });

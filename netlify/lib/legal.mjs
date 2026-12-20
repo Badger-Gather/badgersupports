@@ -4,7 +4,7 @@
  * or null when there is no answer to give. A document whose fingerprint does not match its words is dropped: the
  * fingerprint is what a person agrees to, so a mismatched one could never be agreed to.
  *
- * Read at most once a minute per instance. A good answer is also kept in the publication store, and a failed read
+ * Read at most once every five minutes per instance. A good answer is also kept in the publication store, and a failed read
  * falls back to it: these are published public words, not anyone's record. With neither, the answer is null and
  * callers fall back on their own (the privacy page keeps the site's words; a form asking for an agreement stays shut).
  */
@@ -13,7 +13,7 @@ import { noteGet, noteSet } from "./published.mjs";
 
 export const LEGAL_SCHEMA = "bss.legal-documents/1";
 export const LEGAL_DOC_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
-const FRESH_MS = 60_000;
+const FRESH_MS = 5 * 60_000;
 const STORE = "public-legal-documents";
 let held = { until: 0, value: undefined, source: "" };
 
@@ -39,7 +39,7 @@ export async function legalNow({ now = Date.now() } = {}) {
     value = legalDocuments(await call(cfg, { action: "publicLegalDocuments" }));
     // The kept copy is rewritten only when the documents changed (burn hunt round 2,
     // 11 December 2026): every successful read used to rewrite the whole note,
-    // unchanged or not, on the one-minute cadence. The note's `at` anchors no
+    // unchanged or not, on the five-minute cadence. The note's `at` anchors no
     // expiry, so an unchanged copy needs no fresh stamp.
     if (JSON.stringify(value) !== held.json) await noteSet(STORE, { source: cfg.url, at: now, documents: value }).catch(() => {});
   } catch (e) {
