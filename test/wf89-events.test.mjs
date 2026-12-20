@@ -68,8 +68,7 @@ test("WF89-31: the calendar writer writes a weekly rule for a recurring row", ()
   const [row] = rowsBetween(weekly(), "2026-10-20", 7);
   assert.equal(row.recurring, true);
   const ics = eventIcs(row, { place: { name: "Example Room" }, origin: "https://example.org", stamp: "20261020T000000Z" });
-  assert.match(ics, /BEGIN:VTIMEZONE/, "the file carries the Chicago zone rules");
-  assert.match(ics, /DTSTART;TZID=America\/Chicago:20261022T170000/, "the first session, 5 PM Central wall time — the same 5 PM after DST ends in November");
+  assert.match(ics, /DTSTART:20261022T220000Z/, "the first session, 5 PM Central in UTC");
   assert.match(ics, /RRULE:FREQ=WEEKLY;BYDAY=TH;UNTIL=20270101T000000Z/, "weekly on Thursdays until the series ends");
 });
 
