@@ -174,3 +174,10 @@ test("WF89-80/81: alumni history opens with a jump list over its sections, and i
   assert.match(down, /Alumni history could not be loaded/);
   assert.match(down, />Try Again<\/a>/);
 });
+
+test("Q-1387: an alumnus's name is an h4, under the group title's h3", () => {
+  const groups = [{ heading: "2020–2021", organization: "BSS", people: [{ name: "A", years: "2020–2021", titles: [] }] }];
+  const out = String(renderBlock({ id: "b-alu", type: "alumni", title: "Alumni", contact: { href: "mailto:directors@badgersupports.org", label: "History Questions" } }, ctx({ alumni: { groups }, alumniState: "ready" })));
+  assert.match(out, /<h4>A<\/h4>/, "the person's name is a subordinate heading");
+  assert.doesNotMatch(out, /<h3>A<\/h3>/, "no name stands at the group title's level");
+});
