@@ -169,3 +169,44 @@ test("a poller whose page is gone removes its listeners and asks no more", async
   await Promise.resolve();
   assert.deepEqual(asks, []);
 });
+
+test("Q-1400: a forced ask queued behind a long poll expires at the idle boundary", async () => {
+  const t = tab();
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let calls = 0;
+  const idle = createIdlePoll({
+    baseMs: 30_000,
+    poll: async () => { calls++; await gate; return "a"; },
+    doc: t.doc, now: t.now, setTimer: t.setTimer, clearTimer: t.clearTimer,
+  });
+  idle.touch(true);
+  assert.equal(calls, 1, "the first forced ask is in flight");
+  idle.touch(true);
+  await t.advance(IDLE_STOP_MS + 1_000);
+  release();
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  assert.equal(calls, 1, "the queued force did not run past the boundary");
+  assert.equal(idle.stopped, true, "the idle stop stands");
+});
+
+test("Q-1400: a poll that lands after a touch does not recompute the interval over the touch's reset", async () => {
+  const t = tab();
+  let calls = 0;
+  let release;
+  const idle = createIdlePoll({
+    baseMs: 30_000,
+    poll: async () => { calls++; if (calls === 2) await new Promise((r) => { release = r; }); return "same"; },
+    initialAnswer: "same",
+    doc: t.doc, now: t.now, setTimer: t.setTimer, clearTimer: t.clearTimer,
+  });
+  await t.advance(30_000);
+  assert.equal(calls, 1, "the first poll ran and doubled the interval");
+  await t.advance(60_000);
+  assert.equal(calls, 2, "the second poll is in flight on the doubled interval");
+  t.touch();
+  release();
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  await t.advance(30_000);
+  assert.equal(calls, 3, "the next ask came one base interval later, so the reset survived the late answer");
+});

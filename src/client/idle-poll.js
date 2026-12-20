@@ -46,6 +46,7 @@ export function createIdlePoll({
   let forcePending = false;
   let inFlight = false;
   let dead = false;
+  let generation = 0;   // bumped by every touch: a poll begun before a touch must not recompute the interval over the touch's reset
 
   const visible = () => doc.visibilityState === "visible" && !doc.hidden;
 
@@ -70,22 +71,33 @@ export function createIdlePoll({
     if (!alive()) return stop();
     inFlight = true;
     lastPoll = now();
+    const gen = generation;
     try {
       const fresh = await poll();
-      if (fresh != null && fresh === answer) interval = Math.min(maxMs, interval * 2);
-      else if (fresh != null) interval = baseMs;
-      else interval = Math.min(maxMs, interval * 2); // no answer read: back off too
+      /* A touch during the flight already reset the interval; this older poll's
+         answer must not recompute it over that reset (Q-1400). The fingerprint
+         still updates: the answer was read, and the next comparison needs it. */
+      if (gen === generation) {
+        if (fresh != null && fresh === answer) interval = Math.min(maxMs, interval * 2);
+        else if (fresh != null) interval = baseMs;
+        else interval = Math.min(maxMs, interval * 2); // no answer read: back off too
+      }
       if (fresh != null) answer = fresh;
     } catch {
-      interval = Math.min(maxMs, interval * 2);
+      if (gen === generation) interval = Math.min(maxMs, interval * 2);
     } finally {
       inFlight = false;
       /* A forced ask that arrived while this one was in flight goes now: the
          caller (a restored page) asked again on purpose, and the in-flight
-         guard must not swallow it. */
+         guard must not swallow it. It still expires at the idle boundary like
+         any other ask: if the two untouched minutes ran out while this ask was
+         in flight, the queued force does not run (Q-1400). */
       if (forcePending) {
         forcePending = false;
-        if (!dead && visible()) { run(); return; }
+        if (!dead && visible()) {
+          if (now() - lastTouch >= IDLE_STOP_MS) stopped = true;
+          else { run(); return; }
+        }
       }
       schedule();
     }
@@ -98,6 +110,7 @@ export function createIdlePoll({
     if (!alive()) return stop();
     lastTouch = now();
     interval = baseMs;
+    generation++;
     if (!visible()) return;
     /* force === true only from a caller that names it (a page restored from the
        browser's keeping asks at once, due or not — the events page's standing
