@@ -98,3 +98,15 @@ test("the shipped block stylesheets all belong to a block, and go in after block
   assert.deepEqual(files, Object.values(BLOCKS).filter((b) => b.styles).map((b) => `blocks/${b.styles}`));
   assert.ok(files.length >= 4, files.join());
 });
+
+test("Q-1415: the Get Involved questions override and the no-buttons pagehead rule apply only where the two-column layout exists", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const css = fs.readFileSync(path.join(root, "src/styles/blocks.css"), "utf8");
+  const gi = css.slice(css.indexOf("Get Involved's ask pill"), css.indexOf(".qa-list {"));
+  assert.match(gi, /@media \(min-width: 861px\) \{\s*\[data-page="pg-get-involved"\] \.questions \.wrap/, "the widened head column is a wide-screen rule");
+  assert.match(gi, /\[data-page="pg-get-involved"\] \.qa-head \.go \{ white-space: nowrap; \}\s*\}/, "the pill's nowrap is inside the same query");
+  const bare = css.split('.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }').length - 1;
+  const scoped = css.split('@media (min-width: 861px) {\n  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap').length - 1;
+  assert.equal(bare, 6, "all six copies of the no-buttons rule stand");
+  assert.equal(scoped, bare, "every copy is inside the wide-screen query, so below 861px the side panel stacks");
+});
