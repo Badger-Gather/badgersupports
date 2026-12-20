@@ -326,7 +326,7 @@ A release is built in a new, empty folder outside the synced folder, because the
 DEST=~/Builds/badgersupports-site-YYYY-MM-DD
 rsync -a --exclude /dist --exclude /.build --exclude /.netlify --exclude /node_modules --exclude /local ./ "$DEST/"
 mkdir -p "$DEST/local" && rsync -a local/media-originals "$DEST/local/"
-cd "$DEST" && npm ci && node ops/build.mjs --production
+cd "$DEST" && npm ci && node ops/build.mjs --production --fetch-media
 ```
 
 Once the repository holds the release, a fresh clone of that commit replaces the first `rsync`. The last line reads
@@ -340,8 +340,10 @@ one ease-out curve).
 
 Every move that happens once ends within a second (SPILL's lesson); the hero's drift is the one loop.
 
-- **Icon presses**: each icon moves once, in its own way, when its link is pointed at or pressed. The arrow leaves
-  and comes back, the pin drops, the envelope's flap opens, the scissors snip and the hand waves.
+- **Icon presses**: most icons are still. The arrows, the tick, and a plain pop on the close, sliders,
+  pencil, play and pause buttons still move — only when the pointer is over the icon itself, its own
+  control is pressed, or keyboard focus reaches its control; pointing at a link or pressing it anywhere
+  else plays nothing (`docs/DECISIONS.md`, 12 November 2026).
   `src/client/site.js` adds `.i-press` and removes it when the move ends. The moves are in `src/styles/motion.css`.
 - **Hello once**: the hero's circles arrive with a small bounce, the "you" fades in, and the big button's hand waves
   once, a beat after the page opens.
