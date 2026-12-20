@@ -301,12 +301,12 @@ test('the whole resources list is answered from the catalogue as it stands, not 
   const api = () => handle(new Request('https://site.test/api/resources', { headers: { accept: 'application/json' } }), { ip: '198.51.100.20' });
   const first = await (await api()).json();
   assert.equal(first.schema, 'bss.resources-data/1');
-  assert.ok(first.cards.some((c) => c.includes('988 Suicide')), 'the first answer carries the catalogue the build used');
+  assert.ok(first.cards.includes('988 Suicide'), 'the first answer carries the catalogue the build used');
   reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: 'A Later Approved Resource' }];
   clock += SHARED_FRESH_MS + 1; forgetShared();
   const second = await (await api()).json();
-  assert.ok(second.cards.some((c) => c.includes('A Later Approved Resource')), 'after Connect\u2019s catalogue changes, the full list follows it between publishes');
-  assert.ok(!second.cards.some((c) => c.includes(baseResources.resources[1].name)), 'and the build\u2019s longer list no longer stands in for it');
+  assert.ok(second.cards.includes('A Later Approved Resource'), 'after Connect\u2019s catalogue changes, the full list follows it between publishes');
+  assert.ok(!second.cards.includes(baseResources.resources[1].name), 'and the build\u2019s longer list no longer stands in for it');
   const filed = JSON.parse(fs.readFileSync(path.join(OUT, 'resources/resources-data.json'), 'utf8'));
   assert.ok(!filed.cards.some((c) => c.includes('A Later Approved Resource')), 'the build\u2019s file is unchanged: it is the fallback, not the source');
   const page = await (await get('/resources/')).text();

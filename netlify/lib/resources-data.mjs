@@ -7,21 +7,38 @@
  * (ctx.defer) read back instead of written to a file. The build's file remains the client's
  * fallback, exactly as the campus-events answer treats its build's list (campus-events.mjs).
  * Returns the data file's own shape, { schema, cards }, or null when this build has no
- * Resources page to draw from. */
+ * Resources page to draw from.
+ *
+ * Q-1330: the rendered answer is held in this process, keyed on the shared catalogue's own
+ * key (live-content.mjs combineShared: the hash of the catalogue as read), for the same
+ * five minutes the events and campus-events answers are held (SHARED_FRESH_MS). A repeat
+ * origin hit inside the window — every CDN expiry used to re-run the revision read, the
+ * full site compose and the resources render — is answered from the held promise, and a
+ * catalogue whose key has changed (a Connect edit the shared read has picked up, or a
+ * Refresh Now that forgot the catalogue) re-renders at once, key or no window. A render
+ * that fails, or finds no Resources page, shortens its own hold to FAILED_MS, the events
+ * pattern, so a transient failure is not held for the full window. The cards ride as one
+ * joined string, the build file's cards joined the way the client already joins them
+ * (src/client/resources.js fetchList accepts either shape; the build's file keeps its
+ * array shape and its fallback role, unchanged). */
 
 import { serverContent } from "./content.mjs";
 import { currentRevision } from "./published.mjs";
-import { sharedNow } from "./live-content.mjs";
+import { sharedNow, SHARED_FRESH_MS } from "./live-content.mjs";
 import { composeSite, sectionPrograms } from "../../src/render/site.mjs";
-import { makeContext } from "../../src/render/context.mjs";
-import { chicagoDate } from "../../src/render/context.mjs";
+import { makeContext, chicagoDate } from "../../src/render/context.mjs";
 import { BLOCKS } from "../../src/render/registry.mjs";
 
-export async function resourcesDataNow({ today = chicagoDate() } = {}) {
-  const snap = serverContent().render;
-  if (!snap) return null;
+const FRESH_MS = SHARED_FRESH_MS; // the bound events and campus-events already accept
+const FAILED_MS = 30_000;
+
+let held = null;
+
+/* This copy forgets the answer it holds. Tests start each case with nothing held. */
+export function forgetResourcesData() { held = null; }
+
+async function renderResourcesData(snap, shared, today) {
   const revision = await currentRevision();
-  const shared = await sharedNow(snap, { kinds: ["resources"] });
   const site = composeSite(snap, revision?.edits, revision?.structure || null, shared);
   const page = site.pages.find((p) => (p.blocks || []).some((b) => b.type === "resources"));
   if (!page) return null;
@@ -33,7 +50,22 @@ export async function resourcesDataNow({ today = chicagoDate() } = {}) {
     prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null,
   });
   BLOCKS.resources.render(block, ctx);
-  const held = ctx.deferred.find((d) => d.file === "resources-data.json");
-  if (!held) return null;
-  return JSON.parse(held.body);
+  const deferred = ctx.deferred.find((d) => d.file === "resources-data.json");
+  if (!deferred) return null;
+  const data = JSON.parse(deferred.body);
+  return { schema: data.schema, cards: (data.cards || []).join("") };
+}
+
+export async function resourcesDataNow({ today = chicagoDate(), now = Date.now() } = {}) {
+  const snap = serverContent().render;
+  if (!snap) return null;
+  const shared = await sharedNow(snap, { now, kinds: ["resources"] });
+  const key = shared?.key || "";
+  if (held && held.key === key && held.until > now) return held.promise;
+  const promise = renderResourcesData(snap, shared, today).then(
+    (r) => { if (!r && held?.promise === promise) held.until = now + FAILED_MS; return r; },
+    (e) => { if (held?.promise === promise) held.until = now + FAILED_MS; throw e; },
+  );
+  held = { key, until: now + FRESH_MS, promise };
+  return promise;
 }

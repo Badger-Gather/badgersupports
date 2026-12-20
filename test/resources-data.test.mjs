@@ -1,0 +1,86 @@
+/* Q-1330: the /api/resources answer is held in-process, keyed on the shared catalogue's
+   key, and its cards ride as one joined string — the build file's cards, joined the way
+   the client joins them. Repeat hits inside the held window skip the compose/render;
+   a catalogue change the shared read has picked up re-renders at once, key first. */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { build, ROOT } from "../ops/build.mjs";
+import { readFeedRules } from "../ops/connect-feed.mjs";
+import { useContent } from "../netlify/lib/content.mjs";
+import { useConnect } from "../netlify/lib/connect.mjs";
+import { useStore, memoryStore } from "../netlify/lib/published.mjs";
+import { sharedNow, forgetShared, SHARED_FRESH_MS } from "../netlify/lib/live-content.mjs";
+import { resourcesDataNow, forgetResourcesData } from "../netlify/lib/resources-data.mjs";
+
+const OUT = path.join(ROOT, "local", "test-build-resources-data");
+const baseResources = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "fixtures", "resources.json"), "utf8"));
+const RULES = { ...readFeedRules(ROOT), exports: { team: true, wall: true } };
+let reply;
+const cfg = { url: "https://home.badgersupports.org", keyId: "fixture", secret: "x".repeat(40), fetch: async (url, init) => {
+  if (init.method === "GET") return new Response(null, { status: 404 });
+  return { json: async () => structuredClone(reply[JSON.parse(init.body).action] || { ok: false }) };
+} };
+function resetReply() {
+  reply = {
+    publicEvents: { ok: true, schema: 1, events: [], weekly: [] },
+    publicResourceExport: { ok: true, schema: 1, resources: structuredClone(baseResources.resources) },
+    publicTeam: { ok: true, schema: "bss.team/1", people: [] },
+    publicWallNotes: { ok: true, schema: "bss.wall/1", notes: [] },
+  };
+}
+let SERVER;
+const T0 = 1_800_000_000_000;
+test.before(async () => {
+  resetReply();
+  await build({ production: true, connectConfig: cfg, feedRules: RULES, out: OUT, serverDir: path.join(OUT, "_server"), media: false, today: "2026-11-03" });
+  SERVER = JSON.parse(fs.readFileSync(path.join(OUT, "_server/server.json"), "utf8"));
+});
+test.beforeEach(() => {
+  resetReply();
+  useContent(SERVER); useStore(memoryStore()); useConnect(cfg);
+  forgetShared(); forgetResourcesData();
+});
+test.afterEach(() => { useConnect(null); forgetShared(); forgetResourcesData(); });
+
+test("the held answer's cards are the build file's cards, joined", async () => {
+  const r = await resourcesDataNow({ today: "2026-11-03", now: T0 });
+  assert.equal(r.schema, "bss.resources-data/1");
+  assert.equal(typeof r.cards, "string", "the cards ride as one joined string");
+  const built = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
+  assert.equal(r.cards, built.cards.join(""), "the same cards the build wrote, in the same order");
+  const ids = [...r.cards.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.sort(), baseResources.resources.map((x) => x.id).sort());
+});
+
+test("a repeat hit inside the window is the held answer, with no re-render", async () => {
+  const first = await resourcesDataNow({ today: "2026-11-03", now: T0 });
+  reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: "Changed Inside The Window" }];
+  const second = await resourcesDataNow({ today: "2026-11-03", now: T0 + 60_000 });
+  assert.equal(second, first, "the same held object answers");
+  assert.doesNotMatch(second.cards, /Changed Inside The Window/);
+});
+
+test("past the window the answer is drawn again from the catalogue as it stands", async () => {
+  await resourcesDataNow({ today: "2026-11-03", now: T0 });
+  reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: "Changed After The Window" }];
+  const later = await resourcesDataNow({ today: "2026-11-03", now: T0 + SHARED_FRESH_MS + 1 });
+  assert.match(later.cards, /Changed After The Window/);
+});
+
+test("a changed catalogue key re-renders at once, inside the window", async () => {
+  await resourcesDataNow({ today: "2026-11-03", now: T0 });
+  reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: "Changed Under A New Key" }];
+  forgetShared(); // the shared read picks the change up; its key moves
+  const keyed = await sharedNow(SERVER.render, { now: T0 + 1_000, kinds: ["resources"] });
+  assert.ok(keyed?.key);
+  const r = await resourcesDataNow({ today: "2026-11-03", now: T0 + 1_000 });
+  assert.match(r.cards, /Changed Under A New Key/, "the key, not the clock, governs the held answer");
+});
+
+test("the client parses either payload shape", () => {
+  const client = fs.readFileSync(path.join(ROOT, "src", "client", "resources.js"), "utf8");
+  assert.match(client, /Array\.isArray\(got\.cards\) \? got\.cards\.join\(""\) : String\(got\.cards \|\| ""\)/, "the joined string and the build file's list both parse");
+});
