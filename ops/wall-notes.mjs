@@ -18,7 +18,9 @@
  * note that is empty, longer than 280 characters, or an exact repeat of another
  * stops the pull and is reported (the site leaves such notes out of Connect's
  * export on the same rules — ops/connect-feed.mjs, mapWall). The file is written
- * only from a complete, checked answer, so the last good list stays.
+ * only from a complete, checked answer, so the last good list stays. An empty
+ * list is a complete answer when every row is hidden: the pull then rewrites
+ * the fixture with no notes, rather than leaving the previous notes in place.
  */
 
 import fs from "node:fs";
@@ -37,7 +39,7 @@ const chicagoDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/C
 
 export function wallProblems(notes) {
   const problems = [];
-  if (!Array.isArray(notes) || !notes.length) return ["the answer carries no notes list"];
+  if (!Array.isArray(notes)) return ["the answer carries no notes list"];
   const seen = new Set();
   notes.forEach((n, i) => {
     if (typeof n !== "string" || !n.trim()) problems.push(`notes[${i}] is empty or not words`);
