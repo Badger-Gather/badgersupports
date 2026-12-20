@@ -40,7 +40,7 @@ import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
 import { drawStateNow } from "./draw-state.mjs";
-import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
+import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
@@ -668,11 +668,19 @@ async function pagesChangeRoute(req, _m, context, who) {
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   if (!PAGE_ACTIONS.has(body.action)) throw new HttpError(400, "pages.action");
   /* A change the structure itself calls publish-level (structure.mjs scopeFor) passes the
-     publish gate first (staff.mjs publishCheck): Connect's word now, and a recent
-     authentication. Word-level changes do not. */
-  if (scopeFor(body, (await structureNow()).doc) === "site.publish") who = await publishCheck(req, who);
-  const r = await changeStructure(who, body, (scope) => need(who, scope));
-  return json(200, { ok: true, version: r.version, ...(r.page ? { page: r.page } : {}), ...(r.section ? { section: r.section } : {}), ...(r.event ? { event: r.event } : {}), ...(await publishAll(who, context)) });
+     publish gate (staff.mjs publishCheck): Connect's word now, and a recent authentication.
+     Word-level changes do not. The gate runs inside changeStructure, classified from the
+     same structure snapshot the change is applied from — a snapshot read here could call
+     the change word-level while the snapshot the change lands on calls it publish-level
+     (a draft made live in between), and the gate would never run (Q-1469). The person the
+     gate returns is the person the change and its publish are written for. */
+  let gated = who;
+  const r = await changeStructure(who, body, async (scope, person) => {
+    need(person, scope);
+    gated = scope === "site.publish" ? await publishCheck(req, person) : person;
+    return gated;
+  });
+  return json(200, { ok: true, version: r.version, ...(r.page ? { page: r.page } : {}), ...(r.section ? { section: r.section } : {}), ...(r.event ? { event: r.event } : {}), ...(await publishAll(gated, context)) });
 }
 
 /* Every room's words and step photos, for the Rooms part: a publisher's, as changing them is. */
@@ -773,27 +781,28 @@ async function notesCopiedRoute(req, _m, _c, who) {
 }
 
 /* ?download=1 is the file a publish lays over the site: saved as content/edits.json. Changing words
-   and handing them to a publish are separate permissions, so this needs site.publish. */
+   and handing them to a publish are separate permissions, so this needs site.publish. The whole
+   file is the publish-level act in either representation — the plain JSON answer carries the
+   same complete file as the download — so both pass the publish gate (staff.mjs publishCheck)
+   before any of it is handed out (Q-1469). */
 async function editsFileRoute(req, _m, _c, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   const file = await editsFile();
   if (new URL(req.url).searchParams.get("download") !== "1") return json(200, { ok: true, ...file, waiting: await waitingCount() });
-  /* The download is the publish-level act: the file is what a publish is made from, so it
-     passes the publish gate (staff.mjs publishCheck). Reading the waiting count above does not. */
-  await publishCheck(req, who);
   return fileDownload("edits.json", file);
 }
 
 /* ?download=1 is the records file a publish writes back into the content files: saved as
    content/records.json and run through ops/write-back.mjs, which writes each saved record into
    the file that holds it. Like the edits file, handing records to a publish is a separate
-   permission from saving them, so this needs site.publish, and the download passes the
-   publish gate. */
+   permission from saving them, so this needs site.publish, and the whole file passes the
+   publish gate in either representation, as the edits file does (Q-1469). */
 async function recordsFileRoute(req, _m, _c, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   const file = await recordsFile();
   if (new URL(req.url).searchParams.get("download") !== "1") return json(200, { ok: true, ...file, waiting: await recordsWaiting() });
-  await publishCheck(req, who);
   return fileDownload("records.json", file);
 }
 
