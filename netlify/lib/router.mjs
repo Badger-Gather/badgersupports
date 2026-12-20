@@ -514,6 +514,11 @@ async function staffPrograms(req, _m, _c, who) {
    once, and the reply says the pages may lag (up to 30 minutes). */
 async function programSwitch(req, [key], _c, who) {
   need(who, "site.publish");
+  /* Switching is a publish-level act — it hides or restores a program's pages — so it passes
+     the publish gate (staff.mjs publishCheck), as the pages, restore and export routes do:
+     Connect's word now, and a recent authentication. The narrowed person the gate returns is
+     the one who switches. */
+  who = await publishCheck(req, who);
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const state = body.state;
