@@ -210,13 +210,26 @@ export function valueProblem(kind, value, { options = [], media = null } = {}) {
   return "edit.target";
 }
 
-/* The value a typed target names in the shipped content, with its kind, or null. */
-export function floorTyped(target, { site, pages }) {
+/* The typed-edit lists one operation resolves against, built once (Q-1425):
+   the site's list and each page's, keyed by page id (the first page of an id,
+   as a find would take it). */
+export function typedLists({ site, pages }) {
+  const byPage = new Map();
+  for (const p of pages) if (!byPage.has(p.id)) byPage.set(p.id, pageValues(p));
+  return { site: siteValues(site), byPage };
+}
+
+function floorTypedIn(target, lists) {
   const t = parseTarget(target);
   if (!t || t.kind === "text") return null;
-  if (t.kind === "site") return siteValues(site).find((x) => x.target === target) || null;
-  const page = pages.find((p) => p.id === t.page);
-  return page ? pageValues(page).find((x) => x.target === target) || null : null;
+  if (t.kind === "site") return lists.site.find((x) => x.target === target) || null;
+  const list = lists.byPage.get(t.page);
+  return list ? list.find((x) => x.target === target) || null : null;
+}
+
+/* The value a typed target names in the shipped content, with its kind, or null. */
+export function floorTyped(target, { site, pages }) {
+  return floorTypedIn(target, typedLists({ site, pages }));
 }
 
 /* The words a target names in the shipped content, as the overlay reads them: a typed value's
@@ -242,8 +255,9 @@ function setTyped(target, { site, pages }, kind, value) {
    resolveText (text.mjs) like any other; the rest are written into site and the pages. */
 export function applyEdits(edits, { site, pages, text }, { media = null } = {}) {
   const textEdits = {}, problems = [], applied = [];
+  const lists = typedLists({ site, pages });
   for (const [target, raw] of Object.entries(edits || {})) {
-    const typed = floorTyped(target, { site, pages });
+    const typed = floorTypedIn(target, lists);
     if (typed) {
       const problem = valueProblem(typed.kind, raw, { options: typed.options, media });
       if (problem) { problems.push(`${target}: ${problem}`); continue; }
