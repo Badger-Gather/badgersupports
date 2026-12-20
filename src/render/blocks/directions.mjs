@@ -61,7 +61,7 @@ export default {
     ], "stack") : ""}
   </div>
   ${body ? html`<div class="dir-body">
-    ${steps.length ? html`${page ? html`<p class="dir-title" id="${b.id}-route">${ctx.t("directions.stepsTitle")}</p>` : html`<h3 class="dir-title">${ctx.t("directions.stepsTitle")}</h3>`}
+    ${steps.length ? html`${page ? html`<h2 class="dir-title" id="${b.id}-route">${ctx.t("directions.stepsTitle")}</h2>` : html`<h3 class="dir-title">${ctx.t("directions.stepsTitle")}</h3>`}
     <ol class="dir-steps">${steps.map((s) => html`<li><p>${s.text}</p>${s.photo ? html`<div class="photo">${picture(ctx, s.photo, { sizes: "(max-width: 860px) calc(100vw - 5rem), 26rem" })}</div>` : ""}</li>`)}</ol>
     <p class="dir-arrive">${icon("pin")}<span>${ctx.t("directions.arrive", { place: p.name })}</span></p>
     ${p.arrivePhoto ? html`<div class="dir-arrive-photo photo">${picture(ctx, p.arrivePhoto, { sizes: "(max-width: 860px) calc(100vw - 5rem), 26rem" })}</div>` : ""}` : ""}

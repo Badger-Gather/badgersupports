@@ -32,7 +32,7 @@ function network(w, a, ctx) {
   <div class="net-wrap">
     <div class="net">
       <ul class="net-areas">${a.areas.map((ar, i) => html`<li class="net-area net-${i + 1}"><a class="net-btn" href="#${w.id}-${ar.id}" data-area="${ar.id}"><span>${ar.label}</span></a></li>`)}</ul>
-      ${a.centre ? html`<span class="net-you" aria-hidden="true">${a.centre}</span>` : ""}
+      ${a.centre ? html`<span class="net-you" aria-hidden="true">${a.centre}</span><span class="sr-only">${a.centre}</span>` : ""}
     </div>
     <div class="net-detail">${a.areas.map((ar, i) => html`<section class="net-panel net-${i + 1}" id="${w.id}-${ar.id}" data-area-panel="${ar.id}" aria-labelledby="${w.id}-${ar.id}-h">
       <h3 id="${w.id}-${ar.id}-h">${ar.label}</h3>
@@ -145,7 +145,7 @@ export default {
     ${b.photos?.length ? html`<div class="ws-photos">${b.photos.slice(0, 2).map((m, i) => html`<div class="photo">${picture(ctx, m, { sizes: i ? "(max-width: 860px) 36vw, 13rem" : "(max-width: 860px) 56vw, 22rem" })}</div>`)}</div>` : ""}
   </header>
   <div class="ws" data-ws>
-    <ul class="ws-tabs" data-ws-tabs>${b.items.map((w, i) => html`<li><a class="ws-tab" href="#${w.id}" data-tab="${w.id}"><span class="ws-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span>${w.tab}</span></a></li>`)}</ul>
+    <ul class="ws-tabs" data-ws-tabs>${b.items.map((w, i) => html`<li><a class="ws-tab" href="#${w.id}" data-tab="${w.id}"><span class="ws-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="sr-only">${String(i + 1).padStart(2, "0")}</span><span>${w.tab}</span></a></li>`)}</ul>
     ${b.items.map((w) => html`<article class="ws-panel" id="${w.id}" data-panel="${w.id}" aria-labelledby="${w.id}-h">
       <div class="ws-try">${ACTIVITIES[w.activity.kind](w, w.activity, ctx)}</div>
       <div class="ws-about">

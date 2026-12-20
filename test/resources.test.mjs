@@ -68,7 +68,7 @@ test("only topics a resource carries are offered, and the old resource pages ope
      groups, so the offered set is what this test guards, not the flat order. */
   assert.deepEqual([...topics].sort(), ["", ...carried].sort());
   for (const g of ["Essentials", "Health &amp; Safety", "Study &amp; Campus Life", "Help &amp; Rights"]) {
-    assert.ok(page.includes(`<p class="res-tgroup-label">${g}</p>`), `the ${g} group label stands over its topics`);
+    assert.ok(new RegExp(`<p class="res-tgroup-label" id="[^"]+">${g}</p>`).test(page), `the ${g} group label stands over its topics (Q-1510: carrying the id its group is labelled by)`);
   }
   assert.ok(!topics.includes("transportation") && !topics.includes("research"), "a topic no resource carries is not shown");
   assert.match(page, /data-topic="mental-health" data-category="mental_emotional_health" data-aliases="health"/);
