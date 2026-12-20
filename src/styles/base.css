@@ -172,6 +172,10 @@ html[data-a11y-text="150"] { font-size: 150%; }
 html[data-a11y-text="150"] .site-header .wrap { flex-wrap: wrap; }
 html[data-a11y-text="150"] .nav > ul { flex-wrap: wrap; }
 html.a11y-spacing body { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
+/* The preset reaches the texts that set their own spacing too (Q-1417):
+   headings, buttons, eyebrows and chips carry their own line-height and
+   letter-spacing, which the inherited preset above never moves. */
+html.a11y-spacing h1, html.a11y-spacing h2, html.a11y-spacing .btn, html.a11y-spacing .eyebrow, html.a11y-spacing .chip { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
 html.a11y-underline a { text-decoration-line: underline; text-decoration-thickness: 2px; }
 html.a11y-focus :focus-visible { outline-width: 5px; outline-offset: 3px; }
 html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
