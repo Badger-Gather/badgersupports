@@ -80,8 +80,8 @@
       "hours": null,
       "afterHours": null,
       "cost": {
-        "code": "free",
-        "note": "free"
+        "code": "reduced_cost",
+        "note": "Sliding-fee discounts depend on eligibility; insurance, copayments, and patient charges may apply. Not uniformly free."
       },
       "eligibility": null,
       "languages": null,
@@ -619,9 +619,7 @@
         "email"
       ],
       "audience": [
-        "students",
-        "undergraduates",
-        "graduate_students"
+        "undergraduates"
       ],
       "verifiedAt": "2026-07-28"
     },
@@ -786,7 +784,7 @@
       },
       "url": "https://www.thercc.org/",
       "contact": {
-        "phone": "608-251-5126",
+        "phone": "608-251-7273",
         "email": "info@thercc.org",
         "text": "Text 608-251-7273",
         "booking": null
@@ -1157,7 +1155,7 @@
       "id": "foodshare",
       "name": "FoodShare",
       "aka": "food stamps;SNAP;EBT card",
-      "summary": "FoodShare is a government program that gives cash benefits on a card that can be used for groceries.",
+      "summary": "Apply for FoodShare grocery benefits issued on a Wisconsin QUEST card.",
       "bestFor": "Food, clothing, hygiene items, or other basic supplies.",
       "nextStep": "Open the official page for current access details.",
       "limitations": "Eligibility: income-eligible Wisconsin residents.",
@@ -3286,8 +3284,8 @@
       "hours": null,
       "afterHours": null,
       "cost": {
-        "code": "free",
-        "note": "free"
+        "code": "unknown",
+        "note": "Ask the provider about fees and insurance; no free-service claim was verified."
       },
       "eligibility": null,
       "languages": null,
