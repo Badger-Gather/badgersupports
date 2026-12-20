@@ -198,3 +198,13 @@ test("Q-1391: Tonight reads the end's day and clock as one, and a multi-day card
   assert.doesNotMatch(client, /s >= "17:00"/, "the client no longer compares a start clock without its date");
   assert.match(client, /dEnd > today \|\| en > "17:00"/, "the client's Tonight reads the end's day and clock as one, like the server");
 });
+test("Q-1399: an applied answer retires the held one, and the events ask runs under a deadline", () => {
+  const src = fs.readFileSync(new URL("../src/client/schedule.js", import.meta.url), "utf8");
+  const put = src.slice(src.indexOf("function put("), src.indexOf("/* A section with focus inside it"));
+  assert.match(put, /held\.delete\(id\);/, "applying an answer discards any older held answer for the section");
+  assert.ok(put.indexOf("held.delete(id);") < put.indexOf("sections.get(id)"), "the discard happens before the swap work");
+  assert.match(src, /import \{ deadline \} from "\.\/fetch-timeout\.js";/);
+  const ask = src.slice(src.indexOf("function ask()"), src.indexOf("/* The page's own blocks as the rhythm's first answer"));
+  assert.match(ask, /signal: limit\.signal/, "the refresh fetch runs under the deadline");
+  assert.match(ask, /\.finally\(\(\) => limit\.clear\(\)\)/, "and clears it when the ask settles");
+});
