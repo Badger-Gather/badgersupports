@@ -230,6 +230,36 @@ export async function purgeTags(tags) {
 export const noteGet = (key) => current().get(`notes/${key}`);
 export const noteSet = (key, value) => current().set(`notes/${key}`, value);
 
+/* A note read with its store entry, and a note written only over the copy that was read:
+   the draw state (lib/draw-state.mjs) refreshes through these, so a save's invalidation
+   landing during a refresh is never overwritten by the refresh's older snapshot.
+   noteGetEntry returns { value, etag }, or null when the key is confirmed absent; a read
+   error throws, never reports as absent. noteSetEntry writes only under the condition
+   ({ onlyIfNew } for a confirmed-absent key, { onlyIfMatch: etag, expected } for the copy
+   read) and reports { modified }. A store a test installs without the entry API is
+   checked by value on a fresh read instead — both production stores take the atomic
+   path. */
+export async function noteGetEntry(key) {
+  const s = current();
+  if (typeof s.getEntry === "function") return s.getEntry(`notes/${key}`);
+  const value = await s.get(`notes/${key}`);
+  return value == null ? null : { value, etag: null };
+}
+export async function noteSetEntry(key, value, condition = {}) {
+  const s = current();
+  if (typeof s.setEntry === "function") {
+    const { expected, ...cond } = condition;
+    return s.setEntry(`notes/${key}`, value, cond);
+  }
+  let cur;
+  try { cur = await s.get(`notes/${key}`); }
+  catch { await s.set(`notes/${key}`, value); return { modified: true }; }
+  if (condition.onlyIfNew && cur != null) return { modified: false };
+  if (condition.onlyIfMatch !== undefined && JSON.stringify(cur) !== JSON.stringify(condition.expected ?? null)) return { modified: false };
+  await s.set(`notes/${key}`, value);
+  return { modified: true };
+}
+
 /* New outbox work exists: empty the next-due note at once, so the scheduled run wakes and
    looks even if the run that should have sent it died first (deliver.mjs runOutbox reads a
    note that says nothing is due as a reason to stay asleep — a submission filed after that

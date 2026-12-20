@@ -165,12 +165,14 @@ test("the legal documents' kept copy is rewritten only when the documents change
 });
 
 test("the form-state poll answers from a stale held copy at zero statements, cold", async () => {
-  /* The hourly draw-state refresh is the page draw's, never the poll's: a note two
-     hours old still answers the poll, because a save would have emptied it. A junk
+  /* The hourly draw-state refresh is the page draw's, not the poll's: a note within
+     the hour still answers the poll, because a save would have emptied it. Past the
+     hour the poll refreshes like a draw (T14-33), so a save whose invalidation
+     failed cannot leave a standing tab answered "open" indefinitely. A junk
      form address is refused before even the store is read. */
   const seen = await counting();
   await noteSet("draw-state", {
-    schema: DRAW_STATE_SCHEMA, at: Date.now() - 2 * 60 * 60_000,
+    schema: DRAW_STATE_SCHEMA, at: Date.now() - 30 * 60_000,
     settings: {}, states: { "workshop-request": "open" }, programsOff: [],
   });
   forgetDrawState(); // cold instance: nothing held in memory
