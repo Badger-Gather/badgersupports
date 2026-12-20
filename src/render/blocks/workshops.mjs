@@ -107,6 +107,18 @@ export function workshopProblems(b) {
     const a = w.activity || {};
     if (!KINDS.includes(a.kind)) { out.push(`${at}: activity kind must be one of ${KINDS.join(", ")}`); continue; }
     if (a.kind === "network" && (!(a.areas?.length >= 2 && a.areas.length <= 4) || a.areas.some((ar) => !/^a-[a-z0-9-]+$/.test(ar.id || "") || !ar.label || !(ar.text || ar.ways?.length)))) out.push(`${at}: a network needs two to four areas, each with an id like a-something, a label, and what that support is or the ways it shows up`);
+    /* The nested ids become element ids and link targets under the workshop's own id
+       (a panel is w-x-a-y, a card w-x-t-y), so a repeat inside one activity draws two
+       elements with one id. Each collection is checked on its own; option ids are
+       scoped to their question, so the same option id in two situations is fine. */
+    const dup = (list) => { const seen = new Set(); for (const x of list || []) { if (seen.has(x.id)) return x.id; seen.add(x.id); } return null; };
+    if (a.kind === "network") { const d = dup(a.areas); if (d) out.push(`${at}: duplicate area id ${d}`); }
+    if (a.kind === "flip") { const d = dup(a.cards); if (d) out.push(`${at}: duplicate card id ${d}`); }
+    if (a.kind === "choose") { const d = dup(a.options); if (d) out.push(`${at}: duplicate option id ${d}`); }
+    if (a.kind === "scenarios") {
+      const d = dup(a.steps); if (d) out.push(`${at}: duplicate situation id ${d}`);
+      for (const st of a.steps || []) { const od = dup(st.options); if (od) out.push(`${at}: duplicate option id ${od} in situation ${st.id}`); }
+    }
     if (a.kind === "bingo" && (a.cells?.length !== 9 || !a.win)) out.push(`${at}: a bingo card needs exactly nine squares and a line message`);
     if (a.kind === "choose" && (!a.question || !(a.options?.length >= 2) || a.options.some((o) => !/^o-[a-z0-9-]+$/.test(o.id || "") || !o.text || !o.verdict))) out.push(`${at}: a choice needs a question and at least two options, each with an id like o-something, its words and a verdict`);
     if (a.kind === "scenarios" && (!a.prompt || !(a.steps?.length >= 2 && a.steps.length <= 5) || a.steps.some((st) => !/^s-[a-z0-9-]+$/.test(st.id || "") || !st.scenario || !st.question || !(st.options?.length >= 2) || st.options.some((o) => !/^o-[a-z0-9-]+$/.test(o.id || "") || !o.text || !o.verdict) || st.options.filter((o) => o.tone === "clear").length !== 1))) out.push(`${at}: scenarios need a prompt and two to five situations, each with an id like s-something, its words, a question and at least two options (ids like o-something, words, a verdict), exactly one of them tone "clear"`);
