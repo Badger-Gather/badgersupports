@@ -584,6 +584,12 @@ function inUse(doc, pages) {
      the composed pages, so without this its address could be handed to a page,
      and the two would collide the moment the event is shown again. */
   for (const ev of Object.values(doc.events || {})) if (ev?.path) paths.add(trimSlash(ev.path));
+  /* An event's page id is reserved on the same ground (P18-5): a saved event's
+     page is composed as `pg-<event id>` (hubEventPages), so that id is in use
+     even when the event is hidden and no composed page carries it — a draft
+     page given the same id would be laid over the event's page by
+     layStructure, which applies a record by id to every page carrying it. */
+  for (const id of Object.keys(doc.events || {})) ids.add(`pg-${id}`);
   return { paths, ids };
 }
 
