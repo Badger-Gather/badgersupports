@@ -276,7 +276,12 @@ async function open(from, fullHref, addr) {
   const ok = await copyText(addr);
   /* A newer popup may have opened while this copy was in flight (Q-1423):
      its status is its own, and this result is dropped. */
-  if (mine === openSeq) say(ok);
+  if (mine === openSeq) {
+    say(ok);
+    /* The result line was empty when the popup was placed: writing it can
+       grow the popup past the screen's edge, so it is placed again. */
+    if (pop.open && opener && opener.isConnected) place(opener);
+  }
 }
 
 function start() {

@@ -26,6 +26,13 @@ const card = (id) => {
 };
 const button = (id) => card(id).match(/<a [^>]*class="btn res-go"[^>]*>(?:<span class="go-label">)?([^<]*)/)?.[1];
 
+test("P18-29: the list swap restores focus to any focused control in a card, not only its summary", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/resources.js"), "utf8");
+  assert.doesNotMatch(src, /focusWasSummary/, "the restore is no longer gated on the summary");
+  assert.match(src, /const focusMark = focusId && focusEl && focusEl !== focusCard/, "the focused control is marked before the swap");
+  assert.match(src, /card\.querySelectorAll\("a, button, summary"\)/, "the counterpart is sought among the new card's controls");
+});
+
 test.before(async () => {
   await build({ out: OUT, serverDir: path.join(OUT, "_server"), media: false, today: "2026-10-20" });
   page = read("resources/index.html");

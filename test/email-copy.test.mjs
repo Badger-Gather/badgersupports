@@ -104,7 +104,8 @@ test("a built page carries the popup's words and the email script", async () => 
 test("Q-1423: a stale copy result cannot overwrite a newer popup, and the popup repositions when the viewport shrinks", () => {
   const src = fs.readFileSync(new URL("../src/client/email.js", import.meta.url), "utf8");
   assert.match(src, /let openSeq = 0;/, "openings are numbered");
-  assert.match(src, /const mine = \+\+openSeq;[\s\S]*?const ok = await copyText\(addr\);[\s\S]*?if \(mine === openSeq\) say\(ok\);/, "an opening writes its copy result only while it is still the current one");
+  assert.match(src, /const mine = \+\+openSeq;[\s\S]*?const ok = await copyText\(addr\);[\s\S]*?if \(mine === openSeq\) \{\s*say\(ok\);/, "an opening writes its copy result only while it is still the current one");
+  assert.match(src, /if \(mine === openSeq\) \{\s*say\(ok\);[\s\S]*?if \(pop\.open && opener && opener\.isConnected\) place\(opener\);/, "the popup is re-placed after the copy result changes its height (P18-48)");
   assert.match(src, /const mine = openSeq;\s*const ok = await copyText\(address\);\s*if \(mine === openSeq\) say\(ok\);/, "the copy-again button is guarded the same way");
   assert.match(src, /window\.addEventListener\("resize", \(\) => \{ if \(pop\.open && opener && opener\.isConnected\) place\(opener\); \}\);/, "a resize re-places an open popup against its link");
 });
