@@ -59,3 +59,20 @@ test("Q-2557: Move reports a publish failure the way Save does", () => {
   const move = src.slice(src.indexOf("async function move"), src.indexOf("function draw()", src.indexOf("async function move")));
   assert.match(move, /r\.body\.publishError \? t\("staff\.edit\.updateFailed"\) : t\("staff\.events\.done"\)/, "move reads publishError on a 200");
 });
+
+test("Q-2546: on Sunday the weekend window is Sunday alone", () => {
+  const src = read("src/client/campus-events.js");
+  assert.match(src, /dow === 0 \? \[today\]/, "Saturday is not in Sunday's weekend window");
+  assert.ok(!/dow === 0 \? \[add\(-1\), today\]/.test(src), "the Saturday-inclusive Sunday branch is gone");
+});
+
+test("Q-2546: month navigation restores focus to the replacement button", () => {
+  const src = read("src/client/campus-events.js");
+  assert.match(src, /render\(\); cal\.querySelectorAll\("\.cecal-nav"\)\[0\]\?\.focus\(\)/, "the previous-month button is refocused after the redraw");
+  assert.match(src, /render\(\); cal\.querySelectorAll\("\.cecal-nav"\)\[1\]\?\.focus\(\)/, "the next-month button is refocused after the redraw");
+});
+
+test("Q-2546: the events count is focusable before focus is transferred to it", () => {
+  const src = read("src/render/blocks/exploreevents.mjs");
+  assert.match(src, /class="ce-count" data-ce-count tabindex="-1"/, "the count carries tabindex=-1, as the courses and resources counts do");
+});
