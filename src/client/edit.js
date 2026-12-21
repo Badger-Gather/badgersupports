@@ -617,8 +617,12 @@ function selectorOf(elm) {
 /* The computed styles a fingerprint reads. Padding and margins are not among
    them (Q-1411): they move with the viewport, so a resize would change the
    fingerprint of a note whose element never changed, and the check would mark
-   the note cleared for nothing but a narrower window. */
-const FP_STYLES = ["color", "background-color", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-decoration-line", "text-align", "display", "visibility", "opacity",
+   the note cleared for nothing but a narrower window. The styles the site's
+   own accessibility settings move are not among them either (Q-2543): the
+   text-size, spacing and theme settings restyle every element on the page,
+   so a reader's own setting would otherwise clear notes pinned to elements
+   nobody changed. */
+const FP_STYLES = ["font-family", "font-weight", "font-style", "text-decoration-line", "text-align", "display", "visibility", "opacity",
   "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style"];
 async function fingerprintOf(elm) {
   if (!crypto?.subtle) return "";

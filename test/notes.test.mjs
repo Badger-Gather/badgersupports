@@ -290,6 +290,14 @@ test("Q-1411: note saves and removes act only on the opening that asked, and the
   assert.ok(!/padding-|margin-/.test(styles), "the fingerprint's computed styles include no padding or margins");
 });
 
+test("Q-2543: the note fingerprint reads no computed style the site's own accessibility settings move", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/edit.js"), "utf8");
+  const styles = src.slice(src.indexOf("const FP_STYLES"), src.indexOf("async function fingerprintOf"));
+  for (const prop of ["color", "background-color", "font-size", "line-height", "letter-spacing"]) {
+    assert.ok(!styles.includes(`"${prop}"`), `the fingerprint reads no ${prop}, which a local accessibility setting moves`);
+  }
+});
+
 test("Q-1412: copies acknowledge only on success and mark the clipboard snapshot, target switches ask before discarding, a pending Notes activation dies with editing, and refresh reports a failed publish or purge", () => {
   const src = fs.readFileSync(path.join(ROOT, "src/client/edit.js"), "utf8");
   const copy = src.slice(src.indexOf("async function copyNotes"), src.indexOf("async function markCopied"));
