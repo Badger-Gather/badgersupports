@@ -465,15 +465,16 @@ export function cleanHubEvent(raw, ctx = {}) {
         }
         return out;
       }),
-      photos: eventPhotos(hi.photos, media, 3) };
+      photos: eventPhotos(hi.photos, media, 2) };
   }
   const pr = sectionIn(raw.programme, "event.programme");
   if (pr) {
-    if (Object.keys(pr).some((k) => !["program", "title", "topics", "photos", "links"].includes(k))) fail("event.programme");
+    if (Object.keys(pr).some((k) => !["program", "title", "body", "topics", "photos", "links"].includes(k))) fail("event.programme");
     if (pr.program !== undefined && !EVENT_PROGRAMS.includes(pr.program)) fail("event.programme");
     const topics = pr.topics === undefined || pr.topics === null ? [] : pr.topics;
     if (!Array.isArray(topics) || topics.length > EVENT_LIMITS.items) fail("event.programme");
     ev.programme = { program: pr.program || "peer", title: eventWord(pr.title, "event.programme", EVENT_LIMITS.sectionTitle),
+      body: eventWords(pr.body, "event.programme", 4, EVENT_LIMITS.paragraph),
       topics: topics.map((tp) => {
         if (!tp || typeof tp !== "object" || Array.isArray(tp) || Object.keys(tp).some((k) => !["term", "text", "href"].includes(k))) fail("event.programme");
         const out = { term: eventWord(tp.term, "event.programme", EVENT_LIMITS.topicTerm),
@@ -484,7 +485,7 @@ export function cleanHubEvent(raw, ctx = {}) {
         }
         return out;
       }),
-      photos: eventPhotos(pr.photos, media, 3), links: eventLinks(pr.links, EVENT_LIMITS.links) };
+      photos: eventPhotos(pr.photos, media, 1), links: eventLinks(pr.links, EVENT_LIMITS.links) };
   }
   if (raw.place !== undefined && raw.place !== null && raw.place !== "") {
     if (typeof raw.place !== "string" || (ctx.places && !ctx.places[raw.place]?.published)) fail("event.place");
@@ -584,6 +585,12 @@ function inUse(doc, pages) {
      the composed pages, so without this its address could be handed to a page,
      and the two would collide the moment the event is shown again. */
   for (const ev of Object.values(doc.events || {})) if (ev?.path) paths.add(trimSlash(ev.path));
+  /* An event's page id is reserved on the same ground (P18-5): a saved event's
+     page is composed as `pg-<event id>` (hubEventPages), so that id is in use
+     even when the event is hidden and no composed page carries it — a draft
+     page given the same id would be laid over the event's page by
+     layStructure, which applies a record by id to every page carrying it. */
+  for (const id of Object.keys(doc.events || {})) ids.add(`pg-${id}`);
   return { paths, ids };
 }
 
