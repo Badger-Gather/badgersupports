@@ -230,5 +230,5 @@ test("Q-2561: the explorer's first-paint count counts the Tonight window it rend
     campusInterests: { interests: [] },
   }, text: resolveText(registry), today: "2026-10-20" });
   const out = String(renderBlock({ id: "b-ce", type: "exploreevents", title: "Explore" }, ctx));
-  assert.match(out, /data-ce-count>1 event</, "the count names the one event in the Tonight window");
+  assert.match(out, /data-ce-count[^>]*>1 event</, "the count names the one event in the Tonight window");
 });
