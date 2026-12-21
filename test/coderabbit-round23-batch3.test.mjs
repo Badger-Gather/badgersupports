@@ -88,3 +88,11 @@ test("Q-2547: a replaced carousel disposes its timer and listener", () => {
   assert.match(src, /if \(!root\.isConnected\) return;/, "tick() stops rescheduling once the root is detached");
   assert.match(src, /document\.removeEventListener\("visibilitychange", onVisibility\)/, "the document listener removes itself once the root is detached");
 });
+
+test("Q-2548: placing an interest's cards preserves focus from the replaced cards", () => {
+  const src = read("src/client/courses.js");
+  const place = src.slice(src.indexOf("function placeGroup"), src.indexOf("function openInterest"));
+  assert.match(place, /listEl\.contains\(active\)/, "focus is captured only when it sits in the list being replaced");
+  assert.ok(place.indexOf("focusHref") < place.indexOf("replaceChildren"), "the focused link is identified before the replacement");
+  assert.ok(place.indexOf("replaceChildren") < place.indexOf("target.focus"), "focus is restored after the replacement");
+});
