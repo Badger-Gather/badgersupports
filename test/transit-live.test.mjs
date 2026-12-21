@@ -200,6 +200,12 @@ test("Q-2538: address results are held, refreshed and countdown re-rendered like
   assert.match(src, /Promise\.all\(\[loadPanels\(\), loadRouteDeps\(\), loadBuses\(\), loadAddressDeps\(\)\]\)/, "the refresh rhythm re-reads the address stops too");
   assert.match(src, /if \(addrState && addrState\.body && !addrState\.body\.lapsed\) renderAddressResults\(\);/, "the countdown interval re-renders the address cards");
 });
+test("Q-2539: changing the stop clears the previous stop's departures before the new read", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  const selectStop = src.slice(src.indexOf("function selectStop"), src.indexOf("function renderStrip"));
+  assert.match(selectStop, /routeBody = null; renderRouteRows\(\);/, "selectStop drops the held answer and renders the loading state");
+  assert.ok(selectStop.indexOf("routeBody = null") < selectStop.indexOf("loadRouteDeps()"), "the clear happens before the new read starts");
+});
 test("Q-1398: alert addresses are scheme-checked before they become links, and stop names reach tooltips as text", () => {
   const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
   assert.match(src, /const webAddress = \(u\) => \{\s*\n\s*try \{ const p = new URL\(u\); return p\.protocol === "http:" \|\| p\.protocol === "https:" \? u : null; \} catch \{ return null; \}\s*\n\s*\};/, "the feed address is checked against the web schemes");

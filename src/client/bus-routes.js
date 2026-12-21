@@ -237,6 +237,11 @@ if (root) {
 
   function selectStop(si) {
     state.stop = si;
+    /* The previous stop's departures leave with it (P18-2): the chip and
+       variant handlers already clear the held answer and show the loading
+       line; without the same here, the old stop's rows stood under the new
+       stop's name, and a failed read re-rendered them as its answer. */
+    routeBody = null; renderRouteRows();
     renderStrip(); renderFrom(); loadRouteDeps(); drawRoute();
   }
   function renderStrip() {
