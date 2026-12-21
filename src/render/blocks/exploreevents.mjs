@@ -102,7 +102,6 @@ export default {
     const data = ctx.data.campusEvents || { events: [], updated: null, stale: false };
     const interests = ctx.data.campusInterests || { interests: [] };
     const all = data.events || [];
-    const total = all.length;
     const categories = [...new Set(all.flatMap((e) => e.categories))].sort();
     const payload = { events: all, interests: interests.interests || [], updated: data.updated || null, stale: !!data.stale, today: ctx.today };
     /* The explorer's whole set, in a file beside the page for the client to fetch on first
@@ -164,7 +163,7 @@ export default {
     </div>
   </div>
   <div class="ce-status" aria-live="polite">
-    <p class="ce-count" data-ce-count tabindex="-1">${total ? ctx.t(total === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: total }) : ctx.t("explore.events.count.none")}</p>
+    <p class="ce-count" data-ce-count tabindex="-1">${tonight.length ? ctx.t(tonight.length === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: tonight.length }) : ctx.t("explore.events.count.none")}</p>
     ${data.updated ? html`<p class="ce-updated" data-ce-updated>${ctx.t("explore.events.updated", { when: updatedWords(data.updated) })}</p>` : ""}
     <p class="ce-stale" data-ce-stale ${data.stale ? "" : "hidden"}>${data.stale ? ctx.t("explore.events.stale") : ""}</p>
   </div>

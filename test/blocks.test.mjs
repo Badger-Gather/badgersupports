@@ -173,3 +173,43 @@ test("Q-1498 (DS-07): a frame outside the registry's names draws no frame classe
   const good = String(renderBlock({ ...base, frame: "quiet" }, ctx));
   assert.match(good, /frame frame--quiet/, "a named frame still frames the section");
 });
+test("Q-2558: the days cards show the unavailable state, not stale events, when the event source is stale", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Peer Group", program: "peer", date: "2026-10-21", start: "18:00", end: "19:00" }], recurring: [], places: {} };
+  const block = { id: "b-days", type: "cards", variant: "days", source: "events", title: "This Week", items: [] };
+  const stale = String(renderBlock(block, ctx({ events, eventsState: { stale: true }, resources: [] })));
+  assert.match(stale, /couldn’t confirm the current event schedule/, "a stale source shows the unavailable state");
+  assert.doesNotMatch(stale, /day-2026-10-21/, "stale events are not presented as the current schedule");
+  const live = String(renderBlock(block, ctx({ events, eventsState: { stale: false }, resources: [] })));
+  assert.match(live, /day-2026-10-21/, "a fresh source still renders its sessions");
+});
+test("Q-2559: the directions next list counts a multi-day event once before taking the next three", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const places = { hub: { id: "hub", name: "The Hub", address: "123 Main St", kind: "hub" } };
+  const events = { dated: [
+    { id: "ev-multi", title: "Retreat", date: "2026-10-21", endDate: "2026-10-23", start: "18:00", end: "19:00", place: "hub" },
+    { id: "ev-one", title: "Social Night", date: "2026-10-24", start: "18:00", end: "19:00", place: "hub" },
+  ], recurring: [], places: {} };
+  const out = String(renderBlock({ id: "b-dir", type: "directions", place: "hub", heading: "h2" }, ctx({ places, events, eventsState: {} })));
+  const items = [...out.matchAll(/<li><div class="dateblock"/g)].length;
+  assert.equal(items, 2, "the three days of one event are one entry, and the next event still shows");
+  assert.equal([...out.matchAll(/Retreat/g)].length, 1, "the multi-day event is named once");
+});
+test("Q-2560: the event hero never offers Drop in for a Connect sign-up event that has no sign-up address", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Peer Group", short: "Peer Group", program: "peer", date: "2026-10-25", start: "18:00", end: "19:00", signup: "connect", place: "hub" }], recurring: [], places: { hub: { name: "The Hub", href: "/visit/hub/" } } };
+  const out = String(renderBlock({ id: "b-hero", type: "eventhero", title: "Peer Support", source: "events", program: "peer" }, ctx({ events, eventsState: {} })));
+  assert.match(out, /Sign Up on Connect/, "the registration event keeps its sign-up words");
+  assert.doesNotMatch(out, /Drop In/, "it is not presented as a walk-in event");
+});
+test("Q-2563: the timetable links a link-signup event to its sign-up address when it has no page of its own", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Workshop", program: "workshops", date: "2026-10-21", start: "18:00", end: "19:00", signup: "link", signupUrl: "https://example.org/signup" }], recurring: [], places: {} };
+  const out = String(renderBlock({ id: "b-week", type: "schedule", title: "This Week", source: "events" }, ctx({ events, eventsState: {} })));
+  assert.match(out, /href="https:\/\/example\.org\/signup"/, "the registration destination is exposed as a link");
+  assert.match(out, /Sign-Up Needed/, "with the sign-up words");
+});

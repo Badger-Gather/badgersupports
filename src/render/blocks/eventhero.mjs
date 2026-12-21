@@ -31,6 +31,7 @@ function feature(ctx, b, r) {
     : r.signup === "connect" && r.signupUrl ? link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "arrow" })
     : r.signup === "link" && r.signupUrl ? link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.link")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "arrow" })
     : r.signup === "link" ? html`<span>${ctx.t("schedule.signup.link")}</span>`
+    : r.signup === "connect" ? html`<span>${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span></span>`
     : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "btn btn--big", icon: "pin" })
     : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail");
   const p = dateParts(r.date, ctx.t);

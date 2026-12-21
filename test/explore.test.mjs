@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { build, loadContent, ROOT } from "../ops/build.mjs";
 import { makeContext } from "../src/render/context.mjs";
+import { resolveText } from "../src/shared/text.mjs";
 import { renderBlock } from "../src/render/registry.mjs";
 import { resourceVisible } from "../src/render/blocks/resources.mjs";
 import { normalizeCourses, prevTermCode, termWalk } from "../ops/courses.mjs";
@@ -217,4 +218,17 @@ test("EXPLORE-F (Q-1331): the script fetches only the opened interest's file, an
   assert.match(client, /input\.addEventListener\("input", \(\) => \{ apply\(\); pokeSearch\(\); \}\)/, "the search box is the index's trigger");
   assert.equal([...client.matchAll(/fetchJson\(box\.dataset\.coursesSrc\)/g)].length, 1, "the index address is fetched in one place only (loadIndex)");
   assert.match(client, /for \(const b of tiles\) b\.addEventListener\("click", \(\) => \{ openInterest\(b\.dataset\.interest\); \}\)/, "a tile opens its interest, whose file openInterest fetches on demand");
+});
+test("Q-2561: the explorer's first-paint count counts the Tonight window it renders, not the whole feed", () => {
+  const registry = read("content/text.json");
+  const ctx = makeContext({ site: {}, media: { items: [] }, data: {
+    campusEvents: { events: [
+      { title: "Tonight Show", start: "2026-10-20T23:30:00Z", end: "2026-10-21T01:00:00Z", categories: [], sources: [{ name: "UW" }] },
+      { title: "Later One", start: "2026-10-22T23:30:00Z", end: "2026-10-23T01:00:00Z", categories: [], sources: [{ name: "UW" }] },
+      { title: "Later Two", start: "2026-10-23T23:30:00Z", end: "2026-10-24T01:00:00Z", categories: [], sources: [{ name: "UW" }] },
+    ], updated: null, stale: false },
+    campusInterests: { interests: [] },
+  }, text: resolveText(registry), today: "2026-10-20" });
+  const out = String(renderBlock({ id: "b-ce", type: "exploreevents", title: "Explore" }, ctx));
+  assert.match(out, /data-ce-count>1 event</, "the count names the one event in the Tonight window");
 });
