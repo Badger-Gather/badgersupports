@@ -190,3 +190,12 @@ test("Q-1389: the card's button stands only for an https address; the phone link
     assert.match(out, /res-tel/, `${url}: the phone link still stands`);
   }
 });
+test("Q-2562: a detail sentence that begins with one already shown but says more is kept", () => {
+  const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "text.json"), "utf8"));
+  const ctx = makeContext({ site: {}, media: { items: [] }, text: resolveText(registry), today: "2026-10-20", data: {} });
+  const rec = (over) => ({ id: "x", name: "Example", summary: "Free food for students.", categories: [], primaryCategory: "mental_emotional_health", ...over });
+  const kept = String(resourceCard(rec({ nextStep: "Free food for students. Bring a bag." }), ctx, new Map()));
+  assert.match(kept, /Bring a bag/, "the added information in the next step is shown");
+  const dupe = String(resourceCard(rec({ nextStep: "Free food for students." }), ctx, new Map()));
+  assert.equal([...dupe.matchAll(/Free food for students\./g)].length, 1, "an exact repeat is still shown only once");
+});
