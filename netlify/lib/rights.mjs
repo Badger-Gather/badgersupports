@@ -191,10 +191,11 @@ function noticeMail(request, custom) {
 /* Send the rights mail that is due: the held rows first released when a sender and a connection
  * exist, then each due row claimed the way the outbox's other kinds are claimed (deliver.mjs),
  * so two runs never send one row twice. A row that fails waits longer each time and parks at
- * the same ceiling the outbox keeps. */
+ * the same ceiling the outbox keeps. A forced run (a person's Try again, through deliver.mjs)
+ * also claims parked stuck rows and rows still in their wait; an ordinary run never does. */
 const MAX_ATTEMPTS = 5;
 const CLAIM_SECONDS = 120;
-export async function deliverRightsMail({ limit = 5 } = {}) {
+export async function deliverRightsMail({ limit = 5, force = false } = {}) {
   const cfg = connectConfig();
   const sender = receiptSender();
   if (!cfg || !sender) return { sent: 0, failed: 0, configured: false };
@@ -202,10 +203,10 @@ export async function deliverRightsMail({ limit = 5 } = {}) {
   const token = crypto.randomBytes(12).toString("base64url");
   const ids = await many(
     `UPDATE outbox SET claim_until = now() + ($2::int * interval '1 second'), claim_token = $1
-      WHERE id IN (SELECT id FROM outbox WHERE kind = 'mail.rights' AND state IN ('pending', 'failed')
-        AND next_at <= now() AND (claim_until IS NULL OR claim_until < now())
+      WHERE id IN (SELECT id FROM outbox WHERE kind = 'mail.rights' AND (state IN ('pending', 'failed') OR ($4::boolean AND state = 'stuck'))
+        AND ($4::boolean OR next_at <= now()) AND (claim_until IS NULL OR claim_until < now())
         ORDER BY next_at, id LIMIT $3 FOR UPDATE SKIP LOCKED)
-      RETURNING id`, [token, CLAIM_SECONDS, limit]);
+      RETURNING id`, [token, CLAIM_SECONDS, limit, !!force]);
   if (!ids.length) return { sent: 0, failed: 0, configured: true };
   const rows = await many("SELECT id, dedupe_key, attempts, payload FROM outbox WHERE id = ANY($1::bigint[]) ORDER BY next_at, id",
     [ids.map((r) => r.id)]);

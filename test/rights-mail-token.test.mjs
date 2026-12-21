@@ -206,3 +206,27 @@ test("T14-40: finishing a request clears the address from its free-text fields a
   assert.ok(!String(after.notice_custom || "").includes("avery@example.org"), "the director's notice words no longer hold the address");
   assert.equal(after.outcome.newAddress, undefined, "the outcome's new address is still removed, as before");
 });
+
+test("Q-2482: a rights mail row parked in stuck is claimed only by a forced run", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  process.env.RECEIPT_SENDER = "directors@badgersupports.org";
+  const req = await seedRequest({ state: "done", noticeState: "queued" });
+  const row = await seedNoticeRow(req);
+  await q("UPDATE outbox SET state = 'stuck', attempts = 5, next_at = now() + interval '1 hour' WHERE id = $1", [row.id]);
+  const plain = await deliverRightsMail();
+  assert.equal(plain.sent, 0, "an ordinary run does not claim a stuck row");
+  assert.equal((await one("SELECT state FROM outbox WHERE id = $1", [row.id])).state, "stuck");
+  const forced = await deliverRightsMail({ force: true });
+  assert.equal(forced.sent, 1, "a forced run claims the stuck row");
+  assert.equal((await one("SELECT state FROM outbox WHERE id = $1", [row.id])).state, "sent");
+  assert.equal(fake.mailed.length, 1, "the stuck row is mailed exactly once");
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const deliver = fs.readFileSync(path.join(root, "netlify/lib/deliver.mjs"), "utf8");
+  const forcedBlock = deliver.slice(deliver.indexOf("const receiptsR"), deliver.indexOf("const parts"));
+  assert.match(forcedBlock, /deliverRightsMail\(\{ limit, force: true \}\)/, "the outbox forced run (Try again) includes rights mail");
+});
