@@ -216,6 +216,14 @@ test("Q-1394: a SPILL share block without a copy label is a named problem, so no
   const out = String(renderBlock({ ...full, body: [], plainLabel: "Smaller", copied: "Copied" }, ctx({})));
   for (const m of out.match(/<button type="button" class="btn" data-share-copy>([^<]*)<\/button>/g) || []) assert.ok(m.replace(/<[^>]+>/g, "").trim().length > 0, "every copy button has a name: " + m);
 });
+test("Q-2564: the SPILL share section carries its anchor as its id, falling back to the block id", () => {
+  const base = { id: "b-share", type: "spillshare", title: "Share", body: [], copyCode: "Copy", copyPlain: "Copy", copyButton: "Copy", copied: "Copied", primary: { href: "https://badgerspill.org/#spill-form", label: "Submit a SPILL" } };
+  const anchored = String(renderBlock({ ...base, anchor: "share-spill" }, ctx({})));
+  assert.match(anchored, /<section[^>]*id="share-spill"/, "a link to the configured anchor has a destination");
+  const bare = String(renderBlock(base, ctx({})));
+  assert.match(bare, /<section[^>]*id="b-share"/, "without an anchor the section id falls back to the block id");
+});
+
 test("Q-1422: the section marker picks the section nearest the scroll threshold", () => {
   const src = read("src/client/secnav.js");
   assert.match(src, /let nearest = -Infinity;/, "the marker compares distances, not bar order");
