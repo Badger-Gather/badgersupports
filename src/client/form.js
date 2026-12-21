@@ -136,7 +136,12 @@ function syncSummary(form, def) {
   sum.querySelector("p").textContent = qs.length === 1 ? t("form.errors.one") : t("form.errors.many", { n: qs.length });
   sum.querySelector("[data-error-list]").replaceChildren(...qs.map((q) => {
     const li = document.createElement("li");
-    li.append(Object.assign(document.createElement("a"), { href: `#f-${q.id}`, textContent: errorText(shown[q.id], q, t) }));
+    const a = Object.assign(document.createElement("a"), { href: `#f-${q.id}`, textContent: errorText(shown[q.id], q, t) });
+    /* In a stepped form the sections the step is not on are hidden, so the
+       fragment alone lands nowhere: choosing the link first brings the
+       question's own step forward, then the fragment lands on it (P18-49). */
+    a.addEventListener("click", () => { form._stepper?.reveal({ [q.id]: shown[q.id] }); });
+    li.append(a);
     return li;
   }));
   sum.hidden = false;
@@ -207,9 +212,9 @@ function makeStepper(form, def) {
   };
   for (const s of sections) {
     const legend = s.el.querySelector(":scope > legend");
-    s.eyebrow = legend ? eyebrow(legend, legend.firstChild) : eyebrow(s.el, s.el.querySelector("h2"));
+    s.eyebrow = legend ? eyebrow(legend, legend.firstChild) : eyebrow(s.el, s.el.querySelector(headTag(form)));
   }
-  const reviewEyebrow = eyebrow(reviewBox, reviewBox.querySelector("h2"));
+  const reviewEyebrow = eyebrow(reviewBox, reviewBox.querySelector(headTag(form)));
   let current = form.querySelector(".field.has-error")?.closest("[data-section]")?.dataset.section || null;
 
   const steps = () => [...sections.filter((s) => !s.el.hidden).map((s) => s.id), REVIEW];
@@ -253,7 +258,7 @@ function makeStepper(form, def) {
     submit.hidden = id !== REVIEW;
     submit.className = "btn";
     if (focus) {
-      const h = id === REVIEW ? reviewBox.querySelector("h2") : sections.find((s) => s.id === id)?.el.querySelector("h2");
+      const h = id === REVIEW ? reviewBox.querySelector(headTag(form)) : sections.find((s) => s.id === id)?.el.querySelector(headTag(form));
       if (h) { h.tabIndex = -1; h.focus(); }
     }
   }
@@ -721,6 +726,13 @@ function enhance(form, { started = false } = {}) {
   form.addEventListener("change", () => { applyVisibility(form, def); draft?.save(); });
 
   let sending = false;
+  /* A send whose answer never arrived may still have been filed under this
+     form's idempotency key: the server answers a same-key retry with the
+     original reference, without comparing answers. The snapshot of such a
+     send is kept, so a retry with changed answers takes a fresh key and is
+     filed as its own submission, while an unchanged retry keeps the key and
+     its receipt matches what was stored (P18-50). */
+  let unanswered = null;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sending || closed) return;
@@ -734,6 +746,7 @@ function enhance(form, { started = false } = {}) {
        answer comes back (Q-1404). */
     const submitted = { answers: check.answers, fileWords: {} };
     for (const box of form.querySelectorAll("[data-upload]")) submitted.fileWords[box.dataset.upload] = box.querySelector("[data-upload-status]")?.textContent.trim() || "";
+    if (unanswered && JSON.stringify(submitted) !== JSON.stringify(unanswered)) { idem.value = newKey(); unanswered = null; }
     sending = true;
     submit.disabled = true;
     sayStatus(t("form.sending"));
@@ -747,7 +760,9 @@ function enhance(form, { started = false } = {}) {
     try {
       res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
       body = await res.json();
+      unanswered = null;
     } catch {
+      unanswered = submitted;
       sayStatus(t("form.status.network"), true);
       sending = false; if (!closed) submit.disabled = false;
       return;
