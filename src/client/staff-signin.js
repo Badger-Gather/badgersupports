@@ -214,12 +214,23 @@ if (app) {
     app.hidden = true;
     /* The console's dialogs and edit layer stand on the body, outside the app
        (Q-1413): they come off too, so a page kept for Back holds none of the
-       console at all. */
+       console at all. The Safety Exit is public, not console: edit.js seats it
+       inside its bar, so it is put back on the body first (P18-36), keeping
+       the press site.js bound to the element itself. */
+    const exit = document.querySelector("[data-safety-exit]");
+    if (exit && exit.closest("[data-edit-ui]")) document.body.append(exit);
     document.querySelectorAll("dialog.staff-dialog, [data-edit-ui]").forEach((n) => n.remove());
     note("");
     before(HINT.test(document.cookie) ? "checking" : "signIn");
   });
-  addEventListener("pageshow", (e) => { if (e.persisted) start(); });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    start();
+    /* The edit layer came off with the page (above) and its module runs only
+       once, at load: ask it to remount (P18-37). The import is the cached
+       module; a browser with no staff session simply gets nothing it may use. */
+    if (HINT.test(document.cookie)) import("/api/staff/client/edit.js").then((m) => m.remount?.()).catch(() => {});
+  });
   start();
   loadQuote();
 }

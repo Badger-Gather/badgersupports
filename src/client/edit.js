@@ -1243,12 +1243,20 @@ async function start() {
   // A session that ended elsewhere: drop the hint so the next page does not ask again.
   if (r.status === 401) document.cookie = `bss_staff_hint=; Path=/; Max-Age=0; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   if (r.status !== 200 || !r.body.canEdit) return;
+  if (document.querySelector("[data-edit-ui]")) return;
   me = r.body;
   table = me.text || {};
   build();
   document.addEventListener("click", pick, true);
   document.addEventListener("keydown", pick, true);
   document.addEventListener("click", noteClick, true);
+}
+
+/* Remount after a kept page is restored (P18-37): staff-signin's pagehide took
+   the layer off, and this module otherwise runs only at load. A layer still
+   standing needs nothing. */
+export async function remount() {
+  if (!document.querySelector("[data-edit-ui]")) await start();
 }
 
 start();

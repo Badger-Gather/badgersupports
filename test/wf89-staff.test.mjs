@@ -207,6 +207,10 @@ test("Q-1409: a page card carries its own actions without opening Sections, and 
 test("Q-1413: the retained page keeps no console dialogs, the console module load is bounded, and a timed-out body read counts as failed", () => {
   const src = read("src/client/staff-signin.js");
   assert.match(src, /document\.querySelectorAll\("dialog\.staff-dialog, \[data-edit-ui\]"\)\.forEach\(\(n\) => n\.remove\(\)\)/, "pagehide removes the console's body-level dialogs and edit layer");
+  assert.match(src, /const exit = document\.querySelector\("\[data-safety-exit\]"\);\s*if \(exit && exit\.closest\("\[data-edit-ui\]"\)\) document\.body\.append\(exit\);/, "the Safety Exit is put back on the body before the edit layer comes off (P18-36)");
+  assert.match(src, /import\("\/api\/staff\/client\/edit\.js"\)\.then\(\(m\) => m\.remount\?\.\(\)\)/, "a restored page asks the edit module to remount (P18-37)");
+  const editSrc = read("src/client/edit.js");
+  assert.match(editSrc, /export async function remount\(\) \{\s*if \(!document\.querySelector\("\[data-edit-ui\]"\)\) await start\(\);\s*\}/, "the edit module exposes a guarded remount (P18-37)");
   const mount = src.slice(src.indexOf("async function mountConsole"), src.indexOf("async function check"));
   assert.match(mount, /Promise\.race\(\[\s*import\("\/api\/staff\/client\/staff\.js"\),/, "the module load races a deadline");
   assert.match(mount, /limit\.signal\.addEventListener\("abort"/, "the deadline's abort settles the race");
