@@ -430,12 +430,17 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     say(t("form.upload.uploading", { name: file.name }));
     uploads.add(q);
     const stop = going = new AbortController();
+    /* The upload carries a deadline like the send does (fetch-timeout.js), through
+       the reading of the answer as well as its arrival: a stalled upload otherwise
+       stays in `uploads` for ever and every Send only sets pendingSend behind it
+       (P18-3). A new choice still stops the old upload at once, through `stop`. */
+    const limit = deadline(20000);
     try {
       const res = await fetch(`/api/forms/${key}/files?q=${encodeURIComponent(q)}`, {
         method: "POST",
         headers: { "content-type": "application/pdf", accept: "application/json", "x-file-name": encodeURIComponent(file.name) },
         body: file,
-        signal: stop.signal,
+        signal: AbortSignal.any([stop.signal, limit.signal]),
       });
       const body = await res.json().catch(() => ({}));
       if (mine !== turn) return;
@@ -448,6 +453,7 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     } catch {
       if (mine === turn) fail(t("form.upload.failed"), "upload-failed");
     } finally {
+      limit.clear();
       if (mine === turn) { going = null; uploads.delete(q); onSettled(ok); }
     }
   });
