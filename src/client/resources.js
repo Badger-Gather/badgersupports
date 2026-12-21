@@ -339,11 +339,17 @@ for (const box of document.querySelectorAll("[data-resources]")) {
          its new content — under the merge its old element, and so its old words, were
          kept. What the merge protected is carried across the swap by hand: a card
          whose Additional Details stand open keeps them open on the new element, and
-         the focus restore below puts a summary's focus back. */
+         the focus restore below puts a focused control's focus back. */
       const focusEl = document.activeElement;
       const focusCard = focusEl?.closest?.("[data-res]");
       const focusId = focusCard?.dataset.res || null;
-      const focusWasSummary = !!focusId && focusEl === focusCard.querySelector("summary");
+      /* Any focusable control in the card is carried across, not only the
+         summary (P18-29): a focused website, phone or report link is named
+         by its tag, class and destination, so its counterpart on the new
+         card can take the focus back. */
+      const focusMark = focusId && focusEl && focusEl !== focusCard
+        ? { tag: focusEl.tagName, cls: focusEl.className, href: focusEl.getAttribute?.("href") }
+        : null;
       const openIds = new Set([...list.querySelectorAll("[data-res]")].filter((li) => li.querySelector("details")?.open).map((li) => li.dataset.res));
       list.replaceChildren(...[...doc.body.children]);
       for (const li of list.querySelectorAll("[data-res]")) {
@@ -354,8 +360,10 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       partial = false;
       buildItems();
       apply();
-      if (focusId && focusWasSummary && !list.contains(document.activeElement)) {
-        list.querySelector(`[data-res="${CSS.escape(focusId)}"] summary`)?.focus({ preventScroll: true });
+      if (focusId && focusMark && !list.contains(document.activeElement)) {
+        const card = list.querySelector(`[data-res="${CSS.escape(focusId)}"]`);
+        const back = card && [...card.querySelectorAll("a, button, summary")].find((n) => n.tagName === focusMark.tag && n.className === focusMark.cls && n.getAttribute("href") === focusMark.href);
+        back?.focus({ preventScroll: true });
       }
       if (fromAddress) { fromAddress = false; settleChosen(); }
     } catch {
