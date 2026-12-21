@@ -843,7 +843,13 @@ async function saveNote() {
      dialog may have been closed and reopened for another note meanwhile, and
      this answer must neither close it nor write into it — the guard save()
      and versions() already keep for the words dialog. */
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The write still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     if (mine.pin) mine.pin.remove();
     noteOpened = null;
@@ -864,7 +870,13 @@ async function removeNote() {
   const d = ui.noteDialog;
   d.save.disabled = true;
   const r = await notesWrite("/api/staff/notes/remove", { id: mine.note.id });
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The remove still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     noteOpened = null;
     d.okClose = true;

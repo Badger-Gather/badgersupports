@@ -284,8 +284,8 @@ test("Q-1411: note saves and removes act only on the opening that asked, and the
   const save = src.slice(src.indexOf("async function saveNote"), src.indexOf("async function removeNote"));
   const remove = src.slice(src.indexOf("async function removeNote"), src.indexOf("/* ---------- the notes list"));
   assert.match(save, /notesWrite\("\/api\/staff\/notes\/save", body\);\n  \/\* A late answer/, "the save's answer is commented as bound to its opening");
-  assert.match(save, /if \(noteOpened !== mine\) return;/, "a late save answer leaves a reopened dialog alone");
-  assert.match(remove, /if \(noteOpened !== mine\) return;/, "a late remove answer leaves a reopened dialog alone");
+  assert.match(save, /if \(noteOpened !== mine\) \{/, "a late save answer leaves a reopened dialog alone");
+  assert.match(remove, /if \(noteOpened !== mine\) \{/, "a late remove answer leaves a reopened dialog alone");
   const styles = src.slice(src.indexOf("const FP_STYLES"), src.indexOf("async function fingerprintOf"));
   assert.ok(!/padding-|margin-/.test(styles), "the fingerprint's computed styles include no padding or margins");
 });
@@ -295,6 +295,17 @@ test("Q-2543: the note fingerprint reads no computed style the site's own access
   const styles = src.slice(src.indexOf("const FP_STYLES"), src.indexOf("async function fingerprintOf"));
   for (const prop of ["color", "background-color", "font-size", "line-height", "letter-spacing"]) {
     assert.ok(!styles.includes(`"${prop}"`), `the fingerprint reads no ${prop}, which a local accessibility setting moves`);
+  }
+});
+
+test("Q-2549: a late successful note save or remove still refreshes the shared pins and bar", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/edit.js"), "utf8");
+  const save = src.slice(src.indexOf("async function saveNote"), src.indexOf("async function removeNote"));
+  const remove = src.slice(src.indexOf("async function removeNote"), src.indexOf("/* ---------- the notes list"));
+  for (const [name, fn] of [["save", save], ["remove", remove]]) {
+    const guard = fn.slice(fn.indexOf("if (noteOpened !== mine)"));
+    assert.ok(guard.indexOf("drawPins()") > -1 && guard.indexOf("drawPins()") < guard.indexOf("return;"), `a late ${name} answer redraws the pins before returning`);
+    assert.ok(guard.indexOf("drawBar()") > -1 && guard.indexOf("drawBar()") < guard.indexOf("return;"), `a late ${name} answer redraws the bar before returning`);
   }
 });
 
