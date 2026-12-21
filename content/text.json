@@ -4482,6 +4482,11 @@
       "text": "Unable to save right now. Try again.",
       "where": "Edit box, when saving fails."
     },
+    "edit.error.reference": {
+      "group": "staff",
+      "text": "Reference {{ref}}.",
+      "where": "Note box, shown with a save failure so the person can quote the reference."
+    },
     "edit.error.signedOut": {
       "group": "staff",
       "text": "Your sign-in has ended. Your words are still in the box: sign in again in the new tab, then come back here and press Save.",

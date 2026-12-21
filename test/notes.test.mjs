@@ -304,3 +304,25 @@ test("Q-1412: copies acknowledge only on success and mark the clipboard snapshot
   assert.match(toggle, /if \(!await loadNotes\(\)\) return;\n  \/\* Editing may have ended[\s\S]*?if \(!editing\) return;/, "the activation is cancelled when editing ended during the load");
   assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError\) \{ say\(t\("edit\.savedFailed"\)\); return; \}/, "a refresh whose publish or purge failed says so instead of reporting success");
 });
+
+test("Q-2480: a note-save refusal carries a reference the person can quote, and the client shows it", async () => {
+  await freshServer();
+  const robin = await session(["site.edit"]);
+  const stale = await send("/api/staff/notes/save", { version: 99, ...NOTE }, robin);
+  assert.equal(stale.status, 409);
+  const body = await stale.json();
+  assert.equal(body.error, "notes.conflict");
+  assert.match(body.ref || "", /^E\d{3}$/, "the conflict refusal carries an E### reference");
+  assert.equal(body.version, 0, "the conflict payload keeps its version field");
+  assert.ok(Array.isArray(body.notes), "the conflict payload keeps its notes field");
+  const shape = await send("/api/staff/notes/save", { version: 0, ...NOTE, text: "  " }, robin);
+  assert.equal(shape.status, 400);
+  const shapeBody = await shape.json();
+  assert.match(shapeBody.ref || "", /^E\d{3}$/, "a shape refusal also carries a reference");
+  const src = fs.readFileSync(path.join(ROOT, "src/client/edit.js"), "utf8");
+  const save = src.slice(src.indexOf("async function saveNote"), src.indexOf("async function removeNote"));
+  assert.match(save, /edit\.error\.reference/, "the note-save failure line renders the reference");
+  assert.match(save, /r\.body\.ref/, "the client reads the reference from the refusal body");
+  const text = JSON.parse(fs.readFileSync(path.join(ROOT, "content/text.json"), "utf8"));
+  assert.ok(text.text["edit.error.reference"]?.text?.includes("{{ref}}"), "the reference wording is an editable text key carrying the reference");
+});

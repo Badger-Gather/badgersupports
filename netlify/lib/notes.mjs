@@ -114,7 +114,7 @@ function noteText(body) {
 
 /* Create a note, change one's words, or mark one cleared. Changing the words leaves the
    fingerprint as it was made: a reworded note does not clear itself. */
-export async function saveNote(who, body) {
+async function saveNoteInner(who, body) {
   const r = await read();
   const was = r.was;
   refuseStale(body, was);
@@ -161,6 +161,26 @@ export async function saveNote(who, body) {
     state: "open",
   };
   return write(r, [...was.notes, note]);
+}
+
+/* A save refusal carries a short reference the person can quote: it rides on the
+   refusal beside the refusal code, and the same pair is logged server-side, so a
+   quoted reference finds the refusal that issued it. */
+export function noteSaveRef() {
+  return `E${crypto.randomInt(100, 1000)}`;
+}
+
+export async function saveNote(who, body) {
+  try {
+    return await saveNoteInner(who, body);
+  } catch (e) {
+    if (e instanceof HttpError) {
+      const ref = noteSaveRef();
+      console.error(`notes save refused: ${e.code} (ref ${ref})`);
+      e.extra = { ...(e.extra || {}), ref };
+    }
+    throw e;
+  }
 }
 
 /* Take one note off the list, whichever state it is in. */

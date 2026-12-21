@@ -851,7 +851,7 @@ async function saveNote() {
   }
   d.save.disabled = false;
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
-  d.status.textContent = t("edit.error.failed");
+  d.status.textContent = r.body?.ref ? `${t("edit.error.failed")} ${t("edit.error.reference", { ref: r.body.ref })}` : t("edit.error.failed");
 }
 
 async function removeNote() {
