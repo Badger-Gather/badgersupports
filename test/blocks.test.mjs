@@ -184,3 +184,16 @@ test("Q-2558: the days cards show the unavailable state, not stale events, when 
   const live = String(renderBlock(block, ctx({ events, eventsState: { stale: false }, resources: [] })));
   assert.match(live, /day-2026-10-21/, "a fresh source still renders its sessions");
 });
+test("Q-2559: the directions next list counts a multi-day event once before taking the next three", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const places = { hub: { id: "hub", name: "The Hub", address: "123 Main St", kind: "hub" } };
+  const events = { dated: [
+    { id: "ev-multi", title: "Retreat", date: "2026-10-21", endDate: "2026-10-23", start: "18:00", end: "19:00", place: "hub" },
+    { id: "ev-one", title: "Social Night", date: "2026-10-24", start: "18:00", end: "19:00", place: "hub" },
+  ], recurring: [], places: {} };
+  const out = String(renderBlock({ id: "b-dir", type: "directions", place: "hub", heading: "h2" }, ctx({ places, events, eventsState: {} })));
+  const items = [...out.matchAll(/<li><div class="dateblock"/g)].length;
+  assert.equal(items, 2, "the three days of one event are one entry, and the next event still shows");
+  assert.equal([...out.matchAll(/Retreat/g)].length, 1, "the multi-day event is named once");
+});
