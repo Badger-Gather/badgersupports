@@ -36,7 +36,7 @@ export default {
     if (b.variant === "era" && b.title) return era(b, body, ctx);
     if (b.variant === "panel" && b.title) return panel(b, body, ctx);
     const { paras, rest } = inlineLinks(body, b.links, ctx);
-    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${factsList(b)}${linksRow(b, ctx, rest)}</div></div></section>`;
+    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || b.id || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${factsList(b)}${linksRow(b, ctx, rest)}</div></div></section>`;
   },
 };
 
@@ -105,7 +105,7 @@ function era(b, body, ctx) {
       ? html`<details class="era-more"><summary><span aria-hidden="true">${ctx.t("history.more")}</span><span class="sr-only">${ctx.t("history.moreAbout", { title: b.title })}</span>${icon("plus")}</summary><div class="era-more-body">${rest.map((p) => html`<p>${p}</p>`)}</div></details>`
       : rest.map((p) => html`<p>${p}</p>`)}`
     : body.map((p) => html`<p>${p}</p>`);
-  return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
+  return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || b.id || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
   <h2 id="${b.id}-h" class="era-head">${m ? html`<span class="era-when">${m[1]}</span> <span class="era-title">${m[2]}</span>` : html`<span class="era-title">${b.title}</span>`}</h2>
   <div class="era-card">${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 760px) calc(100vw - 4rem), 34rem" })}</div>` : ""}<div class="text-body">${shown}${factsList(b)}${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div>
 </div></section>`;
@@ -114,7 +114,7 @@ function era(b, body, ctx) {
 function panel(b, body, ctx) {
   const icons = Array.isArray(b.icons) ? b.icons : [];
   const { paras, rest } = inlineLinks(body, b.links, ctx);
-  return html`<section${attrs({ class: "text-block band is-panel", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap"><div class="note-panel">
+  return html`<section${attrs({ class: "text-block band is-panel", id: b.anchor || b.id || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap"><div class="note-panel">
   <h2 id="${b.id}-h">${b.title}</h2>
   <div class="note-parts">${paras.map((p, i) => html`<div class="note-part">${icons[i] ? html`<span class="note-ic">${icon(icons[i])}</span>` : ""}${p}</div>`)}</div>
   ${factsList(b)}
