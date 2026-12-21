@@ -350,7 +350,7 @@ Reads: `alumni`, `resources`, `courses`, `courseInterests` · analytics: `page` 
 
 ### Photo cards — `cards`
 
-Reads: `events`, `resources` · analytics: `page` · photos load lazy
+Reads: `events`, `eventsState`, `resources` · analytics: `page` · photos load lazy
 
 | Field | Type | |
 |---|---|---|

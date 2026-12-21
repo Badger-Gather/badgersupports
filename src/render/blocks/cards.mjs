@@ -22,7 +22,7 @@ import { resourceVisible } from "./resources.mjs";
 import { craftGallery } from "../../shared/structure.mjs";
 import { rowsBetween, groupByDate, dateParts, timeRange, weekday } from "../events.mjs";
 import { picture } from "../media.mjs";
-import { eventClass, eventTags } from "../event-status.mjs";
+import { eventClass, eventTags, unavailableEvents } from "../event-status.mjs";
 
 /* How to take part, in order, above the cards: a numbered strip, each step a short title and a line. */
 const steps = (b) => (b.steps?.length ? html`<ol class="card-steps">${b.steps.map((st) => html`<li><strong>${st.term}</strong>${st.text ? html`<span>${st.text}</span>` : ""}</li>`)}</ol>` : "");
@@ -40,20 +40,21 @@ export default {
   type: "cards",
   label: "Photo cards",
   fields: { variant: "choice:days|activities|whole!", title: "text!", lead: "text", steps: "termlist", items: "cards!", links: "link[]", source: "source", program: "choice:peer|craft|workshops|other", craftGallery: "boolean", boxed: "boolean" },
-  data: ["events", "resources"],
+  data: ["events", "eventsState", "resources"],
   refresh: b => b.variant === "days" && b.source === "events",
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
     if (b.variant === "days" && b.source === "events") {
-      const groups = groupByDate(rowsBetween(ctx.data.events, ctx.today, 7).filter(r => r.program === (b.program || "peer")));
+      const stale = !!ctx.data.eventsState?.stale;
+      const groups = stale ? [] : groupByDate(rowsBetween(ctx.data.events, ctx.today, 7).filter(r => r.program === (b.program || "peer")));
       // Today is named on its own card, and the soonest day after today is named next up, so the
       // week reads at a glance. schedule.js keeps both marks on the visitor's real date.
       const nextDate = groups.map((g) => g.date).find((d) => d > ctx.today);
       return html`<section class="cards cards--days band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program || "peer"}"><div class="wrap"><div class="days-panel">
         <h2 id="${b.id}-h">${b.title}</h2>${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
         ${steps(b)}
-        ${groups.length ? html`<ul class="card-list">${groups.map(({ date, items }) => {
+        ${stale ? unavailableEvents(ctx) : groups.length ? html`<ul class="card-list">${groups.map(({ date, items }) => {
           const day = dateParts(date, ctx.t);
           const template = (b.items || []).find(it => it.id === ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][weekday(date)]);
           const photo = template?.photo;

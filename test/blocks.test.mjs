@@ -173,3 +173,14 @@ test("Q-1498 (DS-07): a frame outside the registry's names draws no frame classe
   const good = String(renderBlock({ ...base, frame: "quiet" }, ctx));
   assert.match(good, /frame frame--quiet/, "a named frame still frames the section");
 });
+test("Q-2558: the days cards show the unavailable state, not stale events, when the event source is stale", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Peer Group", program: "peer", date: "2026-10-21", start: "18:00", end: "19:00" }], recurring: [], places: {} };
+  const block = { id: "b-days", type: "cards", variant: "days", source: "events", title: "This Week", items: [] };
+  const stale = String(renderBlock(block, ctx({ events, eventsState: { stale: true }, resources: [] })));
+  assert.match(stale, /couldn’t confirm the current event schedule/, "a stale source shows the unavailable state");
+  assert.doesNotMatch(stale, /day-2026-10-21/, "stale events are not presented as the current schedule");
+  const live = String(renderBlock(block, ctx({ events, eventsState: { stale: false }, resources: [] })));
+  assert.match(live, /day-2026-10-21/, "a fresh source still renders its sessions");
+});
