@@ -197,3 +197,11 @@ test("Q-2559: the directions next list counts a multi-day event once before taki
   assert.equal(items, 2, "the three days of one event are one entry, and the next event still shows");
   assert.equal([...out.matchAll(/Retreat/g)].length, 1, "the multi-day event is named once");
 });
+test("Q-2560: the event hero never offers Drop in for a Connect sign-up event that has no sign-up address", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Peer Group", short: "Peer Group", program: "peer", date: "2026-10-25", start: "18:00", end: "19:00", signup: "connect", place: "hub" }], recurring: [], places: { hub: { name: "The Hub", href: "/visit/hub/" } } };
+  const out = String(renderBlock({ id: "b-hero", type: "eventhero", title: "Peer Support", source: "events", program: "peer" }, ctx({ events, eventsState: {} })));
+  assert.match(out, /Sign Up on Connect/, "the registration event keeps its sign-up words");
+  assert.doesNotMatch(out, /Drop In/, "it is not presented as a walk-in event");
+});
