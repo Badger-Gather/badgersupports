@@ -97,11 +97,20 @@ const ACTIVITIES = { network, bingo, choose, flip, scenarios };
 export function workshopProblems(b) {
   const out = [];
   const ids = new Set();
+  const generated = new Set();
   for (const w of b.items || []) {
     const at = `${b.id}.${w.id || "?"}`;
     if (!/^w-[a-z0-9-]{2,40}$/.test(w.id || "")) out.push(`${at}: id must look like w-something`);
     if (ids.has(w.id)) out.push(`${at}: duplicate id`);
     ids.add(w.id);
+    /* The renderer draws two element ids per workshop — the article's w.id and its
+       heading's `${w.id}-h` — so the generated ids are checked as a set of their own:
+       workshops w-demo and w-demo-h have distinct raw ids, yet the first one's heading
+       id is the second one's article id, and its tab would target the wrong element. */
+    for (const g of [w.id, `${w.id}-h`]) {
+      if (g && generated.has(g)) out.push(`${at}: generated id ${g} collides with another workshop's article or heading id`);
+      if (g) generated.add(g);
+    }
     if (!w.title || !w.tab) out.push(`${at}: needs a title and a short tab name`);
     if (w.topic != null && topicFromAddress(new URLSearchParams({ topic: w.topic })) !== w.topic) out.push(`${at}: topic must be a supported workshop request choice`);
     const a = w.activity || {};

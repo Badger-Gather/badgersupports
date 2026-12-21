@@ -187,7 +187,12 @@ export function breakState(src, today, which = null) {
   if (!cur) return null;
   let back = null;
   for (const e of entries) {
-    let d = addDays(cur.until, 1);
+    /* Each entry is searched from its own next possible session: the day after its own
+       break covering today ends — not the shared break's end, which can be a later
+       entry's break and would skip sessions this entry holds in between. An entry
+       carrying no break today is searched from today. */
+    const own = (e.breaks || []).filter((b) => b.from <= today && today <= b.until).sort((a, b) => a.from.localeCompare(b.from))[0];
+    let d = own ? addDays(own.until, 1) : today;
     if (e.from && d < e.from) d = e.from;
     for (let guard = 0; guard < 370; guard++) {
       if (e.until && d > e.until) break;

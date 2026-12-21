@@ -122,6 +122,22 @@ test("spill, staff, wall and words sections carry their anchor as their id, like
   }
 });
 
+test("text sections use the block id when no anchor is configured, in every variant (Q-2565)", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = makeContext({ site: {}, media: { items: [] }, data: {}, text: resolveText(registry), today: "2026-10-20" });
+  const cases = [
+    { id: "b-t-plain", type: "text", title: "Words", body: ["Some words."] },
+    { id: "b-t-era", type: "text", title: "2020 — The First Year", variant: "era", body: ["It began small."] },
+    { id: "b-t-panel", type: "text", title: "Notes", variant: "panel", body: ["One part."] },
+  ];
+  for (const b of cases) {
+    const bare = String(renderBlock(b, ctx));
+    assert.match(bare, new RegExp(`<section[^>]*id="${b.id}"`), `${b.variant || "plain"}: without an anchor the section id is the block id, as idsIn expects`);
+    const anchored = String(renderBlock({ ...b, anchor: "words-here" }, ctx));
+    assert.match(anchored, /<section[^>]*id="words-here"/, `${b.variant || "plain"}: a configured anchor still wins`);
+  }
+});
+
 test("the shipped block stylesheets all belong to a block, and go in after blocks.css in the library's order", () => {
   const files = blockStyles();
   assert.deepEqual(files, Object.values(BLOCKS).filter((b) => b.styles).map((b) => `blocks/${b.styles}`));
@@ -156,6 +172,7 @@ test("Q-1417: mood bars keep a visible bar at 150% text on a phone, the spacing 
   const mood = fs.readFileSync(path.join(root, "src/styles/blocks/mood.css"), "utf8");
   assert.match(mood, /@media \(max-width: 480px\) \{\s*html\[data-a11y-text="150"\] \.mood-bars li \{ grid-template-columns: minmax\(0, 1fr\) auto; \}/, "at 150% text on a phone the label and count share a row");
   assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.bar \{ grid-column: 1 \/ -1; \}/, "and the bar takes the full row under them");
+  assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.n \{ grid-column: 2; grid-row: 1; \}/, "Q-2572: and the count is placed in the first row beside its label, not auto-placed under the bar");
   const base = fs.readFileSync(path.join(root, "src/styles/base.css"), "utf8");
   assert.match(base, /html\.a11y-spacing h1, html\.a11y-spacing h2, html\.a11y-spacing \.btn, html\.a11y-spacing \.eyebrow, html\.a11y-spacing \.chip \{ line-height: 1\.5; letter-spacing: \.12em; word-spacing: \.16em; \}/, "the spacing preset reaches headings, buttons, eyebrows and chips");
   const layout = fs.readFileSync(path.join(root, "src/styles/layout.css"), "utf8");
