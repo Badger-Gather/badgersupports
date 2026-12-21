@@ -87,6 +87,13 @@ const fictional = (over = {}) => ({ schema: "bss.hubevent/1", id: "spring-open-h
   highlights: null, programme: { program: "peer", title: "What Is On", topics: [{ term: "Dogs on Call", text: "A fictional visit." }], photos: [], links: [] },
   gallery: ["m-paint-hand"], place: "sac-mhh", directionsTitle: "Directions to the Student Mental Health Hub", ...over });
 
+test("Q-2568: a present highlights or programme section with no title is refused, since the page would omit it silently", () => {
+  const bad = (over) => hubEventProblems({ ...openHouse, ...over }, { media: mediaIds(), places: content.places });
+  assert.ok(bad({ highlights: { ...openHouse.highlights, title: "" } }).some((p) => p.includes("highlights: needs a title")), "an untitled highlights section is a problem");
+  assert.ok(bad({ programme: { ...openHouse.programme, title: undefined } }).some((p) => p.includes("programme: needs a title")), "a programme section with no title at all is a problem");
+  assert.deepEqual(bad({ highlights: null, programme: null }), [], "an absent section stays fine");
+});
+
 test("a second event renders its people, its programme and its extra photos", () => {
   const [page] = hubEventPages([fictional()], t());
   assert.deepEqual(page.blocks.map((b) => b.type), ["eventhead", "featuring", "program", "gallery", "directions", "text", "cta"]);
