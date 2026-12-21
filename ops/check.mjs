@@ -157,7 +157,7 @@ if (process.argv.includes("--version-history")) {
    reads them, so the refusal happens here, where it costs nothing. */
 {
   const { publishSafetyProblems } = await import("./publish-safety.mjs");
-  gate("publish safety: netlify.toml parses, migration numbers unique", publishSafetyProblems(ROOT), "netlify.toml parsed whole; netlify/database/migrations scanned by number");
+  gate("publish safety: netlify.toml parses, migration numbers unique, no self-referential node_modules link", publishSafetyProblems(ROOT), "netlify.toml parsed whole; netlify/database/migrations scanned by number; node_modules/node_modules checked for a self-referential link");
 }
 
 /* 5c. Version currency (versioning convention, 28 Nov 2026): package.json's version and the

@@ -1,4 +1,5 @@
-/* Publish safety: the two faults Netlify refuses before it builds anything.
+/* Publish safety: the faults Netlify refuses before it builds anything, plus the
+ * self-referential node_modules link a bundle must never be built over.
  *
  * Both are SPILL's lost day, 21–22 November 2026, and the owner's ruling of 22 November
  * made the checks permanent on all three sites. A netlify.toml that does not parse —
@@ -56,6 +57,24 @@ export function migrationNumberProblems(root) {
     .map(([n, names]) => `migration number ${n} is shared by ${names.join(", ")} — Netlify refuses the whole deploy`);
 }
 
+/* A self-referential node_modules link inside a tree: node_modules/node_modules as a
+ * symlink, or resolving back into the tree itself, makes a bundle built from that tree
+ * recurse into itself. Only that inner entry is the fault — a worktree's own
+ * node_modules symlink pointing at a main checkout is the standing sharing pattern
+ * and is not read here. */
+export function nodeModulesSelfLinkProblems(root) {
+  const inner = path.join(root, "node_modules", "node_modules");
+  let stat;
+  try { stat = fs.lstatSync(inner); } catch { return []; }
+  if (stat.isSymbolicLink()) return [`node_modules/node_modules is a symlink inside the tree at ${inner} — a bundle built from this tree would recurse into itself; remove the link before publishing`];
+  let resolved, rootResolved;
+  try { resolved = fs.realpathSync(inner); rootResolved = fs.realpathSync(root); } catch { return []; }
+  if (resolved === rootResolved || resolved.startsWith(rootResolved + path.sep)) {
+    return [`node_modules/node_modules resolves into the tree itself at ${inner} — a bundle built from this tree would recurse into itself; remove it before publishing`];
+  }
+  return [];
+}
+
 export function publishSafetyProblems(root) {
-  return [...tomlProblems(root), ...migrationNumberProblems(root)];
+  return [...tomlProblems(root), ...migrationNumberProblems(root), ...nodeModulesSelfLinkProblems(root)];
 }
