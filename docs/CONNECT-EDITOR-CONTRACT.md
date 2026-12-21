@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1347 keys. Keys are permanent. Required text cannot be published empty; a
+1348 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -1099,7 +1099,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (736)
+### Staff page and edit button (737)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1696,6 +1696,7 @@ the site adds the markup.
 | `edit.off` | Off | Edit box option for a section switched off. |  |
 | `edit.error.target` | These words cannot be changed here. | Edit box, when the words are not editable. |  |
 | `edit.error.failed` | Unable to save right now. Try again. | Edit box, when saving fails. |  |
+| `edit.error.reference` | Reference {{ref}}. | Note box, shown with a save failure so the person can quote the reference. | `{{ref}}` |
 | `edit.error.signedOut` | Your sign-in has ended. Your words are still in the box: sign in again in the new tab, then come back here and press Save. | Edit box, when Save finds the sign-in has ended; the words typed stay in the box. |  |
 | `edit.error.ended` | Your sign-in has ended. Sign in again to change words. | Edit button, when the sign-in has ended before Edit text was opened. |  |
 | `edit.signInAgain` | Sign in again | Edit button, the link that opens the sign-in in a new tab once the sign-in has ended. |  |
