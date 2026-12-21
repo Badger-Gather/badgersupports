@@ -193,6 +193,13 @@ test("Q-1396: bus answers apply only to the selection they were fetched for, and
   assert.equal((src.match(/return "buses-superseded"/g) || []).length, 2, "the vehicle read checks before and after reading the body");
   assert.match(src, /if \(d\.live && Date\.parse\(d\.time\) < Date\.now\(\) - 120_000\) continue;/, "a live prediction two minutes past is dropped instead of standing at Due");
 });
+test("Q-2538: address results are held, refreshed and countdown re-rendered like the other lists", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  assert.match(src, /let addrState = null;/, "the last address answer is held");
+  assert.match(src, /addrState = \{ outcomes, near, body \};\s*\n\s*renderAddressResults\(\);/, "the submit handler stores its answer and renders from the held state");
+  assert.match(src, /Promise\.all\(\[loadPanels\(\), loadRouteDeps\(\), loadBuses\(\), loadAddressDeps\(\)\]\)/, "the refresh rhythm re-reads the address stops too");
+  assert.match(src, /if \(addrState && addrState\.body && !addrState\.body\.lapsed\) renderAddressResults\(\);/, "the countdown interval re-renders the address cards");
+});
 test("Q-1398: alert addresses are scheme-checked before they become links, and stop names reach tooltips as text", () => {
   const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
   assert.match(src, /const webAddress = \(u\) => \{\s*\n\s*try \{ const p = new URL\(u\); return p\.protocol === "http:" \|\| p\.protocol === "https:" \? u : null; \} catch \{ return null; \}\s*\n\s*\};/, "the feed address is checked against the web schemes");

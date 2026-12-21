@@ -538,6 +538,54 @@ if (root) {
     run.shown = false;
   }
   let submitSeq = 0;
+  /* The last address answer, held so the refresh rhythm and the countdown
+     interval can re-render its cards like the panels' and the route view's
+     (P18-1): without this the address cards were drawn once at submit and
+     their countdowns stood frozen while every other list moved. */
+  let addrState = null;
+  function renderAddressResults() {
+    if (!addrState) return;
+    const { outcomes, near, body } = addrState;
+    addrResults.replaceChildren();
+    let placedAt = 0;
+    outcomes.forEach((p) => {
+      const card = el("div", "bus-panel bus-addrcard");
+      card.append(el("h3", "", p.label));
+      if (p.error) { card.append(el("p", "bus-none", p.error)); addrResults.append(card); return; }
+      const list = near[placedAt++];
+      if (!list.length) { card.append(el("p", "bus-none", t("explore.bus.noStop"))); addrResults.append(card); return; }
+      if (!body) { card.append(el("p", "bus-none", t("explore.bus.addressTimesFailed"))); addrResults.append(card); return; }
+      let shown = 0;
+      for (const { si, m } of list) {
+        const s = data.stops[si];
+        const groups = groupsFor(body, [s.id]);
+        for (const g of groups) {
+          if (shown >= 6) break;
+          const row = depRow(g[0], g.slice(1, 3));
+          const walk = el("span", "bus-walk", t("explore.bus.walkMin", { stop: s.name, n: Math.max(1, Math.round(m / WALK_PER_MIN)) }));
+          row.querySelector(".bus-dir").append(walk);
+          card.append(row);
+          shown++;
+        }
+        if (shown >= 6) break;
+      }
+      if (!shown) card.append(el("p", "bus-none", t("explore.bus.noneToday")));
+      addrResults.append(card);
+    });
+  }
+  async function loadAddressDeps() {
+    if (!addrState) return "addr-none";
+    const allIds = [...new Set(addrState.near.flatMap((list) => list.map((x) => data.stops[x.si].id)))];
+    if (!allIds.length) return "addr-none";
+    try {
+      addrState.body = await fetchDeps(allIds);
+      renderAddressResults();
+      return fingerprint(addrState.body);
+    } catch {
+      if (addrState.body) { renderAddressResults(); return "addr-standing"; }
+      return "addr-down";
+    }
+  }
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -584,33 +632,11 @@ if (root) {
     if (mySeq !== submitSeq) { endLoad(run); return; }
     addrStatus.textContent = "";
     endLoad(run);
-    let placedAt = 0;
-    outcomes.forEach((p) => {
-      const card = el("div", "bus-panel bus-addrcard");
-      card.append(el("h3", "", p.label));
-      if (p.error) { card.append(el("p", "bus-none", p.error)); addrResults.append(card); return; }
-      const list = near[placedAt++];
-      /* Stops were found but their times could not be loaded: that is a
-         failed read, not a fact about the address (WF89-4). */
-      if (!list.length) { card.append(el("p", "bus-none", t("explore.bus.noStop"))); addrResults.append(card); return; }
-      if (!body) { card.append(el("p", "bus-none", t("explore.bus.addressTimesFailed"))); addrResults.append(card); return; }
-      let shown = 0;
-      for (const { si, m } of list) {
-        const s = data.stops[si];
-        const groups = groupsFor(body, [s.id]);
-        for (const g of groups) {
-          if (shown >= 6) break;
-          const row = depRow(g[0], g.slice(1, 3));
-          const walk = el("span", "bus-walk", t("explore.bus.walkMin", { stop: s.name, n: Math.max(1, Math.round(m / WALK_PER_MIN)) }));
-          row.querySelector(".bus-dir").append(walk);
-          card.append(row);
-          shown++;
-        }
-        if (shown >= 6) break;
-      }
-      if (!shown) card.append(el("p", "bus-none", t("explore.bus.noneToday")));
-      addrResults.append(card);
-    });
+    /* Stops were found but their times could not be loaded: that is a
+       failed read, not a fact about the address (WF89-4) — the held state
+       carries body null and the renderer says so. */
+    addrState = { outcomes, near, body };
+    renderAddressResults();
     /* The completion announcement (screen-reader audit HIGH-1, Q-1509): the visible
        status line above is cleared, as it always was, so nothing on screen changes;
        the sr-only live line beside it says the results have arrived, and how many of
@@ -639,7 +665,7 @@ if (root) {
      answers every thirty seconds for as long as it stood visible, 8,640 function
      calls a day from one left-open tab. The first touch, key, wheel or return to
      the tab asks at once. The countdown interval below is local and stays. */
-  const refreshAll = async () => (await Promise.all([loadPanels(), loadRouteDeps(), loadBuses()])).join("\n");
+  const refreshAll = async () => (await Promise.all([loadPanels(), loadRouteDeps(), loadBuses(), loadAddressDeps()])).join("\n");
   const initial = refreshAll();
   drawRoute();
   createIdlePoll({ baseMs: REFRESH_MS, poll: refreshAll, initialAnswer: initial });
@@ -649,5 +675,6 @@ if (root) {
     if (document.hidden) return;
     if (panelBody && !panelBody.lapsed) renderPanels();
     if (routeBody && !routeBody.lapsed) renderRouteRows();
+    if (addrState && addrState.body && !addrState.body.lapsed) renderAddressResults();
   }, 15_000);
 }
