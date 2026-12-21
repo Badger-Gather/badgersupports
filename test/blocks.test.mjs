@@ -205,3 +205,11 @@ test("Q-2560: the event hero never offers Drop in for a Connect sign-up event th
   assert.match(out, /Sign Up on Connect/, "the registration event keeps its sign-up words");
   assert.doesNotMatch(out, /Drop In/, "it is not presented as a walk-in event");
 });
+test("Q-2563: the timetable links a link-signup event to its sign-up address when it has no page of its own", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Workshop", program: "workshops", date: "2026-10-21", start: "18:00", end: "19:00", signup: "link", signupUrl: "https://example.org/signup" }], recurring: [], places: {} };
+  const out = String(renderBlock({ id: "b-week", type: "schedule", title: "This Week", source: "events" }, ctx({ events, eventsState: {} })));
+  assert.match(out, /href="https:\/\/example\.org\/signup"/, "the registration destination is exposed as a link");
+  assert.match(out, /Sign-Up Needed/, "with the sign-up words");
+});
