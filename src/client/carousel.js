@@ -40,9 +40,16 @@ function init(root) {
     track.scrollTo({ left: items[j].offsetLeft - track.offsetLeft, behavior: reduce() ? "auto" : "smooth" });
   };
   let timer = null, stopped = false, userPaused = false;
+  /* The two advance holds (Q-1424), declared with the rest of the state so
+     play() can read them: the pointer resting on the carousel, and focus
+     anywhere inside it. */
+  let hovering = false, focusing = false;
   const stop = () => { stopped = true; if (timer) { clearTimeout(timer); timer = null; } syncPauseBtn(); };
   const tick = () => {
     timer = null;
+    /* A carousel whose section was replaced is gone (Q-2547): it schedules
+       nothing further and its document listener removes itself below. */
+    if (!root.isConnected) return;
     /* Reduced motion is re-checked at every advance (Q-1424): enabling it
        after the advance was scheduled stops the next one, not just the
        smooth scroll. */
@@ -50,7 +57,7 @@ function init(root) {
     go(current() + 1);
     timer = setTimeout(tick, ADVANCE_MS);
   };
-  const play = () => { if (!userPaused && !stopped && !timer && !reduce() && !document.hidden) timer = setTimeout(tick, ADVANCE_MS); };
+  const play = () => { if (!userPaused && !stopped && !timer && !reduce() && !document.hidden && !hovering && !focusing) timer = setTimeout(tick, ADVANCE_MS); };
   /* The control's state is whether the advance is held, by a pause or by the
      stop (Q-1424): either way it reads pressed and offers Play. */
   const syncPauseBtn = () => {
@@ -83,7 +90,6 @@ function init(root) {
   /* The advance stays paused while either pause condition holds (Q-1424):
      the pointer resting on the carousel, or focus anywhere inside it.
      Leaving one while the other still holds does not resume it. */
-  let hovering = false, focusing = false;
   root.addEventListener("pointerenter", () => { hovering = true; pause(); });
   root.addEventListener("pointerleave", () => { hovering = false; if (!focusing) play(); });
   root.addEventListener("focusin", () => { focusing = true; pause(); });
@@ -92,7 +98,15 @@ function init(root) {
     focusing = false;
     if (!hovering) play();
   });
-  document.addEventListener("visibilitychange", () => (document.hidden ? pause() : play()));
+  /* The visibility listener is the carousel's one document-level hold:
+     when its section has been replaced it removes itself and clears the
+     timer, so a detached carousel neither advances nor accumulates
+     (Q-2547). */
+  const onVisibility = () => {
+    if (!root.isConnected) { document.removeEventListener("visibilitychange", onVisibility); pause(); return; }
+    if (document.hidden) pause(); else play();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
   track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
   update();
   syncPauseBtn();

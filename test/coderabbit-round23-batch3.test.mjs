@@ -76,3 +76,15 @@ test("Q-2546: the events count is focusable before focus is transferred to it", 
   const src = read("src/render/blocks/exploreevents.mjs");
   assert.match(src, /class="ce-count" data-ce-count tabindex="-1"/, "the count carries tabindex=-1, as the courses and resources counts do");
 });
+
+test("Q-2547: play() respects the hover and focus holds", () => {
+  const src = read("src/client/carousel.js");
+  const play = src.slice(src.indexOf("const play ="), src.indexOf("/* The control's state"));
+  assert.match(play, /!hovering && !focusing/, "a visibilitychange resume cannot restart the advance under an active hold");
+});
+
+test("Q-2547: a replaced carousel disposes its timer and listener", () => {
+  const src = read("src/client/carousel.js");
+  assert.match(src, /if \(!root\.isConnected\) return;/, "tick() stops rescheduling once the root is detached");
+  assert.match(src, /document\.removeEventListener\("visibilitychange", onVisibility\)/, "the document listener removes itself once the root is detached");
+});
