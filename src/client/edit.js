@@ -617,8 +617,12 @@ function selectorOf(elm) {
 /* The computed styles a fingerprint reads. Padding and margins are not among
    them (Q-1411): they move with the viewport, so a resize would change the
    fingerprint of a note whose element never changed, and the check would mark
-   the note cleared for nothing but a narrower window. */
-const FP_STYLES = ["color", "background-color", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-decoration-line", "text-align", "display", "visibility", "opacity",
+   the note cleared for nothing but a narrower window. The styles the site's
+   own accessibility settings move are not among them either (Q-2543): the
+   text-size, spacing and theme settings restyle every element on the page,
+   so a reader's own setting would otherwise clear notes pinned to elements
+   nobody changed. */
+const FP_STYLES = ["font-family", "font-weight", "font-style", "text-decoration-line", "text-align", "display", "visibility", "opacity",
   "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style"];
 async function fingerprintOf(elm) {
   if (!crypto?.subtle) return "";
@@ -839,7 +843,13 @@ async function saveNote() {
      dialog may have been closed and reopened for another note meanwhile, and
      this answer must neither close it nor write into it — the guard save()
      and versions() already keep for the words dialog. */
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The write still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     if (mine.pin) mine.pin.remove();
     noteOpened = null;
@@ -860,7 +870,13 @@ async function removeNote() {
   const d = ui.noteDialog;
   d.save.disabled = true;
   const r = await notesWrite("/api/staff/notes/remove", { id: mine.note.id });
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The remove still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     noteOpened = null;
     d.okClose = true;

@@ -73,7 +73,8 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
   /* The window, with the real clock: an event is in when it intersects the window's days
    * and has not yet ended. Tonight also asks that it run at or across 5 PM and not be an
    * all-day listing. This Weekend is the coming Saturday and Sunday — or, on the weekend
-   * itself, today through Sunday. */
+   * itself, today through Sunday: on Sunday that is Sunday alone, so a Saturday-only
+   * event is not carried into it (Q-2546). */
   function inWindow(e) {
     const w = state.window;
     if (!w || w === "all") return true;
@@ -93,7 +94,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (w === "weekend") {
       const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
       const add = (n) => { const x = new Date(`${today}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-      const days = dow === 0 ? [add(-1), today] : dow === 6 ? [today, add(1)] : [add(6 - dow), add(7 - dow)];
+      const days = dow === 0 ? [today] : dow === 6 ? [today, add(1)] : [add(6 - dow), add(7 - dow)];
       return days.some(intersects);
     }
     return true;
@@ -166,8 +167,11 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     const title = el("h3", "cecal-title", monthLong.format(first));
     const prev = el("button", "cecal-nav", t("explore.events.prevMonth")); prev.type = "button";
     const next = el("button", "cecal-nav", t("explore.events.nextMonth")); next.type = "button";
-    prev.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); render(); });
-    next.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1)).toISOString().slice(0, 7); render(); });
+    /* render() rebuilds the calendar, button included: focus goes to the
+       replacement button of the same name, or the reader is left nowhere
+       (Q-2546). */
+    prev.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); render(); cal.querySelectorAll(".cecal-nav")[0]?.focus(); });
+    next.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1)).toISOString().slice(0, 7); render(); cal.querySelectorAll(".cecal-nav")[1]?.focus(); });
     head.append(prev, title, next);
     cal.append(head);
     const grid = el("div", "cecal-grid");

@@ -164,7 +164,7 @@ export default {
     </div>
   </div>
   <div class="ce-status" aria-live="polite">
-    <p class="ce-count" data-ce-count>${total ? ctx.t(total === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: total }) : ctx.t("explore.events.count.none")}</p>
+    <p class="ce-count" data-ce-count tabindex="-1">${total ? ctx.t(total === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: total }) : ctx.t("explore.events.count.none")}</p>
     ${data.updated ? html`<p class="ce-updated" data-ce-updated>${ctx.t("explore.events.updated", { when: updatedWords(data.updated) })}</p>` : ""}
     <p class="ce-stale" data-ce-stale ${data.stale ? "" : "hidden"}>${data.stale ? ctx.t("explore.events.stale") : ""}</p>
   </div>
