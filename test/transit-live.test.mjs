@@ -206,6 +206,18 @@ test("Q-2539: changing the stop clears the previous stop's departures before the
   assert.match(selectStop, /routeBody = null; renderRouteRows\(\);/, "selectStop drops the held answer and renders the loading state");
   assert.ok(selectStop.indexOf("routeBody = null") < selectStop.indexOf("loadRouteDeps()"), "the clear happens before the new read starts");
 });
+test("Q-2545: bus-routes minor findings — service time zone, stale labels, marker and skeleton ownership, geocode supersession, lapsed address results", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  assert.match(src, /timeZone: "America\/Chicago"/, "P18-31: departure times are formatted in the transit service's zone");
+  assert.match(src, /function markStale\(body\)/, "P18-32: retained answers are re-labelled on a failed refresh");
+  assert.match(src, /if \(panelBody\) \{ markStale\(panelBody\);/, "P18-32: the panels' retained answer is re-labelled");
+  assert.match(src, /if \(routeBody\) \{ markStale\(routeBody\);/, "P18-32: the route view's retained answer is re-labelled");
+  assert.match(src, /if \(busLayer\) busLayer\.clearLayers\(\);/, "P18-33: changing routes clears the previous route's vehicle markers");
+  assert.match(src, /catch \{ if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \} outcomes\.push/, "P18-34: a failed geocode checks supersession before recording its outcome");
+  assert.match(src, /if \(body\.lapsed\) \{ card\.append\(el\("p", "bus-none", endedText\(body\)\)\)/, "P18-35: address results render the ended text for an expired timetable");
+  assert.doesNotMatch(src, /addrResults\.querySelectorAll\("\.bus-skel-card"\)/, "P18-53: skeleton cleanup never selects every submission's cards");
+  assert.match(src, /\(run\.cards \|\| \[\]\)\.forEach\(\(n\) => n\.remove\(\)\)/, "P18-53: skeleton cleanup removes only the owning run's cards");
+});
 test("Q-1398: alert addresses are scheme-checked before they become links, and stop names reach tooltips as text", () => {
   const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
   assert.match(src, /const webAddress = \(u\) => \{\s*\n\s*try \{ const p = new URL\(u\); return p\.protocol === "http:" \|\| p\.protocol === "https:" \? u : null; \} catch \{ return null; \}\s*\n\s*\};/, "the feed address is checked against the web schemes");
@@ -225,5 +237,5 @@ test("Q-1397: lookups and the vehicle read run under deadlines, submissions keep
   assert.match(src, /const first = rows\(\)\[0\] \|\| rowTemplate;/, "Add clones the template when no row stands");
   assert.match(src, /function armSkeleton\(run, inputs\)/, "the skeleton state is per-submission");
   assert.match(src, /const mySeq = \+\+submitSeq;/, "each submission takes its own number");
-  assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 2, "a superseded submission stops after each wait");
+  assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 3, "a superseded submission stops after each wait, the failed-geocode path included (Q-2545/P18-34)");
 });

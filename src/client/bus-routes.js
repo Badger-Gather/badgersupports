@@ -27,7 +27,10 @@ if (root) {
      in ops/transit.mjs says why); the page reads them as numbers from here. */
   for (const list of data.variants || []) for (const v of list) v.stops = String(v.stops ?? "").split("/").filter((x) => x !== "").map(Number);
   const routeByName = new Map((data.routes || []).map((r) => [r.name, r]));
-  const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+  /* Departure times are the transit service's, not the visitor's: the
+     formatter is pinned to Metro's zone (P18-31), so a visitor elsewhere
+     sees Madison clock times, matching the timetable. */
+  const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
   const REFRESH_MS = 30_000;
   const WALK_M = 500, WALK_PER_MIN = 80;
 
@@ -137,6 +140,15 @@ if (root) {
   /* An answer's fingerprint for the idle rhythm (idle-poll.js): everything but the
      moment it was generated, which moves even when no bus has. */
   const fingerprint = (body) => JSON.stringify({ ...body, generatedAt: undefined });
+  /* A failed refresh keeps the last answer standing, but its predictions are
+     no longer live (P18-32): the held departures are re-labelled scheduled,
+     so rows show clock times with the Scheduled tag instead of counting
+     down stale predictions. The next successful read replaces the body. */
+  function markStale(body) {
+    if (!body) return;
+    body.live = false;
+    for (const list of Object.values(body.stops || {})) for (const d of list) d.live = false;
+  }
   function retryButton(onClick) {
     const p = el("p", "bus-retryline");
     const btn = el("button", "btn btn--quiet", t("explore.bus.retry"));
@@ -203,7 +215,7 @@ if (root) {
     } catch {
       /* A failed refresh after a success keeps the last times standing, but
          the status line stops calling them live (WF89-48). */
-      if (panelBody) { statusLine.textContent = t("explore.bus.statusScheduled"); renderPanels(); return "panels-standing"; }
+      if (panelBody) { markStale(panelBody); statusLine.textContent = t("explore.bus.statusScheduled"); renderPanels(); return "panels-standing"; }
       statusLine.textContent = t("explore.bus.statusDown");
       panelRows.forEach((box) => {
         box.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
@@ -310,7 +322,7 @@ if (root) {
       return fingerprint(routeBody);
     } catch {
       if (superseded()) return "route-superseded";
-      if (routeBody) { renderRouteRows(); return "route-standing"; }
+      if (routeBody) { markStale(routeBody); renderRouteRows(); return "route-standing"; }
       routeRows.replaceChildren(el("p", "bus-none", t("explore.bus.loadFailed")));
       routeRows.append(retryButton(() => { routeBody = null; renderRouteRows(); loadRouteDeps(); }));
       return "route-down";
@@ -363,6 +375,10 @@ if (root) {
     const v = variant();
     const route = data.routes[state.route];
     routeLayer.clearLayers();
+    /* The previous route's vehicle markers leave with its shape (P18-33):
+       readBuses clears busLayer only on its success path, so without this a
+       failed vehicle read left the old route's buses on the new route. */
+    if (busLayer) busLayer.clearLayers();
     if (!v) return;
     const pts = (data.shapes?.[v.shape] || []).map(([la, lo]) => [la, lo]);
     if (pts.length) L.polyline(pts, { color: `#${route.color}`, weight: 5, opacity: 0.9 }).addTo(routeLayer);
@@ -532,15 +548,17 @@ if (root) {
   function armSkeleton(run, inputs) {
     run.timer = setTimeout(() => {
       run.timer = null; run.shown = true;
-      for (const _ of inputs) addrResults.append(skeletonCard());
+      /* The cards this run drew are recorded on the run itself (P18-53):
+         cleanup removes only its own, never a newer submission's. */
+      run.cards = inputs.map(() => { const card = skeletonCard(); addrResults.append(card); return card; });
       addrResults.setAttribute("aria-busy", "true");
     }, 300);
   }
   function endLoad(run) {
     if (run.timer) { clearTimeout(run.timer); run.timer = null; }
-    addrResults.removeAttribute("aria-busy");
-    if (run.shown) addrResults.querySelectorAll(".bus-skel-card").forEach((n) => n.remove());
+    if (run.shown) { (run.cards || []).forEach((n) => n.remove()); run.cards = []; }
     run.shown = false;
+    if (!addrResults.querySelector(".bus-skel-card")) addrResults.removeAttribute("aria-busy");
   }
   let submitSeq = 0;
   /* The last address answer, held so the refresh rhythm and the countdown
@@ -560,6 +578,10 @@ if (root) {
       const list = near[placedAt++];
       if (!list.length) { card.append(el("p", "bus-none", t("explore.bus.noStop"))); addrResults.append(card); return; }
       if (!body) { card.append(el("p", "bus-none", t("explore.bus.addressTimesFailed"))); addrResults.append(card); return; }
+      /* An expired timetable is its own answer (P18-35): the panels and the
+         route view render the ended text for it; the address cards showed
+         "none today" instead. */
+      if (body.lapsed) { card.append(el("p", "bus-none", endedText(body))); addrResults.append(card); return; }
       let shown = 0;
       for (const { si, m } of list) {
         const s = data.stops[si];
@@ -598,7 +620,7 @@ if (root) {
        supersedes this one, which then stops quietly instead of writing its
        outcomes into the newer one's results (Q-1397). */
     const mySeq = ++submitSeq;
-    const run = { timer: null, shown: false };
+    const run = { timer: null, shown: false, cards: [] };
     const inputs = rows().map((r) => r.querySelector("[data-bus-address]")).filter((i) => i.value.trim());
     addrResults.replaceChildren();
     if (!inputs.length) { addrStatus.textContent = t("explore.bus.needAddress"); return; }
@@ -611,7 +633,10 @@ if (root) {
       const q = inputs[i].value.trim();
       addrStatus.textContent = inputs.length > 1 ? t("explore.bus.lookingCount", { n: i + 1, total: inputs.length }) : t("explore.bus.looking");
       let r;
-      try { r = await geocode(q); } catch { outcomes.push({ label: q, error: t("explore.bus.lookupFailed", { q }) }); continue; }
+      /* The supersession check runs on the failure path too (P18-34): the
+         continue in a bare catch skipped it, so a superseded failed lookup
+         still wrote its outcome and the submission proceeded. */
+      try { r = await geocode(q); } catch { if (mySeq !== submitSeq) { endLoad(run); return; } outcomes.push({ label: q, error: t("explore.bus.lookupFailed", { q }) }); continue; }
       if (mySeq !== submitSeq) { endLoad(run); return; }
       if (!r.ok || typeof r.lat !== "number") { outcomes.push({ label: q, error: t("explore.bus.notFound", { q }) }); continue; }
       if (r.state && r.state !== "WI") { outcomes.push({ label: q, error: t("explore.bus.outsideArea", { q, place: r.label || q }) }); continue; }
