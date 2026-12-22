@@ -17,7 +17,10 @@ const FRESH_MS = 60_000;
 const STORE = "public-legal-documents";
 let held = { until: 0, value: undefined, source: "" };
 
-export function forgetLegal() { held = { until: 0, value: undefined, source: "" }; }
+/* A read's generation: forgetLegal (the Refresh path) bumps it, so a read that was
+   in flight across a refresh is not held when it lands. */
+let legalGen = 0;
+export function forgetLegal() { held = { until: 0, value: undefined, source: "" }; legalFlight = null; legalGen++; }
 
 export function legalDocuments(reply) {
   if (!reply || reply.schema !== LEGAL_SCHEMA || !Array.isArray(reply.documents)) throw Object.assign(new Error("Unexpected legal documents"), { code: "connect.bad-reply" });
@@ -30,7 +33,21 @@ export function legalDocuments(reply) {
   return out;
 }
 
-export async function legalNow({ now = Date.now() } = {}) {
+/* The one legal-document read in flight, shared by every concurrent caller
+   (P19-62): a caller that arrives while a read is running joins it instead of
+   starting another Connect read, and every caller settles on the same answer. */
+let legalFlight = null;
+export function legalNow(opts = {}) {
+  if (legalFlight) return legalFlight;
+  const flight = readLegal(opts);
+  legalFlight = flight;
+  const clear = () => { if (legalFlight === flight) legalFlight = null; };
+  flight.then(clear, clear);
+  return flight;
+}
+
+async function readLegal({ now = Date.now() } = {}) {
+  const gen = legalGen;
   const cfg = serviceConfigNow();
   if (!cfg) return null;
   if (held.source === cfg.url && held.until > now && held.value !== undefined) return held.value;
@@ -43,6 +60,7 @@ export async function legalNow({ now = Date.now() } = {}) {
     // unchanged or not, on the one-minute cadence. The note's `at` anchors no
     // expiry, so an unchanged copy needs no fresh stamp.
     const json = JSON.stringify(value);
+    if (gen !== legalGen) return value; // a refresh landed during the read: nothing is stored or held
     if (json !== held.json) {
       // Counted as stored only once the store accepts the write (T14-32); a failed write
       // leaves the remembered fingerprint untouched, so the next read writes it again.
@@ -56,6 +74,7 @@ export async function legalNow({ now = Date.now() } = {}) {
       value = kept?.source === cfg.url && kept.documents && typeof kept.documents === "object" ? kept.documents : null;
     } catch { value = null; }
   }
+  if (gen !== legalGen) return value; // superseded by a refresh while reading: serve this caller, keep nothing
   held = { until: now + FRESH_MS, value, source: cfg.url, json: value ? storedJson : held.json };
   return value;
 }
