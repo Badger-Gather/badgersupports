@@ -106,3 +106,30 @@ test("T14-18: the Dashboard shows the effective state — schedule and Google Fo
   assert.equal(line(serverContent().forms["program-request"].title)[1], "Closed", "a form sent to a Google Form reads Closed");
   assert.equal(line(serverContent().forms["email-list"].title)[1], "Open", "an untouched open form still reads Open");
 });
+
+test("P19-1: an excluded question keeps its physical column, so later answers stay under their own headers", async () => {
+  await freshServer();
+  const sheets = fakeSheets();
+  const key = "staff-application";
+  const title = serverContent().forms[key].title.slice(0, 90);
+  sheets.book.sheets.push({
+    properties: { sheetId: 43, title },
+    developerMetadata: [
+      { metadataKey: "bss.backup", metadataValue: `form:${key}` },
+      { metadataKey: "bss.backup.columns", metadataValue: JSON.stringify(["commitments", "comments", "ghost_q"]) },
+    ],
+    values: [["Reference", "Received", "Version", "x", "y", "z"], ["REF-OLD", "2026-01-01 00:00 UTC", 1, "", "old public answer", ""]],
+    format: [],
+  });
+  const rows = [
+    { form_key: key, ref: "REF-NEW", received_at: new Date(), form_version: 1, answers: { comments: "new public answer" } },
+  ];
+  await writeBackup({ spreadsheetId: "made-up-sheet", sheets }, rows);
+  const tab = sheets.book.sheets.find((s) => s.properties.sheetId === 43);
+  const added = tab.values.find((r) => r[0] === "REF-NEW");
+  assert.equal(added[4], "new public answer", "the comments answer lands in comments' physical column (index 4), not shifted left by the excluded columns beside it");
+  assert.equal(tab.values[0][3], "", "the excluded column's header cell is blank, holding its place");
+  assert.equal(tab.values[0][5], "", "the unknown column's header cell is blank, holding its place");
+  const meta = tab.developerMetadata.find((m) => m.metadataKey === "bss.backup.columns");
+  assert.deepEqual(JSON.parse(meta.metadataValue).slice(0, 3), ["commitments", "comments", "ghost_q"], "the stored layout keeps the excluded ids in place");
+});

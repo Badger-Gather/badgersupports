@@ -160,17 +160,19 @@ async function writeBackupInner({ spreadsheetId, sheets }, rows, present) {
     const fixed = [t("backup.col.ref"), t("backup.col.received"), t("backup.col.version")];
     // the columns as they stand (kept as metadata on the tab), with any new question added at the end, so a
     // column never moves under answers already written. A kept id with no permitted column — a question
-    // now confidential, or one no definition carries — is dropped: it must not pull new answers in.
+    // now confidential, or one no definition carries — keeps its physical place as a blank column: it
+    // must not pull new answers in, and dropping it would shift every later column under the answers
+    // already written in it (P19-1).
     const cols = await columnsFor(key);
     const permitted = new Set(cols.map((c) => c.id));
-    const kept = columnIds(after, tab.sheetId).filter((id) => permitted.has(id));
-    const ids = [...kept];
+    const stored = columnIds(after, tab.sheetId);
+    const ids = [...stored];
     for (const c of cols) if (!ids.includes(c.id)) ids.push(c.id);
     const label = new Map(cols.map((c) => [c.id, c.label]));
-    await sheets.valuesUpdate(spreadsheetId, `${quoted(tab.title)}!A1`, [[...fixed, ...ids.map((id) => label.get(id) || id)]]);
-    if (ids.length !== kept.length) {
+    await sheets.valuesUpdate(spreadsheetId, `${quoted(tab.title)}!A1`, [[...fixed, ...ids.map((id) => (permitted.has(id) ? label.get(id) || id : ""))]]);
+    if (JSON.stringify(ids) !== JSON.stringify(stored)) {
       await sheets.batchUpdate(spreadsheetId, [
-        ...(kept.length ? [{ deleteDeveloperMetadata: { dataFilter: { developerMetadataLookup: { metadataKey: `${META}.columns`, metadataLocation: { sheetId: tab.sheetId } } } } }] : []),
+        ...(stored.length ? [{ deleteDeveloperMetadata: { dataFilter: { developerMetadataLookup: { metadataKey: `${META}.columns`, metadataLocation: { sheetId: tab.sheetId } } } } }] : []),
         { createDeveloperMetadata: { developerMetadata: { metadataKey: `${META}.columns`, metadataValue: JSON.stringify(ids), location: { sheetId: tab.sheetId }, visibility: "DOCUMENT" } } },
       ]);
     }
@@ -179,7 +181,7 @@ async function writeBackupInner({ spreadsheetId, sheets }, rows, present) {
     const def = cols[0]?.def;
     const fresh = list.filter((r) => !have.has(r.ref));
     if (fresh.length) {
-      await sheets.valuesAppend(spreadsheetId, `${quoted(tab.title)}!A1`, fresh.map((r) => [r.ref, when(r.received_at), r.form_version, ...ids.map((id) => cellText(cols.find((c) => c.id === id)?.def || def, id, r.answers?.[id]))]));
+      await sheets.valuesAppend(spreadsheetId, `${quoted(tab.title)}!A1`, fresh.map((r) => [r.ref, when(r.received_at), r.form_version, ...ids.map((id) => (permitted.has(id) ? cellText(cols.find((c) => c.id === id)?.def || def, id, r.answers?.[id]) : ""))]));
       for (const r of fresh) present.add(r.ref);
     }
   }
