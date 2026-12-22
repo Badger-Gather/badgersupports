@@ -572,17 +572,29 @@ async function applySwap(tokenRow) {
    * sent against a request that does not yet show it queued. */
   await tx(async (tr) => {
     const subs = await submissionsForAddress(from, tr);
+    let changed = 0;
     for (const sub of subs) {
       const answers = { ...(sub.answers || {}) };
-      let changed = false;
+      let swap = false;
       for (const [k, v] of Object.entries(answers)) {
-        if (typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; changed = true; }
+        if (typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; swap = true; }
       }
-      if (changed) await tr.query("UPDATE submissions SET answers = $2::jsonb WHERE id = $1", [sub.id, JSON.stringify(answers)]);
+      if (!swap) continue;
+      /* The update re-checks ownership as it commits (PR #19, P19-52): the record must
+       * still carry the original address in an email answer, the same predicate that
+       * found it. Two corrections for one address can interleave, and a write keyed on
+       * the id alone would silently undo the correction that landed first; a record
+       * that no longer carries the old address is left as the earlier correction made
+       * it, and is not counted as changed here. */
+      const updated = await tr.one(
+        `UPDATE submissions SET answers = $2::jsonb WHERE id = $1
+           AND EXISTS (SELECT 1 FROM jsonb_each_text(answers) e WHERE e.key = ANY($3::text[]) AND lower(e.value) = $4)
+         RETURNING id`, [sub.id, JSON.stringify(answers), emailKeys(), from]);
+      if (updated) changed++;
     }
     await insertMail(noticeMail(r, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-      [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed: subs.length })]);
+      [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed })]);
   });
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});

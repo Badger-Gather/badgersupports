@@ -163,6 +163,37 @@ test("P19-25: a swap whose completion fails leaves the records under the old add
   assert.equal(done.outcome.changed, 1, "the retry records the change it actually made, not zero");
 });
 
+test("P19-52: a swap leaves a record an earlier correction already moved, and does not count it", async () => {
+  await freshServer();
+  useConnect(null);
+  const moved = await seedSubmission();
+  const kept = await seedSubmission();
+  const req = await seedRequest({ kind: "correction", outcome: { swap: "awaiting", newAddress: "avery.new@example.org" } });
+  /* An earlier correction for the same address lands first on one record. */
+  await q("UPDATE submissions SET answers = jsonb_set(answers, '{email}', '\"avery.other@example.org\"') WHERE id = $1", [moved.id]);
+  const raw = b64u(crypto.randomBytes(24));
+  await q("INSERT INTO rights_tokens (token_hash, purpose, address, request_id, expires_at) VALUES ($1, 'swap', $2, $3, now() + interval '1 day')",
+    [sha256(raw), "avery.new@example.org", req.id]);
+  const out = await exchange(raw, { origin: ORIGIN });
+  assert.equal(out?.kind, "swap");
+  const movedAfter = (await one("SELECT answers FROM submissions WHERE id = $1", [moved.id])).answers;
+  assert.equal(movedAfter.email, "avery.other@example.org", "the earlier correction's address stands");
+  const keptAfter = (await one("SELECT answers FROM submissions WHERE id = $1", [kept.id])).answers;
+  assert.equal(keptAfter.email, "avery.new@example.org", "the record still carrying the old address is corrected");
+  const done = await one("SELECT outcome FROM rights_requests WHERE id = $1", [req.id]);
+  assert.equal(done.outcome.changed, 1, "only the record this swap actually changed is counted");
+  /* The committing update itself carries the ownership predicate, so a record whose
+   * address moves between this swap's read and its write is left alone, not overwritten
+   * back — the race a sequential test cannot interleave on one connection. */
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const src = fs.readFileSync(path.join(root, "netlify/lib/rights.mjs"), "utf8");
+  const swapFn = src.slice(src.indexOf("async function applySwap"), src.indexOf("/* The backstop pass"));
+  assert.match(swapFn, /UPDATE submissions SET answers = \$2::jsonb WHERE id = \$1\s+AND EXISTS \(SELECT 1 FROM jsonb_each_text\(answers\) e WHERE e\.key = ANY\(\$3::text\[\]\) AND lower\(e\.value\) = \$4\)/, "the swap's update re-checks that the record still carries the original address");
+});
+
 test("T14-38: a verify link is not spent when creating its session fails, and the retry succeeds", async () => {
   await freshServer();
   useConnect(null);
