@@ -40,6 +40,13 @@ test("docs-records: ROUTES.md does not claim staff sign-in does not exist (T15-1
   assert.ok(!read("docs/research/ROUTES.md").includes("Refuses everyone until Connect sign-in exists"));
 });
 
+test("docs-records: SWITCH.md states the published build's analytics decision (P19-38)", () => {
+  const doc = read("docs/SWITCH.md");
+  assert.ok(!doc.includes("Google Analytics stops counting www"), "the stale claim that analytics stops at the switch is gone");
+  assert.ok(doc.includes("the production build carries the owner's verified property id and measures"), "the switch record states the production build measures");
+  assert.ok(doc.includes("prototype and preview builds are given no id and send nothing"), "the switch record keeps the prototype/preview distinction");
+});
+
 test("docs-records: SWITCH.md privacy step does not point at the superseded draft as its source (T15-14)", () => {
   assert.ok(!read("docs/SWITCH.md").includes("A draft of what the site does now is"));
 });
