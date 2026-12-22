@@ -503,8 +503,10 @@ test("existing Refresh Now authorization clears current team pages and photos wi
      rebuilds the index (refreshSearchIndex), and the rebuilt index must replace the cached
      one or Search keeps serving the stale copy. The expectation once named only the page
      and events tags, from before the refresh rebuilt the index; the code is right and the
-     expectation was stale (publish fixes, 28 Nov 2026). */
-  assert.deepEqual(cleared, ["search-index", "page", "events"]);
+     expectation was stale (publish fixes, 28 Nov 2026). The Resources data tag is cleared
+     in the same pass: a refresh that left the held Resources data cached would republish
+     the pages over stale resource content. */
+  assert.deepEqual(cleared, ["search-index", "page", "events", "resources-data"]);
   assert.match(await (await visit(`/about/our-team/${p.slug}/`)).text(), /After Refresh Fictional/);
   const policy = PAGE_CACHE["netlify-cdn-cache-control"];
   assert.ok(Number(policy.match(/s-maxage=(\d+)/)[1]) + Number(policy.match(/stale-while-revalidate=(\d+)/)[1]) <= 1800);
