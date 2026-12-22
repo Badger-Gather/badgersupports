@@ -684,13 +684,13 @@ export async function build({ production = false, launch = production, today = n
     try {
       const got = await fetchCampusEvents({ today: day, fetchImpl: connectConfig?.fetch || fetch });
       const events = [...got.events, ...mergeCampusEvents({ badger: badgerCampus }, campusWindow).events].sort(byStart);
-      campusData = { events, updated: got.updated, stale: false, report: { ...got.report, shown: events.length } };
+      campusData = { events, updated: got.updated, stale: false, partial: got.partial === true, report: { ...got.report, shown: events.length } };
     } catch (e) {
       const events = mergeCampusEvents({ badger: badgerCampus }, campusWindow).events;
-      campusData = { events, updated: null, stale: true, report: { read: { uw: 0, union: 0, unionTitles: 0 }, shown: events.length, dropped: [`the campus feeds could not be read at build (${e.message})`] } };
+      campusData = { events, updated: null, stale: true, partial: false, report: { read: { uw: 0, union: 0, unionTitles: 0 }, shown: events.length, dropped: [`the campus feeds could not be read at build (${e.message})`] } };
     }
   } else {
-    campusData = { events: [...fixtureCampusEvents(day), ...badgerCampus].sort(byStart), updated: null, stale: false, report: null };
+    campusData = { events: [...fixtureCampusEvents(day), ...badgerCampus].sort(byStart), updated: null, stale: false, partial: false, report: null };
   }
   for (const d of campusData.report?.dropped || []) log(`campus: left out ${d}`);
 
