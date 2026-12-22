@@ -10,7 +10,9 @@
  * Resources page to draw from.
  *
  * Q-1330: the rendered answer is held in this process, keyed on the shared catalogue's own
- * key (live-content.mjs combineShared: the hash of the catalogue as read), for the same
+ * key (live-content.mjs combineShared: the hash of the catalogue as read) together with
+ * the published revision the render is composed from (Q-2676: a revision change with an
+ * unchanged catalogue key must re-render at once, not serve the pre-revision render), for the same
  * five minutes the events and campus-events answers are held (SHARED_FRESH_MS). A repeat
  * origin hit inside the window — every CDN expiry used to re-run the revision read, the
  * full site compose and the resources render — is answered from the held promise, and a
@@ -37,8 +39,8 @@ let held = null;
 /* This copy forgets the answer it holds. Tests start each case with nothing held. */
 export function forgetResourcesData() { held = null; }
 
-async function renderResourcesData(snap, shared, today) {
-  const revision = await currentRevision();
+async function renderResourcesData(snap, shared, today, revision) {
+  revision = revision === undefined ? await currentRevision() : revision;
   const site = composeSite(snap, revision?.edits, revision?.structure || null, shared);
   const page = site.pages.find((p) => (p.blocks || []).some((b) => b.type === "resources"));
   if (!page) return null;
@@ -60,9 +62,11 @@ export async function resourcesDataNow({ today = chicagoDate(), now = Date.now()
   const snap = serverContent().render;
   if (!snap) return null;
   const shared = await sharedNow(snap, { now, kinds: ["resources"] });
-  const key = shared?.key || "";
+  const revision = await currentRevision();
+  const revKey = revision ? `${revision.n ?? ""}:${revision.stamp ?? ""}:${revision.sstamp ?? ""}` : "none";
+  const key = `${shared?.key || ""}|rev:${revKey}`;
   if (held && held.key === key && held.until > now) return held.promise;
-  const promise = renderResourcesData(snap, shared, today).then(
+  const promise = renderResourcesData(snap, shared, today, revision).then(
     (r) => { if (!r && held?.promise === promise) held.until = now + FAILED_MS; return r; },
     (e) => { if (held?.promise === promise) held.until = now + FAILED_MS; throw e; },
   );
