@@ -50,7 +50,8 @@ export function migrationNumberProblems(root) {
       ? (fs.existsSync(path.join(full, "migration.sql")) ? DIR.exec(entry) : null)
       : FILE.exec(entry);
     if (!m) continue;
-    byNumber.set(m[1], [...(byNumber.get(m[1]) || []), entry]);
+    const n = Number(m[1]);
+    byNumber.set(n, [...(byNumber.get(n) || []), entry]);
   }
   return [...byNumber.entries()]
     .filter(([, names]) => names.length > 1)
