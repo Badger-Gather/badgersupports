@@ -23,11 +23,11 @@
  * the fixture with no notes, rather than leaving the previous notes in place.
  */
 
-import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import { isDirect } from "./direct.mjs";
 import { finish } from "./finish.mjs";
+import { writeFileAtomicSync } from "./atomic-write.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const FILE = path.join(ROOT, "content/fixtures/wall-notes.json");
@@ -68,7 +68,7 @@ async function pull() {
   const problems = wallProblems(data?.notes);
   if (problems.length) throw new Error(`the pull is not usable:\n  ${problems.join("\n  ")}`);
   const file = wallFile(data.notes, chicagoDay());
-  fs.writeFileSync(FILE, JSON.stringify(file, null, 2) + "\n");
+  writeFileAtomicSync(FILE, JSON.stringify(file, null, 2) + "\n");
   console.log(`wall notes: pulled ${data.notes.length} shown notes from the "Notes" tab of "WEB Tech Dashboard"; wrote content/fixtures/wall-notes.json`);
 }
 
