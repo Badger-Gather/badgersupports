@@ -22,6 +22,13 @@ test("docs-records: ARCHITECTURE.md gives the settings route's wording the switc
   assert.ok(arch.includes("the Google\nForm link and wording need `forms.switch:<key>`"));
 });
 
+test("docs-records: COMMUNICATIONS.md requires publicNotify before the sender is enabled (P19-36)", () => {
+  const comms = read("docs/COMMUNICATIONS.md");
+  assert.ok(comms.includes("Connect ships `publicReceipt` and\n  `publicNotify`; set"), "the switch-on order names publicNotify before RECEIPT_SENDER is set");
+  assert.ok(comms.includes("Connect ships `publicReceipt` and `publicNotify`;"), "the remaining-work list names both send actions");
+  assert.ok(comms.includes("so Connect's `publicNotify` must exist before the sender\n  is set"), "the sender rule states the requirement, not only the order");
+});
+
 test("docs-records: ROUTES.md does not claim staff sign-in does not exist (T15-13)", () => {
   assert.ok(!read("docs/research/ROUTES.md").includes("Refuses everyone until Connect sign-in exists"));
 });
