@@ -68,3 +68,9 @@ test("a store that fails is a missed copy, never a failed photo", async () => {
   } finally { console.error = was; }
   assert.ok(errors.length >= 1, "the store failure was logged, not hidden");
 });
+
+test("P19-5: a failed cache read logs the error's code only, never its message", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const src = await readFile(new URL("../netlify/lib/team-photo-cache.mjs", import.meta.url), "utf8");
+  for (const line of src.split("\n")) if (line.includes("console.error")) assert.ok(!line.includes(".message"), `a cache failure log carries no error message: ${line.trim()}`);
+});

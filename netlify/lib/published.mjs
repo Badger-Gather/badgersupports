@@ -126,6 +126,9 @@ export async function currentRevision() {
 }
 
 export const VERSIONS_LIMIT = 50;
+/* How long a claimed revision number may stand uncompleted before a later publish
+   treats its publisher as gone and recovers the reservation (P19-2). */
+export const ABANDONED_RESERVATION_MS = 5 * 60 * 1000;
 
 /* One published revision by number, or null. */
 export async function readRevision(n) {
@@ -190,6 +193,19 @@ export async function publishRevision(who, { now = new Date() } = {}) {
           && (existing.sstamp || 0) === (revision.sstamp || 0) && sameJson(existing.edits, revision.edits)
           && sameJson(existing.structure ?? null, revision.structure ?? null);
         if (!sameSnapshot) {
+          /* The reservation may be abandoned: its publisher claimed the number and died
+             before moving "current", so no retry of ours can ever claim the number or
+             pass it. A publish lands in well under a second, so a reservation still
+             uncompleted long past that bound (ABANDONED_RESERVATION_MS) has no live
+             publisher to complete it; a fresher one may merely be paused mid-landing
+             and is left to finish, exactly as before. Recover an abandoned reservation
+             by completing its publish — "current" moves to the reserved revision, but
+             only while it still holds the revision this publish read — and let the loop
+             re-decide from there: the kept check above takes the recovered revision
+             when it is the newer snapshot, and this publish takes the next number when
+             it is not (P19-2). */
+          const abandoned = Number.isFinite(Date.parse(existing.at)) && now.getTime() - Date.parse(existing.at) > ABANDONED_RESERVATION_MS;
+          if (abandoned) { try { await s.setIf("current", existing, tag); } catch { /* the retry below re-reads either way */ } }
           if (attempt >= 50) throw Object.assign(new Error("publish kept racing another publisher"), { code: "publish.unavailable" });
           await new Promise((r) => setTimeout(r, 25));
           continue;

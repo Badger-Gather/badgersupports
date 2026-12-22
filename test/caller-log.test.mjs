@@ -89,3 +89,23 @@ test("a Blobs failure never reaches the caller", async () => {
   useCallerLog({ store: { get: fail, setJSON: fail, list: fail, delete: fail }, now: () => clock });
   await recordCaller({ action: "outbox.tick", callerId: "netlify-outbox", token: "", userAgent: "" });
 });
+
+test("P19-14: two flushes of one slot at once count every call once", async () => {
+  const inner = memoryStore();
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let gated = true;
+  const store = {
+    ...inner,
+    async setJSON(key, value) { if (gated) { gated = false; await gate; } return inner.setJSON(key, value); },
+  };
+  useCallerLog({ store, now: () => clock });
+  const first = recordCaller({ action: "outbox.tick", callerId: "netlify-outbox", token: "", userAgent: "" });
+  const second = recordCaller({ action: "outbox.tick", callerId: "netlify-outbox", token: "", userAgent: "" });
+  await new Promise((r) => setTimeout(r, 20));
+  release();
+  await Promise.all([first, second]);
+  const rows = await callerRows();
+  const row = rows.find((r) => r.callerId === "netlify-outbox");
+  assert.equal(row.count, 2, "both calls are counted exactly once, though their flushes overlapped");
+});

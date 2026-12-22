@@ -81,3 +81,27 @@ test("a stale note refreshes and persists, and an invalidation still empties the
   assert.equal(after.states["workshop-request"], "open");
   assert.equal((await noteGet("draw-state")).at, now + 1000, "the next draw refreshes the emptied note");
 });
+
+test("P19-17: a second invalidation drops a held copy taken under the first, though both emptied notes read at 0", async () => {
+  const inner = memoryStore();
+  const wrapper = {
+    kind: "memory",
+    async get(k) { return inner.get(k); },
+    async set(k, v) { return inner.set(k, v); },
+    async getEntry(k) { return inner.getEntry(k); },
+    async setEntry() { throw new Error("fictional store write failure"); },
+  };
+  await given(wrapper);
+  const now = Date.now();
+  await invalidateDrawState();
+  const first = await drawStateNow({ now });
+  assert.equal(first.states["workshop-request"], "open", "the first refresh answers from its read; its note write failed, so the copy is held");
+  await q("UPDATE form_state SET state='closed' WHERE form_key='workshop-request'");
+  /* The second save's invalidation lands from another instance (a fresh module over
+     the same store and database): this instance's held copy is not cleared by it,
+     which is exactly the case the held copy's own guard exists for. */
+  const other = await import("../netlify/lib/draw-state.mjs?second-instance");
+  await other.invalidateDrawState();
+  const second = await drawStateNow({ now });
+  assert.equal(second.states["workshop-request"], "closed", "the held copy from before the second save does not stand under the second invalidation");
+});
