@@ -16,6 +16,8 @@
  *   - the report names a new failure (a "NEW FAILURE:" line — the report
  *     itself emits one for a run that exited non-zero naming no failure: a run
  *     with no verdict did not pass), or
+ *   - the check run itself never reached its own completion verdict
+ *     (the "verdict: …" line check.mjs prints at the end of a completed run), or
  *   - the report did not run to its summary line, or the check run could not
  *     be started at all. A gate that cannot produce its verdict fails closed;
  *     it never waves a pull request through on silence.
@@ -51,6 +53,10 @@ if (run.error) fail(`the check run could not start (${run.error.message})`);
  * the partial log named one already-known failure and no NEW FAILURE line. */
 if (run.signal) fail(`the check run was killed (${run.signal}) — a run cut short produced no verdict`);
 const log = (run.stdout || "") + (run.stderr || "");
+/* The check's own completion verdict is required as well as the report's
+ * summary (P19-10): a check run that stops before printing its "verdict: …"
+ * line never completed, however the partial log reads to the report. */
+if (!/^verdict: /m.test(log)) fail("the check run produced no completion verdict");
 process.stdout.write(log);
 fs.writeFileSync(logPath, log);
 const checkExit = run.status === null ? 1 : run.status;

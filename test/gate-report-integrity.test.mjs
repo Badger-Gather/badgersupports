@@ -163,3 +163,12 @@ test("publish-gate workflow: the report job needs the plan, names each missing s
   assert.ok(yml.includes("seq 1 \"$TOTAL\""), "the expected shards are looped from the plan total");
   assert.ok(yml.includes("--expected-shards=\"$TOTAL\""), "triage is given the expected shard count");
 });
+
+/* ---- P19-10 (Q-2665): pr-gate requires the check's own completion verdict ---- */
+test("pr-gate: the gate requires check.mjs's completion verdict line, not only the report summary", () => {
+  const src = fs.readFileSync(path.join(ROOT, "ops", "pr-gate.mjs"), "utf8");
+  assert.match(src, /\/\^verdict: \/m\.test\(log\)/, "pr-gate tests the check log for an anchored verdict line");
+  assert.ok(src.includes("the check run produced no completion verdict"), "the missing-verdict failure is named");
+  const check = fs.readFileSync(path.join(ROOT, "ops", "check.mjs"), "utf8");
+  assert.match(check, /`verdict: /, "check.mjs prints the verdict line pr-gate requires");
+});

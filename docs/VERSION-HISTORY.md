@@ -281,7 +281,7 @@ Development period. Netlify recorded five production publications on November 5,
 
 - The browser now accepts resources offered in the report and update forms. Only the public resource ID and name are sent to the browser. The server still rejects unknown choices.
 
-Sources · [form-setup.test.mjs](../test/form-setup.test.mjs) · [pdf-delivery.test.mjs](../test/pdf-delivery.test.mjs) · [photo-loading.test.mjs](../test/photo-loading.test.mjs) · [PAGE-PURPOSE.md](PAGE-PURPOSE.md)
+Sources · [forms.test.mjs](../test/forms.test.mjs) · [pdf-delivery.test.mjs](../test/pdf-delivery.test.mjs) · [photo-loading.test.mjs](../test/photo-loading.test.mjs) · [PAGE-PURPOSE.md](PAGE-PURPOSE.md)
 
 ## 2026-11-03 — Development period — Events, visiting, workshops and team profiles
 
