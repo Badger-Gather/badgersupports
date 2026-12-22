@@ -68,15 +68,36 @@ export function htmlTemplates(src) {
     i++;
     if (tagged) found.push(text);
   }
+  function skipRegex() {
+    i++; // past the opening slash
+    let inClass = false;
+    while (i < src.length) {
+      const c = src[i];
+      if (c === "\\") { i += 2; continue; }
+      if (c === "[") inClass = true;
+      else if (c === "]") inClass = false;
+      else if (c === "/" && !inClass) { i++; break; }
+      else if (c === "\n") break;
+      i++;
+    }
+    while (i < src.length && /[a-z]/i.test(src[i])) i++; // flags
+  }
   function readCode(depth) {
+    // A slash opens a regex literal only where a value cannot stand before it;
+    // after an operand (name, number, string, template, closing bracket) it divides.
+    let operand = false;
     while (i < src.length && depth > 0) {
       const c = src[i];
       if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
       if (c === "/" && src[i + 1] === "*") { const end = src.indexOf("*/", i + 2); i = end < 0 ? src.length : end + 2; continue; }
-      if (c === '"' || c === "'") { skipString(c); continue; }
-      if (c === "`") { readTemplate(/html\s*$/.test(src.slice(Math.max(0, i - 8), i))); continue; }
-      if (c === "{") depth++;
-      if (c === "}") depth--;
+      if (c === "/" && !operand) { skipRegex(); operand = true; continue; }
+      if (c === '"' || c === "'") { skipString(c); operand = true; continue; }
+      if (c === "`") { readTemplate(/html\s*$/.test(src.slice(Math.max(0, i - 8), i))); operand = true; continue; }
+      if (c === "{") { depth++; operand = false; i++; continue; }
+      if (c === "}") { depth--; operand = true; i++; continue; }
+      if (c === ")" || c === "]") { operand = true; i++; continue; }
+      if (/[A-Za-z0-9_$]/.test(c)) { operand = true; i++; continue; }
+      if (!/\s/.test(c)) operand = false;
       i++;
     }
   }
