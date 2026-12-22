@@ -310,13 +310,17 @@ async function run({ limit, force, forms }) {
     const receiptsR = await receipts(cfg, { limit, force, forms });
     const notifiesR = await notifies(cfg, { limit, force, forms });
     const backupR = await backups({ limit, force, forms });
-    const rightsR = await deliverRightsMail({ limit, force: true });
-    const parts = [r, receiptsR, notifiesR, backupR, rightsR];
+    /* The rights-mail queue is global, not a form: a form-scoped retry (forms given)
+       never forces it out of back-off and never sees its totals. Only an unscoped
+       run (forms null) carries it, as before. */
+    const rightsR = forms === null ? await deliverRightsMail({ limit, force: true }) : null;
+    const parts = [r, receiptsR, notifiesR, backupR, ...(rightsR ? [rightsR] : [])];
     return {
       sent: parts.reduce((n, p) => n + (p.sent || 0), 0),
       failed: parts.reduce((n, p) => n + (p.failed || 0), 0),
       configured: true,
-      ingest: r, receipts: receiptsR, notifies: notifiesR, backup: backupR, rightsMail: rightsR,
+      ingest: r, receipts: receiptsR, notifies: notifiesR, backup: backupR,
+      ...(rightsR ? { rightsMail: rightsR } : {}),
     };
   } finally {
     // Even a failed run rewrites when work is next due, so the scheduled run's note never
