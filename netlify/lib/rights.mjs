@@ -45,7 +45,7 @@ import { q, one, many, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { call, connectConfig } from "./connect.mjs";
-import { receiptSender, definitionFor } from "./deliver.mjs";
+import { receiptSender } from "./deliver.mjs";
 import { answersForPerson } from "./intake.mjs";
 import { makeT } from "../../src/shared/text.mjs";
 import { allQuestions } from "../../src/shared/forms.mjs";
@@ -83,6 +83,11 @@ const fingerprint = (address, scope) => crypto.createHmac("sha256", rightsKey())
 /* For the day's send count the fingerprint carries the day, so it names nobody tomorrow. */
 const dayFingerprint = (address, day) => fingerprint(address, `rights-send:${day}`);
 const tombstone = (address) => fingerprint(address, "rights-done");
+/* One lock per address, taken inside the transaction that reads or purges that address's
+ * records: the access copy's assembly and the deletion purge take the same lock, so a copy
+ * is never assembled from records a deletion is purging, nor queued after that deletion has
+ * committed (PR #19, P19-3). The lock key is the address's fingerprint, never the address. */
+const lockAddress = (tr, address) => tr.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`rights-addr:${fingerprint(address, "rights-lock")}`]);
 
 const t = () => makeT(serverContent().text);
 const normalise = (v) => String(v || "").trim().toLowerCase();
@@ -371,17 +376,22 @@ export async function fileRequest(cookieValue, { kind, details } = {}) {
  * questions it answered, as label and value rows (intake.mjs's answersForPerson — the same
  * rows a form page gives back), with the names of any files sent with it. Plain text: it is
  * emailed, and only ever to the verified address. */
-export async function composeCopy(address) {
+export async function composeCopy(address, run = { many }) {
   const words = t();
-  const subs = await submissionsForAddress(address);
+  const subs = await submissionsForAddress(address, run);
   const lines = [words("rights.mail.copy.heading"), "", words("rights.mail.copy.intro"), ""];
   for (const sub of subs) {
-    const def = await definitionFor(sub.form_key, sub.form_version).catch(() => null);
+    /* definitionFor's lookup, run on this copy's own runner: the assembly runs inside the
+     * access transaction (P19-3), and a read on any other connection would wait on that
+     * transaction's locks instead of reading under them. */
+    const defRow = (await run.many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [sub.form_key, sub.form_version]).catch(() => []))[0];
+    const shippedDef = serverContent().forms?.[sub.form_key];
+    const def = defRow ? defRow.definition : (shippedDef?.version === Number(sub.form_version) ? shippedDef : null);
     const when = new Date(sub.received_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "medium" });
     lines.push(words("rights.mail.copy.formLine", { form: def?.title || sub.form_key, when, ref: sub.ref }), "");
     if (def) for (const row of answersForPerson(def, sub.answers || {})) lines.push(`${row.label}: ${row.value}`);
     else for (const [k, v] of Object.entries(sub.answers || {})) if (typeof v === "string" && v) lines.push(`${k}: ${v}`);
-    const files = await many("SELECT name FROM uploads WHERE submission_id = $1 ORDER BY created_at", [sub.id]);
+    const files = await run.many("SELECT name FROM uploads WHERE submission_id = $1 ORDER BY created_at", [sub.id]);
     for (const f of files) lines.push(words("rights.mail.copy.file", { name: f.name }));
     lines.push("");
   }
@@ -399,21 +409,31 @@ export async function processRequest(id, { origin } = {}) {
   const words = t();
 
   if (r.kind === "access") {
-    const copy = await composeCopy(r.address);
-    /* The copy's queueing and the request's transition commit in one transaction
-     * (PR #14, T14-39): as two statements, a mail run landing between them could send
-     * the copy and record notice_state 'sent' against a still-processing request, and
-     * this update would then overwrite it back to 'queued' — the pair was never
-     * selected again, and the address was never scrubbed. Inside one transaction the
-     * mail row is not visible to any run until the transition has committed with it. */
-    await tx(async (tr) => {
+    /* The copy is assembled, queued and the request's transition committed in one
+     * transaction, under the address lock the deletion purge also takes (PR #19, P19-3):
+     * assembled outside any lock, a copy could be queued after a deletion for the same
+     * address had purged and committed, mailing out records the site had just erased.
+     * The queueing/transition pairing is PR #14, T14-39: as two statements, a mail run
+     * landing between them could send the copy and record notice_state 'sent' against a
+     * still-processing request, and this update would then overwrite it back to 'queued'
+     * — the pair was never selected again, and the address was never scrubbed. Inside
+     * one transaction the mail row is not visible to any run until the transition has
+     * committed with it. The request row is re-read under its lock, so a request another
+     * processor already finished is left alone. */
+    const acted = await tx(async (tr) => {
+      await lockAddress(tr, r.address);
+      const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
+      if (!locked || locked.state !== "processing" || locked.kind !== "access") return false;
+      const copy = await composeCopy(locked.address, tr);
       await insertMail({
-        template: "copy", to: r.address, subject: words("rights.mail.copy.subject"), text: copy.text,
-        dedupe: `rights:${r.ref}:copy`, requestRef: r.ref,
+        template: "copy", to: locked.address, subject: words("rights.mail.copy.subject"), text: copy.text,
+        dedupe: `rights:${locked.ref}:copy`, requestRef: locked.ref,
       }, tr.query);
       await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-        [r.id, JSON.stringify({ submissions: copy.count })]);
+        [locked.id, JSON.stringify({ submissions: copy.count })]);
+      return true;
     });
+    if (!acted) return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
     await spoilOutboxNote();
     await deliverRightsMail().catch(() => {});
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
@@ -443,6 +463,7 @@ export async function processRequest(id, { origin } = {}) {
      *     makes the request wait, like any other claimed delivery. A sent copy had its
      *     payload cut back when it was sent, so nothing of the answers remains in it. */
     const result = await tx(async (tr) => {
+      await lockAddress(tr, r.address);
       const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
       if (!locked || locked.state !== "processing" || locked.kind !== "deletion") return { skipped: true };
       const subs = await submissionsForAddress(locked.address, tr);

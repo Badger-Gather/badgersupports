@@ -168,6 +168,31 @@ test("T14-MF9 / DS-20: if the outcome update fails, the purge rolls back with it
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0);
 });
 
+test("P19-3: the access copy is assembled under the address lock, inside the transaction that queues it", async () => {
+  const db = await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  const acc = await file("access", "avery@example.org");
+  /* Interpose the way a deletion purge landing mid-assembly would: the moment the copy's
+   * submissions read happens outside a transaction, purge the submission directly. On
+   * PGlite's single connection a purge cannot run inside another transaction's lock, so
+   * an interposition that can only fire outside the transaction is the faithful shape of
+   * the race: before the fix the assembly stood outside, the interposition fired, and a
+   * copy of just-erased records was queued after the deletion. */
+  let fired = false;
+  wrapAdapter(db, { onQuery: async ({ text, inTx }) => {
+    if (fired || inTx || !text.includes("jsonb_each_text")) return;
+    fired = true;
+    await db.query("DELETE FROM submissions WHERE id = $1", [sub.id]);
+  } });
+  const done = await processRequest(acc.id, { origin: ORIGIN });
+  assert.equal(fired, false, "the copy's reads happen inside the access transaction, under the address lock");
+  assert.equal(done.state, "done");
+  const copy = await copyRow("avery@example.org");
+  assert.ok(copy, "the copy is still queued");
+  assert.match(copy.payload.text, /First workshop/, "the copy carries the answers it was assembled from");
+});
+
 test("T14-MF9 / DS-20: two processors running the same deletion at once land one outcome and one notice", async () => {
   await freshServer();
   useConnect(null);
