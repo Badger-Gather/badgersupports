@@ -130,7 +130,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
   if (!localConnect) useReadOnlyConnect(true);
   const { handle } = await import("../netlify/lib/router.mjs");
   const { useContent } = await import("../netlify/lib/content.mjs");
-  const { handlePage } = await import("../netlify/lib/pages.mjs");
+  const { handlePage, FUNCTION_SERVED } = await import("../netlify/lib/pages.mjs");
   const { chicagoDate } = await import("../src/render/context.mjs");
   useContent(null);
   const headerRules = parseHeaders();
@@ -147,7 +147,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
       if (u.pathname.startsWith("/api/")) {
         let body;
         try { body = await collectApiBody(req); }
-        catch (e) { if (e?.status === 413) { res.writeHead(413); res.end(); req.destroy(); return; } throw e; }
+        catch (e) { if (e?.status === 413) { res.writeHead(413); res.end(() => req.destroy()); return; } throw e; }
         const request = new Request(u, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
         const response = await handle(request, { ip: req.socket.remoteAddress });
         const headers = Object.fromEntries(response.headers);
@@ -160,7 +160,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
       }
       const pathname = decodeURIComponent(u.pathname);
       // A page address: the page function, as Netlify sends it (netlify/functions/pages.mjs).
-      if (["GET", "HEAD"].includes(req.method) && !/^\/(assets|media|calendar)\//.test(pathname) && (!path.extname(pathname) || pathname.endsWith(".html"))) {
+      if (["GET", "HEAD"].includes(req.method) && !/^\/(assets|media|calendar)\//.test(pathname) && (!path.extname(pathname) || pathname.endsWith(".html") || FUNCTION_SERVED.includes(pathname))) {
         const response = await handlePage(new Request(u, { method: req.method, headers: req.headers }), { today: today || chicagoDate(), ...(now === null ? {} : { now }) });
         const headers = Object.fromEntries(response.headers);
         if (headers.location) headers.location = netlifyLocation(u.search, response.status, headers.location);
