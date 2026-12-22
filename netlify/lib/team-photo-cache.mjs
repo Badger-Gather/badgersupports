@@ -32,7 +32,11 @@
  * missed copy, never a failed photo: the caller falls back to reading Connect, exactly as
  * the site behaved before anything was kept. A failed DROP is different (Q-1480): it is
  * reported to the caller, because a removal that silently did not happen leaves a withdrawn
- * portrait public. */
+ * portrait public.
+ *
+ * Failure logs here name only an error's code, never its message: a store error's
+ * message can carry the store's own addressing and entry details, which are not this
+ * site's to print (P19-5, P19-6, P19-7). */
 
 export const PHOTO_CACHE_FRESH_MS = 30 * 60 * 1000;
 /* The absolute bound on serving a kept copy after Connect could not be read (DS-15):
@@ -117,7 +121,7 @@ export async function cachedPhoto(id) {
     if (!entry) return null;
     const marker = await removalMarker(id);
     return marker && Number(marker.at) >= Number(entry.at) ? null : entry;
-  } catch (e) { console.error(`team photo cache: a kept copy could not be read (${e.code || e.message}); reading Connect instead`); return null; }
+  } catch (e) { console.error(`team photo cache: a kept copy could not be read (${e.code || "error"}); reading Connect instead`); return null; }
 }
 
 /* Keep a validated photo; the entry's `at` is when its read from Connect STARTED. Returns
