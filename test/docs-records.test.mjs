@@ -29,6 +29,13 @@ test("docs-records: COMMUNICATIONS.md requires publicNotify before the sender is
   assert.ok(comms.includes("so Connect's `publicNotify` must exist before the sender\n  is set"), "the sender rule states the requirement, not only the order");
 });
 
+test("docs-records: the Explore feeds verification describes partial feed failures separately (P19-37)", () => {
+  const doc = read("docs/research/EXPLORE-FEEDS-VERIFICATION-2026-11-11.md");
+  assert.ok(doc.includes("**One feed fails (a partial failure).**"), "a single feed's failure has its own description");
+  assert.ok(doc.includes("**Both feeds fail.**"), "the both-feeds failure the last good list answers is described separately");
+  assert.ok(!doc.includes("a failed read answers with the last good list"), "the old wording that folded every failure into the last-good answer is gone");
+});
+
 test("docs-records: ROUTES.md does not claim staff sign-in does not exist (T15-13)", () => {
   assert.ok(!read("docs/research/ROUTES.md").includes("Refuses everyone until Connect sign-in exists"));
 });
