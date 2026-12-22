@@ -483,6 +483,17 @@ export async function processRequest(id, { origin } = {}) {
       const deliveredRefs = ids.length ? (await tr.many(
         `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
           WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup') AND o.state = 'sent'`, [ids])).map((x) => x.ref) : [];
+      /* A delivery that was attempted but never recorded sent is not proof no copy left
+       * (PR #19, P19-51): the worker may have delivered and lost the answer — a timeout
+       * after Connect accepted records the same 'failed' as a refusal — so a row with
+       * attempts behind it and no 'sent' state names an unknown outcome, and the request
+       * waits for a person to check the other side, exactly as a delivered copy does.
+       * A row never attempted (attempts = 0) is still only here, and the purge below
+       * takes it with the submissions. */
+      const unknownRefs = ids.length ? (await tr.many(
+        `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
+          WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup')
+            AND o.state IN ('pending', 'failed', 'stuck') AND o.attempts > 0`, [ids])).map((x) => x.ref) : [];
       await tr.query(
         `UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL,
                 payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
@@ -494,9 +505,9 @@ export async function processRequest(id, { origin } = {}) {
         await tr.query("DELETE FROM submission_events WHERE submission_id = ANY($1::bigint[])", [ids]);
         await tr.query("DELETE FROM submissions WHERE id = ANY($1::bigint[])", [ids]);
       }
-      if (deliveredRefs.length) {
+      if (deliveredRefs.length || unknownRefs.length) {
         await tr.query("UPDATE rights_requests SET state = 'needs-person', reason = 'delivered', outcome = $2::jsonb WHERE id = $1",
-          [locked.id, JSON.stringify({ purged: ids.length, deliveredRefs })]);
+          [locked.id, JSON.stringify({ purged: ids.length, deliveredRefs, ...(unknownRefs.length ? { unknownRefs } : {}) })]);
         return { needsPerson: true };
       }
       /* The notice row is queued in this same transaction (its dedupe key makes the insert
