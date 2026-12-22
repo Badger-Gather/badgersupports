@@ -9,7 +9,7 @@ import { handle } from "../netlify/lib/router.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { useAdapter, many, q, one } from "../netlify/lib/db.mjs";
-import { deliverOnce, deliverDue, deliveriesSettled, runOutbox, deliveryCounts, MAX_WAIT_MINUTES, MAX_ATTEMPTS, spoilOutboxNote } from "../netlify/lib/deliver.mjs";
+import { deliverOnce, deliverDue, deliveriesSettled, runOutbox, deliveryCounts, MAX_WAIT_MINUTES, MAX_ATTEMPTS, spoilOutboxNote, OUTBOX_NOTE_MAX_AGE_MS } from "../netlify/lib/deliver.mjs";
 import { useBackup, workbookPlan, COLOURS } from "../netlify/lib/backup.mjs";
 import { noteSet, noteGet } from "../netlify/lib/published.mjs";
 
@@ -369,15 +369,26 @@ test("a submission landing while the next-due note is computed is not overwritte
 
 /* Q-1474 (T14-M14, lifetime): a "nothing due" note used to hold forever, so if one ever landed over
    work (or the world changed under it) every later scheduled run reported no work. An empty note
-   now carries when it was written and is trusted for at most an hour. */
+   now carries when it was written and is trusted for at most twenty-four hours (Q-2961). */
+test("the nothing-due note trust window is twenty-four hours", () => {
+  assert.equal(OUTBOX_NOTE_MAX_AGE_MS, 24 * 60 * 60_000);
+});
+
 test("a nothing-due note older than its lifetime no longer keeps the scheduled run asleep", async () => {
   const connect = fakeConnect();
   await waiting(1, { connect });
-  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString() });
+  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 25 * 60 * 60_000).toISOString() });
   const out = await runOutbox();
   assert.equal(out.woke, true, "the stale empty note is not trusted: the run checks the database");
   assert.equal(out.ingest.sent, 1, "and the waiting row is sent");
   assert.deepEqual(await runOutbox(), { woke: false }, "the fresh note the run leaves behind is trusted again");
+});
+
+test("a nothing-due note two hours old is still trusted and the run stays asleep", async () => {
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString() });
+  assert.deepEqual(await runOutbox(), { woke: false }, "inside the trust window the run does not wake the database");
 });
 
 test("P19-15: the receipt loop stops starting rows at the delivery budget", async () => {

@@ -257,9 +257,11 @@ async function backups(opts) {
 const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", connectConfig() && receiptSender() && "mail.rights", backupConfig() && "sheets.backup"].filter(Boolean);
 /* How long a "nothing due" note is trusted (T14-M14): an empty note used to hold forever, so one
    that landed over work — or under a world that changed — put every later scheduled run to sleep
-   indefinitely. An hour bounds it: past that, a scheduled run checks the database once and leaves
-   a fresh note behind. A note naming a due time is not bounded this way; its time is the bound. */
-export const OUTBOX_NOTE_MAX_AGE_MS = 60 * 60_000;
+   indefinitely. Twenty-four hours bounds it: past that, a scheduled run checks the database once
+   and leaves a fresh note behind. New mail spoils the note at once, so the bound is only the
+   backstop for a spoil that never landed. A note naming a due time is not bounded this way; its
+   time is the bound. */
+export const OUTBOX_NOTE_MAX_AGE_MS = 24 * 60 * 60_000;
 async function noteNextDue() {
   const kinds = activeKinds();
   /* The note is written only if it did not change while the database was being asked (T14-M14):
