@@ -552,8 +552,15 @@ async function applySwap(tokenRow) {
   const r = await one("SELECT * FROM rights_requests WHERE id = $1", [tokenRow.request_id]);
   if (!r || r.state !== "processing") return;
   const from = r.address, to = tokenRow.address;
-  const subs = await submissionsForAddress(from);
+  /* The address change, the notice's queueing and the request's completion commit in ONE
+   * transaction (PR #19, P19-25): as two, an interruption between them left the records
+   * under the new address with the request still processing, and a retry searched the old
+   * address and recorded changed: 0. The submissions are read on this transaction's own
+   * runner, so the count the outcome records is the count this transaction changed. The
+   * notice/completion pairing is PR #14, T14-39: no mail run can record the notice as
+   * sent against a request that does not yet show it queued. */
   await tx(async (tr) => {
+    const subs = await submissionsForAddress(from, tr);
     for (const sub of subs) {
       const answers = { ...(sub.answers || {}) };
       let changed = false;
@@ -562,11 +569,6 @@ async function applySwap(tokenRow) {
       }
       if (changed) await tr.query("UPDATE submissions SET answers = $2::jsonb WHERE id = $1", [sub.id, JSON.stringify(answers)]);
     }
-  });
-  /* Same atomic pairing as the access branch (PR #14, T14-39): the notice's queueing and
-   * the request's transition commit together, so no mail run can record the notice as
-   * sent against a request that does not yet show it queued. */
-  await tx(async (tr) => {
     await insertMail(noticeMail(r, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
       [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed: subs.length })]);

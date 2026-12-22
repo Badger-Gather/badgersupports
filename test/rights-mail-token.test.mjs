@@ -140,6 +140,29 @@ test("T14-38: a swap link is not spent when the swap it authorises fails, and th
   assert.equal(done.state, "done");
 });
 
+test("P19-25: a swap whose completion fails leaves the records under the old address, and the retry changes them once", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seedSubmission();
+  const req = await seedRequest({ kind: "correction", outcome: { swap: "awaiting", newAddress: "avery.new@example.org" } });
+  const raw = b64u(crypto.randomBytes(24));
+  await q("INSERT INTO rights_tokens (token_hash, purpose, address, request_id, expires_at) VALUES ($1, 'swap', $2, $3, now() + interval '1 day')",
+    [sha256(raw), "avery.new@example.org", req.id]);
+  await q(`CREATE OR REPLACE FUNCTION q1485_fail_req2() RETURNS trigger AS $fn$ BEGIN RAISE EXCEPTION 'injected swap completion failure'; END; $fn$ LANGUAGE plpgsql`);
+  await q(`CREATE TRIGGER q1485_fail_req2 BEFORE UPDATE ON rights_requests FOR EACH ROW EXECUTE FUNCTION q1485_fail_req2()`);
+  await assert.rejects(() => exchange(raw, { origin: ORIGIN }), /injected swap completion failure/);
+  const mid = (await one("SELECT answers FROM submissions WHERE id = $1", [sub.id])).answers;
+  assert.equal(mid.email, "avery@example.org", "the address change rolled back with the failed completion");
+  await q("DROP TRIGGER q1485_fail_req2 ON rights_requests");
+  const out = await exchange(raw, { origin: ORIGIN });
+  assert.equal(out?.kind, "swap");
+  const after = await one("SELECT answers FROM submissions WHERE id = $1", [sub.id]);
+  assert.equal(after.answers.email, "avery.new@example.org");
+  const done = await one("SELECT state, outcome FROM rights_requests WHERE id = $1", [req.id]);
+  assert.equal(done.state, "done");
+  assert.equal(done.outcome.changed, 1, "the retry records the change it actually made, not zero");
+});
+
 test("T14-38: a verify link is not spent when creating its session fails, and the retry succeeds", async () => {
   await freshServer();
   useConnect(null);
