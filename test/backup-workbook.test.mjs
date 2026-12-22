@@ -133,3 +133,13 @@ test("P19-1: an excluded question keeps its physical column, so later answers st
   const meta = tab.developerMetadata.find((m) => m.metadataKey === "bss.backup.columns");
   assert.deepEqual(JSON.parse(meta.metadataValue).slice(0, 3), ["commitments", "comments", "ghost_q"], "the stored layout keeps the excluded ids in place");
 });
+
+test("P19-13: the Dashboard's failed count includes parked (stuck) rows", async () => {
+  await freshServer();
+  const key = "workshop-request";
+  const sub = (await q("INSERT INTO submissions (ref, form_key, form_version, idem_key, answers, anonymous) VALUES ('REF-PARKED', $1, 1, 'p19-13-fixture', '{}'::jsonb, false) RETURNING id", [key])).rows[0];
+  await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state) VALUES ('connect.ingest', $1, 'p19-13-parked', 'stuck')", [sub.id]);
+  const plan = await workbookPlan({ now: new Date("2026-06-01T12:00:00Z") });
+  const line = plan.dashboard.find((r) => r[0] === serverContent().forms[key].title);
+  assert.equal(line[7], 1, "a parked row counts as failed to reach Connect on the Dashboard");
+});

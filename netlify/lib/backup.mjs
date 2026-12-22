@@ -74,7 +74,7 @@ export async function workbookPlan({ now = new Date() } = {}) {
             max(received_at) AS latest
        FROM submissions WHERE status <> 'spam' GROUP BY form_key`)).map((r) => [r.form_key, r]));
   const delivery = Object.fromEntries((await many(
-    `SELECT s.form_key, count(*) FILTER (WHERE o.state = 'pending')::int AS waiting, count(*) FILTER (WHERE o.state = 'failed')::int AS failed
+    `SELECT s.form_key, count(*) FILTER (WHERE o.state = 'pending')::int AS waiting, count(*) FILTER (WHERE o.state IN ('failed', 'stuck'))::int AS failed
        FROM outbox o JOIN submissions s ON s.id = o.submission_id WHERE o.kind = 'connect.ingest' GROUP BY s.form_key`)).map((r) => [r.form_key, r]));
   const state = Object.fromEntries((await many("SELECT form_key, state FROM form_state")).map((r) => [r.form_key, r.state]));
   const settingsRows = Object.fromEntries((await many("SELECT form_key, version, settings FROM form_settings")).map((r) => [r.form_key, r]));
