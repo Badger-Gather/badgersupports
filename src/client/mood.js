@@ -49,6 +49,10 @@ if (form && out) {
      of the answer it celebrates, and a save that fails gets no show.
      Reduced motion: no canvas is made at all — the tap, the count and the reply work exactly the same. */
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* The site's own Reduce motion choice counts too (P18-21): the Accessibility
+     panel marks it as the a11y-motion class on the root, the same signal
+     popup.js reads, so either source stops the show. */
+  const motionReduced = () => reduceMotion.matches || document.documentElement.classList.contains("a11y-motion");
   const WHITE = "#ffffff";
   const BLACK = "#000000";
 
@@ -317,13 +321,18 @@ if (form && out) {
       if (stopped) return;
       stopped = true;
       reduceMotion.removeEventListener("change", onMotionChange);
+      classWatch.disconnect();
       env.canvas.remove();
     }
-    function onMotionChange() { if (reduceMotion.matches) endShow(); }
+    function onMotionChange() { if (motionReduced()) endShow(); }
     reduceMotion.addEventListener("change", onMotionChange);
+    /* The site setting can flip mid-show without a media change: watch the
+       root's class for it the same way. */
+    const classWatch = new MutationObserver(onMotionChange);
+    classWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     (function frame(now) {
       if (stopped) return;
-      if (reduceMotion.matches) { endShow(); return; }
+      if (motionReduced()) { endShow(); return; }
       const age = now - start;
       const dt = Math.min(Math.max(now - last, 0), 50) / 16.667;
       last = now;
@@ -353,7 +362,7 @@ if (form && out) {
   }
 
   function confettiBurst(btn) {
-    if (reduceMotion.matches) return;
+    if (motionReduced()) return;
     const section = btn.closest(".mood");
     if (!section || !section.getClientRects().length) return;
     const srect = section.getBoundingClientRect();
@@ -445,11 +454,14 @@ if (form && out) {
       li.append(label, bar, n);
       ul.append(li);
     }
-    /* The line after a tap names the peer support groups; when the check-in's set carries
-       their address, the line is the link (WF89-54), in the same words. */
+    /* The line after a tap names the peer support groups. The line is a statement, so it
+       stands as plain words; the words the set names as its link are the link to the
+       groups' page (WF89-54), in the line's own words — the whole line is never the link. */
     const after = document.createElement("p");
-    if (body.afterHref) { const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.after }); after.append(a); }
-    else after.textContent = body.after;
+    if (body.afterParts?.link && body.afterHref) {
+      const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.afterParts.link });
+      after.append(body.afterParts.before, a, body.afterParts.rest);
+    } else after.textContent = body.after;
     out.replaceChildren(msg, head, ul, after);
     out.hidden = false;
     out.focus();

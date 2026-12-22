@@ -81,3 +81,39 @@ test("an invalid Connect reply with no kept copy reads as unavailable and stores
   assert.equal(served.state, "unavailable");
   assert.equal(await noteGet("public-alumni-history"), null);
 });
+
+test("P19-41: an empty alumni answer is held between draws inside the window", async () => {
+  useStore(memoryStore());
+  forgetAlumni(); reply = { schema: "bss.alumni-history/1", groups: [] }; down = false; calls = 0;
+  const first = await alumniNow({ enabled: true });
+  assert.equal(first.state, "empty");
+  const second = await alumniNow({ enabled: true });
+  assert.equal(second.state, "empty");
+  assert.equal(calls, 1, "the second draw inside the window did not ask Connect again");
+});
+
+test("P19-41: a failed alumni read is held between draws inside the window", async () => {
+  useStore(memoryStore());
+  forgetAlumni(); reply = null; down = true; calls = 0;
+  const first = await alumniNow({ enabled: true });
+  assert.equal(first.state, "unavailable");
+  const second = await alumniNow({ enabled: true });
+  assert.equal(second.state, "unavailable");
+  assert.equal(calls, 1, "the second draw inside the window did not retry Connect");
+  down = false;
+});
+
+test("P19-12: a read superseded by a refresh while in flight is discarded, not held or persisted", async () => {
+  useStore(memoryStore());
+  forgetAlumni(); reply = record("m25-a", "p1", "River Example"); down = false; calls = 0; delayMs = 50;
+  const inflight = alumniNow({ enabled: true });
+  forgetAlumni(); // the refresh lands while the read is in flight
+  const served = await inflight;
+  delayMs = 0;
+  assert.equal(served.value.revision, "m25-a", "the draw that started the read still gets its answer");
+  assert.equal(await noteGet("public-alumni-history"), null, "the superseded read wrote nothing to the store");
+  const before = calls;
+  await alumniNow({ enabled: true });
+  assert.ok(calls > before, "the next draw reads again: the superseded read was not held");
+  assert.equal((await noteGet("public-alumni-history"))?.revision, "m25-a", "the fresh read persists as usual");
+});

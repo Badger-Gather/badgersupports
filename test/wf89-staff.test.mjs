@@ -10,7 +10,7 @@ import { freshServer } from "./helpers.mjs";
 import { q, one } from "../netlify/lib/db.mjs";
 import { deliveryCounts } from "../netlify/lib/deliver.mjs";
 import { formsFor } from "../netlify/lib/answers.mjs";
-import { recordMood } from "../netlify/lib/mood.mjs";
+import { recordMood, afterParts } from "../netlify/lib/mood.mjs";
 import { returnPath } from "../netlify/lib/staff.mjs";
 import { publishRevision, listRevisions, currentRevision } from "../netlify/lib/published.mjs";
 import { saveEdit, editEntry } from "../netlify/lib/edits.mjs";
@@ -71,6 +71,15 @@ test("WF89-54: a mood tap answers with the after line's link; the build's set ca
   const r = await recordMood(cfg.moods[0].id, new Date(), cfg);
   assert.equal(r.after, cfg.after);
   assert.equal(r.afterHref, "/join/peer-support-groups/");
+  assert.deepEqual(r.afterParts, { before: "", link: "Peer support groups", rest: " are entirely drop-in. No sign-up, no commitment, come alone or bring a friend!" });
+  assert.equal(r.afterParts.before + r.afterParts.link + r.afterParts.rest, cfg.after, "the split keeps the line's words exactly");
+});
+
+test("WF89-54: a set whose named link words are not in its line answers with the plain line and no link", () => {
+  const cfg = JSON.parse(read("content/widgets/mood.json"));
+  assert.deepEqual(afterParts({ ...cfg, afterLink: "Words the line does not hold" }), { before: cfg.after, link: null, rest: "" });
+  assert.deepEqual(afterParts({ ...cfg, afterLink: undefined }), { before: cfg.after, link: null, rest: "" });
+  assert.deepEqual(afterParts({ ...cfg, afterHref: null }), { before: cfg.after, link: null, rest: "" });
 });
 
 test("WF89-18: the mood client keeps one count per visit in session state", () => {
@@ -196,7 +205,7 @@ test("Q-1407: a delivery-detail response lands only in the dialog opening that a
 
 test("Q-1409: a page card carries its own actions without opening Sections, and a numeric feeling label gets an id the server accepts", () => {
   const src = read("src/client/staff.js");
-  assert.match(src, /side\.length && el\("div", \{ className: "staff-actions" \}, \.\.\.side\)/, "the card renders its page actions in its own actions row");
+  assert.match(src, /side\.length \? el\("div", \{ className: "staff-actions" \}, \.\.\.side\) : null/, "the card renders its page actions in its own actions row, and nothing when it has none (Q-2557)");
   assert.ok(!src.includes("sections.attach"), "opening Sections no longer inserts the page actions");
   assert.ok(!src.includes("attach(nodes, drawer)"), "the sections box no longer takes the card's actions and drawer in");
   const slug = src.slice(src.indexOf("const moodSlug"), src.indexOf("function collectMood"));
@@ -207,6 +216,10 @@ test("Q-1409: a page card carries its own actions without opening Sections, and 
 test("Q-1413: the retained page keeps no console dialogs, the console module load is bounded, and a timed-out body read counts as failed", () => {
   const src = read("src/client/staff-signin.js");
   assert.match(src, /document\.querySelectorAll\("dialog\.staff-dialog, \[data-edit-ui\]"\)\.forEach\(\(n\) => n\.remove\(\)\)/, "pagehide removes the console's body-level dialogs and edit layer");
+  assert.match(src, /const exit = document\.querySelector\("\[data-safety-exit\]"\);\s*if \(exit && exit\.closest\("\[data-edit-ui\]"\)\) document\.body\.append\(exit\);/, "the Safety Exit is put back on the body before the edit layer comes off (P18-36)");
+  assert.match(src, /import\("\/api\/staff\/client\/edit\.js"\)\.then\(\(m\) => m\.remount\?\.\(\)\)/, "a restored page asks the edit module to remount (P18-37)");
+  const editSrc = read("src/client/edit.js");
+  assert.match(editSrc, /export async function remount\(\) \{\s*if \(!document\.querySelector\("\[data-edit-ui\]"\)\) await start\(\);\s*\}/, "the edit module exposes a guarded remount (P18-37)");
   const mount = src.slice(src.indexOf("async function mountConsole"), src.indexOf("async function check"));
   assert.match(mount, /Promise\.race\(\[\s*import\("\/api\/staff\/client\/staff\.js"\),/, "the module load races a deadline");
   assert.match(mount, /limit\.signal\.addEventListener\("abort"/, "the deadline's abort settles the race");

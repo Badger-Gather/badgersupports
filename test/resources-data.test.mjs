@@ -80,6 +80,16 @@ test("a changed catalogue key re-renders at once, inside the window", async () =
   assert.match(r.cards, /Changed Under A New Key/, "the key, not the clock, governs the held answer");
 });
 
+test("Q-2676: a published revision change re-renders at once, inside the window", async () => {
+  const store = memoryStore();
+  useStore(store);
+  const first = await resourcesDataNow({ today: "2026-11-03", now: T0 });
+  await store.set("current", { schema: "bss.revision/1", n: 2, at: "2026-11-03T00:00:00.000Z", by: "test", stamp: 1, edits: {}, structure: null });
+  const second = await resourcesDataNow({ today: "2026-11-03", now: T0 + 1_000 });
+  assert.notEqual(second, first, "the held answer is not served after the published revision changes");
+  assert.equal(second.schema, first.schema);
+});
+
 test("the client parses either payload shape", () => {
   const client = fs.readFileSync(path.join(ROOT, "src", "client", "resources.js"), "utf8");
   assert.match(client, /Array\.isArray\(got\.cards\) \? got\.cards\.join\(""\) : String\(got\.cards \|\| ""\)/, "the joined string and the build file's list both parse");

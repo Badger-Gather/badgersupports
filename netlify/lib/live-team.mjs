@@ -267,6 +267,10 @@ export async function refreshTeamPhoto(id, version = null) {
     const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
     /* A removal landed while this read was in flight: the fill was not kept (T14-MF8/DS-14). */
     if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return "gone"; }
+    /* The refreshed photo was not stored for any other reason — the store refused
+       the fill — so the refresh failed (P19-24): the door must not report success
+       while this site still keeps the old copy, or none. */
+    if (!keptFill) return "bad";
   }
   else if (got.outcome === "gone") {
     /* A drop that fails is its own outcome, never folded into "gone" (T14-MF7/DS-24):

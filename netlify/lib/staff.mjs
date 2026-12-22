@@ -256,7 +256,12 @@ function rememberDead(hash) {
    current scopes under the same guard; if that also loses, the scopes narrowed against the
    freshest read are what this request returns, and the next check settles the row. Returns
    the scopes in force, or null when the session is over (Connect says the person is no
-   longer active, the narrowed scopes are empty, or the row is gone). */
+   longer active, the narrowed scopes are empty, or the row is gone).
+   Invariant: every read that feeds this guard takes checked_at cast to text.
+   The column is stamped at microsecond precision and
+   the pg-family drivers return a JS Date at millisecond precision, so a snapshot read
+   the ordinary way could never match the row it came from and the guarded write would
+   silently miss; the text form round-trips the stored value exactly. */
 async function writeStatusScopes(hash, snapshot, baseScopes, note) {
   let scopes = note.active ? narrower(baseScopes, note.scopes) : [];
   let seen = snapshot;
@@ -270,7 +275,7 @@ async function writeStatusScopes(hash, snapshot, baseScopes, note) {
                         WHERE id_hash = $1 AND checked_at IS NOT DISTINCT FROM $4::timestamptz`,
       [hash, JSON.stringify(scopes), note.name, seen]);
     if (r.rowCount) return scopes;
-    const fresh = await one("SELECT scopes, checked_at FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()", [hash]);
+    const fresh = await one("SELECT scopes, checked_at::text AS checked_at FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()", [hash]);
     if (!fresh) return null;
     base = fresh.scopes; seen = fresh.checked_at;
     scopes = note.active ? narrower(base, note.scopes) : [];
@@ -287,7 +292,7 @@ export async function sessionFrom(req) {
   if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
   const hash = sha256Hex(id);
   if ((deadSessions.get(hash) || 0) > Date.now()) return null;
-  const row = await one(`SELECT sub, name, scopes, method, checked_at, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
+  const row = await one(`SELECT sub, name, scopes, method, checked_at::text AS checked_at, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
                            extract(epoch FROM now() - created_at)::float8 / 60 AS read_minutes,
                            extract(epoch FROM now() - coalesce(seen_at, created_at))::float8 / 60 AS idle_age,
                            extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
@@ -340,7 +345,7 @@ export async function sessionFrom(req) {
 export async function publishCheck(req, who) {
   const id = readCookies(req)[names(req).session];
   const hash = id ? sha256Hex(id) : "";
-  const row = hash ? await one(`SELECT sub, scopes, method, checked_at,
+  const row = hash ? await one(`SELECT sub, scopes, method, checked_at::text AS checked_at,
                                    extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
                                    extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
                               FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]) : null;

@@ -72,7 +72,10 @@ const snum = (fs, n) => { const v = first(fs, n); return v == null ? null : Numb
 function tripDescriptor(buf) {
   if (!buf) return {};
   const fs = fields(buf);
-  return { tripId: str(fs, 1), routeId: str(fs, 5), dir: num(fs, 6), relationship: num(fs, 4) };
+  /* startDate (field 3, YYYYMMDD) names the service day the trip runs on: two
+     service days can carry the same trip id, and their updates must not be
+     applied to each other's departures (P19-31). */
+  return { tripId: str(fs, 1), routeId: str(fs, 5), dir: num(fs, 6), relationship: num(fs, 4), startDate: str(fs, 3) };
 }
 
 function stopTimeEvent(buf) {

@@ -33,7 +33,7 @@ import crypto from "node:crypto";
 import { q, many, one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
-import { noteGet, noteSet, spoilOutboxNote } from "./published.mjs";
+import { noteGet, noteSet, noteGetEntry, noteSetEntry, spoilOutboxNote } from "./published.mjs";
 import { guardEpisode } from "./db-awake-guard.mjs";
 export { spoilOutboxNote };
 import { backupConfig, writeBackup } from "./backup.mjs";
@@ -180,8 +180,13 @@ async function receipts(cfg, opts) {
   if (!sender) return { sent: 0, failed: 0, configured: false };
   await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.receipt' AND state = 'held' AND hold_reason = 'sender-unverified'");
   const { token, rows } = await claim("mail.receipt", opts);
+  /* The receipt loop is bounded by the same delivery budget as the ingest loop
+     (P19-15): rows not started inside the budget stay claimed only until the claim
+     runs out and are taken by the next run, never held past the invocation's life. */
+  const deadline = Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
+    if (Date.now() >= deadline) break;
     if (row.anonymous || !row.answers?.email) {
       await q("UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2", [row.outbox_id, token]);
       continue;
@@ -252,9 +257,11 @@ async function backups(opts) {
 const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", connectConfig() && receiptSender() && "mail.rights", backupConfig() && "sheets.backup"].filter(Boolean);
 /* How long a "nothing due" note is trusted (T14-M14): an empty note used to hold forever, so one
    that landed over work — or under a world that changed — put every later scheduled run to sleep
-   indefinitely. An hour bounds it: past that, a scheduled run checks the database once and leaves
-   a fresh note behind. A note naming a due time is not bounded this way; its time is the bound. */
-export const OUTBOX_NOTE_MAX_AGE_MS = 60 * 60_000;
+   indefinitely. Twenty-four hours bounds it: past that, a scheduled run checks the database once
+   and leaves a fresh note behind. New mail spoils the note at once, so the bound is only the
+   backstop for a spoil that never landed. A note naming a due time is not bounded this way; its
+   time is the bound. */
+export const OUTBOX_NOTE_MAX_AGE_MS = 24 * 60 * 60_000;
 async function noteNextDue() {
   const kinds = activeKinds();
   /* The note is written only if it did not change while the database was being asked (T14-M14):
@@ -264,12 +271,17 @@ async function noteNextDue() {
      keeps changing is left as its newest writer wrote it — the scheduled run trusts a spoiled
      note (at: 0) and wakes, which is the safe direction. */
   for (let attempt = 0; attempt < 3; attempt++) {
-    const before = await noteGet("outbox-next").catch(() => undefined);
+    const before = await noteGetEntry("outbox-next").catch(() => undefined);
     const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
-    const after = await noteGet("outbox-next").catch(() => undefined);
-    if (JSON.stringify(before ?? null) !== JSON.stringify(after ?? null)) continue;
-    await noteSet("outbox-next", { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() }).catch(() => {});
-    return;
+    const after = await noteGetEntry("outbox-next").catch(() => undefined);
+    if (JSON.stringify(before?.value ?? null) !== JSON.stringify(after?.value ?? null)) continue;
+    const value = { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() };
+    if (after === undefined) { await noteSet("outbox-next", value).catch(() => {}); return; }
+    /* The write itself is conditional on the copy just read (P19-16): a spoil landing
+       between that read and this write refuses the write instead of being overwritten
+       by the stale note, and the loop recomputes from the newer state. */
+    const res = await noteSetEntry("outbox-next", value, after ? { onlyIfMatch: after.etag, expected: after.value } : { onlyIfNew: true }).catch(() => null);
+    if (res?.modified) return;
   }
 }
 
@@ -300,13 +312,17 @@ async function run({ limit, force, forms }) {
     const receiptsR = await receipts(cfg, { limit, force, forms });
     const notifiesR = await notifies(cfg, { limit, force, forms });
     const backupR = await backups({ limit, force, forms });
-    const rightsR = await deliverRightsMail({ limit, force: true });
-    const parts = [r, receiptsR, notifiesR, backupR, rightsR];
+    /* The rights-mail queue is global, not a form: a form-scoped retry (forms given)
+       never forces it out of back-off and never sees its totals. Only an unscoped
+       run (forms null) carries it, as before. */
+    const rightsR = forms === null ? await deliverRightsMail({ limit, force: true }) : null;
+    const parts = [r, receiptsR, notifiesR, backupR, ...(rightsR ? [rightsR] : [])];
     return {
       sent: parts.reduce((n, p) => n + (p.sent || 0), 0),
       failed: parts.reduce((n, p) => n + (p.failed || 0), 0),
       configured: true,
-      ingest: r, receipts: receiptsR, notifies: notifiesR, backup: backupR, rightsMail: rightsR,
+      ingest: r, receipts: receiptsR, notifies: notifiesR, backup: backupR,
+      ...(rightsR ? { rightsMail: rightsR } : {}),
     };
   } finally {
     // Even a failed run rewrites when work is next due, so the scheduled run's note never

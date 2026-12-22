@@ -46,7 +46,7 @@ const EVENTS = {
 const uwRows = JSON.parse(fs.readFileSync(new URL("./fixtures/campus-uw.json", import.meta.url), "utf8"));
 const unionXml = fs.readFileSync(new URL("./fixtures/campus-union.xml", import.meta.url), "utf8");
 
-function cfg({ campusDown = false } = {}) {
+function cfg({ campusDown = false, unionDown = false } = {}) {
   return {
     url: "https://connect.test", keyId: "test-key", secret: "x".repeat(40),
     fetch: async (url, init) => {
@@ -57,6 +57,7 @@ function cfg({ campusDown = false } = {}) {
         return { json: async () => replies[action] || { ok: false, error: "Unknown action." } };
       }
       if (campusDown) throw new Error("campus feeds down");
+      if (unionDown && u.includes("union.wisc.edu")) throw new Error("union feed down");
       if (u.includes("today.wisc.edu")) return { ok: true, json: async () => uwRows };
       if (u.includes("union.wisc.edu")) return { ok: true, text: async () => unionXml };
       throw new Error(`unexpected fetch ${u}`);
@@ -73,6 +74,18 @@ test("the success branch's shown count is the final list, Badger events included
   const built = builtCampus(serverDir);
   assert.ok(built.events.some((e) => e.badger), "the final list includes a Badger event, so the count can differ from the feeds' own");
   assert.equal(report.campus.shown, built.events.length, `shown ${report.campus.shown} vs final list ${built.events.length}`);
+});
+
+test("Q-2677: a one-feed-failed build preserves the partial flag on its campus data", async () => {
+  const out = path.join(ROOT, "local", "test-build-q2677-partial");
+  const serverDir = path.join(out, "_server");
+  await build({ production: true, feedRules: RULES, connectConfig: cfg({ unionDown: true }), out, serverDir, media: false, today: "2026-10-20", log: () => {} });
+  const built = builtCampus(serverDir);
+  assert.equal(built.partial, true, "the partial status from fetchCampusEvents reaches the built campus data");
+  assert.equal(built.stale, false);
+  const out2 = path.join(ROOT, "local", "test-build-q2677-complete");
+  await build({ production: true, feedRules: RULES, connectConfig: cfg(), out: out2, serverDir: path.join(out2, "_server"), media: false, today: "2026-10-20", log: () => {} });
+  assert.equal(builtCampus(path.join(out2, "_server")).partial, false, "a complete read carries partial: false");
 });
 
 test("the fallback branch's shown count is the final list, after the window filter", async () => {

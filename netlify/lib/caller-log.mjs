@@ -119,7 +119,18 @@ async function writeDoc(s, docKey, doc, etag) {
   return !r || r.modified !== false;
 }
 
-async function flush(s, slot, t) {
+/* Flushes of one slot run one at a time, in the order they were asked for (P19-14):
+   two flushes of the same slot at once would each read the same pending count and
+   the same hour document, and the later write would silently drop the earlier one's
+   records. Each new flush chains behind the slot's last one and re-reads both when
+   its turn comes. */
+function flush(s, slot, t) {
+  const run = (slot.flushChain || Promise.resolve()).then(() => flushNow(s, slot, t));
+  slot.flushChain = run.catch(() => {});
+  return run;
+}
+
+async function flushNow(s, slot, t) {
   const docKey = hourKey(slot.entry.lastAtMs);
   for (let attempt = 0; attempt < 3 && slot.pending > 0; attempt++) {
     const pending = slot.pending;

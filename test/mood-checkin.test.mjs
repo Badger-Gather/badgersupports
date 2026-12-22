@@ -73,7 +73,10 @@ test("the block draws each feeling as its emoji over its word, naming its colour
 test("Q-1419: the mood celebration stops the moment reduced motion is enabled", () => {
   const src = fs.readFileSync(path.join(ROOT, "src/client/mood.js"), "utf8");
   assert.match(src, /reduceMotion\.addEventListener\("change", onMotionChange\)/, "the show listens for the setting flipping mid-show");
-  assert.match(src, /function onMotionChange\(\) \{ if \(reduceMotion\.matches\) endShow\(\); \}/, "and ends the show when the flip asks for less motion");
-  assert.match(src, /if \(reduceMotion\.matches\) \{ endShow\(\); return; \}/, "the frame loop re-checks the flag before every frame");
+  assert.match(src, /function onMotionChange\(\) \{ if \(motionReduced\(\)\) endShow\(\); \}/, "and ends the show when the flip asks for less motion");
+  assert.match(src, /if \(motionReduced\(\)\) \{ endShow\(\); return; \}/, "the frame loop re-checks the flag before every frame");
+  assert.match(src, /const motionReduced = \(\) => reduceMotion\.matches \|\| document\.documentElement\.classList\.contains\("a11y-motion"\)/, "the site's own Reduce motion setting counts too (P18-21)");
+  assert.match(src, /function confettiBurst\(btn\) \{\s*if \(motionReduced\(\)\) return;/, "no show starts while the site setting asks for reduced motion (P18-21)");
+  assert.match(src, /new MutationObserver\(onMotionChange\)/, "a mid-show flip of the site setting ends the show (P18-21)");
   assert.match(src, /setTimeout\(endShow, show\.life \+ 600\)/, "the backstop timer ends the show through the same cleanup");
 });

@@ -60,6 +60,8 @@ test("a workshop preview that is missing a part fails the build instead of showi
   assert.deepEqual(workshopProblems({ id: "b", items: [ok] }), []);
   assert.ok(workshopProblems({ id: "b", items: [{ ...ok, activity: { kind: "bingo", cells: ["x"], win: "line" } }] }).some((x) => /nine squares/.test(x)));
   assert.ok(workshopProblems({ id: "b", items: [ok, ok] }).some((x) => /duplicate id/.test(x)));
+  assert.ok(workshopProblems({ id: "b", items: [{ ...ok, id: "w-demo" }, { ...ok, id: "w-demo-h" }] }).some((x) => /generated id w-demo-h collides/.test(x)), "Q-2566: one workshop's heading id must not be another's article id");
+  assert.deepEqual(workshopProblems({ id: "b", items: [{ ...ok, id: "w-demo" }, { ...ok, id: "w-other" }] }), [], "Q-2566: distinct generated ids pass");
   assert.ok(workshopProblems({ id: "b", items: [{ ...ok, activity: { kind: "quiz" } }] }).some((x) => /activity kind/.test(x)));
   const step = (tones) => ({ id: "s-a", scenario: "S", question: "Q", options: tones.map((tone, i) => ({ id: `o-${i}`, text: "x", verdict: "v", tone })) });
   const scenes = (steps) => ({ ...ok, activity: { kind: "scenarios", prompt: "P", steps } });

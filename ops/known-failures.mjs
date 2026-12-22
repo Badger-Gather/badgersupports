@@ -153,10 +153,12 @@ for (const ev of unknown) console.log(`NEW FAILURE: ${ev.text}`);
 for (const e of stale)
   console.log(`STALE [${e.id}] — no longer failing; remove this entry from ${path.relative(ROOT, listPath)}`);
 
+let newCount = unknown.length;
 if (checkExit !== null && Number(checkExit) !== 0 && events.length === 0) {
   console.log(`NEW FAILURE: the check run exited ${checkExit} but named no failure — a run with no verdict did not pass.`);
+  newCount++;
 }
-console.log(`known-failures report: ${events.length} failure(s) named, ${unknown.length} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — reported only; this report never fails the job`);
+console.log(`known-failures report: ${events.length} failure(s) named, ${newCount} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — reported only; this report never fails the job`);
 /* End through finish() (Q-1460, DS-30): the report is long and its summary line
  * is the verdict other gates read; a bare process.exit() can drop whatever a
  * pipe has not yet taken, the summary included. */

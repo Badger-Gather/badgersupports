@@ -42,6 +42,16 @@ test("every published room has its own page: one h1, the address, a map, the ste
   }
 });
 
+test("Q-2571: inside .places-cols the phone ticket rules win over the fixed stub column", () => {
+  const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
+  const scoped = css.indexOf(".places-cols .ticket-link { grid-template-columns: minmax(0, 1fr) 6.5rem; }");
+  assert.ok(scoped > -1, "the scoped fixed-stub rule stands");
+  const at480 = css.indexOf("@media (max-width: 480px) { .places-cols .ticket-link { grid-template-columns: minmax(0, 1fr) max-content; } }");
+  const at379 = css.indexOf("@media (max-width: 379px) { .places-cols .ticket-link { grid-template-columns: minmax(0, 1fr); } }");
+  assert.ok(at480 > scoped, "at phone width the stub shrinks to its word, as the plain ticket rule does");
+  assert.ok(at379 > scoped, "at the narrowest width the stub stacks under the name, as the plain ticket rule does");
+});
+
 test("the old live addresses redirect to the new room pages", () => {
   const redirects = read("_redirects");
   assert.match(redirects, /^\/operations\/directions\/sac-caucus\s+\/directions\/sac-caucus\/\s+301$/m);

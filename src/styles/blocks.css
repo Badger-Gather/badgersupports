@@ -988,6 +988,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .places-cols .ticket-link { grid-template-columns: minmax(0, 1fr) 6.5rem; }
 .places-cols .ticket-where { line-height: 1.4; min-height: 2.8em; }
 .places-cols .ticket-name { font-size: 1.1rem; }
+/* The phone stacking for tickets must win inside .places-cols too: the scoped rule
+   above outranks the plain .ticket-link phone rules, so without these the fixed
+   6.5rem stub column survives on a phone instead of shrinking, then stacking. */
+@media (max-width: 480px) { .places-cols .ticket-link { grid-template-columns: minmax(0, 1fr) max-content; } }
+@media (max-width: 379px) { .places-cols .ticket-link { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) {
   .places-cols { grid-template-columns: minmax(0, 1fr); }
   .places-cols .tickets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
@@ -1340,9 +1345,17 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(3) .go { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-tint: var(--craft-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(4) .go { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-tint: var(--peer-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] { padding-top: 0; }
-[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { max-width: var(--measure); }
+/* The note as one composed piece (owner, 7 Dec 2026: the panel stood far larger than
+   its contents): the words keep their measure and stand at the left, the pill stands
+   at the right, and the two centre on each other, so the panel is one row high and
+   no field of it stands empty. On a phone the row stacks, the pill under the words. */
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { display: flex; align-items: center; gap: var(--s3) var(--s6); }
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body p { margin-bottom: 0; }
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .more-links { margin: 0 0 0 auto; flex: none; }
 @media (max-width: 700px) {
   [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links { grid-template-columns: minmax(0, 1fr); }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { flex-direction: column; align-items: flex-start; }
+  [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .more-links { margin-left: 0; }
 }
 
 /* ============ event cards: Connect's event card, so the two read as one family ============
@@ -2486,7 +2499,8 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .res-photo { border-radius: var(--r-card); overflow: hidden; }
 .res-more-row { display: flex; justify-content: center; margin-top: var(--s4); }
 .res-more-row[hidden] { display: none; }
-.res-count:focus { outline: none; }
+.res-count:focus { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.res-count:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; text-decoration: none; }
 /* Topic colours (preview, 23 Nov 2026; colouring revised the same day): a card, the dialog
    it opens, and its topic button name the same primary category, and the colour is carried
    the same way in all three places — a dot in the topic's deep shade beside the topic's
@@ -3309,7 +3323,8 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .res-photo { border-radius: var(--r-card); overflow: hidden; }
 .res-more-row { display: flex; justify-content: center; margin-top: var(--s4); }
 .res-more-row[hidden] { display: none; }
-.res-count:focus { outline: none; }
+.res-count:focus { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.res-count:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; text-decoration: none; }
 /* Topic colours (preview, 23 Nov 2026; colouring revised the same day): a card, the dialog
    it opens, and its topic button name the same primary category, and the colour is carried
    the same way in all three places — a dot in the topic's deep shade beside the topic's

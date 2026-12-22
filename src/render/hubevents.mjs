@@ -84,6 +84,10 @@ export function hubEventProblems(ev, { media = null, places = null, production =
   const section = (s, at, photoMax) => {
     if (s === undefined || s === null) return;
     if (typeof s !== "object") { out.push(`${at}: a section is a record`); return; }
+    /* A present section with no title is refused: hubEventPages draws a section only
+       when it has a title, so an untitled one would pass validation and silently
+       disappear from the page. */
+    if (!String(s.title || "").trim()) out.push(`${at}: needs a title`);
     if (String(s.title || "").length > EVENT_LIMITS.sectionTitle) out.push(`${at}: its title is at most ${EVENT_LIMITS.sectionTitle} characters`);
     if (s.body !== undefined && !words(s.body, 4, EVENT_LIMITS.paragraph)) out.push(`${at}: at most 4 paragraphs`);
     if (s.photos !== undefined) photoList(s.photos, photoMax, { media, production }, `${at} photos`, out);

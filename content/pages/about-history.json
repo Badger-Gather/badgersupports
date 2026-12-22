@@ -12,6 +12,11 @@
       "type": "pagehead",
       "title": "History of Badger Supports",
       "lead": "Badger Supports began with students who wanted a stronger sense of community at UW–Madison. Student teams have built it ever since, with University Health Services and fellow campus organizations alongside.",
+      "photos": [
+        "m-craft-table",
+        "m-peer-group-cards",
+        "m-openhouse-counter"
+      ],
       "links": [
         {
           "label": "Back to About Badger Supports",
@@ -26,20 +31,6 @@
       "type": "chapter",
       "anchor": "chapter-2019",
       "title": "2019–2021",
-      "jump": [
-        {
-          "label": "2019–2021",
-          "href": "#chapter-2019"
-        },
-        {
-          "label": "2025",
-          "href": "#chapter-2025"
-        },
-        {
-          "label": "2026",
-          "href": "#chapter-2026"
-        }
-      ],
       "items": [
         {
           "label": "Student-led beginnings",
@@ -197,8 +188,7 @@
       "anchor": "today",
       "title": "Today — Supporting fellow Badgers",
       "body": [
-        "Today, Badger Supports brings students together through conversation, creativity, and learning. Its programs continue to grow through student ideas, feedback, and relationships across campus.",
-        "Every generation of students has contributed to this work. Whether you come to a group, make something at a craft night, request a workshop, or join our team, there is a place to take part."
+        "Today, Badger Supports brings students together through conversation, creativity, and learning. Shaped by generations of students, our programs continue to evolve, creating new opportunities for connection and involvement across campus."
       ],
       "links": [
         {
