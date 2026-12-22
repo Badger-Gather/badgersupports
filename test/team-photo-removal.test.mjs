@@ -49,6 +49,11 @@ test("a failed deletion is reported, and a copy it leaves behind is suppressed b
   assert.notEqual((await ask()).status, 200, "and is not served when Connect cannot be read");
 });
 
+test("P19-24: a refresh whose photo could not be stored returns a failure, not success", async () => {
+  reset({ kind: "broken", get: async () => null, set: async () => { throw new Error("fictional store outage"); }, delete: async () => { throw new Error("fictional store outage"); } });
+  assert.equal(await refreshTeamPhoto(ID, VERSION), "bad", "the store refused the fill, so the refresh names a failure the door reports as 502");
+});
+
 test("an unversioned 'gone' evicts the kept copy, so a later versioned ask cannot serve it unchecked", async () => {
   reset();
   await cachePhoto(ID, { version: VERSION, type: "image/png", body: PNG, at: Date.now() });
