@@ -139,7 +139,7 @@ export async function cachePhoto(id, entry) {
     if (marker) { try { await current().delete(goneKey(id)); } catch { /* the fill below still lands; the marker check above runs on every read */ } }
     await current().set(id, entry);
     return true;
-  } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || e.message})`); return false; }
+  } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || "error"})`); return false; }
 }
 
 /* Drop one person's copy (a removal, an opt-out, a refresh that found nothing). The removal
@@ -149,9 +149,9 @@ export async function cachePhoto(id, entry) {
 export async function dropCachedPhoto(id) {
   let marked = false, deleted = false;
   try { await current().set(goneKey(id), { version: null, type: "", body: Buffer.alloc(0), at: Date.now() }); marked = true; }
-  catch (e) { console.error(`team photo cache: a removal could not be marked (${e.code || e.message})`); }
+  catch (e) { console.error(`team photo cache: a removal could not be marked (${e.code || "error"})`); }
   try { await current().delete(id); deleted = true; }
-  catch (e) { console.error(`team photo cache: a copy could not be dropped (${e.code || e.message})`); }
+  catch (e) { console.error(`team photo cache: a copy could not be dropped (${e.code || "error"})`); }
   return marked || deleted;
 }
 
