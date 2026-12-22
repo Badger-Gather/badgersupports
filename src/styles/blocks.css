@@ -586,6 +586,32 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .door.is-primary .door-link:focus-visible { outline-offset: 2px; }
 /* the homepage's short doors */
 .involve.is-compact .door-link { padding: var(--s5); }
+/* The homepage's doors leave the cream shelf for the same workshops blue as the
+   workshop previews above them (owner, 7 Dec 2026): the coloured block frame
+   (frame "block" in home.json), its paper declared against the workshops fill —
+   the fill because it is the one shade of the family that is the same in both
+   themes, so the ground stays blue in the dark theme too, with no second
+   declaration. The section's accent is NOT touched: the doors carry no programme
+   of their own, so they draw in the section's accent as they did on the cream —
+   the white doors keep their red marks and pills, and only the ground and the
+   heading change. The Volunteer door's own ground is the paper over the red, and
+   it would inherit the section's paper with the ground, so its paper is declared
+   again against the red it wears today. The heading turns cream, to stand on the
+   ground, and the focus ring takes the cream with it: the ring is the workshops
+   blue itself, which the ground would swallow. */
+[data-page="pg-home"] [data-block="b-home-involved"] {
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--workshops-fill) 50%, transparent), color-mix(in srgb, var(--workshops-fill) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--workshops-fill);
+}
+[data-page="pg-home"] [data-block="b-home-involved"] > .wrap { padding-block: var(--s5); overflow: clip; }
+[data-page="pg-home"] [data-block="b-home-involved"] h2 { color: var(--cream); }
+[data-page="pg-home"] [data-block="b-home-involved"] :focus-visible { outline-color: var(--focus-on-red); }
+[data-page="pg-home"] [data-block="b-home-involved"] .door.is-primary {
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--red) 50%, transparent), color-mix(in srgb, var(--red) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--red);
+}
 /* its own page: the doors stand on the red */
 /* the band is drawn by the heading's own box, so it grows with the photos beside the heading and
    always ends a little way into the doors */
@@ -687,6 +713,19 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
     mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent); }
   .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
 }
+/* The Craft Nights page's own gallery in its grid setting (owner, 7 Dec 2026: the photos were
+   too large and the section not engaging): the "whole" drawing above stands each picture at its
+   own shape, two to a row, so a tall portrait towers over its row and the panel sits mostly
+   empty around two big pictures. Here the grid packs smaller: three to a row, every photo the
+   same 4/3 shape the gallery's row setting already uses, cropped the standard way, and each
+   photo's name and date sit tight under it — six photos filling the panel as a gallery of the
+   things students made. Scoped to this block and to the grid setting; the row setting, the
+   What We Do gallery, and every other "whole" row keep their drawing. */
+[data-block="b-cn-past-work"].cards--craft-grid .card-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s4); }
+[data-block="b-cn-past-work"].cards--craft-grid .card { gap: var(--s2); }
+[data-block="b-cn-past-work"].cards--craft-grid .photo { aspect-ratio: 4 / 3; }
+[data-block="b-cn-past-work"].cards--craft-grid .photo img { height: 100%; }
+@media (max-width: 560px) { [data-block="b-cn-past-work"].cards--craft-grid .card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); } }
 .card-words { display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
 /* Press cards sit in the same boxed pattern as the resource and search cards (white,
    card radius, the shared card padding), not on a top rule alone. */
@@ -1211,6 +1250,55 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
   .act-prompt { font-size: 1.6rem; }
 }
 
+/* The homepage's workshop previews leave the cream shelf for the workshops blue
+   (owner, 7 Dec 2026): the section takes the coloured block frame (frame "block" in
+   home.json) with the workshops family laid on as its accent, the way a programme
+   lays it on — the family is reset on the section and the paper redeclared against
+   it, as tokens.css declares the paper again wherever a programme is named, because
+   a var() inside --tex-block resolves where --tex-block is declared. Everything in
+   the section that wore the brand red wears the blue family now: the white panel's
+   outline and its headings draw in --ws as they did, the "you" disc and the bingo
+   stamp in --accent-fill, the request button in --accent-fill with the deep shade
+   under a pointer, the about pill in the accent's shades. What stands on the blue
+   itself turns cream: the section's heading and its lead. In the dark theme the
+   family lightens for words, which would pale the ground with it, so the ground
+   keeps the blue itself, as the hero keeps the brand red (tokens.css, 2 Dec 2026):
+   the paper is declared again against the blue, and the tab in view keeps the deep
+   shade its words are read in. */
+[data-page="pg-home"] [data-block="b-home-workshops"] {
+  --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light);
+  --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash);
+  --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep);
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent);
+}
+[data-page="pg-home"] [data-block="b-home-workshops"] > .wrap { padding-block: var(--s5); overflow: clip; }
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-head h2,
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-head .lead { color: var(--cream); }
+/* the focus ring is the workshops blue itself, so on the blue ground the ring takes
+   the cream the footer wears on its red (--focus-on-red), as the team panel does */
+[data-page="pg-home"] [data-block="b-home-workshops"] :focus-visible { outline-color: var(--focus-on-red); }
+html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] {
+  --tex-block:
+    linear-gradient(color-mix(in srgb, var(--workshops-fill) 50%, transparent), color-mix(in srgb, var(--workshops-fill) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--workshops-fill);
+}
+html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[aria-selected="true"] { color: var(--workshops-fill-deep); }
+/* the tabs take the blue family's own dress on the blue ground (owner, 7 Dec 2026):
+   the tab in view stands in the light shade with its words and its number in the
+   deep shade — the family's own split, the light shade for big fills and the deep
+   shade for words (tokens.css) — and the tabs not in view stand open on the ground,
+   their cream words inside the light shade's outline, so the four read as one set
+   and the one in view is told by its fill */
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab {
+  background: transparent; border-color: var(--workshops-light); color: var(--cream);
+}
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab:hover { color: var(--cream); border-color: var(--workshops-light); }
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[aria-selected="true"] {
+  background: var(--workshops-light); border-color: var(--workshops-light); color: var(--workshops-deep);
+}
+
 /* ============ text: a titled section puts its heading beside the words, as questions do ============ */
 .text-block h1 { font-size: var(--fs-page); color: var(--accent); margin-bottom: var(--s3); }
 .text-block h2 { margin-bottom: var(--s3); }
@@ -1293,9 +1381,15 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .events-block + .text-block .text-body { padding-top: var(--s4); border-top: var(--rule-line); font-size: var(--fs-small); color: var(--muted); }
 
 .evcards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); gap: var(--s3); }
+/* the card carries its programme colour three ways: its ground is washed in the accent
+   tint, its date rail is filled with the accent (the scoped rules under .evcard-time
+   below), and its outline is the deep shade -- the outline the feature card already
+   carries at 3px. On the pale grounds it sits on (the paper band, the beige quiet
+   frame) a white card with a hairline in the paper neutrals was not visible as an
+   object. Flat, like every card: the colour does the work, not a shadow. */
 .evcard {
   display: grid; grid-template-columns: 94px minmax(0, 1fr); position: relative;
-  background: var(--paper); border: var(--hairline);
+  background: var(--accent-tint); border: 2px solid var(--accent-deep);
   border-radius: var(--r-card); overflow: hidden;
   transition: border-color var(--t) var(--ease-out);
 }
@@ -1310,6 +1404,13 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .evcard-date .dom { font: 800 var(--fs-date)/1 var(--font-display); padding-top: var(--s0); color: var(--accent); }
 .evcard-date .mon { font-size: .875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .evcard-time { margin-top: .55rem; padding-top: .55rem; border-top: var(--rule-line); font-size: .875rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+/* on a card the rail is a filled block, not the paper-deep strip the photo tiles keep:
+   the fill is --accent-fill, the deep shade that carries words in both themes, its
+   words reverse out in the cream, and the time's divider is the hairline for a
+   coloured block */
+.evcard .evcard-date { background: var(--accent-fill); color: var(--cream); }
+.evcard .evcard-date .dom { color: var(--cream); }
+.evcard .evcard-time { border-top: var(--hairline-on-red); }
 .evcard .today-tag { margin-top: .5rem; }
 .evcard-photo { background: var(--paper-deep); }
 .evcard-photo picture { height: 100%; }
@@ -1335,8 +1436,10 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 .evcard-cal:hover { background: var(--accent-fill); color: var(--cream); }
 .evcard-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--fs-small); font-weight: 700; color: var(--muted); background: var(--paper-deep); border-radius: var(--r-chip); padding: .15rem .65rem; }
 .evcard-chip .ic { width: 1.25rem; height: 1.25rem; color: var(--accent); }
-/* an ended card, like an ended row, is never faded: its red date and its name take the muted ink */
-.evcard.is-past:not(.is-feature) .evcard-date .dom, .evcard.is-past:not(.is-feature) h3 { color: var(--muted); }
+/* an ended card, like an ended row, is never faded: its name takes the muted ink (its
+   date sits on the filled rail, where the muted ink cannot be read -- the feature
+   card's ended date keeps its colour the same way, and the Ended tag carries the rest) */
+.evcard.is-past:not(.is-feature) h3 { color: var(--muted); }
 .evcard.is-past .drop, .evcard.is-past .evcard-cal, .evcard.is-past .evcard-chip { display: none; }
 .evcard.is-past .ended-tag { display: inline; font-weight: 700; color: var(--muted); }
 .evcard.is-past .ended-tag::before { content: none; }
@@ -3909,6 +4012,13 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
+/* Find Your Fellow Badgers takes the programme pages' own band instead (owner,
+   7 Dec 2026): the coldpress paper under the brand's red wash (--tex-wash, the
+   ground the inner pages' headings and programme sections sit on), inside the
+   quiet frame the section already wears. Nothing inside moves — the four cards
+   carry no boxes of their own, so their titles stand on the band in their
+   programmes' colours, the one ground of the set those colours all read on. */
+[data-page="pg-about-what-we-do"] [data-block="b-wwd-glance"].frame--quiet > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
 /* the team opening's framed head at phone width: the frame's full spacing made the

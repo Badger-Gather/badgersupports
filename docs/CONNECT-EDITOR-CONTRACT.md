@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1347 keys. Keys are permanent. Required text cannot be published empty; a
+1348 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -926,21 +926,21 @@ the site adds the markup.
 | `form.send.emailList` | Send | The Send button on the email updates form. |  |
 | `form.trap` | Leave this empty | A field only automated spam fills in. People never see it. |  |
 | `form.errors.title` | Unable to send yet | Heading of the box listing answers that need a look. |  |
-| `form.errors.one` | One answer needs a look. Your other answers are kept. | In that box, for one answer. |  |
-| `form.errors.many` | {{n}} answers need a look. Your other answers are kept. | In that box, for more than one. | `{{n}}` |
+| `form.errors.one` | One answer needs a look. Your other answers are saved. | In that box, for one answer. |  |
+| `form.errors.many` | {{n}} answers need a look. Your other answers are saved. | In that box, for more than one. | `{{n}}` |
 | `form.closed.title` | This form is closed | Heading shown instead of a form that is switched off. The sentence under it is each form's own. |  |
 | `form.elsewhere.go` | Fill Out Our Form | Button on a form's page while the form is still on Google Forms (at launch, until Connect shows submissions). It opens the Google Form. |  |
 | `form.closedNow.title` | This form has closed | When a form is switched off while someone has it open. |  |
 | `form.closedNow.body` | Your answers were not sent. They are still on this page if you want to copy them. | Under that heading, with JavaScript. | optional |
 | `form.closedNow.copy` | Your answers were not sent. Here is what you wrote, so you can keep a copy: | Under that heading, without JavaScript, above the person's own answers. |  |
 | `form.updated.title` | This form was updated while it was open | When the questions changed while someone had the form open. |  |
-| `form.updated.body` | Check the answers marked below. The rest of what you wrote is kept. | Under that heading. | optional |
-| `form.updated.ahead` | The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be kept. | Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet. |  |
+| `form.updated.body` | Check the answers marked below. The rest of what you wrote is saved. | Under that heading. | optional |
+| `form.updated.ahead` | The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be saved. | Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet. |  |
 | `form.updated.gone` | These answers are to questions the form no longer asks, so they will not be sent. They are shown here so you can copy anything you need: | Under that heading, with JavaScript, above any answers to questions the updated form no longer asks. |  |
 | `form.sending` | Sending… | While a form is being sent. |  |
-| `form.status.network` | Couldn’t send — check your connection and press Send again. Your answers are kept. | When the connection failed. |  |
-| `form.status.rateLimited` | Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are kept. | When one connection has sent too many. |  |
-| `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept. | When the site failed. |  |
+| `form.status.network` | Couldn’t send — check your connection and press Send again. Your answers are saved. | When the connection failed. |  |
+| `form.status.rateLimited` | Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are saved. | When one connection has sent too many. |  |
+| `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are saved. | When the site failed. |  |
 | `form.done.title` | Received | Heading after sending, when the form gives none of its own. |  |
 | `form.done.ref` | Your reference is {{ref}} | After sending. {{ref}} is the submission's reference. | `{{ref}}` |
 | `form.done.saveCopy` | Save or print a copy | The button on the confirmation panel that prints or saves the reference and the answers sent. |  |
@@ -1099,7 +1099,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (736)
+### Staff page and edit button (737)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1174,7 +1174,7 @@ the site adds the markup.
 | `staff.delivery.waiting` | {{n}} Waiting | Staff page, how many answers have not gone to Connect yet. | `{{n}}` |
 | `staff.delivery.failed` | {{n}} Not Sent Yet | Staff page, how many answers failed to reach Connect. | `{{n}}` |
 | `staff.delivery.stuck` | {{n}} Needs a Person | Staff page, how many answers failed so often that sending them is now a person's to start again. | `{{n}}` |
-| `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are kept here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
+| `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are saved here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
 | `staff.delivery.heldMail` | {{n}} held: receipts and team notices wait until a verified sender is set | Staff page, on a form's delivery line, when receipts or notices are held for want of a verified sender. | `{{n}}` |
 | `staff.delivery.heldMail.sent` | {{n}} receipt or team notice held | Staff page, on a form's delivery line, when receipts or notices are held for a reason other than the sender. | `{{n}}` |
 | `staff.delivery.mailFailed` | {{n}} receipt or notice could not be sent | Staff page, on a form's delivery line, when a receipt or team notice failed to send. | `{{n}}` |
@@ -1261,7 +1261,7 @@ the site adds the markup.
 | `staff.edit.waiting.other` | {{n}} saved changes are not on the site yet. | Staff page, when several changes wait. | `{{n}}` |
 | `staff.edit.timing` | Changes can take up to 30 minutes to show. Last update: {{when}}. | Staff page, words on the site, for anyone who may change or publish words. {{when}} is the date and time the pages last took new words. | `{{when}}` |
 | `staff.edit.neverUpdated` | none yet | Staff page: stands for {{when}} in the line above before any change has been published. |  |
-| `staff.edit.updateFailed` | The last update did not reach the site. Saved words are kept; Refresh Now tries again. | Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now. |  |
+| `staff.edit.updateFailed` | The last update did not reach the site. Saved words are saved; Refresh Now tries again. | Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now. |  |
 | `staff.edit.refresh` | Refresh Now | Staff page button: shows the newest words and events on every page at once, instead of within 30 minutes. |  |
 | `staff.edit.refreshing` | Refreshing… | The Refresh Now button while it works. |  |
 | `staff.edit.refreshed` | Refreshed. Every page shows the newest words and events. | Read by screen readers after Refresh Now worked. |  |
@@ -1636,7 +1636,7 @@ the site adds the markup.
 | `edit.waitingNote` | Saved, but not on the site yet. | Edit box, when the words have a change waiting. |  |
 | `edit.conflict` | Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it. | Edit box, when two people edit the same words. |  |
 | `edit.currentNow` | On the site now: {{words}} | Edit box, under the box after a conflict: the words the other editor saved. | `{{words}}` |
-| `edit.savedFailed` | The last update did not reach the site. Saved words are kept; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
+| `edit.savedFailed` | The last update did not reach the site. Saved words are saved; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
 | `edit.savedReload` | Saved. Visitors see it now; reload this page to see it here. | Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw. |  |
 | `edit.discard.ask` | You have typed words that are not saved. Discard them? | Edit box and note box, when closing with unsaved words. |  |
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
@@ -1696,6 +1696,7 @@ the site adds the markup.
 | `edit.off` | Off | Edit box option for a section switched off. |  |
 | `edit.error.target` | These words cannot be changed here. | Edit box, when the words are not editable. |  |
 | `edit.error.failed` | Unable to save right now. Try again. | Edit box, when saving fails. |  |
+| `edit.error.reference` | Reference {{ref}}. | Note box, shown with a save failure so the person can quote the reference. | `{{ref}}` |
 | `edit.error.signedOut` | Your sign-in has ended. Your words are still in the box: sign in again in the new tab, then come back here and press Save. | Edit box, when Save finds the sign-in has ended; the words typed stay in the box. |  |
 | `edit.error.ended` | Your sign-in has ended. Sign in again to change words. | Edit button, when the sign-in has ended before Edit text was opened. |  |
 | `edit.signInAgain` | Sign in again | Edit button, the link that opens the sign-in in a new tab once the sign-in has ended. |  |
