@@ -293,6 +293,34 @@ export async function spoilOutboxNote() {
 export const searchIndexGet = () => current().get("search-index");
 export const searchIndexSet = (doc) => current().set("search-index", doc);
 
+/* The stored index as an entry ({ value, etag }), or null when no index is stored;
+   a read error throws, never reports as absent. Stores a test installs without
+   getEntry are read plainly and carry no etag. */
+export async function searchIndexGetEntry() {
+  const s = current();
+  if (typeof s.getEntry === "function") return s.getEntry("search-index");
+  const value = await s.get("search-index");
+  return value == null ? null : { value, etag: undefined };
+}
+
+/* Replace the stored index only while the store still holds the entry the caller
+   read and judged (P19-30): the revision check and the replacement are one atomic
+   step on both production stores, so a newer index landing between a rebuild's
+   check and its write is never overwritten by the older rebuild. Returns true
+   when the write landed. A store without conditional writes is checked by value
+   on a fresh read instead. */
+export async function searchIndexSetIf(doc, entry) {
+  const s = current();
+  if (typeof s.setEntry === "function") {
+    if (entry?.etag !== undefined) return (await s.setEntry("search-index", doc, { onlyIfMatch: entry.etag })).modified;
+    if (entry == null) return (await s.setEntry("search-index", doc, { onlyIfNew: true })).modified;
+  }
+  const was = await s.get("search-index");
+  if (JSON.stringify(was ?? null) !== JSON.stringify(entry?.value ?? null)) return false;
+  await s.set("search-index", doc);
+  return true;
+}
+
 /* The editors' notes document (lib/notes.mjs): a work record kept beside the revision in the same
    store, never part of one — no note can change what a visitor sees, and publishing neither reads
    nor carries it. */
