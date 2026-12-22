@@ -16,6 +16,12 @@ test("docs-records: ARCHITECTURE.md does not claim nothing runs deployed (T15-2)
   assert.ok(!read("docs/ARCHITECTURE.md").includes("Nothing here runs deployed"));
 });
 
+test("docs-records: ARCHITECTURE.md gives the settings route's wording the switch permission the route checks (P19-35)", () => {
+  const arch = read("docs/ARCHITECTURE.md");
+  assert.ok(!arch.includes("wording needs `site.edit`"), "the settings route checks forms.switch:<key> for wording, not site.edit");
+  assert.ok(arch.includes("the Google\nForm link and wording need `forms.switch:<key>`"));
+});
+
 test("docs-records: ROUTES.md does not claim staff sign-in does not exist (T15-13)", () => {
   assert.ok(!read("docs/research/ROUTES.md").includes("Refuses everyone until Connect sign-in exists"));
 });
