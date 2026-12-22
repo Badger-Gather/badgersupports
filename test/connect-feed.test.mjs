@@ -243,6 +243,14 @@ test("a weekly id that cannot be a calendar file name is left out, never written
   assert.ok(icsFiles.every((f) => f.startsWith("calendar/")), `every calendar file stays in the calendar folder: ${icsFiles.join(", ")}`);
 });
 
+test("Q-2678: a weekly id whose prefixed identity would exceed the calendar route's 120 characters is left out", () => {
+  const wk = (id) => ({ id, title: "Example directorate", weekday: 1, start: "17:00", end: "18:00", room: "", from: null, until: null, skip: [] });
+  const { events, dropped } = mapEvents({ weekly: [wk("x".repeat(105)), wk("y".repeat(106)), wk("z".repeat(112))], events: [] }, RULES);
+  assert.deepEqual(events.recurring.map((r) => r.id), [`connect-weekly-${"x".repeat(105)}`], "105 characters plus the 15-character prefix fits the route exactly");
+  assert.equal(events.recurring[0].id.length, 120);
+  assert.equal(dropped.length, 2, "106- and 112-character weekly ids are left out");
+});
+
 test("resources keep Connect's list and never who approved it", () => {
   const out = mapResources(RESOURCE_REPLY);
   assert.equal(out.resources.length, RESOURCES.resources.length);
