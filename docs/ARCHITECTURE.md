@@ -192,7 +192,7 @@ destination), the note on what saving does not do, and a link to the form itself
 the list, **Setting Up a Form for the First Time**, names the order the card's controls are used in; it
 edits nothing. Settings save through `POST /api/staff/forms/:key/settings` and the switch through
 `POST /api/staff/forms/:key/switch`, with the permission split the wizard enforced: dates and the Google
-Form link need `forms.switch:<key>`, wording needs `site.edit`, and opening asks for the form key as its
+Form link and wording need `forms.switch:<key>`, and opening asks for the form key as its
 confirmation. Shared `writeFormSettings` and `writeFormSwitch` operations commit each change on its own.
 A stale settings version rejects a save as a conflict, and the fold reloads the current settings in
 place, keeping typed entries. Cache clearing follows the commit; a purge failure reports saved data plus

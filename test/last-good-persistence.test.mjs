@@ -95,6 +95,22 @@ test("T14-32: a failed kept-copy write for the legal documents is retried on the
   useConnect(null); forgetLegal();
 });
 
+/* --- P19-62: concurrent legal reads share the one pending read. --- */
+test("P19-62: concurrent legalNow calls share the pending legal-document read", async () => {
+  useStore(memoryStore());
+  forgetLegal();
+  const good = { id: "privacy-policy", title: "Fictional Privacy Policy", version: 2, words: "Fictional words.", sha256: sha("Fictional words."), publishedAt: "2026-11-09T12:00:00Z" };
+  let calls = 0, release;
+  const gate = new Promise((r) => { release = r; });
+  useConnect({ url: "https://connect.example.test", keyId: "k", secret: "x".repeat(40), fetch: async () => { calls++; await gate; return { json: async () => ({ ok: true, schema: "bss.legal-documents/1", documents: [good] }) }; } });
+  const pending = [legalNow(), legalNow(), legalNow()];
+  release();
+  const results = await Promise.all(pending);
+  assert.equal(calls, 1, "three concurrent callers made one Connect read");
+  for (const r of results) assert.equal(r["privacy-policy"].version, 2, "every caller settles on the shared answer");
+  useConnect(null); forgetLegal();
+});
+
 /* --- Campus cases run on a frozen clock so two reads can be identical and a date
        boundary can be crossed without waiting. --- */
 const RealDate = Date;

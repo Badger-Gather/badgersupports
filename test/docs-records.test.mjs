@@ -16,6 +16,26 @@ test("docs-records: ARCHITECTURE.md does not claim nothing runs deployed (T15-2)
   assert.ok(!read("docs/ARCHITECTURE.md").includes("Nothing here runs deployed"));
 });
 
+test("docs-records: ARCHITECTURE.md gives the settings route's wording the switch permission the route checks (P19-35)", () => {
+  const arch = read("docs/ARCHITECTURE.md");
+  assert.ok(!arch.includes("wording needs `site.edit`"), "the settings route checks forms.switch:<key> for wording, not site.edit");
+  assert.ok(arch.includes("the Google\nForm link and wording need `forms.switch:<key>`"));
+});
+
+test("docs-records: COMMUNICATIONS.md requires publicNotify before the sender is enabled (P19-36)", () => {
+  const comms = read("docs/COMMUNICATIONS.md");
+  assert.ok(comms.includes("Connect ships `publicReceipt` and\n  `publicNotify`; set"), "the switch-on order names publicNotify before RECEIPT_SENDER is set");
+  assert.ok(comms.includes("Connect ships `publicReceipt` and `publicNotify`;"), "the remaining-work list names both send actions");
+  assert.ok(comms.includes("so Connect's `publicNotify` must exist before the sender\n  is set"), "the sender rule states the requirement, not only the order");
+});
+
+test("docs-records: the Explore feeds verification describes partial feed failures separately (P19-37)", () => {
+  const doc = read("docs/research/EXPLORE-FEEDS-VERIFICATION-2026-11-11.md");
+  assert.ok(doc.includes("**One feed fails (a partial failure).**"), "a single feed's failure has its own description");
+  assert.ok(doc.includes("**Both feeds fail.**"), "the both-feeds failure the last good list answers is described separately");
+  assert.ok(!doc.includes("a failed read answers with the last good list"), "the old wording that folded every failure into the last-good answer is gone");
+});
+
 test("docs-records: ROUTES.md does not claim staff sign-in does not exist (T15-13)", () => {
   assert.ok(!read("docs/research/ROUTES.md").includes("Refuses everyone until Connect sign-in exists"));
 });

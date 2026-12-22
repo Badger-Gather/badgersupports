@@ -89,6 +89,56 @@ test("a cancelled trip and a skipped stop both show as cancelled", () => {
   assert.equal(mergedDepartures(index, [0], { now: at(MON, 7, 30), rt: rtStop }).get(0)[0].cancelled, true);
 });
 
+test("P19-31: a live update applies only to the service day it names", () => {
+  const otherDay = { tripUpdates: [{ tripId: "T1", startDate: "20261124", stops: [{ stopId: "100", departureDelay: 300, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  const deps = mergedDepartures(index, [0], { now: at(MON, 7, 30), rt: otherDay }).get(0);
+  assert.equal(deps[0].live, false, "Tuesday's update does not move Monday's departure");
+  assert.equal(deps[0].time, new Date(at(MON, 8)).toISOString());
+  const sameDay = { tripUpdates: [{ tripId: "T1", startDate: "20261123", stops: [{ stopId: "100", departureDelay: 300, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  assert.equal(mergedDepartures(index, [0], { now: at(MON, 7, 30), rt: sameDay }).get(0)[0].delaySec, 300, "the named day's own update applies");
+});
+
+test("P19-31: the decoder reads a trip update's start date", async () => {
+  const { decodeFeed } = await import("../netlify/lib/gtfsrt.mjs");
+  const varint = (v) => { const out = []; let n = BigInt(v); do { let b = Number(n & 0x7fn); n >>= 7n; if (n) b |= 0x80; out.push(b); } while (n); return Buffer.from(out); };
+  const field = (num, payload) => Buffer.concat([varint((num << 3) | 2), varint(payload.length), payload]);
+  const strField = (num, s) => field(num, Buffer.from(s, "utf8"));
+  const trip = Buffer.concat([strField(1, "T1"), strField(3, "20261123")]);
+  const tu = field(1, trip);
+  const entity = Buffer.concat([strField(1, "e1"), field(3, tu)]);
+  const header = Buffer.concat([strField(1, "2.0")]);
+  const feed = Buffer.concat([field(1, header), field(2, entity)]);
+  assert.equal(decodeFeed(feed).tripUpdates[0].startDate, "20261123");
+});
+
+test("P19-32: stop updates match by their stop sequence when a trip visits one stop twice", () => {
+  const loop = scheduleIndex({
+    ...SCHEDULE,
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1, 0], offsets: [0, 300, 600] }],
+    trips: [{ id: "TL", pattern: 0, service: 0, start: 28800 }],
+  });
+  const rt = { tripUpdates: [{ tripId: "TL", stops: [
+    { stopId: "100", seq: 1, departureDelay: 60, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 },
+    { stopId: "100", seq: 3, departureDelay: 600, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 },
+  ] }] };
+  const deps = mergedDepartures(loop, [0], { now: at(MON, 7, 30), rt }).get(0);
+  assert.equal(deps.length, 2, "both visits to the stop are departures");
+  assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8)).toISOString()).delaySec, 60, "the first visit takes the first sequence's delay");
+  assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8, 10)).toISOString()).delaySec, 600, "the second visit takes the third sequence's delay, not the first update for its stop");
+});
+
+test("P19-33: the duplicate key includes the stop, so one bus at two stops at one instant is two departures", () => {
+  const twin = scheduleIndex({
+    ...SCHEDULE,
+    stops: ["100", "100"],
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1], offsets: [0, 0] }],
+    trips: [{ id: "TD", pattern: 0, service: 0, start: 28800 }],
+  });
+  const out = mergedDepartures(twin, [0, 1], { now: at(MON, 7, 30) });
+  assert.equal(out.get(0).length, 1);
+  assert.equal(out.get(1).length, 1, "the second stop's departure is not dropped as a duplicate of the first");
+});
+
 test("a trip past 24:00 belongs to the service day that started it", () => {
   const tue = chicagoMidnightMs("2026-11-24");
   const deps = mergedDepartures(index, [0], { now: at(tue, 0, 30) }).get(0);

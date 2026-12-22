@@ -21,7 +21,7 @@ import { migrationFiles, q, tx } from "../netlify/lib/db.mjs";
 import { readBody, wantsJson, HttpError } from "../netlify/lib/http.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { handlePage } from "../netlify/lib/pages.mjs";
-import { latestReceipts } from "../netlify/lib/answers.mjs";
+import { latestReceipts, deliveryDetail } from "../netlify/lib/answers.mjs";
 import { fileRecords } from "../netlify/lib/files.mjs";
 
 const ip = (n = 1) => ({ ip: `203.0.113.${n}` });
@@ -104,6 +104,27 @@ test("T14-10: a receipt whose PDFs have not been delivered reads pending, as the
   assert.equal(byRef["q1490-undelivered"], "pending", "sent in the outbox, but its PDF has not arrived");
   assert.equal(byRef["q1490-delivered"], "sent");
   assert.equal(byRef["q1490-nofiles"], "sent");
+});
+
+/* ------------------------------------------------------------------ P19-57 */
+
+test("P19-57: deliveryDetail applies its reference limit in SQL and returns the newest 50 references", async () => {
+  await freshServer();
+  for (let i = 1; i <= 55; i++) {
+    const ref = `p1957-${String(i).padStart(2, "0")}`;
+    const s = (await q(
+      "INSERT INTO submissions (ref, form_key, form_version, idem_key, answers, anonymous, received_at) VALUES ($1, 'workshop-request', 1, $2, '{}'::jsonb, false, $3) RETURNING id",
+      [ref, `idem-${ref}`, new Date(Date.parse("2026-12-01T00:00:00Z") + i * 60_000).toISOString()])).rows[0];
+    await q("INSERT INTO outbox (kind, submission_id, dedupe_key, state) VALUES ('mail.notify', $1, $2, 'held')", [s.id, `notify:${ref}`]);
+  }
+  const r = await deliveryDetail("workshop-request");
+  assert.equal(r.answers.length, 50, "the reference limit holds");
+  assert.equal(r.answers[0].ref, "p1957-55", "newest first");
+  assert.equal(r.answers.at(-1).ref, "p1957-06", "the five oldest references are the ones the limit leaves out");
+  const src = fs.readFileSync(new URL("../netlify/lib/answers.mjs", import.meta.url), "utf8");
+  const detail = src.slice(src.indexOf("export async function deliveryDetail"));
+  assert.match(detail, /LIMIT \$2/, "the limit is in the SQL, not only in the in-memory cap");
+  assert.match(detail, /\[key, DETAIL\]/, "bound to the DETAIL constant");
 });
 
 /* ------------------------------------------------------------------ T14-16 */

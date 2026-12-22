@@ -586,6 +586,12 @@ async function formSettings(req, [key], _c, who) {
      date or order) must be refused before the wording write, not after it. saveFormSettings
      checks again inside its own write, exactly as before. */
   validateFormSettings(body);
+  /* The version conflict is rejected here too, before the wording write (P19-26):
+     saveFormSettings would find it only inside its own transaction, after the
+     words had already been committed to Connect, where this save cannot take
+     them back. f.settings is the version this tab read, so a mismatch is the
+     same conflict, found before anything is written anywhere. */
+  if (body.version !== f.settings.version) throw new HttpError(409, "settings.conflict");
   if (Object.keys(words).length) await saveStaffWords(key, words, who);
   const saved = await saveFormSettings(key, body, who.sub);
   let purgeError = null;
@@ -667,23 +673,32 @@ async function refreshRoute(req, _m, context, who) {
     const last = await noteGet("last-refresh").catch(() => null);
     return json(429, { ok: false, error: "refresh.soon", scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
   }
-  let publishError = null, purgeError = null, searchIndexError = null, noteError = null;
+  let publishError = null, purgeError = null, searchIndexError = null, noteError = null, sharedError = null;
+  /* The held catalogues are invalidated BEFORE the search index is rebuilt
+     (P19-27): the rebuild draws the site from those catalogues, so forgetting
+     them afterwards left the rebuilt index holding the pre-refresh copies.
+     A failed invalidation is an incomplete refresh (P19-28): it is named in
+     the reply and keeps the last-refresh note unwritten, like the other
+     failures below, instead of being logged only. */
+  await forgetSharedEverywhere().catch((e) => { sharedError = e.code || "refresh.forget-unavailable"; console.error("public content: refresh note unavailable", e.code || "error"); });
+  await forgetEventsEverywhere().catch((e) => { sharedError = sharedError || e.code || "refresh.forget-unavailable"; console.error("events: the refresh note could not be written:", e.message); });
   try {
     const published = await publishRevision(who);
     if (!(await refreshSearchIndex({ revision: published?.n }))) searchIndexError = "search-index.unavailable";
   } catch (e) { publishError = e.code || "publish.unavailable"; }
-  await forgetSharedEverywhere().catch((e) => console.error("public content: refresh note unavailable", e.code || "error"));
-  await forgetEventsEverywhere().catch((e) => console.error("events: the refresh note could not be written:", e.message));
-  try { await clearTags(context, ["page", "events"]); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  /* The Resources data tag rides with the page tags (P19-29): the refreshed
+     resources catalogue is served under it, and without the clear a cached
+     /api/resources answer keeps serving the pre-refresh list. */
+  try { await clearTags(context, ["page", "events", "resources-data"]); } catch (e) { purgeError = e.code || "purge.unavailable"; }
   /* The last-refresh note is written only once the refresh has actually completed
      (Q-1486, T14-7): written earlier, a later site-limited 429 could name an attempt
      whose purge or index rebuild failed as the last refresh. A failed note write is
      reported in the reply, not swallowed. */
-  if (!publishError && !purgeError && !searchIndexError) {
+  if (!publishError && !purgeError && !searchIndexError && !sharedError) {
     try { await noteSet("last-refresh", { at: new Date().toISOString(), by: who.sub }); }
     catch (e) { noteError = e.code || "refresh-note.unavailable"; console.error("refresh note:", e.code || e.message); }
   }
-  return json(200, { ok: true, ...(await publishedNow()), ...(publishError ? { publishError } : {}), ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}), ...(noteError ? { noteError } : {}) });
+  return json(200, { ok: true, ...(await publishedNow()), ...(publishError ? { publishError } : {}), ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}), ...(sharedError ? { sharedError } : {}), ...(noteError ? { noteError } : {}) });
 }
 
 const editsPages = (who) => { if (!can(who, "site.edit") && !can(who, "site.publish")) throw new HttpError(403, "staff.forbidden"); };

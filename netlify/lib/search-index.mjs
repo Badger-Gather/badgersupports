@@ -17,7 +17,7 @@
  * the person's name and biography until some later publish happens to replace it. */
 
 import { serverContent } from "./content.mjs";
-import { searchIndexGet, searchIndexSet, purgeTags, currentRevision } from "./published.mjs";
+import { searchIndexGet, searchIndexGetEntry, searchIndexSetIf, purgeTags, currentRevision } from "./published.mjs";
 import { siteNow } from "./pages.mjs";
 import { searchIndex } from "../../src/render/search-index.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
@@ -69,12 +69,24 @@ export async function refreshSearchIndex({ revision } = {}) {
       { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site },
       { today: chicagoDate() },
     ), site.data?.team);
-    const stored = await searchIndexGet().catch(() => null);
+    /* The revision check and the replacement are one conditional write (P19-30):
+       the entry read here is the one the write must still find in the store, so a
+       newer index landing between the check and the write refuses this write
+       instead of being overwritten by it. A refused write is re-decided once
+       against the entry that landed: a newer revision's index stands (false,
+       as before); anything else is this rebuild's to retry no further. */
+    const entry = await searchIndexGetEntry().catch(() => undefined);
+    if (entry === undefined) return false;
+    const stored = entry?.value || null;
     if (stored && Number(stored.revision || 0) > rev) {
       console.error(`search index: revision ${rev}'s rebuild was not written over the newer index from revision ${stored.revision}`);
       return false;
     }
-    await searchIndexSet({ schema: SEARCH_INDEX_SCHEMA, pages, revision: rev });
+    if (!(await searchIndexSetIf({ schema: SEARCH_INDEX_SCHEMA, pages, revision: rev }, entry))) {
+      const landed = await searchIndexGet().catch(() => null);
+      console.error(`search index: revision ${rev}'s rebuild was not written over the index from revision ${landed?.revision ?? "unknown"} that landed during the rebuild`);
+      return false;
+    }
     try {
       await purgeTags(["search-index"]);
     } catch (e) {

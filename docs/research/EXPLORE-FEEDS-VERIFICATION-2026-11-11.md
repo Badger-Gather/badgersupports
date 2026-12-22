@@ -65,6 +65,14 @@ fixture proving this is in `test/campus-events.test.mjs`.
 ## Refresh and failure
 
 The explorer's answer is served by `GET /api/campus-events` (`netlify/lib/campus-events.mjs`): the
-two feeds are read at most once every five minutes by a warm function, the CDN holds an answer five
-minutes, and a failed read answers with the last good list and its "last updated" time. A publish
-also writes the build's own read into the page, so the page is useful before any script runs.
+two feeds are read at most once every five minutes by a warm function, and the CDN holds an answer five
+minutes. The two feeds fail separately, and their failures are described separately:
+
+- **One feed fails (a partial failure).** The read still answers, with the other feed's fresh events
+  and none from the failed one; the answer is marked `partial` and the failed source is named in its
+  report (`ops/campus-feed.mjs` throws only when both fail). A partial answer is never saved as the
+  last good list, so it cannot replace a complete list with a half one.
+- **Both feeds fail.** Only then does the answer fall back to the last good list (or, with none, the
+  build's list), marked stale, with its "last updated" time.
+
+A publish also writes the build's own read into the page, so the page is useful before any script runs.
