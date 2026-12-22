@@ -652,12 +652,24 @@ export async function completeRequest(id, who, { customNotice } = {}) {
   if (!r) throw new HttpError(404, "not.found");
   if (r.state !== "needs-person") throw new HttpError(409, "rights.state");
   const custom = String(customNotice || "").trim().slice(0, CUSTOM_MAX) || null;
-  /* The notice is queued before the state flips: queueing cannot duplicate (the row's dedupe
-   * key), so a failure here leaves the request waiting and finishable, never done without a
-   * notice (tier-2 review, finding M3). */
-  await queueMail(noticeMail(r, custom));
-  await q("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
-    [r.id, who?.sub || "", custom]);
+  /* The notice's queueing and the completion commit in one transaction, under the request
+   * row's lock (PR #19, P19-4) — the pairing the access branch was fixed for (T14-39).
+   * As separate commits, a mail run landing between them could send the notice and record
+   * it 'sent' against a still-waiting request, after which this completion overwrote
+   * notice_state back to 'queued' and the private fields were never scrubbed. Inside one
+   * transaction the mail row is not visible until the completion has committed with it,
+   * and the locked re-read means a request another director already finished is refused
+   * here instead of completed twice. Queueing cannot duplicate (the row's dedupe key), so
+   * a failure leaves the request waiting and finishable, never done without a notice
+   * (tier-2 review, finding M3). */
+  await tx(async (tr) => {
+    const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
+    if (!locked || locked.state !== "needs-person") throw new HttpError(409, "rights.state");
+    await insertMail(noticeMail(locked, custom), tr.query);
+    await tr.query("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
+      [locked.id, who?.sub || "", custom]);
+  });
+  await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
   return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
 }

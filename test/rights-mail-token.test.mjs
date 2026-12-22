@@ -9,7 +9,7 @@ import { freshServer, ORIGIN } from "./helpers.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { many, one, q } from "../netlify/lib/db.mjs";
 import { useStore, memoryStore } from "../netlify/lib/published.mjs";
-import { deliverRightsMail, exchange, processRequest, processPendingRights } from "../netlify/lib/rights.mjs";
+import { deliverRightsMail, exchange, processRequest, processPendingRights, completeRequest } from "../netlify/lib/rights.mjs";
 
 const sha256 = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 const b64u = (buf) => Buffer.from(buf).toString("base64url");
@@ -205,6 +205,27 @@ test("T14-40: finishing a request clears the address from its free-text fields a
   assert.ok(!String(after.details || "").includes("avery@example.org"), "the person's own words no longer hold the address");
   assert.ok(!String(after.notice_custom || "").includes("avery@example.org"), "the director's notice words no longer hold the address");
   assert.equal(after.outcome.newAddress, undefined, "the outcome's new address is still removed, as before");
+});
+
+test("P19-4: a director's completion queues its notice in the same transaction as the completion", async () => {
+  await freshServer();
+  useConnect(null);
+  const req = await seedRequest({ kind: "deletion", state: "needs-person" });
+  /* Inject a failure into the completion update: before the fix the notice insert had
+   * already committed on its own, leaving a sendable notice for a request that was never
+   * completed; inside one transaction the failure rolls the notice back with it. */
+  await q(`CREATE OR REPLACE FUNCTION q1485_fail_complete() RETURNS trigger AS $fn$ BEGIN RAISE EXCEPTION 'injected completion failure'; END; $fn$ LANGUAGE plpgsql`);
+  await q(`CREATE TRIGGER q1485_fail_complete BEFORE UPDATE ON rights_requests FOR EACH ROW EXECUTE FUNCTION q1485_fail_complete()`);
+  await assert.rejects(() => completeRequest(req.id, { sub: "u-test-0001" }, {}), /injected completion failure/);
+  const mid = await one("SELECT state FROM rights_requests WHERE id = $1", [req.id]);
+  assert.equal(mid.state, "needs-person", "the failed completion leaves the request waiting");
+  const orphan = await one("SELECT count(*)::int AS n FROM outbox WHERE kind = 'mail.rights' AND dedupe_key = $1", [`rights:${req.ref}:notice`]);
+  assert.equal(orphan.n, 0, "no notice row survives a completion that did not commit");
+  await q("DROP TRIGGER q1485_fail_complete ON rights_requests");
+  const done = await completeRequest(req.id, { sub: "u-test-0001" }, {});
+  assert.equal(done.state, "done");
+  const rows = await many("SELECT id FROM outbox WHERE kind = 'mail.rights' AND dedupe_key = $1", [`rights:${req.ref}:notice`]);
+  assert.equal(rows.length, 1, "the retry queues exactly one notice");
 });
 
 test("Q-2482: a rights mail row parked in stuck is claimed only by a forced run", async () => {
