@@ -25,7 +25,9 @@
     "media:fetch": "node ops/media.mjs --fetch",
     "editable": "node ops/editable.mjs",
     "contract": "node ops/contract.mjs",
-    "smoke": "node ops/smoke-check.mjs"
+    "smoke": "node ops/smoke-check.mjs",
+    "check:secrets": "node ops/gitleaks.mjs",
+    "scan:semgrep": "semgrep scan --config p/default --config .semgrep/rules.yml --metrics=off ."
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
