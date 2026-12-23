@@ -288,7 +288,15 @@ async function noteNextDue() {
     let before, after, r;
     try {
       before = await noteGetEntry("outbox-next");
-      r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
+      /* Only claimable states count toward the note (Q-3029): claim() takes 'pending' and
+         'failed' (and 'stuck' only when forced), never 'held' — a held row is released inside
+         a run, not by one. A held row's next_at is its insertion time (migration 001 defaults
+         it to now() and the held inserts set none), so counting it pins the note in the past
+         and the scheduled run wakes on every tick for as long as the row sits held — the same
+         fault the stuck rule above names ("nothing wakes the schedule for a stuck row"). A
+         hold released by a configuration change is picked up by the next natural wake or by
+         the empty note's 24-hour backstop, never by a standing wake of its own. */
+      r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed') AND kind = ANY($1::text[])", [kinds]) : null;
       after = await noteGetEntry("outbox-next");
     } catch { return; }
     if (JSON.stringify(before?.value ?? null) !== JSON.stringify(after?.value ?? null)) continue;
