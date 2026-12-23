@@ -76,11 +76,17 @@ export function scheduleIndex(schedule) {
     const p = schedule.patterns[trip.pattern];
     const stops = nums(p.stops);
     const offsets = nums(p.offsets);
+    /* The feed's real stop_sequence for each visit, when the schedule carries it
+       (Q-3025): GTFS requires only that stop_sequence increase, so a feed may number
+       its stops in steps or from another base, and an invented index + 1 sequence
+       matches nothing in its Trip Updates. Schedules built before the sequence was
+       carried have no seqs and fall back to index + 1, as before. */
+    const seqs = p.seqs != null ? nums(p.seqs) : [];
     stops.forEach((stopIdx, i) => {
       const list = byStop.get(stopIdx) || [];
-      /* The stop's sequence in its trip (1-based, as GTFS numbers it): a trip that
+      /* The stop's sequence in its trip, as the feed numbers it: a trip that
          visits one stop twice is told apart by sequence, not by stop alone (P19-32). */
-      list.push({ trip: ti, sec: trip.start + offsets[i], seq: i + 1 });
+      list.push({ trip: ti, sec: trip.start + offsets[i], seq: seqs[i] ?? i + 1 });
       byStop.set(stopIdx, list);
     });
   });
@@ -137,10 +143,13 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         const tu = (byTrip.get(trip.id) || []).find((u) => !u.startDate || u.startDate === serviceDay);
         if (tu) {
           if (tu.relationship === 3) cancelled = true;
-          /* The stop update for this visit (P19-32): matched by the stop's sequence
-             in the trip when the feed gives one — a trip visiting one stop twice
-             has two updates for it — and by stop id when it does not. */
-          const stu = (tu.stops || []).find((s) => s.seq != null && s.seq === e.seq) || (tu.stops || []).find((s) => s.seq == null && s.stopId === gtfsStopId);
+          /* The stop update for this visit (P19-32): matched first by the stop's
+             sequence in the trip — a trip visiting one stop twice has two updates
+             for it — and otherwise by stop id (Q-3025): the fallback is not limited
+             to updates carrying no sequence, because a live feed whose numbering
+             differs from the static pattern's must still land its update on the
+             stop it names rather than lose it. */
+          const stu = (tu.stops || []).find((s) => s.seq != null && s.seq === e.seq) || (tu.stops || []).find((s) => s.stopId === gtfsStopId);
           if (stu) {
             if (stu.relationship === 1) cancelled = true;
             const abs = stu.departureTime ?? stu.arrivalTime;

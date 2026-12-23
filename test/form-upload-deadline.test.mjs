@@ -19,8 +19,8 @@ const uploader = src.slice(start, end);
 test("Q-2540: the file upload runs under a deadline, cleared only after the body is read", () => {
   assert.ok(start >= 0 && end > start, "uploader function found");
   assert.match(uploader, /const limit = deadline\(/, "the upload creates a deadline");
-  assert.match(uploader, /signal: AbortSignal\.any\(\[stop\.signal, limit\.signal\]\)/,
-    "the fetch signal combines the replace-choice abort with the deadline, so the deadline covers res.json() too");
+  assert.match(uploader, /signal: combineSignals\(\[stop\.signal, limit\.signal\]\)/,
+    "the fetch signal combines the replace-choice abort with the deadline (through combineSignals, Q-3028), so the deadline covers res.json() too");
   const jsonAt = uploader.indexOf("await res.json()");
   const clearAt = uploader.indexOf("limit.clear()");
   assert.ok(jsonAt >= 0 && clearAt > jsonAt, "the deadline is cleared after the response body is read, not before");

@@ -21,7 +21,7 @@
 
 import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
-import { deadline } from "./fetch-timeout.js";
+import { deadline, combineSignals } from "./fetch-timeout.js";
 import { createIdlePoll } from "./idle-poll.js";
 
 const announce = (name, detail) => document.dispatchEvent(new CustomEvent("bss:analytics", { detail: { name, ...detail } }));
@@ -445,7 +445,7 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
         method: "POST",
         headers: { "content-type": "application/pdf", accept: "application/json", "x-file-name": encodeURIComponent(file.name) },
         body: file,
-        signal: AbortSignal.any([stop.signal, limit.signal]),
+        signal: combineSignals([stop.signal, limit.signal]),
       });
       const body = await res.json().catch(() => ({}));
       if (mine !== turn) return;
