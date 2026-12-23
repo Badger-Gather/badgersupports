@@ -417,6 +417,36 @@ test("P19-15: the receipt loop stops starting rows at the delivery budget", asyn
   assert.deepEqual(states, ["pending", "pending", "sent"], "the rows the budget cut off stay pending for the next run, not failed or lost");
 });
 
+/* Q-3027 (PF-4): the receipt loop's budget-deadline break returned without releasing
+   the claims of the rows it never started, unlike the ingest loop's identical break,
+   so unstarted receipts stayed claimed for up to CLAIM_SECONDS (120). The loop now
+   releases this run's claims on the way out, as ingest does. */
+test("Q-3027: the receipt loop releases the claims of rows the budget cut off", async () => {
+  const realNow = Date.now;
+  let t = realNow();
+  const connect = {
+    cfg: {
+      url: "https://connect.example.test", keyId: "outbox-test-key", secret: "o".repeat(40), ssoSecret: "s".repeat(40),
+      fetch: async (url, init) => {
+        const body = JSON.parse(init.body);
+        if (body.action === "publicReceipt") { t += 41_000; return { json: async () => ({ ok: true, messageId: "m-x" }) }; }
+        if (body.action === "publicFormIngest") return { json: async () => ({ ok: true, ref: body.ref, stored: "new" }) };
+        if (body.action === "publicNotify") return { json: async () => ({ ok: true, messageId: "n-x" }) };
+        return { json: async () => ({ ok: false }) };
+      },
+    },
+  };
+  const shipped = serverContent().forms["workshop-request"];
+  await waiting(3, { connect, forms: { "workshop-request": { ...shipped, workflow: { ...shipped.workflow, receipt: "on" } } } });
+  process.env.RECEIPT_SENDER = "directors@badgersupports.org";
+  Date.now = () => t;
+  try { await deliverOnce({ force: true }); } finally { Date.now = realNow; }
+  const claims = await many("SELECT state, claim_until, claim_token FROM outbox WHERE kind = 'mail.receipt' ORDER BY id");
+  const unstarted = claims.filter((r) => r.state === "pending");
+  assert.equal(unstarted.length, 2, "the two receipts the budget cut off stay pending");
+  assert.ok(unstarted.every((r) => r.claim_until === null && r.claim_token === null), "their claims are released at once, not left to run out over 120 seconds");
+});
+
 /* Q-3014 (PF-1): a failed outbox-note read was treated as "no note" and the note was
    overwritten unconditionally, so a spoil (at: 0) landing during the query could be
    erased and the scheduled run stayed asleep behind the stale note. With the read

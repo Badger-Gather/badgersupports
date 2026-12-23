@@ -181,8 +181,8 @@ async function receipts(cfg, opts) {
   await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.receipt' AND state = 'held' AND hold_reason = 'sender-unverified'");
   const { token, rows } = await claim("mail.receipt", opts);
   /* The receipt loop is bounded by the same delivery budget as the ingest loop
-     (P19-15): rows not started inside the budget stay claimed only until the claim
-     runs out and are taken by the next run, never held past the invocation's life. */
+     (P19-15): rows not started inside the budget are released back for the next
+     run when the loop ends, exactly as the ingest loop releases its own. */
   const deadline = Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
@@ -197,6 +197,13 @@ async function receipts(cfg, opts) {
       n++;
     } catch (e) { await failed(row, token, e); bad++; }
   }
+  /* Rows the budget cut off keep this run's claim token until it expires unless it
+     is cleared here (Q-3027): sent, failed and cancelled rows have already cleared
+     or replaced their own claim, so this statement reaches only the unstarted
+     rows and makes them claimable by the next run at once, not after
+     CLAIM_SECONDS. With no rows claimed there is nothing to release, and the
+     statement is not run at all. */
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
