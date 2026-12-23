@@ -39,17 +39,20 @@ const el = (tag, props = {}, ...kids) => {
 const offline = () => ({ status: 0, body: {} });
 const isBusy = (button) => button.getAttribute("aria-busy") === "true";
 
-async function call(url, { method = "GET", body } = {}) {
+async function call(url, { method = "GET", body: payload } = {}) {
   /* Every ask carries a deadline (fetch-timeout.js): a check that hangs would otherwise
      leave "Checking your sign-in..." standing forever, where a failed one lands on the
      load-error state with Try again — the deadline turns the hang into the failure, and
-     the callers' own catch takes it from there. */
+     the callers' own catch takes it from there. The ask's body is bound as `payload`:
+     the answer's body below is declared `body` in this same block, and a declaration
+     shadows the name for the whole block, so a fetch built from a `body` parameter
+     here would read the not-yet-declared answer and throw before the ask was sent. */
   const limit = deadline();
   try {
     const res = await fetch(url, {
       method, credentials: "same-origin",
-      headers: { accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      headers: { accept: "application/json", ...(payload ? { "content-type": "application/json" } : {}) },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
       signal: limit.signal,
     });
     /* A body that cannot be read — the deadline cutting it short above all —
