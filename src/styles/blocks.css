@@ -2378,6 +2378,9 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .edit-more .btn { margin-top: var(--s3); }
 /* The words being edited can be long: the box takes the page's width, less its gutters (owner, 12 Nov 2026). */
 .edit-dialog { width: min(64rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
+/* The note editor carries no narrower inner container: its white surface spans the
+   normal content-container width, the page width every .wrap uses (Q-2481). */
+.edit-dialog--note { width: min(var(--page), calc(100vw - 2 * var(--s4))); }
 .edit-dialog::backdrop { background: var(--scrim); }
 .edit-form { display: grid; gap: var(--s3); padding: var(--s5); }
 .edit-form h2 { font-size: var(--fs-h3); }
@@ -3202,6 +3205,9 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-more .btn { margin-top: var(--s3); }
 /* The words being edited can be long: the box takes the page's width, less its gutters (owner, 12 Nov 2026). */
 .edit-dialog { width: min(64rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
+/* The note editor carries no narrower inner container: its white surface spans the
+   normal content-container width, the page width every .wrap uses (Q-2481). */
+.edit-dialog--note { width: min(var(--page), calc(100vw - 2 * var(--s4))); }
 .edit-dialog::backdrop { background: var(--scrim); }
 .edit-form { display: grid; gap: var(--s3); padding: var(--s5); }
 .edit-form h2 { font-size: var(--fs-h3); }
