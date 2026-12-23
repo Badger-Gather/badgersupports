@@ -4027,6 +4027,16 @@
       "text": "Words",
       "where": "Label above the box you type in."
     },
+    "edit.dialog.done": {
+      "group": "staff",
+      "text": "Done",
+      "where": "Edit box, the button that saves what the box holds."
+    },
+    "edit.dialog.more": {
+      "group": "staff",
+      "text": "More options",
+      "where": "Edit box, the fold holding the original words, the section settings and earlier versions."
+    },
     "edit.save": {
       "group": "staff",
       "text": "Save",
