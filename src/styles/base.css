@@ -151,7 +151,11 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 .proto strong { color: var(--cream); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  /* the two pseudos are named because *::before / *::after do not reach them: Q-1259's
+     motion adoption put a height transition on ::details-content and entrance/exit
+     animations on dialog ::backdrop, and unnamed they kept running for exactly the
+     visitors this switch exists for (public-set-13 fix pass, 14 Dec 2026) */
+  *, *::before, *::after, ::backdrop, ::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
 /* ---------- the Accessibility panel's choices (src/render/layout.mjs, src/client/accessibility.js) ----------
@@ -179,6 +183,11 @@ html.a11y-spacing h1, html.a11y-spacing h2, html.a11y-spacing .btn, html.a11y-sp
 html.a11y-underline a { text-decoration-line: underline; text-decoration-thickness: 2px; }
 html.a11y-focus :focus-visible { outline-width: 5px; outline-offset: 3px; }
 html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+/* a theme switch lands at once (Q-1259, the kit's switchTheme pattern): while
+   accessibility.js lays a new theme on, transitions stand down for that frame
+   only — the class is always taken off again on the next frame, so no choice
+   the visitor made (reduced motion, focus rings) is ever permanently stilled */
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
 /* Dark-mode fix, 30 Nov 2026 (DM-01/DM-02): the old text-flip patch is retired. Filled
    buttons, badges and the selection now take --accent-fill/--accent-fill-deep, whose
    cream words pass in both modes, and the Safety Exit keeps its cream words on the
