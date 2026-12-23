@@ -417,6 +417,33 @@ test("P19-15: the receipt loop stops starting rows at the delivery budget", asyn
   assert.deepEqual(states, ["pending", "pending", "sent"], "the rows the budget cut off stay pending for the next run, not failed or lost");
 });
 
+/* Q-3014 (PF-1): a failed outbox-note read was treated as "no note" and the note was
+   overwritten unconditionally, so a spoil (at: 0) landing during the query could be
+   erased and the scheduled run stayed asleep behind the stale note. With the read
+   failing, noteNextDue must write nothing at all, and the spoil must survive. */
+test("Q-3014: a failed outbox-note read writes nothing and the spoil survives", async () => {
+  const { useStore, memoryStore } = await import("../netlify/lib/published.mjs");
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await spoilOutboxNote();
+  const inner = memoryStore();
+  await inner.set("notes/outbox-next", { at: 0, kinds: null });
+  const writes = [];
+  useStore({
+    ...inner,
+    getEntry: async () => { throw new Error("note store read failed"); },
+    set: async (k, v) => { writes.push(k); await inner.set(k, v); },
+    setEntry: async (k, v, c) => { writes.push(k); return inner.setEntry(k, v, c); },
+  });
+  try {
+    await deliverOnce();
+    assert.equal((await rows("connect.ingest"))[0].state, "sent", "the delivery itself still runs");
+    assert.deepEqual(writes.filter((k) => k === "notes/outbox-next"), [], "no note write was attempted from a blind read");
+    const note = await inner.get("notes/outbox-next");
+    assert.deepEqual(note, { at: 0, kinds: null }, "the spoil survives a failed note read");
+  } finally { useStore(memoryStore()); }
+});
+
 test("P19-16: the next-due note is written conditionally on the copy read", async () => {
   const { useStore, memoryStore } = await import("../netlify/lib/published.mjs");
   const connect = fakeConnect();
