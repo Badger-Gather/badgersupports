@@ -35,3 +35,57 @@ export function combineSignals(signals) {
   }
   return ctl.signal;
 }
+
+/* Q-2113 — the two action guards that sit beside the deadline, following the
+ * same shared-helper shape. Nothing here holds a word of its own: the words a
+ * person reads still come from the caller's own text table. */
+
+/* The result-reporting guard: an action reports success only when its call
+ * actually succeeded. runAction takes the call (a promise, or a function
+ * returning one) and routes its settled outcome: a rejection is a failure; a
+ * settled value carrying a boolean `ok` that is false — a fetch Response, or
+ * one of this site's JSON answers, which carry the same field — is a failure;
+ * anything else is a success. The success path runs only on success, so a
+ * caller cannot show its saved/sent words for a call that failed. The returned
+ * promise never rejects: it settles to { ok: true, value } or
+ * { ok: false, error } (error is the rejection reason, or the failed value). */
+export async function runAction(action, { onSuccess, onFailure } = {}) {
+  let value;
+  try {
+    value = typeof action === "function" ? await action() : await action;
+  } catch (error) {
+    if (onFailure) onFailure(error);
+    return { ok: false, error };
+  }
+  if (value && typeof value.ok === "boolean" && !value.ok) {
+    if (onFailure) onFailure(value);
+    return { ok: false, error: value };
+  }
+  if (onSuccess) onSuccess(value);
+  return { ok: true, value };
+}
+
+/* The latest-wins guard: a load that is started again supersedes the earlier
+ * attempt, and only the newest attempt may paint its answer. begin() hands
+ * out the token for a new attempt; isCurrent(token) is false from the moment
+ * a newer attempt begins, so a slow earlier answer arriving late is dropped
+ * instead of overwriting the newer one. run(action, apply) wraps the pair:
+ * apply(value) runs only if the attempt is still the latest when the call
+ * settles, and a rejection reaches apply only the same way, as
+ * apply(undefined, error). */
+export function createLatestWins() {
+  let current = 0;
+  return {
+    begin() { return ++current; },
+    isCurrent(token) { return token === current; },
+    async run(action, apply) {
+      const token = ++current;
+      let value, error, failed = false;
+      try { value = typeof action === "function" ? await action() : await action; }
+      catch (e) { failed = true; error = e; }
+      if (token !== current) return { applied: false };
+      apply(failed ? undefined : value, failed ? error : undefined);
+      return { applied: true };
+    },
+  };
+}

@@ -5,7 +5,7 @@
    their device to reduce motion. */
 
 import { t } from "./text.js";
-import { deadline } from "./fetch-timeout.js";
+import { deadline, runAction } from "./fetch-timeout.js";
 
 const form = document.querySelector("form[data-mood]");
 const out = document.querySelector("[data-mood-result]");
@@ -422,17 +422,27 @@ if (form && out) {
     /* The save carries the shared deadline (fetch-timeout.js): a hang becomes the error
        line below, with the buttons freed, instead of the sending line standing forever. */
     const limit = deadline();
+    /* The save goes through the shared result guard (fetch-timeout.js): the
+       words and burst below are the success path, and the guard runs them
+       only when the call actually succeeded — a failed or refused save
+       lands on the error line instead. */
+    let outcome;
     try {
-      const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value }), signal: limit.signal });
-      body = await res.json();
-      if (!res.ok || !body.ok) throw new Error(body.error || "failed");
-    } catch {
+      outcome = await runAction(async () => {
+        const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value }), signal: limit.signal });
+        const b = await res.json();
+        if (!res.ok || !b.ok) throw new Error(b.error || "failed");
+        return b;
+      });
+    } finally { limit.clear(); }
+    if (!outcome.ok) {
       out.hidden = false;
       out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.error") }));
       out.focus();
       finish();
       return;
-    } finally { limit.clear(); }
+    }
+    body = outcome.value;
     /* One frame later, so the burst measures the band with the reply in place: the canvas
        covers the whole band and the reply's top edge is real, not the sending line's. */
     requestAnimationFrame(() => confettiBurst(btn));

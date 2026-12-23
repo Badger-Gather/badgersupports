@@ -17,7 +17,7 @@
  * text table, and rows are built node by node. */
 
 import { t } from "./text.js";
-import { deadline } from "./fetch-timeout.js";
+import { deadline, createLatestWins } from "./fetch-timeout.js";
 import { createIdlePoll } from "./idle-poll.js";
 
 const root = document.querySelector("[data-bus-routes]");
@@ -560,7 +560,7 @@ if (root) {
     run.shown = false;
     if (!addrResults.querySelector(".bus-skel-card")) addrResults.removeAttribute("aria-busy");
   }
-  let submitSeq = 0;
+  const submitSeq = createLatestWins();
   /* The last address answer, held so the refresh rhythm and the countdown
      interval can re-render its cards like the panels' and the route view's
      (P18-1): without this the address cards were drawn once at submit and
@@ -619,7 +619,7 @@ if (root) {
     /* This submission's own number and loading state: a later submission
        supersedes this one, which then stops quietly instead of writing its
        outcomes into the newer one's results (Q-1397). */
-    const mySeq = ++submitSeq;
+    const mySeq = submitSeq.begin();
     const run = { timer: null, shown: false, cards: [] };
     const inputs = rows().map((r) => r.querySelector("[data-bus-address]")).filter((i) => i.value.trim());
     addrResults.replaceChildren();
@@ -636,8 +636,8 @@ if (root) {
       /* The supersession check runs on the failure path too (P18-34): the
          continue in a bare catch skipped it, so a superseded failed lookup
          still wrote its outcome and the submission proceeded. */
-      try { r = await geocode(q); } catch { if (mySeq !== submitSeq) { endLoad(run); return; } outcomes.push({ label: q, error: t("explore.bus.lookupFailed", { q }) }); continue; }
-      if (mySeq !== submitSeq) { endLoad(run); return; }
+      try { r = await geocode(q); } catch { if (!submitSeq.isCurrent(mySeq)) { endLoad(run); return; } outcomes.push({ label: q, error: t("explore.bus.lookupFailed", { q }) }); continue; }
+      if (!submitSeq.isCurrent(mySeq)) { endLoad(run); return; }
       if (!r.ok || typeof r.lat !== "number") { outcomes.push({ label: q, error: t("explore.bus.notFound", { q }) }); continue; }
       if (r.state && r.state !== "WI") { outcomes.push({ label: q, error: t("explore.bus.outsideArea", { q, place: r.label || q }) }); continue; }
       if (r.city && !/madison/i.test(r.city)) { outcomes.push({ label: q, error: t("explore.bus.elsewhere", { city: r.city }) }); continue; }
@@ -659,7 +659,7 @@ if (root) {
     addrStatus.textContent = t("explore.bus.working");
     let body = null;
     try { body = await fetchDeps(allIds); } catch { body = null; }
-    if (mySeq !== submitSeq) { endLoad(run); return; }
+    if (!submitSeq.isCurrent(mySeq)) { endLoad(run); return; }
     addrStatus.textContent = "";
     endLoad(run);
     /* Stops were found but their times could not be loaded: that is a
