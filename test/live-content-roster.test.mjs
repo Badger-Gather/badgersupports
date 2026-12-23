@@ -146,6 +146,19 @@ test('P19-20: a roster read superseded while its persistence is in flight does n
   assert.equal(teamCalls, calls + 1, 'the superseded read left nothing held, so the next draw reads Connect again');
 });
 
+test('Q-3026: a roster read superseded before it lands never persists to the kept store copy', async () => {
+  delayMs = 100;
+  const draw = sharedNow(SNAP, { kinds: ['team'] });
+  await new Promise(r => setTimeout(r, 50));
+  forgetShared();
+  await draw;
+  const teamWrites = writes.filter(w => w.key.endsWith('-team'));
+  assert.deepEqual(teamWrites, [], 'the superseded read wrote nothing to the store — the post-write re-check cannot unwrite a persisted roster, so the write itself is refused');
+  delayMs = 0;
+  const kept = await quietly(() => sharedNow(SNAP, { kinds: ['team'] }));
+  assert.equal(kept.team.value.people[0].name, 'Avery A', 'the next draw reads Connect afresh and lands normally');
+});
+
 test('P19-23: a moved shared refresh token invalidates held legal documents on another instance', async () => {
   const { sha256Hex } = await import('../netlify/lib/connect.mjs');
   const { noteSet } = await import('../netlify/lib/published.mjs');
