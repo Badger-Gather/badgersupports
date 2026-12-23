@@ -18,3 +18,20 @@ export function deadline(ms = 15000) {
   const timer = setTimeout(() => ctl.abort(), ms);
   return { signal: ctl.signal, clear: () => clearTimeout(timer) };
 }
+
+/* One signal that aborts when any of its sources aborts. AbortSignal.any carries
+ * this where the browser has it (Safari 17.4 and later); where it does not, a
+ * controller forwards each source's abort instead (Q-3028) — evaluating
+ * AbortSignal.any unguarded threw before the request was even built on those
+ * browsers, so every attempt failed identically. A source already aborted
+ * aborts the combined signal at once. */
+export function combineSignals(signals) {
+  if (typeof AbortSignal.any === "function") return AbortSignal.any(signals);
+  const ctl = new AbortController();
+  for (const s of signals) {
+    if (!s) continue;
+    if (s.aborted) { ctl.abort(s.reason); break; }
+    s.addEventListener("abort", () => ctl.abort(s.reason), { once: true });
+  }
+  return ctl.signal;
+}

@@ -186,6 +186,12 @@ async function teamCatalogue(now, token) {
   const persist = async value => {
     const json = JSON.stringify(value);
     if (json === teamPersistedJson) return true;
+    /* The write itself refuses a superseded read (Q-3026): ownership is judged at
+       the moment of the write, so a refresh or newer read landing between a
+       caller's own re-check and this write still keeps the stale roster out of
+       the kept store copy. A refused write reports not-persisted, like a store
+       failure, so no held copy claims it landed. */
+    if (gen !== teamGen || seq !== teamSeq || seq <= teamCommittedSeq) return false;
     try { await noteSet(storeKey, { source, at: now, value }); teamPersistedJson = json; return true; }
     catch { return false; }
   };
@@ -198,7 +204,12 @@ async function teamCatalogue(now, token) {
         attempt,
         new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Connect did not answer in time'), { code: 'connect.slow' })), TEAM_FUSE_MS)),
       ]);
-      if (seq <= teamCommittedSeq) return teamHeld ? { value: teamHeld.value, stale: teamHeld.stale, unavailable: teamHeld.unavailable } : { value, stale: false, unavailable: false };
+      /* Ownership is checked before the persistence write, not only after it
+         (Q-3026): a read that a refresh (generation) or a newer read superseded
+         while it was in flight must not write its roster to the kept store copy
+         at all — the post-write re-check below cannot unwrite the store, and the
+         fallback serves exactly that copy. */
+      if (gen !== teamGen || seq !== teamSeq || seq <= teamCommittedSeq) return teamHeld ? { value: teamHeld.value, stale: teamHeld.stale, unavailable: teamHeld.unavailable } : { value, stale: false, unavailable: false };
       await persist(value);
       /* Ownership is re-checked after the persistence await (P19-20): a refresh or a
          newer read that landed while the write was in flight owns the held roster,

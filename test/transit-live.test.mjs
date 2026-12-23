@@ -127,6 +127,22 @@ test("P19-32: stop updates match by their stop sequence when a trip visits one s
   assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8, 10)).toISOString()).delaySec, 600, "the second visit takes the third sequence's delay, not the first update for its stop");
 });
 
+test("Q-3025: live updates match the feed's real stop_sequence, numbered in steps", () => {
+  const stepped = scheduleIndex({
+    ...SCHEDULE,
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1], offsets: [0, 300], seqs: [10, 20] }],
+    trips: [{ id: "TS", pattern: 0, service: 0, start: 28800 }],
+  });
+  const rt = { tripUpdates: [{ tripId: "TS", stops: [{ stopId: "200", seq: 20, departureDelay: 420, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  const deps = mergedDepartures(stepped, [1], { now: at(MON, 7, 30), rt }).get(1);
+  assert.equal(deps.length, 1);
+  assert.equal(deps[0].delaySec, 420, "the update numbered 20 lands on the second stop, whose real sequence is 20 — not on an invented index + 1");
+  assert.equal(deps[0].live, true);
+  const byStopId = { tripUpdates: [{ tripId: "TS", stops: [{ stopId: "200", seq: 99, departureDelay: 120, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  const fallback = mergedDepartures(stepped, [1], { now: at(MON, 7, 30), rt: byStopId }).get(1);
+  assert.equal(fallback[0].delaySec, 120, "an update whose sequence matches nothing still lands on the stop it names, by stop id");
+});
+
 test("P19-33: the duplicate key includes the stop, so one bus at two stops at one instant is two departures", () => {
   const twin = scheduleIndex({
     ...SCHEDULE,
