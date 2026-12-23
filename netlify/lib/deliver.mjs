@@ -33,7 +33,7 @@ import crypto from "node:crypto";
 import { q, many, one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
-import { noteGet, noteSet, noteGetEntry, noteSetEntry, spoilOutboxNote } from "./published.mjs";
+import { noteGet, noteGetEntry, noteSetEntry, spoilOutboxNote } from "./published.mjs";
 import { guardEpisode } from "./db-awake-guard.mjs";
 export { spoilOutboxNote };
 import { backupConfig, writeBackup } from "./backup.mjs";
@@ -181,8 +181,8 @@ async function receipts(cfg, opts) {
   await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.receipt' AND state = 'held' AND hold_reason = 'sender-unverified'");
   const { token, rows } = await claim("mail.receipt", opts);
   /* The receipt loop is bounded by the same delivery budget as the ingest loop
-     (P19-15): rows not started inside the budget stay claimed only until the claim
-     runs out and are taken by the next run, never held past the invocation's life. */
+     (P19-15): rows not started inside the budget are released back for the next
+     run when the loop ends, exactly as the ingest loop releases its own. */
   const deadline = Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
@@ -197,6 +197,13 @@ async function receipts(cfg, opts) {
       n++;
     } catch (e) { await failed(row, token, e); bad++; }
   }
+  /* Rows the budget cut off keep this run's claim token until it expires unless it
+     is cleared here (Q-3027): sent, failed and cancelled rows have already cleared
+     or replaced their own claim, so this statement reaches only the unstarted
+     rows and makes them claimable by the next run at once, not after
+     CLAIM_SECONDS. With no rows claimed there is nothing to release, and the
+     statement is not run at all. */
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
@@ -271,15 +278,26 @@ async function noteNextDue() {
      keeps changing is left as its newest writer wrote it — the scheduled run trusts a spoiled
      note (at: 0) and wakes, which is the safe direction. */
   for (let attempt = 0; attempt < 3; attempt++) {
-    const before = await noteGetEntry("outbox-next").catch(() => undefined);
-    const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
-    const after = await noteGetEntry("outbox-next").catch(() => undefined);
+    /* A failed note read is not "no note" (Q-3014): noteGetEntry throws on a read
+       error and returns null only for a confirmed-absent key, and the two must stay
+       distinct. On a read error this computation writes nothing at all — an
+       unconditional write from a blind read could land after a spoil (at: 0) that
+       arrived during the query and erase it, putting the scheduled run back to
+       sleep behind the stale note. The caller already tolerates a failed
+       noteNextDue; the next delivery run recomputes the note. */
+    let before, after, r;
+    try {
+      before = await noteGetEntry("outbox-next");
+      r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
+      after = await noteGetEntry("outbox-next");
+    } catch { return; }
     if (JSON.stringify(before?.value ?? null) !== JSON.stringify(after?.value ?? null)) continue;
     const value = { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() };
-    if (after === undefined) { await noteSet("outbox-next", value).catch(() => {}); return; }
     /* The write itself is conditional on the copy just read (P19-16): a spoil landing
        between that read and this write refuses the write instead of being overwritten
-       by the stale note, and the loop recomputes from the newer state. */
+       by the stale note, and the loop recomputes from the newer state. A confirmed-absent
+       note (after === null) is written only if the key is still new. There is no
+       unconditional path. */
     const res = await noteSetEntry("outbox-next", value, after ? { onlyIfMatch: after.etag, expected: after.value } : { onlyIfNew: true }).catch(() => null);
     if (res?.modified) return;
   }
