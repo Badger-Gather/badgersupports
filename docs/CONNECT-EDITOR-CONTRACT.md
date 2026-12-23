@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1348 keys. Keys are permanent. Required text cannot be published empty; a
+1350 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -1099,7 +1099,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (737)
+### Staff page and edit button (739)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1605,6 +1605,8 @@ the site adds the markup.
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
+| `edit.dialog.done` | Done | Edit box, the button that saves what the box holds. |  |
+| `edit.dialog.more` | More options | Edit box, the fold holding the original words, the section settings and earlier versions. |  |
 | `edit.save` | Save | Edit box, save button. |  |
 | `edit.cancel` | Cancel | Edit box, cancel button. |  |
 | `edit.revert` | Put Back the Original | Edit box, button that restores the words the site shipped with. |  |
