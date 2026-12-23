@@ -353,6 +353,19 @@ if (!fast) {
   server.close();
 }
 
+/* 9. The standing secrets scan: gitleaks over the history reachable from
+   HEAD, run locally by ops/gitleaks.mjs. Report only — it never joins
+   `results`, so it cannot change the verdict: a finding is a claim to verify
+   (a real secret, a test fixture, or a documented example), and the scan is
+   a local binary over the local history whose output is redacted, so a
+   finding names a file, a line and a rule, never a value. A scan that did
+   not run says so, out loud: it is never a clean scan. */
+{
+  const { gitleaksLines } = await import("./gitleaks.mjs");
+  console.log("");
+  for (const line of gitleaksLines(ROOT)) console.log(line);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log("");
 console.log(failed.length
