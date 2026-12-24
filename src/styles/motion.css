@@ -1,0 +1,174 @@
+/* Icons, the "go" link, and every move on the site.
+ *
+ * Every icon that has a move keeps it: what is narrowed is when a move may start,
+ * never which icons may move. A move starts only from a click: src/client/site.js
+ * plays the one icon closest to the click point, and no other icon, and takes
+ * .i-press off when the move ends so the next click can play it again. Nothing
+ * starts from scroll, from a mouse passing over, or from the keyboard reaching a
+ * control. Two hellos are the named exceptions, and both rest after one turn: the
+ * homepage hero's hand waves once when the page opens (below), and the hero's
+ * middle circle turns over the first time it comes into view
+ * (src/client/hero.js). The hero's drift and float are the one loop on the site;
+ * that file's Pause button stops them. The plus turning into a minus as its
+ * answer opens is a transition tied to the answer, not a move. Nothing moves at
+ * all for anyone who asks for less motion: the reduced-motion rules in base.css
+ * switch every animation and transition off.
+ */
+
+/* ---------- completion pulse (peak-end, Q-1271) ----------
+   The kit's success pulse (motion-feedback, Q-1255): one gentle swell as a
+   form's done panel lands, so the interaction ends on its confirmation.
+   Transform only, once; the reduced-motion rules below still it. */
+@keyframes pulse-success { 0% { transform: scale(1); } 35% { transform: scale(1.025); } 100% { transform: scale(1); } }
+
+/* ---------- icons ---------- */
+.ic { width: 1.15em; height: 1.15em; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-600); stroke-linecap: round; stroke-linejoin: round; }
+.ic path, .ic circle, .ic rect, .ic g { transform-box: view-box; }
+/* the organisation's hand is the brand file itself, picked by the ground it sits on (Connect's
+   rule): bss-hand-red.png, white heart, on cream; bss-hand-cream.png, red heart, on red */
+.ic-hand { display: inline-block; width: auto; height: 1.3em; flex: none; }
+
+/* ---------- the go link: a cream pill holding its words and a round red badge ----------
+   The same shape as the hero's labels and the Drop in button, so everything that can be pressed
+   looks pressable the same way. Flat, as the brand design system's Button: pointed at, the pill
+   takes the page's tint and the badge its deep shade; the badge's icon makes its own move (below).
+   The door tiles wear it as a span.
+   The badge keeps var(--s1) of air between itself and the pill's edge on every side
+   (7 December 2026): the pill once padded itself by --s0, which left the badge 4px
+   from the edge and read as crowding wherever the pill stood — the standard is the
+   one the Find Us pill set on 23 November 2026, .5rem of air on every side, and
+   test/icon-insets.test.mjs now holds every badge pattern to it. */
+.go, .door-go {
+  display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; max-width: 100%;
+  padding: var(--s1) var(--s1) var(--s1) 1.05rem; border-radius: var(--r-chip);
+  background: var(--field); border: 2px solid var(--accent); color: var(--accent);
+  font-weight: 700; line-height: 1.2; text-decoration: none;
+  transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out), scale var(--t) var(--ease-out);
+}
+/* the outlined pill answers a press the same way the filled button does (Q-1258) */
+.go:active, a.door-link:active .door-go { scale: .97; }
+.go .go-ic, .door-go .go-ic {
+  width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%;
+  background: var(--accent-fill); color: var(--cream); stroke-width: 2.3; flex: none;
+  transition: background-color var(--t) var(--ease-out);
+}
+/* A label's words wrap at their spaces, never inside a word: the framed panels narrowed
+   the measure at 1024px and the Get Involved doors' "Application" split mid-word by a
+   fraction of a pixel (owner ruling 30 Nov 2026: fix the break). A label that is an
+   address (an email, a web page) still breaks where it must rather than push the page
+   sideways — the address span an email label carries (the .addr span) keeps break-anywhere; a label inside a web link is words, not an address. */
+.go-label { min-width: 0; overflow-wrap: normal; }
+.go-label .addr { overflow-wrap: anywhere; }
+.go:hover, a.door-link:hover .door-go { color: var(--accent-deep); text-decoration: none; background: var(--accent-tint); border-color: var(--accent-deep); }
+.go:hover .go-ic, a.door-link:hover .door-go .go-ic { background: var(--accent-fill-deep); }
+/* back: the badge leads */
+.go--back { padding: var(--s1) 1.05rem var(--s1) var(--s1); }
+.go--back .go-ic { order: -1; }
+/* on the colour: the pill stays cream, and goes white when pointed at */
+.go--light { background: var(--cream); border-color: var(--cream); }
+.go--light:hover { background: var(--paper); border-color: var(--paper); }
+.go--light:focus-visible { outline-color: var(--focus-on-red); }
+/* in dark the light pill keeps its cream ground, so its words take the deep fill shade (DM-08) */
+html.a11y-dark .go--light { color: var(--accent-fill-deep); }
+/* a button's own icon: no badge, just the mark */
+.btn .go-ic { width: 1.2em; height: 1.2em; }
+.btn .ic-hand, .door-ic .ic-hand { width: auto; object-fit: contain; }
+.btn .ic-hand { height: 1.45em; margin-block: -.15em; }
+
+/* ---------- moves (one each; .i-press is added and removed by site.js) ----------
+   Every icon kind with a move is here. Most take the plain pop below; the kinds whose
+   parts move on their own — the leaving arrow, the envelope, the speech bubbles, the
+   scissors, the bulb, the tick — are named in the second rule, which stills the whole
+   icon so only its parts move, and each has its own rule further down. The plus has no
+   move to restore: its turn into a minus is a transition tied to its answer opening,
+   not an animation. The artwork never changed; only these rules did. */
+[data-i].i-press { animation: i-pop .42s cubic-bezier(.3, 1.5, .5, 1); }
+[data-i].i-press:is([data-i="out"], [data-i="mail"], [data-i="chat"], [data-i="scissors"], [data-i="bulb"], [data-i="check"], [data-i="plus"]) { animation: none; }
+@keyframes i-pop { 35% { scale: .78; } 70% { scale: 1.14; } }
+
+/* arrows: away, and in again from the other side */
+[data-i="arrow"].i-press { animation: i-go .45s ease; }
+[data-i="back"].i-press { animation: i-back .45s ease; }
+[data-i="down"].i-press { animation: i-down .45s ease; }
+@keyframes i-go { 45% { translate: 6px 0; opacity: .3; } 46% { translate: -6px 0; } }
+@keyframes i-back { 45% { translate: -6px 0; opacity: .3; } 46% { translate: 6px 0; } }
+@keyframes i-down { 45% { translate: 0 6px; opacity: .3; } 46% { translate: 0 -6px; } }
+/* leaving the site: the arrow flies out of its box and comes back */
+[data-i="out"].i-press path:nth-child(-n+2) { animation: i-out .5s ease; }
+@keyframes i-out { 40% { transform: translate(5px, -5px); opacity: 0; } 41% { transform: translate(-5px, 5px); opacity: 0; } 80% { transform: none; opacity: 1; } }
+/* the pin drops onto the map and settles */
+[data-i="pin"].i-press { animation: i-drop .6s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 50% 100%; }
+@keyframes i-drop { 0% { translate: 0 -7px; } 45% { translate: 0 0; scale: 1.14 .84; } 70% { translate: 0 -2px; scale: .96 1.05; } }
+/* the envelope's flap opens and shuts */
+[data-i="mail"].i-press path { animation: i-flap .6s ease; transform-origin: 12px 6.6px; }
+@keyframes i-flap { 35%, 60% { transform: scaleY(-.9); } }
+/* the calendar: a page flips over */
+[data-i="calendar"].i-press { animation: i-tear .6s ease; transform-origin: 50% 20%; }
+@keyframes i-tear { 45% { rotate: x 75deg; } }
+/* two speech bubbles take turns */
+[data-i="chat"].i-press path:nth-child(1) { animation: i-talk .5s ease; transform-origin: 9px 10px; }
+[data-i="chat"].i-press path:nth-child(2) { animation: i-talk .5s ease .18s; transform-origin: 16px 14px; }
+@keyframes i-talk { 35% { transform: scale(1.14, .9); } 65% { transform: scale(.95, 1.06); } }
+/* scissors: snip, snip */
+[data-i="scissors"].i-press g:nth-child(1) { animation: i-snip-a .6s ease; transform-origin: 12px 11.8px; }
+[data-i="scissors"].i-press g:nth-child(2) { animation: i-snip-b .6s ease; transform-origin: 12px 11.8px; }
+@keyframes i-snip-a { 25% { transform: rotate(-13deg); } 50% { transform: none; } 75% { transform: rotate(-9deg); } }
+@keyframes i-snip-b { 25% { transform: rotate(13deg); } 50% { transform: none; } 75% { transform: rotate(9deg); } }
+/* the bulb lights: it swells and its rays flicker */
+[data-i="bulb"].i-press path:nth-child(2) { animation: i-swell .55s ease; transform-origin: 12px 10px; }
+[data-i="bulb"].i-press path:nth-child(3) { animation: i-flicker .55s steps(1); }
+@keyframes i-swell { 45% { transform: scale(1.15); } }
+@keyframes i-flicker { 20%, 60% { opacity: .1; } 40%, 80% { opacity: 1; } }
+/* a name badge swings on its lanyard */
+[data-i="badge"].i-press { animation: i-swing .8s ease; transform-origin: 50% 10%; }
+@keyframes i-swing { 20% { rotate: 12deg; } 45% { rotate: -9deg; } 70% { rotate: 5deg; } 88% { rotate: -2deg; } }
+/* the question mark tilts its head */
+[data-i="question"].i-press { animation: i-ponder .6s ease; }
+@keyframes i-ponder { 25% { rotate: -16deg; } 55% { rotate: 10deg; } 80% { rotate: -3deg; } }
+/* the star spins once */
+[data-i="star"].i-press { animation: i-star .6s ease; }
+@keyframes i-star { 50% { scale: 1.3; } to { rotate: 144deg; } }
+/* the tick draws itself */
+[data-i="check"].i-press path { stroke-dasharray: 22; animation: i-draw .4s ease-out; }
+@keyframes i-draw { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+/* the hand waves: the organisation's wave, as on Connect's bookmark */
+[data-i="hand"].i-press { animation: i-wave .9s ease-in-out; transform-origin: 50% 92%; }
+@keyframes i-wave { 18% { rotate: -14deg; } 38% { rotate: 11deg; } 58% { rotate: -8deg; } 78% { rotate: 4deg; } }
+/* plus turns into minus while its answer is open */
+details > summary [data-i="plus"] path:first-child { transform-origin: 12px 12px; transition: transform var(--t-slow) var(--ease-out); }
+details[open] > summary [data-i="plus"] path:first-child { transform: rotate(90deg); }
+
+/* ---------- pop surfaces: the kit entrance primitive, adopted (Q-1259) ----------
+   Kit v1.5.0's motion-overlay, in Public's own tokens: a menu, popover or dialog
+   grows from its trigger (scale from the token, never from 0, with a fade,
+   ease-out). A close lands at once, with no exit hold — the nav sub-menus
+   since the Q-1259 fix (13 Dec 2026), the dialogs since Q-1314 (14 Dec 2026).
+   site.js drives the states: it sets data-motion-state and --motion-origin
+   (the trigger's centre) on the site's dialogs as they open. Transform and
+   opacity only. The reduced-motion rules in base.css still every one of
+   these, and site.js skips the entrance state entirely for reduced motion. */
+[data-motion-pop] { --_pop-scale: var(--motion-popover-scale); transform-origin: var(--motion-origin, 50% 50%); }
+dialog[data-motion-pop] { --_pop-scale: var(--motion-dialog-scale); }
+[data-motion-pop][data-motion-state="entering"] { animation: motion-pop-in var(--motion-enter) var(--ease-out) both; }
+dialog[data-motion-pop][data-motion-state="entering"]::backdrop { animation: motion-pop-in var(--motion-enter) var(--ease-out) both; }
+@keyframes motion-pop-in { from { opacity: 0; scale: var(--_pop-scale, .95); } to { opacity: 1; scale: 1; } }
+/* the nav sub-menu drops from its summary as it opens; a close lands at
+   once, with no exit hold (Q-1259 fix, 13 Dec 2026 — see site.js closeMenu) */
+.nav details[open] .sub { animation: motion-pop-in var(--motion-dropdown) var(--ease-out) both; transform-origin: 0 0; }
+/* the badge inside a go pill trails the press by the trail token: the pill is
+   pressed, and its badge's own move follows a beat later */
+.go .go-ic [data-i].i-press, .door-go .go-ic [data-i].i-press { animation-delay: var(--motion-badge-trail); }
+
+/* ---------- smooth height: disclosures and the filter panel (Q-1259) ----------
+   The kit's height:auto pattern (interpolate-size): a <details> that is not a
+   nav menu grows its content open over --motion-height instead of snapping.
+   Browsers without interpolate-size keep the snap they have today; nothing is
+   hidden either way, and the no-JS form still shows everything. The nav menus
+   are excluded: their panel is positioned, not flowed. */
+:root { interpolate-size: allow-keywords; }
+details:not([data-nav])::details-content { height: 0; overflow: hidden; transition: height var(--motion-height) var(--ease-out); }
+details:not([data-nav])[open]::details-content { height: auto; }
+
+/* ---------- hello once ---------- */
+/* the big button's hand waves once, a beat after the page opens */
+.hero .btn [data-i="hand"] { animation: i-wave .95s ease-in-out .9s 1; transform-origin: 50% 92%; }
