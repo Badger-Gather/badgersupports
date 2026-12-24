@@ -1,0 +1,231 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-get-involved",
+  "path": "/join/get-involved/",
+  "title": "Get Involved",
+  "description": "Volunteer or work at Badger Supports, the student-led peer support community at UW–Madison.",
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-gi-ways",
+      "frame": "quiet",
+      "type": "involve",
+      "heading": "h1",
+      "title": "Get Involved",
+      "photos": [
+        "m-tabling-library",
+        "m-tabling-conversation",
+        "m-involved-tabling-signup"
+      ],
+      "items": [
+        {
+          "id": "inv-volunteer",
+          "title": "Volunteer",
+          "closedLabel": "About Volunteering",
+          "primary": true,
+          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs. Apply by December 18 for Spring 2027.",
+          "link": {
+            "label": "View Volunteer Application",
+            "href": "/forms/volunteer-application/"
+          },
+          "icon": "hand",
+          "more": {
+            "anchor": "volunteering",
+            "photo": "m-involved-tabling-team",
+            "title": "Volunteers",
+            "lead": "Volunteers at Badger Supports are a new program offered starting 2026–2027, and they are trained to participate in all areas of our Directorates.",
+            "lists": [
+              {
+                "label": "Volunteers:",
+                "items": [
+                  "Gain hands-on experience hosting workshops, staffing events, and supporting peer programs.",
+                  "Help plan activities, connect students to resources, and build community across campus.",
+                  "Develop skills, strengthen their resumes, connect with professionals, and promote mental health at UW–Madison."
+                ]
+              }
+            ],
+            "after": "Apply by December 18, 2026 at 11:59 PM for Spring 2027. New volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM. Questions? Email hiring@badgersupports.org.",
+            "link": {
+              "label": "View Volunteer Application",
+              "href": "/forms/volunteer-application/"
+            }
+          },
+          "form": "volunteer-application"
+        },
+        {
+          "id": "inv-staff",
+          "title": "Staff Positions",
+          "closedLabel": "About Working Here",
+          "form": "staff-application",
+          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week. Apply by December 18 for Spring 2027.",
+          "icon": "badge",
+          "link": {
+            "label": "View Staff Application",
+            "href": "/forms/staff-application/"
+          },
+          "more": {
+            "anchor": "hiring",
+            "photo": "m-involved-staff",
+            "title": "How Hiring Works",
+            "lead": "As part of the hiring and interview process, Badger Supports requires the following:",
+            "lists": [
+              {
+                "ordered": true,
+                "items": [
+                  "Written Application",
+                  "Resume",
+                  "Up to Two Interviews"
+                ]
+              },
+              {
+                "label": "Applicants are also encouraged to submit:",
+                "items": [
+                  "Cover Letter",
+                  "Personal Portfolio (for Engagement Roles)"
+                ]
+              }
+            ],
+            "after": "Apply by December 18, 2026 at 11:59 PM for appointments in Spring 2027. Required training for new staff is Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
+            "link": {
+              "label": "View Staff Application",
+              "href": "/forms/staff-application/"
+            }
+          }
+        },
+        {
+          "id": "inv-list",
+          "title": "Email List",
+          "link": {
+            "label": "Join Our Email List",
+            "href": "/join/email-list/#b-form-email-list"
+          },
+          "icon": "mail"
+        }
+      ]
+    },
+    {
+      "id": "b-gi-contact",
+      "frame": "quiet",
+      "type": "text",
+      "title": "Questions About Volunteering",
+      "body": [
+        "For questions about volunteer opportunities, training or the application, email hiring@badgersupports.org."
+      ],
+      "links": [
+        {
+          "label": "Email About Volunteering",
+          "href": "mailto:hiring@badgersupports.org",
+          "icon": "mail"
+        }
+      ]
+    },
+    {
+      "id": "b-gi-spill",
+      "frame": "quiet",
+      "type": "spill",
+      "title": "Write Back as a Student Supporter",
+      "body": [
+        "Badger SPILL’s Student Supporters are trained UW–Madison students who answer what other Badgers write, in writing. Find out what it involves on Badger SPILL’s own site."
+      ],
+      "primary": {
+        "label": "Become a Student Supporter",
+        "href": "https://badgerspill.org/get-involved/"
+      },
+      "links": [
+        {
+          "label": "How Badger SPILL Works",
+          "href": "https://badgerspill.org/how-it-works/"
+        }
+      ]
+    },
+    {
+      "id": "b-gi-spill-share",
+      "frame": "quiet",
+      "type": "spillshare",
+      "title": "Put the SPILL Form on Your Website",
+      "body": [
+        "Any website can offer the Badger SPILL form — a residence hall page, a student org site, a campus resource list. Students write their SPILL on your page, and it goes only to Badger SPILL. Your site cannot see what they write."
+      ],
+      "codeLead": "Copy this code and paste it into your page where you want the form to appear:",
+      "copyCode": "Copy the Code",
+      "plainLabel": "Smaller code, without the script",
+      "copyPlain": "Copy the Smaller Code",
+      "buttonLead": "No room for the full form? Link a button to Badger SPILL instead:",
+      "copyButton": "Copy the Button Code",
+      "styledLead": "On your page, that link can be styled as a button, like this:",
+      "copied": "Copied — paste it into your page.",
+      "copyFailed": "Copy failed. Select the code and copy it by hand.",
+      "primary": {
+        "label": "Submit a SPILL",
+        "href": "https://badgerspill.org/#spill-form"
+      }
+    },
+    {
+      "id": "b-gi-faq",
+      "type": "questions",
+      "title": "Questions",
+      "items": [
+        {
+          "id": "q-what-like",
+          "q": "How is working or volunteering at Badger Supports?",
+          "a": [
+            "Working or volunteering at Badger Supports means joining a student-led team that is goal-oriented and focused on improving campus well-being.",
+            "Your role is designed to complement your career interests or academic studies, offering flexible scheduling, hands-on training, and opportunities to build leadership, communication, and project management skills."
+          ]
+        },
+        {
+          "id": "q-hiring",
+          "q": "Tell me more about your hiring process.",
+          "a": [
+            "Applicants complete a Written Application and submit a Resume, and may include a Cover Letter or a Personal Portfolio that highlights their experience or creativity. Selected candidates are then invited to up to two interviews.",
+            "For Spring 2027, applications close December 18, 2026 at 11:59 PM. Applicants hear about next steps by January 6, virtual interviews are January 11–12, and everyone hears about appointments by January 15. New staff and volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
+            "Interested students do not apply for a specific position. Instead, they share their interests and relevant experiences, and if selected, a role within Badger Supports is offered based on organizational needs and individual fit."
+          ]
+        },
+        {
+          "id": "q-pay",
+          "q": "What is the compensation?",
+          "a": "All Badger Supports Staff Positions are funded by the General Student Services Fund and are paid a flat $15.15 an hour."
+        },
+        {
+          "id": "q-experience",
+          "q": "Do I need prior experience for staff?",
+          "a": "Previous experience through Badger Supports’ volunteer program or similar programs is preferred but not required. Training and mentorship are provided to help all team members succeed and grow within their roles at Badger Supports."
+        },
+        {
+          "id": "q-time",
+          "q": "How much do volunteers or staff typically work?",
+          "a": [
+            "Volunteers can be as involved as they choose, whether through short-term events or long-term projects.",
+            "Staff members typically have set weekly hours and ongoing responsibilities that align with their specific roles and goals within the organization."
+          ]
+        }
+      ],
+      "ask": {
+        "label": "Email Us at hiring@badgersupports.org",
+        "href": "mailto:hiring@badgersupports.org"
+      },
+      "note": "Badger Supports values diversity and is an Equal Opportunity Employer. Accommodations can be requested at accessibility@badgersupports.org.",
+      "frame": "quiet"
+    },
+    {
+      "id": "b-gi-explore",
+      "type": "text",
+      "title": "Find your people",
+      "body": [
+        "Looking for a club, a community or something to go to? The Campus Events Explorer gathers UW-Madison and Wisconsin Union events with Badger Supports programs, and Find Your People collects the gatherings."
+      ],
+      "links": [
+        {
+          "label": "Campus Events Explorer",
+          "href": "/explore/events/"
+        },
+        {
+          "label": "Explore Campus",
+          "href": "/explore/"
+        }
+      ],
+      "frame": "quiet"
+    }
+  ]
+}
