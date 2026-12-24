@@ -1,0 +1,53 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-email-list",
+  "path": "/join/email-list/",
+  "title": "Join Our Email List",
+  "description": "Request Badger Supports news and event updates by email.",
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-el-head",
+      "frame": "panel",
+      "type": "pagehead",
+      "title": "Join Our Email List",
+      "body": [
+        "Students, community members and former Badger Supports, Badger Support Network and SPILL supporters, staff, volunteers and leaders are welcome to request updates.",
+        "Use an email address you plan to keep. A person who manages the Google Group handles membership; sending a request does not confirm that you are subscribed."
+      ],
+      "primary": {
+        "label": "Request Email Updates",
+        "href": "#b-form-email-list",
+        "icon": "mail"
+      },
+      "photos": [
+        "m-people-visionboards",
+        "m-people-visionboards-duo",
+        "m-craft-stickers"
+      ]
+    },
+    {
+      "id": "b-form-email-list",
+      "type": "form",
+      "form": "email-list",
+      "heading": "h2"
+    },
+    {
+      "id": "b-el-add",
+      "type": "expect",
+      "title": "Join or Leave in Google Groups",
+      "boxed": true,
+      "open": true,
+      "disclosure": "Help Joining or Leaving",
+      "preview": [
+        "Send an email to badgersupports+subscribe@g-groups.wisc.edu.",
+        "Look for a confirmation email from Google Groups.",
+        "To complete your subscription to the email list, reply to the email you received and send a blank email. Do not use the option of clicking the ‘Join This Group’ button.",
+        "For help joining or leaving the list, email hello@badgersupports.org."
+      ],
+      "photos": [
+        "m-people-visionboards-room"
+      ]
+    }
+  ]
+}
