@@ -1,0 +1,116 @@
+/* The records-request page (netlify/lib/rights-page.mjs). The server draws every state; this
+ * script shows the one the visitor has reached and carries the three calls behind them: ask
+ * for the emailed link, trade the link in the address for the verified state, and file the
+ * request. The link rides the address's fragment, so it never reaches a server log; it is
+ * cleared from the address bar before it is traded. Nothing the calls answer says whether any
+ * record exists — the start call's answer is the same either way, and a filed request is
+ * answered by email, never on this page. */
+
+import { t } from "./text.js";
+import { deadline } from "./fetch-timeout.js";
+
+const form = document.querySelector("[data-rights-form]");
+if (form) {
+  const states = Object.fromEntries([...form.querySelectorAll("[data-rights-state]")].map((n) => [n.dataset.rightsState, n]));
+  const lede = document.querySelector("[data-rights-lede]");
+  const ledeForm = document.querySelector("[data-rights-lede-form]");
+  const errorsBox = form.querySelector("[data-rights-errors]");
+  const errorList = form.querySelector("[data-rights-error-list]");
+  let state = "start";
+
+  const show = (name) => {
+    state = name;
+    for (const [key, node] of Object.entries(states)) node.hidden = key !== name;
+    if (lede) lede.hidden = name !== "start";
+    if (ledeForm) ledeForm.hidden = name === "start";
+    errorsBox.hidden = true;
+  };
+  const fail = (messages) => {
+    errorList.replaceChildren(...messages.map((m) => { const li = document.createElement("li"); li.textContent = m; return li; }));
+    errorsBox.hidden = false;
+    errorsBox.focus();
+  };
+  /* Every call runs under the shared deadline (fetch-timeout.js): a request that hangs
+     is aborted when it passes, so the caller's failure state takes over and send()'s
+     finally restores the button, instead of the wait standing forever. */
+  const post = async (path, body) => {
+    const limit = deadline();
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), signal: limit.signal });
+      /* A body that cannot be read is a failed call, not an empty answer
+         (P18-22): returning the status alone would let the exchange caller
+         call a link expired when its trade may already have succeeded. */
+      const j = await r.json().catch(() => null);
+      if (j === null) return { status: 0, body: {} };
+      return { status: r.status, body: j };
+    } finally { limit.clear(); }
+  };
+  /* One send at a time: the button rests while its call is out, and the status line says so. */
+  const send = async (button, work) => {
+    const status = button.closest("[data-rights-state]")?.querySelector("[data-rights-status]");
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = t("rights.sending");
+    if (status) status.textContent = t("rights.sending");
+    try { return await work(); }
+    finally { button.disabled = false; button.textContent = label; if (status) status.textContent = ""; }
+  };
+
+  const startButton = states.start.querySelector("[data-rights-send]");
+  const fileButton = states.form.querySelector("[data-rights-send]");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (state === "start") {
+      const email = form.querySelector("#rights-email").value.trim();
+      if (!email) { fail([t("rights.error.email")]); return; }
+      const r = await send(startButton, () => post("/api/rights/start", { email })).catch(() => null);
+      if (!r || r.status !== 200) { fail([t("rights.error.failed")]); return; }
+      show("started");
+    } else if (state === "form") {
+      const kind = form.querySelector("input[name=kind]:checked")?.value || "";
+      if (!kind) { fail([t("rights.error.kind")]); return; }
+      const details = form.querySelector("#rights-details").value;
+      const r = await send(fileButton, () => post("/api/rights/file", { kind, details })).catch(() => null);
+      if (!r || r.status !== 200) { fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]); return; }
+      /* The confirmation stands only with the reference the visitor is told to keep:
+         a 200 without one is not a filing anyone can point to, so it fails like any
+         other failed filing instead of showing the sent state. */
+      if (!r.body.ref) { fail([t("rights.error.failed")]); return; }
+      const ref = states.sent.querySelector("[data-rights-ref]");
+      if (ref) ref.textContent = t("rights.form.ref", { ref: r.body.ref });
+      show("sent");
+    }
+  });
+  states.sent.querySelector("[data-rights-close]")?.addEventListener("click", () => window.close());
+
+  /* Arrival: a link in the address trades for the verified state (or confirms a correction's
+   * new address); without one, a live session from an earlier trade shows the form. */
+  const match = /#t=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (match) {
+    history.replaceState(null, "", location.pathname);
+    /* While the trade is out the start controls must not complete over its
+       answer (P18-52): the state leaves "start" until the trade settles. */
+    state = "exchanging";
+    const r = await post("/api/rights/exchange", { token: match[1] }).catch(() => null);
+    if (r && r.status === 200 && r.body.state === "form") show("form");
+    else if (r && r.status === 200 && r.body.state === "swapped") show("swapped");
+    else if (r && r.status !== 0) show("expired");
+    else {
+      /* No answer at all: the network failed, not the link. The token goes back into
+         the address's fragment — where it never reaches a server log — so reloading
+         the page retries the exchange, and the start state reports the failed try
+         instead of calling a good link expired. */
+      history.replaceState(null, "", `${location.pathname}#t=${match[1]}`);
+      show("start");
+      fail([t("rights.error.failed")]);
+    }
+  } else {
+    const limit = deadline();
+    let j = {};
+    try {
+      const r = await fetch("/api/rights/session", { headers: { accept: "application/json" }, signal: limit.signal }).catch(() => null);
+      j = r ? await r.json().catch(() => ({})) : {};
+    } finally { limit.clear(); }
+    if (j.verified) show("form");
+  }
+}

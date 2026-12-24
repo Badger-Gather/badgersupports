@@ -1,0 +1,49 @@
+{
+  "name": "badgersupports-public-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "www.badgersupports.org — the public Badger Supports website. Static pages built from versioned content, native forms, one intake API.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ops/build.mjs",
+    "write-back": "node ops/write-back.mjs",
+    "dev": "node ops/dev-server.mjs",
+    "check": "node ops/check.mjs",
+    "check:fast": "node ops/check.mjs --fast",
+    "scheduled": "node ops/scheduled.mjs",
+    "history:start": "python3 .version-history/version_history.py start",
+    "history:check": "python3 .version-history/version_history.py check",
+    "test": "node ops/test-runner.mjs",
+    "gate-triage": "node ops/known-failure-triage.mjs",
+    "shots": "node ops/shots.mjs",
+    "a11y": "node ops/a11y.mjs",
+ "a11y:crosscheck": "node ops/a11y-crosscheck.mjs",
+    "capture-live": "node ops/capture-live.mjs",
+    "media:fetch": "node ops/media.mjs --fetch",
+    "editable": "node ops/editable.mjs",
+    "contract": "node ops/contract.mjs",
+    "smoke": "node ops/smoke-check.mjs",
+    "check:secrets": "node ops/gitleaks.mjs",
+    "scan:semgrep": "semgrep scan --config p/default --config .semgrep/rules.yml --metrics=off ."
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "acorn": "8.19.0",
+    "axe-core": "4.14.0",
+    "clean-css": "5.3.3",
+    "pa11y": "^10.0.0",
+    "playwright": "1.62.1",
+    "puppeteer-core": "^26.0.0",
+    "sharp": "0.35.5",
+    "smol-toml": "^1.9.1",
+    "terser": "5.51.3"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.4",
+    "@netlify/database": "2.0.1",
+    "@netlify/functions": "6.0.2"
+  }
+}
