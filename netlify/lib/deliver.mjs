@@ -331,7 +331,19 @@ async function run({ limit, force, forms }) {
      the handling itself needs no Connect setup, so it runs before the early return below. */
   await processPendingRights().catch(() => {});
   const cfg = connectConfig();
-  if (!cfg) return { sent: 0, failed: 0, configured: false };
+  if (!cfg) {
+    /* A forced run is the staff recovery path, and the backup kind needs no Connect
+       configuration — the scheduled worker serves it in exactly this state — so a
+       forced run still runs backups, and only that kind. The Connect kinds report
+       configured: false, as before. */
+    if (!force || (forms && !forms.length)) return { sent: 0, failed: 0, configured: false };
+    try {
+      const backupR = await backups({ limit, force, forms });
+      return { sent: backupR.sent || 0, failed: backupR.failed || 0, configured: false, backup: backupR };
+    } finally {
+      await noteNextDue().catch(() => {});
+    }
+  }
   if (forms && !forms.length) return { sent: 0, failed: 0, configured: true };
   // An explicit permitted retry also repairs legacy rows marked sent before their PDFs arrived.
   if (force) await q(`UPDATE outbox o SET state = 'pending', sent_at = NULL, next_at = now()
