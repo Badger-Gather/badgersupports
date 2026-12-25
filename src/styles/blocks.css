@@ -1881,7 +1881,6 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 [data-page="pg-about-team"] .team {
   background: linear-gradient(color-mix(in srgb, var(--paper) 94%, transparent), color-mix(in srgb, var(--paper) 94%, transparent)), var(--tex-paper) 0 0 / var(--tex-size) var(--paper);
 }
-[data-page="pg-about-team"] .team .wrap { max-width: 68rem; }
 [data-page="pg-about-team"] .team-head { margin-bottom: var(--s5); }
 [data-page="pg-about-team"] .team-group-h { font-size: var(--fs-h3); margin-bottom: var(--s5); }
 [data-page="pg-about-team"] .person-role { font-size: 1rem; overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
@@ -2633,7 +2632,6 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 
 /* A continuous history reads in one column at every width; the eras never hide behind controls. */
 [data-page="pg-about-history"] .pagehead .wrap,
-[data-page="pg-about-history"] .text-block .wrap { max-width: 52rem; }
 [data-page="pg-about-history"] .text-block.has-side .wrap { display: block; }
 [data-page="pg-about-history"] .text-block h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); line-height: 1.25; margin-bottom: var(--s3); }
 [data-page="pg-about-history"] .text-body { max-width: none; }
@@ -3456,7 +3454,6 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 
 /* A continuous history reads in one column at every width; the eras never hide behind controls. */
 [data-page="pg-about-history"] .pagehead .wrap,
-[data-page="pg-about-history"] .text-block .wrap { max-width: 52rem; }
 [data-page="pg-about-history"] .text-block.has-side .wrap { display: block; }
 [data-page="pg-about-history"] .text-block h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); line-height: 1.25; margin-bottom: var(--s3); }
 [data-page="pg-about-history"] .text-body { max-width: none; }

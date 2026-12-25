@@ -53,7 +53,6 @@
 /* The part row (chapter.mjs's "jump"): the site's section navigation, held at the top of the
    screen while the story scrolls under it, in the sticky-bar shape the filter bars use. */
 .era-jump { position: sticky; top: calc(var(--header-h) + var(--s2)); z-index: 15; margin-top: var(--s4); }
-.era-jump .wrap { max-width: 52rem; }
 .era-jump .secnav { margin-top: 0; }
 
 /* An era's lead: its first sentence, set to be scanned. The rest of a long stop folds under it. */

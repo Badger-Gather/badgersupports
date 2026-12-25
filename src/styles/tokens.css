@@ -270,8 +270,17 @@
   --s6: 2.25rem;
   --s7: 3rem;
   --s8: 4.5rem;
-  --gutter: clamp(1rem, .55rem + 2vw, 2.5rem);
-  --page: 76rem;
+  /* shared container system (Q-3178): one outer width for header, primary
+     content, major containers and footer. The page column is 93% of the
+     viewport, capped at 1160px; the gutter is the minimum clear space at the
+     column's edge (24px desktop, 16px mobile). */
+  --gutter: clamp(1rem, .8rem + .8vw, 1.5rem);
+  --page: 72.5rem;
+  /* container gaps and internal padding, on the shared grid */
+  --gap-container: clamp(1rem, .8rem + .8vw, 1.5rem);
+  --gap-related: clamp(.75rem, .6rem + .6vw, 1.5rem);
+  --pad-lg: clamp(1.375rem, .5rem + 3.5vw, 3.25rem);
+  --pad-std: clamp(1.25rem, 1rem + 1vw, 2rem);
   --measure: 62ch;
   --header-h: 4.5rem;
 
