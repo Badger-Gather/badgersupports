@@ -305,11 +305,17 @@ await part("edit button: a section switched off, by keyboard, under More words",
   await page.keyboard.type(words("edit.off"));
   const selected = await page.locator("#edit-d-v").inputValue();
   check(selected === "false", `typed value: keyboard selects Off (${selected})`);
-  await page.keyboard.press("Tab");
-  const onSave = await page.evaluate(() => document.activeElement?.type === "submit");
+  /* The dialog's actions stand in DOM order — cancel, revert, submit — so one Tab from
+     the list lands on Cancel, not Save: follow the focus order until the submit control
+     holds focus, then press Enter on it. */
+  let onSave = false;
+  for (let i = 0; i < 6 && !onSave; i++) {
+    await page.keyboard.press("Tab");
+    onSave = await page.evaluate(() => document.activeElement?.type === "submit");
+  }
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => !document.querySelector(".edit-dialog").open, null, { timeout: 3000 }).catch(() => {});
-  check(onSave, "typed value: Tab from the list reaches Save");
+  check(onSave, "typed value: following the focus order from the list reaches Save");
   const row = await one("SELECT value FROM content_edits WHERE target = $1", [target]);
   check(row?.value === "false", `typed value: Off is saved by keyboard (${JSON.stringify(row)})`);
   check(!errors.length, `typed value: no script errors${errors.length ? ` (${errors[0]})` : ""}`);
