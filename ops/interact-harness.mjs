@@ -638,7 +638,7 @@ export const resState = (page) => page.evaluate(() => ({
 export const searchState = (page) => page.evaluate(() => ({
   tools: !document.querySelector("[data-srch-tools]")?.hidden,
   count: document.querySelector("[data-srch-count]")?.textContent.trim(),
-  cards: [...document.querySelectorAll("[data-srch-list] .srch-card h3 a")].map((a) => a.getAttribute("href")),
+  cards: [...document.querySelectorAll("[data-srch-list] .srch-card a.go")].map((a) => a.getAttribute("href")),
   listShown: !document.querySelector("[data-srch-list]")?.hidden,
   none: !document.querySelector("[data-srch-none]")?.hidden,
   all: !!document.querySelector("[data-srch-all]") && !document.querySelector("[data-srch-all]").hidden,
