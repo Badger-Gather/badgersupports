@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1361 keys. Keys are permanent. Required text cannot be published empty; a
+1370 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -910,7 +910,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (148)
+### Forms (150)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -948,6 +948,8 @@ the site adds the markup.
 | `form.draft.note` | Answers are saved on this device as you type. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
 | `form.draft.clear` | Clear saved answers | The applications, the button beside the draft note: it removes the saved answers and empties the form. |  |
 | `form.draft.cleared` | Saved answers cleared. | The applications, the form's status line after Clear saved answers is pressed. |  |
+| `form.draft.clearFailed` | Your saved answers couldn't be removed from this device. | The applications, the form's status line when Clear saved answers could not remove the stored answers. |  |
+| `form.draft.saveFailed` | Your answers couldn't be saved on this device. | The applications, the form's status line when the browser will not keep the draft. |  |
 | `form.error.thisQuestion` | this question | Stands in for a question's label in an error, if it has none. |  |
 | `form.error.required` | Fill in “{{label}}”. | A required question left empty. | `{{label}}` |
 | `form.error.requiredChoice` | Choose an answer for “{{label}}”. | A required choice left empty. | `{{label}}` |
@@ -1099,7 +1101,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (750)
+### Staff page and edit button (757)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1265,6 +1267,9 @@ the site adds the markup.
 | `staff.edit.refresh` | Refresh Now | Staff page button: shows the newest words and events on every page at once, instead of within 30 minutes. |  |
 | `staff.edit.refreshing` | Refreshing… | The Refresh Now button while it works. |  |
 | `staff.edit.refreshed` | Refreshed. Every page shows the newest text and events. | Read by screen readers after Refresh Now worked. |  |
+| `staff.edit.refreshedSearch` | Refreshed. Search results haven't updated yet. | Read by screen readers after Refresh Now, when the search index could not be rebuilt. |  |
+| `staff.edit.stalePages` | Some pages may still show the previous version. | Staff page, after a save's done line, when the old pages could not be cleared. |  |
+| `staff.edit.staleSearch` | Search results haven't updated yet. | Staff page, after a save's done line, when the search index could not be rebuilt. |  |
 | `staff.edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Staff page, under Refresh Now, when it was pressed too often. |  |
 | `staff.edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Staff page, under Refresh Now, when another editor refreshed the site a moment ago. | `{{when}}` |
 | `staff.edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Staff page, under Refresh Now, when the reader's own refreshes reach the hourly limit. |  |
@@ -1628,6 +1633,9 @@ the site adds the markup.
 | `edit.restore` | Restore | Edit box, Earlier versions: saves this version again as the newest. |  |
 | `edit.saving` | Saving… | Edit box, while a change is being saved. |  |
 | `edit.saved` | Saved. Visitors see it now. | After saving, when the page already shows the change. |  |
+| `edit.savedStale` | Saved. Some pages may still show the previous version. | Edit bar, after a save whose old pages could not be cleared. |  |
+| `edit.savedSearch` | Saved. Search results haven't updated yet. | Edit bar, after a save whose search index could not be rebuilt. |  |
+| `edit.refreshSearch` | Refreshed. Search results haven't updated yet. | Read aloud after Refresh Now in the edit bar, when the search index could not be rebuilt. |  |
 | `edit.savedWaiting` | Saved, but not on the site yet. | After saving, when the change waits for a publish. |  |
 | `edit.refresh` | Refresh Now | Edit bar, while saved changes wait: puts them on the site now instead of within 30 minutes. |  |
 | `edit.refreshing` | Refreshing… | The Refresh Now button in the edit bar while it works. |  |
@@ -1764,6 +1772,7 @@ the site adds the markup.
 | `staff.formSettings.save` | Save Form Settings | Editable form settings and intake window information. |  |
 | `staff.formSettings.saving` | Saving… | Editable form settings and intake window information. |  |
 | `staff.formSettings.saved` | Form settings saved. | Editable form settings and intake window information. |  |
+| `staff.formSettings.drawStale` | The page may still show the previous settings. | Staff page, after the form settings saved line, when the form's page could not be drawn again. |  |
 | `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving. | Editable form settings and intake window information. |  |
 | `staff.formSettings.error.date` | Check the dates: each date must exist in Central Time. | Staff page, Form Settings, when a date cannot be read. |  |
 | `staff.formSettings.error.order` | Check the dates: the stop time must follow the start time. | Staff page, Form Settings, when the stop time is not after the start time. |  |
