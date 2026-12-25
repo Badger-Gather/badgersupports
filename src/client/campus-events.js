@@ -56,6 +56,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
   const count = box.querySelector("[data-ce-count]");
   const updated = box.querySelector("[data-ce-updated]");
   const staleEl = box.querySelector("[data-ce-stale]");
+  const partialEl = box.querySelector("[data-ce-partial]");
   const retryRow = box.querySelector("[data-ce-retry]");
   const list = box.querySelector("[data-ce-list]");
   const cal = box.querySelector("[data-ce-cal]");
@@ -271,6 +272,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     count.textContent = line;
     if (updated) updated.textContent = data.updated ? t("explore.events.updated", { when: updatedFmt.format(new Date(data.updated)) }) : "";
     if (staleEl) { staleEl.hidden = !data.stale; staleEl.textContent = data.stale ? t("explore.events.stale") : ""; }
+    if (partialEl) { partialEl.hidden = !data.partial; partialEl.textContent = data.partial ? t("explore.events.partial") : ""; }
     none.hidden = events.length > 0;
     if (!events.length) renderNone();
     const shown = Math.min(ownCount, state.limit) + Math.min(events.length - ownCount, state.limit);
@@ -293,7 +295,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       if (!res.ok) throw new Error("bad answer");
       const got = await res.json();
       if (!got || !Array.isArray(got.events)) throw new Error("bad answer");
-      data = { events: got.events, interests: got.interests || [], updated: got.updated || null, stale: !!got.stale, today: got.today || data.today };
+      data = { events: got.events, interests: got.interests || [], updated: got.updated || null, stale: !!got.stale, partial: !!got.partial, today: got.today || data.today };
       loaded = true;
       retryRow.hidden = true;
       render();
@@ -312,7 +314,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       if (!res.ok) throw new Error("bad answer");
       const got = await res.json();
       if (!got.ok || !Array.isArray(got.events)) throw new Error("bad answer");
-      data = { events: got.events, interests: got.interests || data.interests, updated: got.updated || null, stale: !!got.stale, today: got.today || data.today };
+      data = { events: got.events, interests: got.interests || data.interests, updated: got.updated || null, stale: !!got.stale, partial: !!got.partial, today: got.today || data.today };
       retryRow.hidden = true;
       render();
     } catch {
