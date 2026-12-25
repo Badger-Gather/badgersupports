@@ -477,6 +477,13 @@ export async function editTwoPlaces({ conflict }) {
   await page.fill(".edit-dialog textarea", "Made-up words for the first place");
   await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
   await page.keyboard.press("Escape");
+  /* The typed words still differ from what the box opened with, so Escape shows the
+     discard ask instead of closing: confirm the discard, so the box is closed before
+     the second target is opened — a click aimed behind the still-open modal never
+     reaches it. */
+  const discard = page.locator(".edit-dialog[open]").getByRole("button", { name: words("edit.discard.yes") });
+  await discard.waitFor({ state: "visible", timeout: 1000 }).catch(() => {});
+  if (await discard.count()) await discard.click({ timeout: 3000 });
   await mark(second).click({ timeout: 3000 });
   await page.fill(".edit-dialog textarea", "Words still being typed for the second place");
   await sleep(1700);
