@@ -2697,6 +2697,12 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
   .staff-side-groups { margin-top: var(--s3); }
   .staff-main { padding: var(--s4); }
 }
+/* The groups are collapsed by script only on a narrow screen; if the window is
+   widened past the breakpoint afterwards, the menu button is gone, so the
+   groups must stand on their own at sidebar widths. */
+@media (min-width: 861px) {
+  .staff-side-groups[hidden] { display: block !important; }
+}
 /* The dashboard's frequent actions: plain links in a row, each into the view it names. */
 .staff-actions-block { margin-top: var(--s5); }
 .staff-actions-block h3 { margin: 0; }
@@ -3539,6 +3545,12 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
   .staff-side-toggle { display: inline-flex; }
   .staff-side-groups { margin-top: var(--s3); }
   .staff-main { padding: var(--s4); }
+}
+/* The groups are collapsed by script only on a narrow screen; if the window is
+   widened past the breakpoint afterwards, the menu button is gone, so the
+   groups must stand on their own at sidebar widths. */
+@media (min-width: 861px) {
+  .staff-side-groups[hidden] { display: block !important; }
 }
 /* The dashboard's frequent actions: plain links in a row, each into the view it names. */
 .staff-actions-block { margin-top: var(--s5); }
