@@ -42,7 +42,7 @@ export default {
     // A dated event over several days is one event, however many of its days fall in the
     // window: count it once, at its first day here, before taking the next three.
     const seenDated = new Set();
-    const next = !unavailable ? rowsBetween(src, ctx.today, 21).filter((r) => r.placeId === p.id && eventState(r, ctx.now) !== "ended").filter((r) => r.recurring || (!seenDated.has(r.event) && seenDated.add(r.event))).slice(0, 3) : [];
+    const next = !unavailable ? rowsBetween(src, ctx.today, 21).filter((r) => r.placeId === p.id && !r.cancelled && eventState(r, ctx.now) !== "ended").filter((r) => r.recurring || (!seenDated.has(r.event) && seenDated.add(r.event))).slice(0, 3) : [];
     const page = b.heading !== "h2";
     const steps = p.steps || [];
     const body = true; /* The access section stands in the body in both forms (WF89-13), so the body always renders. */
