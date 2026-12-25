@@ -952,6 +952,16 @@
       "text": "Saved answers cleared.",
       "where": "The applications, the form's status line after Clear saved answers is pressed."
     },
+    "form.draft.clearFailed": {
+      "group": "forms",
+      "text": "Your saved answers couldn't be removed from this device.",
+      "where": "The applications, the form's status line when Clear saved answers could not remove the stored answers."
+    },
+    "form.draft.saveFailed": {
+      "group": "forms",
+      "text": "Your answers couldn't be saved on this device.",
+      "where": "The applications, the form's status line when the browser will not keep the draft."
+    },
     "form.error.thisQuestion": {
       "group": "forms",
       "text": "this question",
