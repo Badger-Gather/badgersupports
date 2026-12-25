@@ -20,7 +20,7 @@ export default {
   loading: "lazy",
   render(b, ctx) {
     // Quiet text-only calls keep the existing field IDs; a photo retains the feature layout.
-    if (b.quiet && !b.photos?.length) return text.render({ ...b, anchor: b.anchor || b.id, body: b.body ? [b.body] : [], links: [b.primary, ...(b.links || [])] }, ctx);
+    if (b.quiet && !b.photos?.length) return text.render({ ...b, pillLinks: true, anchor: b.anchor || b.id, body: b.body ? [b.body] : [], links: [b.primary, ...(b.links || [])] }, ctx);
     const [photo] = b.photos || [];
     const whole = Boolean(photo && b.whole);
     return html`<section id="${b.anchor || b.id}" class="${["cta", photo ? "has-photo" : null, whole ? "is-whole" : null, b.quiet ? "is-quiet" : null, b.boxed ? "is-boxed" : null].filter(Boolean).join(" ")}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
