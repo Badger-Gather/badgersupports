@@ -342,12 +342,17 @@ await part("edit button: a photo and a link's address, from the page", async () 
     check(box.open && box.key === photo.target && box.value === photo.shown && box.where === photo.label,
       `photo: Enter opens it, with its library id and the same name (${JSON.stringify(box)})`);
     const next = photo.others.find((id) => id !== photo.shown);
-    await page.fill("#edit-d-v", next);
-    await page.keyboard.press("Enter");
+    /* A photo value's control is the picker, not an input: page.fill cannot set it and
+       Enter does not submit it. Open the picker with its Choose a Photo button and click
+       the other photo's tile — a tile's picture is served as /media/<id>.<hash>-<width>.jpg,
+       so the tile is found by its picture — then Save. */
+    await page.locator(".edit-dialog[open]").getByRole("button", { name: words("edit.photo.choose") }).click({ timeout: 3000 });
+    await page.locator(".photo-pick-grid .photo-tile", { has: page.locator(`img[src^="/media/${next}."]`) }).click({ timeout: 3000 });
+    await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
     await page.waitForFunction(() => !document.querySelector(".edit-dialog").open, null, { timeout: 3000 }).catch(() => {});
     const row = await one("SELECT value FROM content_edits WHERE target = $1", [photo.target]);
     const back = await page.evaluate(() => document.activeElement?.getAttribute("data-edit-target"));
-    check(row?.value === next && back === photo.target, `photo: another library photo is saved by keyboard, and focus comes back to the photo (${JSON.stringify({ row, back })})`);
+    check(row?.value === next && back === photo.target, `photo: another library photo is saved through the picker, and focus comes back to the photo (${JSON.stringify({ row, back })})`);
   }
 
   const words_ = await page.evaluate(() => {
