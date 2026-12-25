@@ -108,8 +108,11 @@ export async function photoRemovedAt(id) {
   try { const m = await current().get(goneKey(id)); return m ? Number(m.at) || 0 : null; } catch { return null; }
 }
 
+/* The marker entry itself, or null when there is confirmed none. A read error throws:
+   the callers decide what failing closed means on their path, and none of them may
+   mistake an unreadable marker for an absent one (Q-3296). */
 async function removalMarker(id) {
-  try { return await current().get(goneKey(id)); } catch { return null; }
+  return current().get(goneKey(id));
 }
 
 /* The copy kept for one upload id, or null when there is none — or when the store cannot be
