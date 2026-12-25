@@ -1887,6 +1887,7 @@ function eventsSection() {
     started = read();
     async function send() {
       if (isBusy(save)) return;
+      const editorAtSend = open;
       const rec = read();
       if (sameAs(rec, started)) return say2(t("staff.events.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
@@ -1925,6 +1926,9 @@ function eventsSection() {
       pagesChanged();
       const id = r.body.event || ev?.id;
       await load();
+      /* Q-3338: reopen only if this editor is still the open one; an editor opened
+         for another event during the await must not be replaced. */
+      if (open !== editorAtSend) return;
       const fresh = list.events.find((x) => x.id === id);
       if (fresh) { open = eventForm(fresh); draw(); }
     }
