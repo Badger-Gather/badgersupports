@@ -142,6 +142,25 @@ test("Q-3278: a removal landing during a fill's write drops the fill and keeps t
   assert.notEqual(await photoRemovedAt(ID), null, "the marker is still standing");
 });
 
+test("Q-3296: an unreadable removal marker is treated as a standing marker, never as absent", async () => {
+  const inner = memoryPhotoStore();
+  await inner.set(ID, { version: VERSION, type: "image/png", body: PNG, at: Date.now() });
+  reset({
+    kind: "marker-unreadable",
+    get: async (k) => { if (k.endsWith(":gone")) throw Object.assign(new Error("fictional marker read failure"), { code: "store.get" }); return inner.get(k); },
+    set: (k, v) => inner.set(k, v),
+    delete: (k) => inner.delete(k),
+    clear: () => inner.clear(),
+  });
+  assert.equal(await cachedPhoto(ID), null, "the kept copy is not served while its marker is unreadable");
+  assert.equal(await cachePhoto(ID, { version: NEWER, type: "image/png", body: PNG, at: Date.now() }), false, "a fill is not kept while the marker is unreadable");
+  assert.equal((await inner.get(ID)).version, VERSION, "the fill did not overwrite the kept copy");
+
+  /* The same store with a readable, absent marker behaves exactly as before. */
+  reset();
+  assert.equal(await photoRemovedAt(ID), null, "a confirmed absent marker still answers null");
+});
+
 test("P19-5: a failed cache read logs the error's code only, never its message", async () => {
   const { readFile } = await import("node:fs/promises");
   const src = await readFile(new URL("../netlify/lib/team-photo-cache.mjs", import.meta.url), "utf8");
