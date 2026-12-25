@@ -4160,11 +4160,11 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-dialog--settings .edit-x { position: absolute; top: var(--s3); right: var(--s3); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--cream); color: var(--ink-2); cursor: pointer }
 .edit-dialog--settings .edit-x svg { width: 1.05rem; height: 1.05rem }
 .edit-x[hidden] { display: none }
-.edit-section-open { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-top: var(--s4); padding: var(--s3) 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left }
+.edit-section-open { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-top: var(--s4); padding: var(--s3) 0; border: 0; border-top: var(--hairline); background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left }
 .edit-section-open[hidden] { display: none }
 .edit-settings[hidden] { display: none }
 .edit-settings-rows { margin-top: var(--s2) }
-.edit-set-row { display: flex; align-items: center; gap: var(--s4); width: 100%; padding-block: var(--s3); border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-align: left }
+.edit-set-row { display: flex; align-items: center; gap: var(--s4); width: 100%; padding-block: var(--s3); border: 0; border-bottom: var(--hairline); background: none; font: inherit; color: var(--ink); cursor: pointer; text-align: left }
 .edit-set-name { flex: 0 0 8rem; font-weight: 600 }
 .edit-set-val { flex: 1 1 auto; min-width: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .edit-set-thumb { width: 3.5rem; height: 2.5rem; object-fit: cover; border-radius: var(--r2) }
