@@ -17,7 +17,7 @@ import { build, ROOT } from "../ops/build.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import {
   scheduleIndex, activeServices, mergedDepartures, chicagoMidnightMs, chicagoDayOf, serviceDayMs,
-  transitDepartures, transitVehicles, forgetRt, RT_URLS, timetableEnd,
+  transitDepartures, transitVehicles, forgetRt, RT_URLS, timetableEnd, timetableLapsed,
 } from "../netlify/lib/transit-live.mjs";
 
 const SCHEDULE = {
@@ -329,4 +329,45 @@ test("Q-3282: a departure after the spring transition is placed by the wall cloc
   const deps = mergedDepartures(dst, [0], { now }).get(0);
   assert.equal(deps.length, 1);
   assert.equal(deps[0].time, "2026-03-08T08:00:00.000Z", "the 03:00 wall-clock departure is 08:00 UTC (CDT), not 09:00 UTC");
+});
+
+test("Q-3297: a tomorrow-service-day departure inside the window is considered before that day begins", () => {
+  const tueOnly = scheduleIndex({
+    ...SCHEDULE,
+    services: [{ start: "2026-11-01", end: "2026-12-31", days: [0, 1, 0, 0, 0, 0, 0] }],
+    exceptions: {},
+    trips: [{ id: "TN", pattern: 0, service: 0, start: 1800 }],
+  });
+  const deps = mergedDepartures(tueOnly, [0], { now: at(MON, 22, 30) }).get(0);
+  assert.equal(deps.length, 1, "Tuesday's 00:30 departure is inside Monday evening's 3-hour window");
+  assert.equal(deps[0].time, new Date(at(chicagoMidnightMs("2026-11-24"), 0, 30)).toISOString());
+});
+
+test("Q-3297: sequence-less updates at a repeated stop pair with the visits in order", () => {
+  const loop = scheduleIndex({
+    ...SCHEDULE,
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1, 0], offsets: [0, 300, 600] }],
+    trips: [{ id: "TL2", pattern: 0, service: 0, start: 28800 }],
+  });
+  const rt = { tripUpdates: [{ tripId: "TL2", stops: [
+    { stopId: "100", departureDelay: 60, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 },
+    { stopId: "100", departureDelay: 600, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 },
+  ] }] };
+  const deps = mergedDepartures(loop, [0], { now: at(MON, 7, 30), rt }).get(0);
+  assert.equal(deps.length, 2);
+  assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8)).toISOString()).delaySec, 60, "the first visit takes the first update");
+  assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8, 10)).toISOString()).delaySec, 600, "the second visit takes the second update, not the first visit's");
+});
+
+test("Q-3297: the timetable is not lapsed during the final service day's overnight tail", async () => {
+  useContent({ transit: { schedule: { ...SCHEDULE, downloaded: "2026-11-16" } } });
+  forgetRt();
+  const tailNow = at(chicagoMidnightMs("2027-01-01"), 0, 30); /* 00:30 on the morning after the last service day */
+  assert.equal(timetableLapsed(SCHEDULE, tailNow), false, "the 25:00 trip of 31 Dec is still to run at 00:30");
+  const r = await transitDepartures(new URLSearchParams("stops=100"), { fetchImpl: feedFetch({}), now: tailNow });
+  assert.equal(r.lapsed, false);
+  assert.equal(r.stops["100"].length, 1, "the overnight departure itself is still served");
+  assert.equal(r.stops["100"][0].trip, "T2");
+  const afterTail = at(chicagoMidnightMs("2027-01-01"), 7, 30);
+  assert.equal(timetableLapsed(SCHEDULE, afterTail), true, "once the last trip's time has passed, the timetable has lapsed");
 });
