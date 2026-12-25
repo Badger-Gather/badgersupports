@@ -6,8 +6,10 @@
  * the catalogue as it stands: the resources block rendered at request time, its held-back data
  * (ctx.defer) read back instead of written to a file. The build's file remains the client's
  * fallback, exactly as the campus-events answer treats its build's list (campus-events.mjs).
- * Returns the data file's own shape, { schema, cards }, or null when this build has no
- * Resources page to draw from.
+ * Returns the data file's own shape, { schema, cards }, plus the freshness signal of the
+ * catalogue it was drawn from (Q-3325: `stale`, from shared.resources.stale — a fallback
+ * answer drawn from a kept copy says so, instead of reading as fresh data), or null when
+ * this build has no Resources page to draw from.
  *
  * Q-1330: the rendered answer is held in this process, keyed on the shared catalogue's own
  * key (live-content.mjs combineShared: the hash of the catalogue as read) together with
@@ -55,7 +57,7 @@ async function renderResourcesData(snap, shared, today, revision) {
   const deferred = ctx.deferred.find((d) => d.file === "resources-data.json");
   if (!deferred) return null;
   const data = JSON.parse(deferred.body);
-  return { schema: data.schema, cards: (data.cards || []).join("") };
+  return { schema: data.schema, cards: (data.cards || []).join(""), stale: shared?.resources?.stale === true };
 }
 
 export async function resourcesDataNow({ today = chicagoDate(), now = Date.now() } = {}) {
