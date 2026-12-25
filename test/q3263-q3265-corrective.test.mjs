@@ -88,6 +88,10 @@ test("Q-3276: the recent-event photo tile's track is capped at the tile's width"
   const css = read("src/styles/blocks.css");
   assert.match(css, /\.evshot \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/,
     "the .evshot track cannot size to the photo's max-content");
+  assert.match(css, /\.evshot-meta > div \{ min-width: 0; \}/,
+    "the tile's title block can shrink beside the fixed date box");
+  assert.match(css, /\.evshot-meta h3 \{ overflow-wrap: anywhere; \}/,
+    "a long title word wraps inside the tile instead of pushing past the screen");
 });
 
 test("Q-3265: the partial-failure lines carry the approved words", () => {
