@@ -500,15 +500,31 @@ const NO_DRAFT = new Set(["file", "confirm", "agree"]);
 
 function draftStore(key) {
   const name = `bss-form-draft:${key}`;
+  const read = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(name) || "null");
+      return saved && typeof saved === "object" && saved.answers && typeof saved.answers === "object" ? saved : null;
+    } catch { return null; }
+  };
   return {
-    read() {
+    read,
+    /* A write counts only when the record reads back exactly as written:
+       storage that refuses (a private window, a full disk) is not a save,
+       and the form must not say it is. */
+    write(record) {
       try {
-        const saved = JSON.parse(localStorage.getItem(name) || "null");
-        return saved && typeof saved === "object" && saved.answers && typeof saved.answers === "object" ? saved : null;
-      } catch { return null; }
+        const text = JSON.stringify(record);
+        localStorage.setItem(name, text);
+        return localStorage.getItem(name) === text;
+      } catch { return false; }
     },
-    write(record) { try { localStorage.setItem(name, JSON.stringify(record)); } catch { /* storage off: no draft */ } },
-    drop() { try { localStorage.removeItem(name); } catch { /* storage off: nothing to drop */ } },
+    /* A removal counts only when the record is gone afterwards; a store
+       that keeps it leaves the answers on the device, and the form must
+       not say they were cleared. */
+    drop() {
+      try { localStorage.removeItem(name); } catch { /* the read-back decides */ }
+      return read() === null;
+    },
   };
 }
 
@@ -527,6 +543,8 @@ function formDraft(form, def) {
   row.append(Object.assign(document.createElement("span"), { textContent: t("form.draft.note") }), clear);
   form.querySelector(".form-actions")?.before(row);
   let held = false;
+  let savedAt = null;
+  let saveWarned = false;
   const show = () => { row.hidden = !held; };
 
   const controls = (name) => {
@@ -565,31 +583,57 @@ function formDraft(form, def) {
       const all = fd.getAll(name).filter((v) => v !== "");
       if (all.length) answers[name] = all.length > 1 ? all : all[0];
     });
-    if (Object.keys(answers).length) { store.write({ version: def.version, answers }); held = true; }
-    else { store.drop(); held = false; }
+    if (Object.keys(answers).length) {
+      /* The first-save time rides along unchanged, so a later visit can say
+         when the draft began; nothing expires on it yet. */
+      if (!savedAt) savedAt = store.read()?.savedAt || new Date().toISOString();
+      held = store.write({ version: def.version, savedAt, answers });
+      if (!held && !saveWarned) {
+        saveWarned = true;
+        if (status) { status.textContent = t("form.draft.saveFailed"); status.classList.add("is-error"); }
+      }
+      if (held && saveWarned) {
+        saveWarned = false;
+        if (status && status.textContent === t("form.draft.saveFailed")) { status.textContent = ""; status.classList.remove("is-error"); }
+      }
+    } else held = !store.drop();
     show();
   };
   const restore = () => {
     const saved = store.read();
     if (!saved) return;
     if (saved.version !== def.version) { store.drop(); return; }
+    if (!Object.keys(saved.answers).length) { store.drop(); return; }
+    savedAt = saved.savedAt || null;
     eachName((name) => { if (Object.hasOwn(saved.answers, name)) put(name, saved.answers[name]); });
     held = true;
     show();
   };
+  /* The draft is gone when no answers remain stored under its key: the record
+     removed, or — a store that refuses removal but accepts a write — replaced
+     by an empty record a restore passes over. Anything else leaves the
+     answers on the device, and the caller says so. */
+  const remove = () => {
+    if (store.drop()) { held = false; show(); return true; }
+    if (store.write({ version: def.version, savedAt: savedAt || new Date().toISOString(), answers: {} })) { held = false; show(); return true; }
+    return false;
+  };
   clear.addEventListener("click", () => {
     eachName(wipe);
-    store.drop();
-    held = false;
+    const gone = remove();
+    held = !gone;
     show();
     /* The wipe emptied the rank selects by hand, which fires no change: the ranks
        they had taken stay disabled in the other rows until the sync reads the
        cleared controls again (Q-1405). */
     rankSync(form);
     applyVisibility(form, def);
-    if (status) { status.textContent = t("form.draft.cleared"); status.classList.remove("is-error"); }
+    if (status) {
+      status.textContent = t(gone ? "form.draft.cleared" : "form.draft.clearFailed");
+      status.classList.toggle("is-error", !gone);
+    }
   });
-  return { save, restore, drop: store.drop };
+  return { save, restore, drop: remove };
 }
 
 /* A rank already taken by one row is disabled in the question's other rows, so a duplicate
