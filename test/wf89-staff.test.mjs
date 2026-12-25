@@ -85,7 +85,7 @@ test("WF89-54: a set whose named link words are not in its line answers with the
 test("WF89-18: the mood client keeps one count per visit in session state", () => {
   const src = read("src/client/mood.js");
   assert.match(src, /sessionStorage/);
-  assert.match(src, /finish\(true\)/, "a saved tap leaves the buttons disabled");
+  assert.match(src, /finish\(kept\)/, "a tap whose marker was kept leaves the buttons disabled (Q-1418)");
 });
 
 test("WF89-18: the one-tap rule is exercised across a reload, not only read in the source", async () => {
