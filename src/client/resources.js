@@ -94,6 +94,11 @@ for (const box of document.querySelectorAll("[data-resources]")) {
      that carries list state fetches the list at once (fromAddress), so the state in the
      tools can settle as it did when every card was on the page. */
   let items = null;
+  /* The dialog's opener and the scroll position it restores, shared across
+     wireDialog calls (Q-3304): the lifecycle handlers are registered once and
+     must still see the latest opening, whichever call wired its summary. */
+  let dialogOpener = null;
+  let dialogY = 0;
   /* True when the index was built from the page's first set because the whole list could not
      be loaded (WF89-16): the tools work over those cards, and a later use retries the load. */
   let partial = false;
@@ -152,15 +157,13 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     const head = box.querySelector("[data-res-dtitle]");
     const body = box.querySelector("[data-res-dbody]");
     if (!dialog || !head || !body || typeof dialog.showModal !== "function") return;
-    let opener = null;
-    let y = 0;
     for (const it of items) {
       const summary = it.li.querySelector(".res-more > summary");
       if (!summary || summary.dataset.resWired) continue;
       summary.dataset.resWired = "1";
       summary.addEventListener("click", (e) => {
         e.preventDefault();
-        opener = summary;
+        dialogOpener = summary;
         head.textContent = it.li.querySelector("h3")?.textContent || "";
         if (it.li.dataset.cat) dialog.dataset.cat = it.li.dataset.cat; else delete dialog.dataset.cat;
         /* The pop-up in one tidy order: the topic line first (the primary topic in its
@@ -184,18 +187,24 @@ for (const box of document.querySelectorAll("[data-resources]")) {
         if (rep) { const rc = rep.cloneNode(true); rc.classList.add("res-dialog-report"); foot.append(rc); }
         if (foot.childNodes.length) parts.push(foot);
         body.replaceChildren(...parts);
-        y = window.scrollY;
+        dialogY = window.scrollY;
         document.documentElement.classList.add("res-pinned");
         dialog.showModal();
       });
     }
-    dialog.addEventListener("close", () => {
-      document.documentElement.classList.remove("res-pinned");
-      window.scrollTo(0, y);
-      opener?.focus();
-    });
-    box.querySelector("[data-res-close]")?.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    /* The dialog's own lifecycle handlers are registered once (Q-3304):
+       wireDialog runs again on the partial-load retry path, and re-adding
+       them would stack duplicate close/click handling on the same dialog. */
+    if (!dialog.dataset.resWired) {
+      dialog.dataset.resWired = "1";
+      dialog.addEventListener("close", () => {
+        document.documentElement.classList.remove("res-pinned");
+        window.scrollTo(0, dialogY);
+        dialogOpener?.focus();
+      });
+      box.querySelector("[data-res-close]")?.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    }
   }
   /* The address carries the list's state, so a link opens the same list: kept at whatever
      stage the list itself has reached. */
