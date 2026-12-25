@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { teamPhoto } from "../netlify/lib/live-team.mjs";
-import { usePhotoStore, memoryPhotoStore, cachedPhoto, cachePhoto, PHOTO_CACHE_FRESH_MS } from "../netlify/lib/team-photo-cache.mjs";
+import { usePhotoStore, memoryPhotoStore, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt, PHOTO_CACHE_FRESH_MS } from "../netlify/lib/team-photo-cache.mjs";
 
 const ID = "p" + "a".repeat(24), VERSION = "b".repeat(32), NEWER = "c".repeat(32);
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9l8AAAAASUVORK5CYII=", "base64");
@@ -67,6 +67,79 @@ test("a store that fails is a missed copy, never a failed photo", async () => {
     assert.equal(fetches, 1, "the photo was read live");
   } finally { console.error = was; }
   assert.ok(errors.length >= 1, "the store failure was logged, not hidden");
+});
+
+test("Q-3278: the removal marker survives a failed fill, and the copy it suppressed stays suppressed", async () => {
+  const inner = memoryPhotoStore();
+  let failPhotoSet = false;
+  reset({
+    kind: "fail-photo-set",
+    get: (k) => inner.get(k),
+    set: async (k, v) => { if (failPhotoSet && k === ID) throw Object.assign(new Error("fictional set failure"), { code: "store.set" }); return inner.set(k, v); },
+    delete: (k) => inner.delete(k),
+    clear: () => inner.clear(),
+  });
+  const keptAt = Date.now() - 60_000;
+  await cachePhoto(ID, { version: VERSION, type: "image/png", body: PNG, at: keptAt });
+  assert.equal(await dropCachedPhoto(ID), true, "the removal lands");
+  /* The removal's delete is simulated as having left the copy behind. */
+  await inner.set(ID, { version: VERSION, type: "image/png", body: PNG, at: keptAt });
+  assert.equal(await cachedPhoto(ID), null, "the marker suppresses the copy the delete left behind");
+  failPhotoSet = true;
+  const filled = await cachePhoto(ID, { version: NEWER, type: "image/png", body: PNG, at: Date.now() });
+  assert.equal(filled, false, "the fill reports the failed write");
+  assert.notEqual(await photoRemovedAt(ID), null, "the marker is still standing after the failed fill");
+  assert.equal(await cachedPhoto(ID), null, "the suppressed copy is still not readable");
+});
+
+test("Q-3278: a stale concurrent fill cannot overwrite a fresher fill, in either finish order", async () => {
+  reset();
+  const older = { version: VERSION, type: "image/png", body: Buffer.from("stale-bytes"), at: Date.now() - 10_000 };
+  const fresher = { version: NEWER, type: "image/png", body: Buffer.from("fresh-bytes"), at: Date.now() };
+  assert.equal(await cachePhoto(ID, fresher), true);
+  assert.equal(await cachePhoto(ID, older), false, "the stale fill is refused over the fresher copy");
+  assert.deepEqual((await cachedPhoto(ID)).body, Buffer.from("fresh-bytes"), "the fresher copy is still the one kept");
+
+  /* Interleaved: the stale fill is already inside its write when the fresher fill is
+     called; the fresher copy must still be the one kept at the end. */
+  const inner = memoryPhotoStore();
+  let release; const gate = new Promise((res) => { release = res; });
+  let gated = true;
+  reset({
+    kind: "gated-set",
+    get: (k) => inner.get(k),
+    set: async (k, v) => { if (gated && k === ID) { gated = false; await gate; } return inner.set(k, v); },
+    delete: (k) => inner.delete(k),
+    clear: () => inner.clear(),
+  });
+  const stalePending = cachePhoto(ID, older);
+  await new Promise((r) => setTimeout(r, 20));
+  const freshPending = cachePhoto(ID, fresher);
+  release();
+  assert.equal(await stalePending, true, "the first fill lands");
+  assert.equal(await freshPending, true, "the fresher fill lands after it");
+  assert.deepEqual((await cachedPhoto(ID)).body, Buffer.from("fresh-bytes"), "the fresher copy wins the interleave");
+});
+
+test("Q-3278: a removal landing during a fill's write drops the fill and keeps the marker", async () => {
+  const inner = memoryPhotoStore();
+  let release; const gate = new Promise((res) => { release = res; });
+  let gated = true;
+  reset({
+    kind: "gated-photo-set",
+    get: (k) => inner.get(k),
+    set: async (k, v) => { if (gated && k === ID) { gated = false; await gate; } return inner.set(k, v); },
+    delete: (k) => inner.delete(k),
+    clear: () => inner.clear(),
+  });
+  const fillAt = Date.now();
+  const pending = cachePhoto(ID, { version: VERSION, type: "image/png", body: PNG, at: fillAt });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(await dropCachedPhoto(ID), true, "the removal lands while the fill is writing");
+  release();
+  assert.equal(await pending, false, "the fill reports suppression instead of resurrecting the photo");
+  assert.equal(await cachedPhoto(ID), null, "nothing of the removed photo is kept");
+  assert.notEqual(await photoRemovedAt(ID), null, "the marker is still standing");
 });
 
 test("P19-5: a failed cache read logs the error's code only, never its message", async () => {
