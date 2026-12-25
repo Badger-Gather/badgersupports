@@ -45,13 +45,35 @@ export function haversineM(a, b) {
   return 2 * EARTH_M * Math.asin(Math.sqrt(s));
 }
 
-/* GTFS files are simple CSV: no quoted commas in the fields this reads. */
+/* GTFS files are CSV (Q-3300): a field may be quoted, and a quoted field may
+ * carry commas, doubled quotes ("") and line breaks, none of which may shift
+ * the columns after it. The scan below reads those per RFC 4180 basics; an
+ * unquoted file parses exactly as a plain comma split did. */
 export function parseCsv(text) {
-  const lines = String(text || "").split(/\r?\n/).filter((l) => l.length);
-  if (!lines.length) return [];
-  const head = lines[0].split(",");
-  return lines.slice(1).map((l) => {
-    const cells = l.split(",");
+  const rows = [];
+  let row = [], field = "", inQuotes = false, dirty = false;
+  const src = String(text || "");
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"' && field === "") { inQuotes = true; dirty = true; }
+    else if (c === ",") { row.push(field); field = ""; dirty = true; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (dirty || row.length > 1 || row[0] !== "") rows.push(row);
+      row = []; dirty = false;
+    } else { field += c; dirty = true; }
+  }
+  row.push(field);
+  if (dirty || row.length > 1 || row[0] !== "") rows.push(row);
+  if (!rows.length) return [];
+  const head = rows[0];
+  return rows.slice(1).map((cells) => {
     const o = {};
     head.forEach((h, i) => { o[h] = cells[i] ?? ""; });
     return o;
