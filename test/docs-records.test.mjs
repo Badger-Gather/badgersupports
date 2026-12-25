@@ -62,6 +62,17 @@ test("docs-records: README.md does not send operators to WORK.md as the queue of
   assert.ok(!/\[WORK\.md\]\(WORK\.md\) — where the work stands/.test(readme));
 });
 
+test("docs-records: ACTIVE-RULES.md migration numbers match the migrations directory (Q-3253)", () => {
+  const rules = read("docs/ACTIVE-RULES.md");
+  const m = rules.match(/the highest in this repo is (\d+) \(`(\d+_[^`]+)`\); the next migration takes (\d+)/);
+  assert.ok(m, "the publish-safety row names the highest and next migration numbers");
+  const dirs = fs.readdirSync(path.join(ROOT, "netlify", "database", "migrations")).sort();
+  const highest = dirs[dirs.length - 1];
+  assert.equal(m[1], highest.slice(0, 3), "the row's highest number matches the migrations directory");
+  assert.equal(m[2], highest, "the row's highest migration name matches the migrations directory");
+  assert.equal(Number(m[3]), Number(highest.slice(0, 3)) + 1, "the row's next number is highest plus one");
+});
+
 test("docs-records: docs links naming a file that lives in docs/archive/ carry the archive/ prefix (T15-16)", () => {
   const archive = new Set(fs.readdirSync(path.join(ROOT, "docs", "archive")));
   const problems = [];
