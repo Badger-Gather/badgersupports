@@ -172,3 +172,14 @@ test("pr-gate: the gate requires check.mjs's completion verdict line, not only t
   const check = fs.readFileSync(path.join(ROOT, "ops", "check.mjs"), "utf8");
   assert.match(check, /`verdict: /, "check.mjs prints the verdict line pr-gate requires");
 });
+
+/* ---- Q-3328: a partition fault stops the verification branch ---- */
+test("gate-shards: the success report cannot follow a partition fault", () => {
+  const src = fs.readFileSync(path.join(ROOT, "ops", "gate-shards.mjs"), "utf8");
+  assert.match(src, /finish\(1\);\s*\} else \{[\s\S]*?exact partition/,
+    "the exact-partition success line stands in the else of the fault branch, so finish(1)'s deferred exit cannot reach it");
+  const ok = run("gate-shards.mjs", ["--verify"]);
+  assert.equal(ok.status, 0, ok.out);
+  assert.ok(ok.out.includes("exact partition"), `a sound partition still reports success:\n${ok.out}`);
+  assert.ok(!ok.out.includes("PARTITION FAULT"), `and names no fault:\n${ok.out}`);
+});
