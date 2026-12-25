@@ -231,6 +231,14 @@ export function definitionProblems(def) {
     if (def.key === "wall-note" && (qs.length !== 1 || qs[0]?.q.maxLength !== 280)) add("wall-shape", def.key);
   }
 
+  /* A requiredUnless waiver must name a real question other than itself,
+     or the waiver can never be satisfied and the question is required in
+     effect while claiming otherwise. Reads the walk's own map, so a
+     malformed entry is a problem row here too, never a throw. */
+  for (const [id, q] of seen) {
+    if (q.requiredUnless != null && (q.requiredUnless === id || !seen.has(q.requiredUnless))) add("required-unless-target", `${def.key}.${id}`);
+  }
+
   return problems;
 }
 
@@ -390,7 +398,12 @@ export function validateAnswers(def, raw) {
     const v = typed[q.id];
     if (oversize.has(q.id)) { errors[q.id] = "too-long"; answers[q.id] = v; continue; }
     if (isEmpty(v)) {
-      if (q.required) errors[q.id] = "required";
+      /* A question may name another question that satisfies it instead
+         (requiredUnless): the applications' resume upload is required
+         unless the applicant used the Alternative Submission(s) field
+         (Q-3230). The named question must itself be visible and answered. */
+      const waived = q.requiredUnless != null && vis.questions.has(q.requiredUnless) && !isEmpty(typed[q.requiredUnless]);
+      if (q.required && !waived) errors[q.id] = "required";
       continue;
     }
     const code = typeProblem(q, v);

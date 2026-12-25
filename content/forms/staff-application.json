@@ -1,7 +1,7 @@
 {
   "schema": "bss.form/1",
   "key": "staff-application",
-  "version": 4,
+  "version": 5,
   "title": "Badger Supports Staff Application",
   "audience": "public",
   "anonymous": false,
@@ -899,7 +899,7 @@
           "type": "long",
           "label": "Comments & Questions",
           "required": false,
-          "help": "Please use this space for questions and comments you may have, separate from information provided in your application. Any information relevant to your application should be provided in section 4 under \"Please share any information you feel is relevant to your interest in Badger Supports.\""
+          "help": "Please use this space for questions and comments you may have, separate from information provided in your application. Any information relevant to your application should be provided in section 9 under \"Please share any information you feel is relevant to your interest in Badger Supports.\""
         }
       ]
     }
