@@ -25,7 +25,11 @@
    script, always sees the words standing still. */
 @media (prefers-reduced-motion: no-preference) {
   .words-anim .word-cloud > * { opacity: 0; }
-  .words-anim.words-in .word-cloud > * { animation: word-rise .55s var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
+  /* The fill is backwards, not both: a forwards fill would keep the final keyframe's
+     translate: 0 0 in force forever and override the pill hover/selected lift. With
+     backwards the entrance still covers the stagger delay, and the resting opacity
+     comes from the rule below once the animation ends. */
+  .words-anim.words-in .word-cloud > * { animation: word-rise .55s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); opacity: 1; }
 }
 @keyframes word-rise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
 
