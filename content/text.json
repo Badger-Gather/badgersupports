@@ -156,7 +156,7 @@
     },
     "footer.copyright": {
       "group": "page",
-      "text": "\u00a9 Badger Gather",
+      "text": "© Badger Gather",
       "where": "The closing line of every page's footer, under the version line: the name the site's copyright stands in."
     },
     "footer.asmTitle": {
@@ -1564,7 +1564,7 @@
     },
     "staff.find.label": {
       "group": "staff",
-      "text": "Find a setting",
+      "text": "Search settings and tools",
       "where": "Staff page, the find box above the tools: jumps to the named setting or section."
     },
     "staff.find.none": {
@@ -1574,12 +1574,12 @@
     },
     "staff.forms.title": {
       "group": "staff",
-      "text": "Website Forms",
+      "text": "Forms",
       "where": "Staff page, heading above the list of forms."
     },
     "staff.programs.title": {
       "group": "staff",
-      "text": "Program Requesting",
+      "text": "Program Requests",
       "where": "Staff page, heading above the list of programs and their requesting switches."
     },
     "staff.programs.state.on": {
@@ -1639,7 +1639,7 @@
     },
     "staff.programs.how": {
       "group": "staff",
-      "text": "Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Website Forms.",
+      "text": "Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Forms.",
       "where": "Staff page, under Program Requesting, above the list of programs."
     },
     "staff.programs.now.off": {
@@ -2229,7 +2229,7 @@
     },
     "staff.edit.title": {
       "group": "staff",
-      "text": "Words on the Site",
+      "text": "Edit Text",
       "where": "Staff page, heading above the edit tools."
     },
     "staff.edit.how": {
@@ -2264,7 +2264,7 @@
     },
     "staff.edit.updateFailed": {
       "group": "staff",
-      "text": "The last update did not reach the site. Saved words are saved; Refresh Now tries again.",
+      "text": "The last update did not reach the site. Saved changes are saved; Refresh Now tries again.",
       "where": "Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now."
     },
     "staff.edit.refresh": {
@@ -2279,7 +2279,7 @@
     },
     "staff.edit.refreshed": {
       "group": "staff",
-      "text": "Refreshed. Every page shows the newest words and events.",
+      "text": "Refreshed. Every page shows the newest text and events.",
       "where": "Read by screen readers after Refresh Now worked."
     },
     "staff.edit.refreshSoon": {
@@ -2429,7 +2429,7 @@
     },
     "staff.pages.title": {
       "group": "staff",
-      "text": "Pages on the Site",
+      "text": "Pages",
       "where": "Staff page, heading above the page tools."
     },
     "staff.pages.how": {
@@ -3109,7 +3109,7 @@
     },
     "staff.events.title": {
       "group": "staff",
-      "text": "Hub Events",
+      "text": "Events",
       "where": "Heading of the Hub Events part of the staff page, for someone who may publish: each Student Mental Health Hub event's own page."
     },
     "staff.events.how": {
@@ -3879,7 +3879,7 @@
     },
     "staff.versions.title": {
       "group": "staff",
-      "text": "Earlier Versions of the Site",
+      "text": "Version History",
       "where": "Staff page, heading of the published versions."
     },
     "staff.versions.how": {
@@ -3894,7 +3894,7 @@
     },
     "staff.versions.failed": {
       "group": "staff",
-      "text": "The earlier versions could not be read. Try again later.",
+      "text": "Version History could not be read. Try again later.",
       "where": "Staff page, when the versions cannot be read."
     },
     "staff.versions.words.one": {
@@ -3949,7 +3949,7 @@
     },
     "staff.callers.title": {
       "group": "staff",
-      "text": "Who Is Calling",
+      "text": "Service Activity",
       "where": "Staff page, heading of the caller list."
     },
     "staff.callers.how": {
@@ -3989,7 +3989,7 @@
     },
     "staff.overview.tool.callers": {
       "group": "staff",
-      "text": "Who has been calling the site's timers and service doors.",
+      "text": "Which timers and services have been calling the site.",
       "where": "Staff page, the Overview: the Who Is Calling card."
     },
     "edit.button": {
@@ -4181,6 +4181,11 @@
       "group": "staff",
       "text": "Saved, but not on the site yet.",
       "where": "Edit box, when the words have a change waiting."
+    },
+    "edit.unsaved": {
+      "group": "staff",
+      "text": "Unsaved changes.",
+      "where": "Edit box, under the words while what is typed differs from what is saved."
     },
     "edit.conflict": {
       "group": "staff",
@@ -6102,23 +6107,73 @@
     },
     "staff.nav.overview": {
       "group": "staff",
-      "text": "Overview",
+      "text": "Dashboard",
       "where": "Staff page, signed in: the first menu item, and the landing view's heading."
     },
-    "staff.nav.scrollBack": {
+    "staff.nav.group.overview": {
       "group": "staff",
-      "text": "Scroll the menu back",
-      "where": "Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back."
+      "text": "Overview",
+      "where": "Staff page, heading over the Dashboard item in the workspace sidebar."
     },
-    "staff.nav.scrollForward": {
+    "staff.nav.group.website": {
       "group": "staff",
-      "text": "Scroll the menu forward",
-      "where": "Staff page, signed in: the button at the right end of the menu of views, read aloud by screen readers; it stands there only while more of the menu is off its right edge."
+      "text": "Website",
+      "where": "Staff page, heading over the website tools in the workspace sidebar."
     },
-    "staff.overview.how": {
+    "staff.nav.group.programs": {
       "group": "staff",
-      "text": "What needs attention on the site, and the tool for each job.",
-      "where": "Staff page, the Overview: the line under the heading."
+      "text": "Programs",
+      "where": "Staff page, heading over the program tools in the workspace sidebar."
+    },
+    "staff.nav.group.admin": {
+      "group": "staff",
+      "text": "Administration",
+      "where": "Staff page, heading over the administration tools in the workspace sidebar."
+    },
+    "staff.nav.menu": {
+      "group": "staff",
+      "text": "Workspace menu",
+      "where": "Staff page, the button that opens the workspace sidebar menu on a narrow screen."
+    },
+    "staff.overview.actions.title": {
+      "group": "staff",
+      "text": "Frequent actions",
+      "where": "Staff page, heading over the dashboard's frequent action links."
+    },
+    "staff.overview.action.pages": {
+      "group": "staff",
+      "text": "Edit a page",
+      "where": "Staff page, dashboard frequent action: opens Pages."
+    },
+    "staff.overview.action.events": {
+      "group": "staff",
+      "text": "Update the calendar",
+      "where": "Staff page, dashboard frequent action: opens Events."
+    },
+    "staff.overview.action.forms": {
+      "group": "staff",
+      "text": "Manage website forms",
+      "where": "Staff page, dashboard frequent action: opens Forms."
+    },
+    "staff.overview.action.programs": {
+      "group": "staff",
+      "text": "Review program availability",
+      "where": "Staff page, dashboard frequent action: opens Program Requests."
+    },
+    "staff.overview.action.rooms": {
+      "group": "staff",
+      "text": "Manage rooms and locations",
+      "where": "Staff page, dashboard frequent action: opens Rooms."
+    },
+    "staff.overview.action.versions": {
+      "group": "staff",
+      "text": "Review recent changes",
+      "where": "Staff page, dashboard frequent action: opens Version History."
+    },
+    "staff.overview.attention.title": {
+      "group": "staff",
+      "text": "Needs attention",
+      "where": "Staff page, heading over the dashboard's attention items."
     },
     "staff.overview.hidden.title": {
       "group": "staff",
@@ -6217,7 +6272,7 @@
     },
     "staff.overview.tool.words": {
       "group": "staff",
-      "text": "Saved word changes, when the site last updated, and the edits file.",
+      "text": "Saved text changes, when the site last updated, and the edits file.",
       "where": "Staff page, the Overview: the Words on the Site card."
     },
     "staff.overview.tool.pages": {
@@ -6232,7 +6287,7 @@
     },
     "staff.overview.tool.events": {
       "group": "staff",
-      "text": "Hub Events — each event’s own page: its words, photos, people and programme.",
+      "text": "Events — each event’s own page: its words, photos, people and programme.",
       "where": "Staff page, the Overview: the Hub Events card."
     },
     "staff.overview.tool.versions": {

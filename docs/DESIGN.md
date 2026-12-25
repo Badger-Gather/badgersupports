@@ -7,7 +7,7 @@ How the site looks, and where each choice comes from. Every value named here liv
 
 | Source | What it gives |
 |---|---|
-| style.badgersupports.org, v1.0 | the brand, and the first word on any look: red `#B60000`, cream `#F2EBE1`, charcoal `#393737`, khaki and blue; the light and dark rainbow; Montserrat for every word on the web; round corners; a paper texture under every ground, never a flat fill; contrast 4.5:1 and 44 px targets. Its own page's CSS gives the white card on the cream with a 1 px line `#E2D8C6` and the softest lift, and the uppercase 800 eyebrow |
+| style.badgersupports.org, v1.0 | the brand, and the first word on any look: red `#B60000`, charcoal `#393737` and the neutral palette below (the brief of 24 Dec 2026 supersedes the brand's cream for this site's neutrals: page `#F4F6F8`, surface `#FFFFFF`, subtle surface `#F8F9FB`, muted surface `#EEF1F4`, border `#DFE3E8`, strong border `#CFD5DB`), khaki and blue; the light and dark rainbow; Montserrat for every word on the web; round corners; a paper texture under every ground, never a flat fill; contrast 4.5:1 and 44 px targets. Its own page's CSS gives the white card on the cream with a 1 px line `#E2D8C6` and the softest lift, and the uppercase 800 eyebrow |
 | The brand design system (`Admin/Design/Badger Supports design system`, read only) | the radius scale (8, 20, 32, pill); the poster headline, `DisplayHeading`: Montserrat at its heaviest, uppercase and tight, "reach for it first"; the flat pill `Button` with no shadow; the two CC0 paper textures (`assets/brand/TEXTURES-LICENCE.txt`) |
 | The owner, 23 Oct 2026 | "be careful not to deviate from the badger supports brand": where the brand and an earlier choice on this page disagreed, the brand won (`OVERNIGHT-RUN-2026-10-23.md`, "Brand alignment") |
 | Connect's `tokens.css` | the family resemblance (`../../MASTER-PROMPT.md` §1): motion durations and self-hosted fonts. Its deeper red, paper, 7 px radius, Baloo 2 and Caveat were replaced by the brand's on 23 Oct 2026 |
@@ -29,7 +29,7 @@ the ledge, the wave and the display face (marked below).
 | Lesson | Here |
 |---|---|
 | **One heading case.** Labels, headings, buttons, links, tabs and statuses are Title Case, small words lower (SPILL's owner rule, 10 Oct 2026). The brand's headline then shows `h1` and `h2` in capitals | [Heading case](#heading-case) below |
-| **One card.** White on the cream, flat, with a 2 px line (`--line`) and the brand's panel radius. A card is not a button; while a link inside it has focus its edge takes the section's colour | `.evcard`, `.res-card`, `.staff-form`, the form head |
+| **One card.** White on the page ground, flat, with a 2 px line (`--line`) and the brand's panel radius. A card is not a button; while a link inside it has focus its edge takes the section's colour | `.evcard`, `.res-card`, `.staff-form`, the form head |
 | **What can be pressed looks pressable.** *In the brand's terms:* SPILL marks it with a 3 px ledge; the brand's `Button` is a flat pill. Here every button and link-pill is a pill in the section's colour and nothing stands on a ledge, except SPILL's own pills where SPILL is named | [Shape](#shape) |
 | **One button set.** The filled main button, the outlined go pill and the Drop In pill, all on the section's colour. One main button per screen; a second action sits beside it as a pill, not a second filled button | [Buttons and links](#buttons-and-links) |
 | **Banded sections.** An inner page's heading stands on a pale band of its colour, on paper; a program's own page takes the full colour; the homepage has none. *In the brand's terms:* the band ends square; SPILL's two waves at its foot are SPILL's mark and were taken off | [Surfaces](#surfaces) |
@@ -47,12 +47,12 @@ rainbow: the peer green, the craft lilac (the owner's "purple") and the workshop
 | `--red` | `#B60000` | the wordmark, the hero, the announcement bar and footer, and the accent anywhere no program is named |
 | `--red-deep` | `#920000` | hover and press on red; never a fill at rest |
 | `--red-tint` / `--red-wash` | `#FADFDA` | the brand's light red at 20% over white: empty states, callouts, the band under an inner page's heading |
-| `--cream` / `--cream-soft` | `#F2EBE1` / `#F7F2EA` | the page; type and buttons on a coloured ground; a table head or a quiet note |
-| `--paper` / `--paper-deep` | `#FFFFFF` / `#EDE6DA` | a card, the header and a field, white as on the style guide's own page; a second band to alternate to |
+| `--cream` / `--cream-soft` | `#FFFFFF` / `#F8F9FB` | `--cream` is the light foreground on a coloured ground (now white); `--cream-soft` is the subtle surface: a table head or a quiet note. The page ground itself is `--ground`, `#F4F6F8` |
+| `--paper` / `--paper-deep` | `#FFFFFF` / `#EEF1F4` | a card, the header and a field; the muted surface, a second band to alternate to |
 | `--ink` / `--muted` | `#393737` / `#544F4B` | text |
-| `--line` / `--rule-strong` | `#E2D8C6` / `#CEC2A8` | the style guide's card line, and the hairline between list items; the rule between two halves of one thing |
-| `--khaki` | `#A99A6F` | decoration only; as text it fails 4.5 on the cream |
-| `--link` | `#304674` | links: the brand's are blue, and the workshops blue holds 4.5 on every ground here (the brand blue `#0479A8` only on white) |
+| `--line` / `--rule-strong` | `#DFE3E8` / `#CFD5DB` | the subtle border, and the hairline between list items; the strong border between two halves of one thing |
+| `--khaki` | `#A99A6F` | decoration only; as text it fails 4.5 on the page ground |
+| `--link` | `#304674` | links: the brand's are blue, and the workshops blue holds 4.5 on every ground here (8.60 on the page ground; the brand blue `#0479A8` only on white) |
 | `--peer` / `-deep` / `-light` / `-tint` | `#346B4F` / `#2A563F` / `#71AF7D` / `#DDEEE1` | peer support groups |
 | `--craft` / `-deep` / `-light` / `-tint` | `#4F4F7D` / `#3F3F64` / `#A7A7D8` / `#E8E8F5` | craft nights |
 | `--workshops` / `-deep` / `-light` / `-tint` | `#304674` / `#26385D` / `#98BAD5` / `#DCEAF3` | workshops |
@@ -71,7 +71,7 @@ red everywhere, and `test/pages.test.mjs` holds both rules.
 
 Each set is used the same way in every colour: the colour for fills, links and headings; the deep one for hover and
 press; the tint for an empty state or a callout; the wash for the band under a heading. Every program colour carries
-cream text at AA, sits at AA as text on white and on its own textured tint (the measures are in `tokens.css`).
+white text at AA, sits at AA as text on white and on its own tint (the measures are in `tokens.css`).
 
 Four small families sit outside that and each has one job:
 
@@ -79,7 +79,7 @@ Four small families sit outside that and each has one job:
 - **Wall of Support paper**, `--note-1` to `--note-6`, tints of the brand's light rainbow: the notes on the wall and nowhere else.
 - **Status**, `--danger` (the brand's dark orange, `#AF4129`), `--ok` (the peer green) and their tints: form errors
   and confirmations. Danger's words sit on white or its tint, never on the bare page (4.24 there).
-- **Focus**, `--focus-ring` (`#304674`) on light grounds and `--focus-on-red` (cream) on a coloured ground.
+- **Focus**, `--focus-ring` (`#304674`) on light grounds and `--focus-on-red` (white) on a coloured ground.
 
 Program hues were removed on 20 Oct 2026 and brought back on 23 Oct 2026 at the owner's word, as fills and tints
 rather than the old accent bar, and moved onto the brand's rainbow the same day. No decorative bar on any edge, in any
@@ -87,21 +87,16 @@ colour (owner, 24 Oct 2026): an edge is `--hairline`, `--rule-line`, a route's d
 edge means something: the page you are on, a selected tab, focus. `test/pages.test.mjs` fails on any other.
 The gate "colours come from tokens.css" in `npm run check` fails on any colour literal outside `tokens.css`, so a new colour starts as a token.
 
-### Paper
+### Grounds
 
-The brand's backgrounds are never a flat fill. Every ground is one of two CC0 paper textures (`assets/brand/`,
-licence in `TEXTURES-LICENCE.txt`) multiplied into its colour and veiled with that colour:
-
-| Ground | Token | Texture |
-|---|---|---|
-| The page, a quiet band | `--tex-ground`, `--tex-deep` | coldpress, under the cream or `--paper-deep` at a 70% veil |
-| A band under a heading | `--tex-wash` | coldpress, under the section's wash at 70% |
-| A coloured block (hero, footer, announcement, event hero, closing call) | `--tex-block` | crumpled, under the section's colour at 50% |
-
-Each is used as `background: var(--tex-…); background-blend-mode: normal, multiply;`. Cards, the header and fields are
-white and untextured, as on the style guide's own page. At a 70% veil the darkest point of the coldpress darkens a
-ground to 95%, and every pairing in `tokens.css` is measured there; `ops/a11y.mjs` runs axe on each page with the
-textures off and every light ground darkened to that point, so it checks the worst case a line of text can sit on.
+Grounds are flat neutral fills (brief of 24 Dec 2026, Q-3180, superseding the paper-texture requirement for this
+site). The `--tex-*` tokens remain as the way a ground is applied (`background: var(--tex-…)`), but the paper
+texture image behind them is neutralised to a blank image in `tokens.css`, so each ground renders as its flat
+colour: the page on `--ground` (`#F4F6F8`), an alternating band on `--paper-deep` (`#EEF1F4`), a heading band on
+its section's wash, and a coloured block (hero, footer, announcement, event hero, closing call) on its section's
+colour. Cards, the header and fields are white (`#FFFFFF`). The texture files stay in `assets/brand/` with their
+licence; they are no longer laid under any ground. Contrast pairings in `tokens.css` are measured on the flat
+colours.
 
 ## Type
 
@@ -185,8 +180,7 @@ shadow, so a shadow is an option and never a default. SPILL's pills keep their l
 
 Each element gets one of these, never two:
 
-- **Paper**: the cream under the coldpress texture ([Paper](#paper)), on `body`. A coloured block is the crumpled
-  paper under its colour.
+- **Ground**: the flat page ground ([Grounds](#grounds)), on `body`. A coloured block is its section's colour, flat.
 - **A heading band**: an inner page's heading on its textured wash (`--tex-wash`), ending square. A program's own
   page (craft nights) opens on its event hero in the full colour. The homepage has none.
 - **A white card**: `--paper`, a 2 px `--line` and the panel radius, as on the style guide's own page.
@@ -203,8 +197,8 @@ change of 23 Oct 2026.
 | Thing | Class | Rule |
 |---|---|---|
 | The main button | `.btn.btn--big` | One per screen (SPILL row 132). On the homepage it is **Get Involved**; on Craft Nights it is **Drop In**, repeated at the closing call a screen apart. Filled in the section's colour, at least 60 px tall |
-| Other buttons | `.btn` | Filled in the section's colour; on a coloured ground (hero, room card, closing call) they turn cream. `.btn--quiet` is the outlined one, for a form's second action |
-| A link that takes you somewhere | `.go` | A white pill with a 2 px border and a round badge holding the icon, all in the section's colour. 44 px tall. On a coloured ground it is cream (`.go--light`) |
+| Other buttons | `.btn` | Filled in the section's colour; on a coloured ground (hero, room card, closing call) they turn white. `.btn--quiet` is the outlined one, for a form's second action |
+| A link that takes you somewhere | `.go` | A white pill with a 2 px border and a round badge holding the icon, all in the section's colour. 44 px tall. On a coloured ground it is white (`.go--light`) |
 | Door tiles on Get Involved | `.door-go` | The same pill, inside a tile that is all one link |
 | Drop In on a timetable row or event card | `.drop` | The same pill, smaller, with the pin badge first, in the event's program colour |
 | Drop In with no directions page yet | `.evcard-chip` | The words on a grey chip, not a link |
@@ -229,7 +223,7 @@ None is ever `#`.
   `TEXTURES-LICENCE.txt`.
 - `spill-logo-wide-*.webp`: SPILL's own logo, used only on its card (`src/render/spill.mjs`).
 
-The hand is picked by the ground it sits on. `bss-hand-red.png` goes on cream and `bss-hand-cream.png` on red. These two are the only
+The hand is picked by the ground it sits on. `bss-hand-red.png` goes on the page ground and white, and `bss-hand-cream.png` on red. (The file names are the brand's own and are unchanged; the cream-named hand is a brand mark, not a ground colour.) These two are the only
 hand files with the heart in them (Connect's design rule, measured there), and the owner asked for the heart back on
 20 Oct 2026. The icon `hand` in `src/render/icons.mjs` uses them, not a drawing.
 
@@ -364,7 +358,7 @@ Each kind of page has its own shape, so that pages are not all alike (owner, Rou
 
 | Page | Shape |
 |---|---|
-| Home | a red hero on crumpled paper, its title in the brand's capital headline, with a network of photo circles around "you", each in its program's colour, and SPILL's card; the week's events from Connect, each row's Drop In in its program's colour; four workshop activities, one per Canva deck; the Wall of Support; a mood check-in |
+| Home | a red hero, flat, its title in the brand's capital headline, with a network of photo circles around "you", each in its program's colour, and SPILL's card; the week's events from Connect, each row's Drop In in its program's colour; four workshop activities, one per Canva deck; the Wall of Support; a mood check-in |
 | Get involved | doors on a red band, each a photo tile that is all one link |
 | Rooms and directions | the Hub first, as a red card with its photo; the other rooms as tickets |
 | A room | numbered route steps beside a red card holding the address and the next events there |
@@ -379,7 +373,7 @@ Every page is checked at 1280, 390 and 320 px by `npm run shots`. Nothing may sc
 
 ### Ribbon meanings and quiet policy contact
 
-The Ribbons page uses a compact gallery with prominent original open-loop vector artwork and a written color name on every card. An illustrated ribbon opens a native dialog with the editable Colors of Support meaning, broader associated causes. Without scripts it opens as a native disclosure. Escape and Close return focus and the original scroll position; the dialog does not store or transmit a choice. Denim and two-color ribbons have their own artwork. Red/white/blue, orange/black, Zebra and Houndstooth are excluded. The loop has a true transparent opening; ribbons sit directly on the page paper with close-set captions and a small plus cue. Source references remain in the data for research continuity and saved-edit compatibility; neither popup nor native disclosure displays reference links.
+The Ribbons page uses a compact gallery with prominent original open-loop vector artwork and a written color name on every card. An illustrated ribbon opens a native dialog with the editable Colors of Support meaning, broader associated causes. Without scripts it opens as a native disclosure. Escape and Close return focus and the original scroll position; the dialog does not store or transmit a choice. Denim and two-color ribbons have their own artwork. Red/white/blue, orange/black, Zebra and Houndstooth are excluded. The loop has a true transparent opening; ribbons sit directly on the page ground with close-set captions and a small plus cue. Source references remain in the data for research continuity and saved-edit compatibility; neither popup nor native disclosure displays reference links.
 
 The existing editable item paths retain explicit color-and-cause pairs; a saved plain-text item receives no positional reference association. Reference groups use the existing editor path grammar and save/history/restore contract. Meanings vary by campaign, so the local meaning and wider reference are labelled separately. Whole-photo options preserve the existing artwork and scenes. Pickup remains an availability inquiry until current distribution is confirmed; station hosting is a quieter separate task.
 

@@ -49,7 +49,7 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 /* Placeholder words are words (DM-13): pinned to the muted token at full strength. */
 ::placeholder { color: var(--muted); opacity: 1; }
 
-.wrap { width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
+.wrap { width: 93%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
 .band { padding-block: var(--s7); }
 
 /* Two plain sections in a row share one section space between them (spacing audit,

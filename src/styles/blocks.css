@@ -561,7 +561,7 @@
   background: var(--paper); color: var(--ink); text-decoration: none;
   /* the style guide's own card: white, a 1px line and the softest lift; under a pointer the line
      takes the section's colour */
-  border: 2px solid var(--line); box-shadow: var(--lift);
+  border: 1px solid var(--line); box-shadow: var(--lift);
   transition: border-color var(--t) var(--ease-out), background-color var(--t) var(--ease-out);
 }
 a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
@@ -1665,7 +1665,7 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 
 /* an ordinary page's opening, on its band: the name, a line or two, the one big button, and people
    beside it, one tall photo and two stacked */
-.pagehead { padding-block: var(--s6); background: var(--tex-wash); background-blend-mode: normal, multiply; }
+.pagehead { padding-block: var(--pad-lg); background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .pagehead .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); align-items: center; }
 .pagehead.has-photos .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
 .pagehead h1 { font-size: var(--fs-page); color: var(--accent); margin-bottom: var(--s3); }
@@ -1883,7 +1883,6 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 [data-page="pg-about-team"] .team {
   background: linear-gradient(color-mix(in srgb, var(--paper) 94%, transparent), color-mix(in srgb, var(--paper) 94%, transparent)), var(--tex-paper) 0 0 / var(--tex-size) var(--paper);
 }
-[data-page="pg-about-team"] .team .wrap { max-width: 68rem; }
 [data-page="pg-about-team"] .team-head { margin-bottom: var(--s5); }
 [data-page="pg-about-team"] .team-group-h { font-size: var(--fs-h3); margin-bottom: var(--s5); }
 [data-page="pg-about-team"] .person-role { font-size: 1rem; overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
@@ -2635,7 +2634,6 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 
 /* A continuous history reads in one column at every width; the eras never hide behind controls. */
 [data-page="pg-about-history"] .pagehead .wrap,
-[data-page="pg-about-history"] .text-block .wrap { max-width: 52rem; }
 [data-page="pg-about-history"] .text-block.has-side .wrap { display: block; }
 [data-page="pg-about-history"] .text-block h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); line-height: 1.25; margin-bottom: var(--s3); }
 [data-page="pg-about-history"] .text-body { max-width: none; }
@@ -2678,15 +2676,42 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }
-/* The tools menu: the site's section menu (secnav, above) under the who bar, the view in use filled
-   in behind a plain outline, as the header marks the page in use. (The red bar the current pill used
-   to carry along its bottom inside edge went on 14 Nov 2026 — a curved coloured bar.) */
-.staff-nav { margin-top: var(--s5); display: flex; align-items: center; gap: var(--s1); }
-.staff-nav ul { flex: 1 1 auto; min-width: 0; }
-.staff-nav .secnav-item[aria-current="page"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
-/* The menu's scroll buttons (client/staff.js): the site's button made square, one at each end of
-   the bar, standing there only while the menu can scroll their way ([hidden] takes them out). */
-.staff-nav-scroll { flex: none; width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+/* The workspace sidebar (client/staff.js): a fixed column of grouped view links beside the open
+   view, inside the shared container; the page ground behind it is var(--ground). The view in use
+   takes the red tint. The column sticks while a long view scrolls. On a narrow screen the groups
+   sit behind the menu button, which only stands there. */
+.staff-workspace { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); margin-top: var(--s5); align-items: start; }
+.staff-sidebar { position: sticky; top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-side-toggle { display: none; }
+.staff-side-group + .staff-side-group { margin-top: var(--s4); }
+.staff-side-heading { margin: 0 0 var(--s2); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.staff-side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.staff-side-item { display: flex; align-items: center; min-height: 44px; padding-inline: var(--s3); border-radius: var(--r-input); font-weight: 700; color: var(--ink); text-decoration: none; }
+.staff-side-item:hover { background: var(--cream-soft); }
+.staff-side-item[aria-current="page"] { background: var(--red-tint); color: var(--red-deep); }
+.staff-side-return { margin: var(--s4) 0 0; }
+.staff-main { min-width: 0; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-main .staff-part { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 860px) {
+  .staff-workspace { grid-template-columns: minmax(0, 1fr); }
+  .staff-sidebar { position: static; }
+  .staff-side-toggle { display: inline-flex; }
+  .staff-side-groups { margin-top: var(--s3); }
+  .staff-main { padding: var(--s4); }
+}
+/* The groups are collapsed by script only on a narrow screen; if the window is
+   widened past the breakpoint afterwards, the menu button is gone, so the
+   groups must stand on their own at sidebar widths. */
+@media (min-width: 861px) {
+  .staff-side-groups[hidden] { display: block !important; }
+}
+/* The dashboard's frequent actions: plain links in a row, each into the view it names. */
+.staff-actions-block { margin-top: var(--s5); }
+.staff-actions-block h3 { margin: 0; }
+.staff-action-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.staff-action { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--s4); border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--accent-deep); font-weight: 700; text-decoration: none; }
+.staff-action:hover { border-color: var(--accent); }
+.staff-attention-h { margin-top: var(--s6); }
 /* The overview's needs: one line each, the whole line the way into the view that deals with it. */
 .staff-needs { display: grid; gap: var(--s3); margin-top: var(--s4); }
 .staff-need { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); text-decoration: none; }
@@ -3458,7 +3483,6 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 
 /* A continuous history reads in one column at every width; the eras never hide behind controls. */
 [data-page="pg-about-history"] .pagehead .wrap,
-[data-page="pg-about-history"] .text-block .wrap { max-width: 52rem; }
 [data-page="pg-about-history"] .text-block.has-side .wrap { display: block; }
 [data-page="pg-about-history"] .text-block h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); line-height: 1.25; margin-bottom: var(--s3); }
 [data-page="pg-about-history"] .text-body { max-width: none; }
@@ -3501,15 +3525,42 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }
-/* The tools menu: the site's section menu (secnav, above) under the who bar, the view in use filled
-   in behind a plain outline, as the header marks the page in use. (The red bar the current pill used
-   to carry along its bottom inside edge went on 14 Nov 2026 — a curved coloured bar.) */
-.staff-nav { margin-top: var(--s5); display: flex; align-items: center; gap: var(--s1); }
-.staff-nav ul { flex: 1 1 auto; min-width: 0; }
-.staff-nav .secnav-item[aria-current="page"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
-/* The menu's scroll buttons (client/staff.js): the site's button made square, one at each end of
-   the bar, standing there only while the menu can scroll their way ([hidden] takes them out). */
-.staff-nav-scroll { flex: none; width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+/* The workspace sidebar (client/staff.js): a fixed column of grouped view links beside the open
+   view, inside the shared container; the page ground behind it is var(--ground). The view in use
+   takes the red tint. The column sticks while a long view scrolls. On a narrow screen the groups
+   sit behind the menu button, which only stands there. */
+.staff-workspace { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); margin-top: var(--s5); align-items: start; }
+.staff-sidebar { position: sticky; top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-side-toggle { display: none; }
+.staff-side-group + .staff-side-group { margin-top: var(--s4); }
+.staff-side-heading { margin: 0 0 var(--s2); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.staff-side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.staff-side-item { display: flex; align-items: center; min-height: 44px; padding-inline: var(--s3); border-radius: var(--r-input); font-weight: 700; color: var(--ink); text-decoration: none; }
+.staff-side-item:hover { background: var(--cream-soft); }
+.staff-side-item[aria-current="page"] { background: var(--red-tint); color: var(--red-deep); }
+.staff-side-return { margin: var(--s4) 0 0; }
+.staff-main { min-width: 0; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-main .staff-part { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 860px) {
+  .staff-workspace { grid-template-columns: minmax(0, 1fr); }
+  .staff-sidebar { position: static; }
+  .staff-side-toggle { display: inline-flex; }
+  .staff-side-groups { margin-top: var(--s3); }
+  .staff-main { padding: var(--s4); }
+}
+/* The groups are collapsed by script only on a narrow screen; if the window is
+   widened past the breakpoint afterwards, the menu button is gone, so the
+   groups must stand on their own at sidebar widths. */
+@media (min-width: 861px) {
+  .staff-side-groups[hidden] { display: block !important; }
+}
+/* The dashboard's frequent actions: plain links in a row, each into the view it names. */
+.staff-actions-block { margin-top: var(--s5); }
+.staff-actions-block h3 { margin: 0; }
+.staff-action-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.staff-action { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--s4); border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--accent-deep); font-weight: 700; text-decoration: none; }
+.staff-action:hover { border-color: var(--accent); }
+.staff-attention-h { margin-top: var(--s6); }
 /* The overview's needs: one line each, the whole line the way into the view that deals with it. */
 .staff-needs { display: grid; gap: var(--s3); margin-top: var(--s4); }
 .staff-need { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); text-decoration: none; }
@@ -4007,10 +4058,10 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   --fr-spill-quiet-bg: color-mix(in srgb, var(--spill) 28%, var(--paper));
 }
 .frame > .wrap { border-radius: var(--r-panel); }
-.frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
+.frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--pad-std); }
 .frame--quiet > .wrap { padding-block: var(--s4); }
-.frame--panel > .wrap { background: var(--fr-panel-bg); border: 2px solid var(--fr-panel-edge); box-shadow: var(--lift); overflow: clip; }
-.frame--quiet > .wrap { background: var(--fr-quiet-bg); border: 2px solid var(--fr-quiet-edge); overflow: clip; }
+.frame--panel > .wrap { background: var(--fr-panel-bg); border: 1px solid var(--fr-panel-edge); overflow: clip; }
+.frame--quiet > .wrap { background: var(--fr-quiet-bg); border: 1px solid var(--fr-quiet-edge); overflow: clip; }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }

@@ -2084,7 +2084,7 @@ export function mount(me, shell) {
    report what they find as they load (answers waiting or failed, pages still drafts) through the
    two notes returned here, and the list is drawn again whenever one lands. An account with no tool
    at all gets the standing note instead, where it stood before. */
-function overviewSection(me, go, offered, bare) {
+function overviewSection(me, go, offered, bare, searchNode) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
     rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title" };
   const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
@@ -2135,9 +2135,26 @@ function overviewSection(me, go, offered, bare) {
     el("div", { className: "staff-needs" },
       hiddenLink("/explore/events/", t("staff.overview.hidden.events")),
       hiddenLink("/explore/", t("staff.overview.hidden.explore"))));
+  /* Frequent actions: the jobs staff come here for most, each the whole way into the view it
+     names, and only where this account may use that view (the same `offered` list the tool
+     cards below are drawn from, so the two can never disagree about who gets what). */
+  const ACTIONS = [["pages", "staff.overview.action.pages"], ["events", "staff.overview.action.events"],
+    ["forms", "staff.overview.action.forms"], ["programs", "staff.overview.action.programs"],
+    ["rooms", "staff.overview.action.rooms"], ["versions", "staff.overview.action.versions"]];
+  const actionLinks = ACTIONS.filter(([id]) => offered.some(([v]) => v === id)).map(([id, key]) => {
+    const a = el("a", { className: "staff-action", href: `#${id}`, textContent: t(key) });
+    a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
+    return a;
+  });
+  const actions = actionLinks.length ? el("div", { className: "staff-actions-block" },
+    el("h3", { textContent: t("staff.overview.actions.title") }),
+    el("div", { className: "staff-action-list" }, ...actionLinks)) : null;
   const part = el("section", { className: "staff-part" },
     el("h2", { id: "staff-overview-h", textContent: t("staff.nav.overview") }),
-    el("p", { textContent: t("staff.overview.how") }), needs, cards, hidden);
+    ...(searchNode ? [searchNode] : []),
+    ...(actions ? [actions] : []),
+    el("h3", { className: "staff-attention-h", textContent: t("staff.overview.attention.title") }),
+    needs, cards, hidden);
   part.setAttribute("aria-labelledby", "staff-overview-h");
   draw();
   return { part, noteForms: (d) => { found.deliveries = d; draw(); }, notePages: (d) => { found.drafts = d.drafts; draw(); } };
@@ -2208,13 +2225,13 @@ function rightsSection(me) {
 
 function showTools(me) {
   shellApi.enter();
-  /* One view at a time under the section menu, the shape Connect's app uses: the tools open on the
-     overview, every job lives in its own view, and the menu stays above whichever view is open, so
-     nothing is a scroll through the other jobs. The view named by the address's hash opens when
-     this account may use it; the menu and the overview's cards write the hash as they go, so a
-     reload, and a kept page checking again on pageshow, lands back where the person was working.
-     Every part still loads as it is built: the menu only shows and hides views, so no part's state
-     — typed words, an open card, a stale token — is ever rebuilt by moving between views. */
+  /* One view at a time beside the workspace sidebar: the tools open on the dashboard, every job
+     lives in its own view, and the sidebar stays beside whichever view is open, so nothing is a
+     scroll through the other jobs. The view named by the address's hash opens when this account
+     may use it; the sidebar and the dashboard's cards write the hash as they go, so a reload,
+     and a kept page checking again on pageshow, lands back where the person was working.
+     Every part still loads as it is built: the sidebar only shows and hides views, so no part's
+     state — typed words, an open card, a stale token — is ever rebuilt by moving between views. */
   let overview = null;
   const forms = me.canRead || me.canSwitch || me.canEdit ? formsSection(me, (d) => overview?.noteForms(d)) : me.readAgain && readAgainSection();
   const pages = me.canEdit || me.canPublish;
@@ -2289,36 +2306,50 @@ function showTools(me) {
         })
       : [el("p", { textContent: t("staff.find.none") })]));
   });
-  overview = overviewSection(me, (id) => show(id, true), views.map(([id, , titleKey]) => [id, titleKey]), !views.length);
+  overview = overviewSection(me, (id) => show(id, true), views.map(([id, , titleKey]) => [id, titleKey]), !views.length, views.length ? findBox : null);
   const all = [["overview", overview.part], ...views.map(([id, node]) => [id, node])];
   const links = {};
-  const list = el("ul", {}, ...[["overview", t("staff.nav.overview")], ...views.map(([id, , titleKey]) => [id, t(titleKey)])].map(([id, label]) => {
-    const a = el("a", { className: "secnav-item", href: `#${id}`, textContent: label });
-    a.addEventListener("click", (e) => { e.preventDefault(); show(id, true); });
-    links[id] = a;
-    return el("li", {}, a);
-  }));
-  /* The menu scrolls sideways when its words run wider than the bar — on a phone the last views
-     sit off the right edge with nothing to say they are there. A button stands at each end while
-     the menu can scroll that way, and a press scrolls one comfortable step; at an end, and
-     whenever the whole menu fits, that button is not there, so a wide screen's bar is unchanged. */
-  const scrollBtn = (words, dir) => {
-    const b = el("button", { type: "button", className: "btn staff-nav-scroll", ariaLabel: words },
-      el("span", { ariaHidden: "true", textContent: dir < 0 ? "‹" : "›" }));
-    b.addEventListener("click", () => list.scrollBy({ left: dir * Math.max(list.clientWidth * 0.8, 160), behavior: "smooth" }));
-    return b;
-  };
-  const backBtn = scrollBtn(t("staff.nav.scrollBack"), -1);
-  const fwdBtn = scrollBtn(t("staff.nav.scrollForward"), 1);
-  const nav = el("nav", { className: "secnav staff-nav", ariaLabel: t("staff.nav.label") }, backBtn, list, fwdBtn);
-  const fitScrollBtns = () => {
-    const max = list.scrollWidth - list.clientWidth;
-    backBtn.hidden = !(max > 1 && list.scrollLeft > 1);
-    fwdBtn.hidden = !(max > 1 && list.scrollLeft < max - 1);
-  };
-  list.addEventListener("scroll", fitScrollBtns, { passive: true });
-  new ResizeObserver(fitScrollBtns).observe(list);
-  document.fonts?.ready.then(fitScrollBtns);
+  /* The workspace sidebar: the views this account may use (the `views` list above, built by the
+     same permission gates as before — the sidebar only orders and groups them), standing in a
+     fixed column beside the open view. Groups with no view this account may use are not drawn.
+     On a narrow screen the groups sit behind a labelled menu button; the button is hidden and
+     the groups always shown at sidebar widths (the stylesheet carries that half). */
+  const GROUPS = [
+    ["staff.nav.group.overview", ["overview"]],
+    ["staff.nav.group.website", ["pages", "words", "versions"]],
+    ["staff.nav.group.programs", ["events", "rooms", "forms", "programs"]],
+    ["staff.nav.group.admin", ["settings", "rights", "callers"]],
+  ];
+  const titleOf = (id) => id === "overview" ? t("staff.nav.overview") : t(views.find(([v]) => v === id)[2]);
+  const groupNodes = GROUPS.map(([groupKey, ids]) => {
+    const present = ids.filter((id) => id === "overview" || views.some(([v]) => v === id));
+    if (!present.length) return null;
+    const list = el("ul", { className: "staff-side-list" }, ...present.map((id) => {
+      const a = el("a", { className: "staff-side-item", href: `#${id}`, textContent: titleOf(id) });
+      a.addEventListener("click", (e) => { e.preventDefault(); show(id, true); });
+      links[id] = a;
+      return el("li", {}, a);
+    }));
+    return el("div", { className: "staff-side-group" },
+      el("h3", { className: "staff-side-heading", textContent: t(groupKey) }), list);
+  }).filter(Boolean);
+  const sideGroups = el("div", { className: "staff-side-groups", id: "staff-side-groups" }, ...groupNodes);
+  const menuBtn = el("button", { type: "button", className: "btn btn--quiet staff-side-toggle",
+    ariaLabel: t("staff.nav.menu"), ariaExpanded: "true", ariaControls: "staff-side-groups" },
+    el("span", { textContent: t("staff.nav.menu") }));
+  menuBtn.addEventListener("click", () => {
+    const open = sideGroups.hidden;
+    sideGroups.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+  if (window.matchMedia?.("(max-width: 860px)").matches) {
+    sideGroups.hidden = true;
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
+  const onward = shellApi.back !== "/staff/" && el("p", { className: "staff-side-return" },
+    el("a", { className: "btn", href: shellApi.back, textContent: t("staff.returnTo") }));
+  const nav = el("nav", { className: "staff-nav staff-sidebar", ariaLabel: t("staff.nav.label") },
+    menuBtn, sideGroups, ...(onward ? [onward] : []));
   function show(id, focus = false) {
     const current = id === "overview" || views.some(([v]) => v === id) ? id : "overview";
     for (const [v, node] of all) node.hidden = v !== current;
@@ -2326,10 +2357,10 @@ function showTools(me) {
     history.replaceState(null, "", `#${current}`);
     if (focus) { const h = all.find(([v]) => v === current)[1].querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); } }
   }
-  const onward = shellApi.back !== "/staff/" && el("p", {}, el("a", { className: "btn", href: shellApi.back, textContent: t("staff.returnTo") }));
-  app.replaceChildren(...[onward, whoBar(me), views.length ? findBox : null, nav, ...all.map(([, node]) => node)].filter(Boolean));
+  const main = el("div", { className: "staff-main" }, ...all.map(([, node]) => node));
+  const workspace = el("div", { className: "staff-workspace" }, nav, main);
+  app.replaceChildren(whoBar(me), workspace);
   show(location.hash.slice(1));
-  requestAnimationFrame(fitScrollBtns);
   app.hidden = false;
   say(me.name ? t("staff.signedInAs", { name: me.name }) : t("staff.signedIn"));
 }

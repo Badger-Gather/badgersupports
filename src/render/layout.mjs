@@ -224,7 +224,7 @@ function footer(ctx) {
        show, draws no version line. */
   html`<div class="footer-bar">
     <ul class="legal-list">${f.legal.map((l) => html`<li>${l.href.replace(/\/?$/, "") === "/operations/accessibility" ? link(ctx, l.href, l.label, { attrs: { "data-a11y-open": "" } }) : link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
-    <div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<p class="footer-copy">${ctx.t("footer.copyright")}</p></div>
+    <div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<span class="footer-copy-group"><img class="footer-gather-mark" src="/assets/brand/badger-gather-reversed.svg" alt="" width="21" height="36"><p class="footer-copy">${ctx.t("footer.copyright")}</p></span></div>
   </div>`}
 </div></footer>`;
 }

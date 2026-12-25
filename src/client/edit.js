@@ -364,6 +364,13 @@ function showEntry(entry, from) {
   d.sectionList.replaceChildren(el("ul", {}, ...others.map((e) => el("li", {}, pickButton(e, from)))));
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
+  /* Unsaved changes are visible while typing: the status line names them whenever the box's
+     words differ from the saved ones, and goes back to the waiting note (or blank) when they
+     match again. Save and error states write the same line after this, as before. */
+  fresh.addEventListener("input", () => {
+    if (!opened || opened.entry !== entry) return;
+    d.status.textContent = fresh.value !== opened.initial ? t("edit.unsaved") : (entry.waiting ? t("edit.waitingNote") : "");
+  });
   d.original.textContent = t("edit.original", { words: entry.original });
   d.currentLine.hidden = true;
   d.currentLine.textContent = "";

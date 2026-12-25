@@ -284,6 +284,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .site-footer a:hover { color: var(--cream); text-decoration-thickness: 2px; }
 .site-footer :focus-visible { outline-color: var(--focus-on-red); }
 .footer-top { display: grid; grid-template-columns: 1.9fr repeat(3, 1fr); gap: var(--s4); padding-block: var(--s4) var(--s2); }
+/* A footer column may shrink below its content's min-content, so the grid
+   always fits the shared container and long labels wrap instead of pushing
+   the page into horizontal overflow at narrow widths. */
+.footer-top > * { min-width: 0; }
 .footer-brand { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-start; min-width: 0; }
 .footer-brand-mark, .footer-brand-text { min-width: 0; }
 .footer-brand-text { display: flex; flex-direction: column; gap: var(--s2); flex: 1 1 11rem; }
@@ -374,6 +378,8 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    row's right edge like every other details row's round icon (owner ruling,
    8 Dec 2026). */
 .footer-bar .footer-close { display: flex; flex-direction: row; align-items: center; gap: var(--s3); flex-wrap: nowrap; }
+.footer-copy-group { display: inline-flex; align-items: center; gap: .75rem; }
+.footer-gather-mark { display: block; width: auto; height: 2.25rem; flex: none; }
 .footer-version summary { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; padding-right: var(--s1); cursor: pointer; list-style: none; }
 .footer-version summary::-webkit-details-marker { display: none; }
 .footer-version .footer-version-ic { width: 1rem; height: 1rem; flex: none; }
