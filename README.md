@@ -109,3 +109,11 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
 ## The other two sites
 
 Connect (`bss-intranet`) is the members' site at home.badgersupports.org. Badger SPILL (`badger-spill`) is the confidential peer support service at badgerspill.org. The three are separate repositories and separate identities, and this site never receives SPILL case content. Badger Supports is run by its student leaders — the Board Alumni Advisor advises; decisions stay with the student leaders, the Board, and university offices.
+
+---
+
+<p align="center"><a href="https://badgergather.org"><img src=".github/branding/emblem.svg" alt="Badger Gather" width="36"></a></p>
+
+Developed and maintained by [Badger Gather LLC](https://badgergather.org).
+
+© 2026 Badger Gather LLC. All rights reserved.
