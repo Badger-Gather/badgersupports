@@ -306,3 +306,15 @@ test("an unproved write-back never overwrites a different bundle already standin
   assert.equal(fs.readFileSync(standingPath, "utf8"), '{"bundle":"current"}\n', "with nothing standing, the bundle is left where the build looks");
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("Q-3280: a bundle copy that fails is not reported as copied", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "records-copy-fail-"));
+  const bundlePath = path.join(dir, "external.json");
+  fs.writeFileSync(bundlePath, '{"bundle":"current"}\n');
+  const standingPath = path.join(dir, "no-such-folder", "records.json");
+  const result = preserveStandingBundle(bundlePath, standingPath, '{"bundle":"current"}\n');
+  assert.notEqual(result, "copied", "a copy into a folder that does not exist cannot be reported as copied");
+  assert.equal(result, "copy-failed");
+  assert.ok(!fs.existsSync(standingPath), "nothing stands at the standing path");
+  fs.rmSync(dir, { recursive: true, force: true });
+});
