@@ -356,10 +356,31 @@ function showSettings() {
   (rows[0] || d.settingsDone).focus();
 }
 
+/* The earlier versions view (Q-1435): the box swaps its field for the words' history —
+   a Now line anchoring what the site says today, then each earlier wording with who
+   saved it and when, and a small Restore pill. Restore saves through save(), as it did
+   from the fold. Done closes the box; the field parts come back on every open(). */
+function showVersions() {
+  const d = ui.dialog;
+  if (!opened) return;
+  d.versionsOpen = true;
+  d.nowWords.textContent = opened.entry.current;
+  d.box.classList.add("edit-dialog--versions");
+  d.heading.textContent = t("edit.history.title");
+  for (const n of d.fieldParts) n.hidden = true;
+  d.versionsView.hidden = false;
+  d.closeX.hidden = false;
+  versions();
+  d.versionsDone.focus();
+}
+
 function showField() {
   const d = ui.dialog;
+  d.versionsOpen = false;
   d.box.classList.remove("edit-dialog--settings");
+  d.box.classList.remove("edit-dialog--versions");
   d.settingsView.hidden = true;
+  d.versionsView.hidden = true;
   for (const n of d.fieldParts) n.hidden = d.fieldHidden.get(n);
 }
 
@@ -397,6 +418,7 @@ function showEntry(entry, from) {
   d.link.hidden = !d.linkTo;
   const others = sectionValues(entry);
   d.sectionBtn.hidden = !others.length;
+  d.historyBtn.hidden = !!entry.kind;
   d.heading.textContent = t("edit.dialog.title");
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
@@ -440,11 +462,11 @@ function showEntry(entry, from) {
   for (const b of d.actions.querySelectorAll(".photo-replace")) b.remove();
   if (words) {
     d.where.hidden = true;
-    d.more.append(d.original, d.key, d.by, d.sectionBtn, d.history);
+    d.more.append(d.original, d.key, d.by, d.sectionBtn, d.historyBtn);
     d.save.textContent = t("edit.dialog.done");
   } else if (photo) {
     d.where.hidden = true;
-    d.more.append(d.original, d.revert, d.sectionBtn, d.history, d.by);
+    d.more.append(d.original, d.revert, d.sectionBtn, d.historyBtn, d.by);
     if (fresh.replaceButton) d.actions.insertBefore(fresh.replaceButton, d.save);
     d.save.textContent = t("edit.dialog.done");
   } else {
@@ -453,16 +475,15 @@ function showEntry(entry, from) {
     d.form.insertBefore(d.by, d.status);
     d.actions.insertBefore(d.revert, d.save);
     d.form.insertBefore(d.sectionBtn, d.more);
-    d.form.insertBefore(d.history, d.more);
+    d.form.insertBefore(d.historyBtn, d.more);
     d.save.textContent = t("edit.save");
   }
   historyAsked++;
-  d.history.open = false;
   d.versions.replaceChildren();
-  /* The box always opens on its field: the settings view (Q-1434) is put away, and
+  /* The box always opens on its field: the settings (Q-1434) and versions (Q-1435) views are put away, and
      each field part's own hidden state — set above, line by line — is remembered so
      showSettings/showField can hide and restore the parts without re-deciding them. */
-  d.fieldParts = [d.where, d.strip, d.key, d.label, d.value, d.original, d.currentLine, d.by, d.status, d.actions, d.sectionBtn, d.history, d.more];
+  d.fieldParts = [d.where, d.strip, d.key, d.label, d.value, d.original, d.currentLine, d.by, d.status, d.actions, d.sectionBtn, d.historyBtn, d.more];
   d.fieldHidden = new Map(d.fieldParts.map((n) => [n, n.hidden]));
   showField();
   if (!d.box.open) d.box.showModal();
@@ -476,12 +497,12 @@ function showEntry(entry, from) {
    or to an ask that a newer one replaced, is dropped. */
 async function versions() {
   const d = ui.dialog;
-  if (!opened || !d.history.open) return;
+  if (!opened || !d.versionsOpen) return;
   const mine = opened;
   const ask = ++historyAsked;
   d.versions.replaceChildren(el("p", { className: "edit-by", textContent: t("edit.history.loading") }));
   const r = await call(`/api/staff/edit/history?target=${encodeURIComponent(mine.entry.target)}`).catch(() => ({ status: 0, body: {} }));
-  if (ask !== historyAsked || opened !== mine || !d.box.open) return;
+  if (ask !== historyAsked || opened !== mine || !d.box.open || !d.versionsOpen) return;
   if (r.status === 401) { d.versions.replaceChildren(el("p", {}, t("edit.error.ended"), " ", signInAgain(true))); return; }
   if (r.status !== 200 || !Array.isArray(r.body.versions)) { d.versions.replaceChildren(el("p", { textContent: t("edit.history.failed") })); return; }
   const seen = new Set([mine.entry.current]);
@@ -490,7 +511,7 @@ async function versions() {
   d.versions.replaceChildren(el("ol", { className: "edit-versions" }, ...list.map((v, i) => {
     const words = el("p", { id: `edit-v-${i}`, className: "edit-version-words", textContent: v.value });
     const by = el("p", { className: "edit-by", textContent: t("edit.history.by", { name: v.by, when: when(v.at) }) });
-    const restore = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.restore") });
+    const restore = el("button", { type: "button", className: "btn edit-restore", textContent: t("edit.restore") });
     restore.setAttribute("aria-describedby", words.id);
     restore.addEventListener("click", () => save(v.value));
     return el("li", {}, words, el("div", { className: "edit-version-foot" }, by, restore));
@@ -1343,8 +1364,18 @@ function build() {
   const revert = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.revert") });
   const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.cancel") });
   const versionList = el("div", { className: "edit-versions-list" });
-  const earlier = el("details", { className: "edit-history" }, el("summary", { textContent: t("edit.history.title") }), versionList);
-  earlier.addEventListener("toggle", versions);
+  /* The earlier versions view (Q-1435): in place of the fold, a row under the box's
+     actions swaps the box to the history view — a Now line, the versions list
+     versions() fills, and one Done. For a minimal kind the row is shelved under
+     More options with the rest; it stands only for words entries (no kind). */
+  const historyBtn = el("button", { type: "button", className: "edit-history-open", hidden: true },
+    el("span", { textContent: t("edit.history.title") }),
+    el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
+  const nowWords = el("span", { className: "edit-now-words" });
+  const nowLine = el("p", { className: "edit-now" }, el("strong", { textContent: t("edit.now") }), " ", nowWords);
+  const versionsDone = el("button", { type: "button", className: "btn", textContent: t("edit.dialog.done") });
+  const versionsView = el("div", { className: "edit-versions-view", hidden: true },
+    nowLine, versionList, el("div", { className: "edit-actions edit-versions-actions" }, versionsDone));
   const link = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.link"), hidden: true });
   link.addEventListener("click", () => open(ui.dialog.linkTo, opened.from));
   const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
@@ -1372,7 +1403,7 @@ function build() {
   const form = el("form", { className: "edit-form" },
     heading, where, strip, key,
     label, value, original, currentLine, by, status,
-    actions, sectionBtn, earlier, settingsView, moreFold);
+    actions, sectionBtn, historyBtn, settingsView, versionsView, moreFold);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
   /* Cancel and Escape ask once when the box holds words that were never saved (WF89-23):
@@ -1390,6 +1421,8 @@ function build() {
   closeX.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
   settingsDone.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
   sectionBtn.addEventListener("click", () => showSettings());
+  historyBtn.addEventListener("click", () => showVersions());
+  versionsDone.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
   box.addEventListener("cancel", (e) => { if (editDirty() && !ui.dialog.okClose) { e.preventDefault(); askEditDiscard(); } });
   box.addEventListener("close", () => { ui.dialog.okClose = false; if (opened?.from?.isConnected) opened.from.focus(); });
   box.append(closeX, form);
@@ -1397,7 +1430,7 @@ function build() {
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, sectionBtn, settingsView, settingsRows, settingsDone, fieldParts: [], fieldHidden: new Map(), okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, historyBtn, versionsView, nowWords, versionsDone, versionsOpen: false, versions: versionList, link, linkTo: null, sectionBtn, settingsView, settingsRows, settingsDone, fieldParts: [], fieldHidden: new Map(), okClose: false } };
   drawBar();
 }
 

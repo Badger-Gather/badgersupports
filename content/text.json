@@ -4162,6 +4162,11 @@
       "text": "Section settings",
       "where": "Edit box: the settings view's title, and the row that opens it."
     },
+    "edit.now": {
+      "group": "staff",
+      "text": "Now:",
+      "where": "Edit box, earlier versions: the line naming the words the site says today."
+    },
     "edit.dialog.done": {
       "group": "staff",
       "text": "Done",
