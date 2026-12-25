@@ -17,7 +17,7 @@ export default {
   render(b, ctx) {
     const photos = b.photos || [];
     if (!photos.length) return html``;
-    return html`<section class="gallery band"${b.title ? html` aria-labelledby="${b.id}-h"` : html` aria-label="${ctx.t("hubevent.galleryLabel")}"`} data-block="${b.id}"><div class="wrap">
+    return html`<section class="gallery band" id="${b.anchor || b.id}"${b.title ? html` aria-labelledby="${b.id}-h"` : html` aria-label="${ctx.t("hubevent.galleryLabel")}"`} data-block="${b.id}"><div class="wrap">
   ${b.title ? html`<h2 id="${b.id}-h">${b.title}</h2>` : ""}
   <ul class="gallery-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title || ctx.t("hubevent.galleryLabel") })}">${photos.map((m) => html`<li><div class="photo">${picture(ctx, m, { sizes: "(max-width: 860px) 80vw, 30rem" })}</div></li>`)}</ul>
 </div></section>`;
