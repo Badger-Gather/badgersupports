@@ -232,3 +232,21 @@ test("Q-3279: a no-boarding stop visit yields no departure; a no-alighting visit
   assert.ok(aStops.has(2), "an unrestricted visit stands");
   assert.equal(out.schedule.trips.filter((t) => t.id === "t4").length, 0, "a trip left with a single boarding visit forms no pattern");
 });
+
+test("Q-3300: parseCsv reads quoted fields without shifting the columns after them", () => {
+  const quotedStops = [
+    "stop_id,stop_code,stop_name,stop_lat,stop_lon",
+    'a1,0001,"Alpha, West",43.0700,-89.4100',
+    'a2,0002,"Alpha ""Mid"" Stop",43.0750,-89.4050',
+    "a3,0003,Alpha East,43.0752,-89.4000",
+    "b1,0004,Beta South,43.0600,-89.4050",
+  ].join("\n");
+  const out = buildTransitData({
+    stopsTxt: quotedStops, routesTxt, tripsTxt, stopTimesTxt, shapesTxt, calendarTxt, calendarDatesTxt, feedInfoTxt,
+    panels: [{ id: "mid", label: "Alpha Mid", stops: ["a2"] }],
+  });
+  assert.equal(out.client.stops[0].name, "Alpha, West", "the comma inside the quotes stays in the field");
+  assert.equal(out.client.stops[0].lat, 43.07, "the columns after a quoted field keep their places");
+  assert.equal(out.client.stops[1].name, 'Alpha "Mid" Stop', "a doubled quote reads as one quote, and the quotes themselves are not kept");
+  assert.equal(out.client.stops[2].name, "Alpha East", "unquoted rows parse as before");
+});
