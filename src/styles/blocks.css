@@ -561,7 +561,7 @@
   background: var(--paper); color: var(--ink); text-decoration: none;
   /* the style guide's own card: white, a 1px line and the softest lift; under a pointer the line
      takes the section's colour */
-  border: 2px solid var(--line); box-shadow: var(--lift);
+  border: 1px solid var(--line); box-shadow: var(--lift);
   transition: border-color var(--t) var(--ease-out), background-color var(--t) var(--ease-out);
 }
 a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
