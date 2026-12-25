@@ -466,6 +466,8 @@ async function save(value) {
        page here needs a reload, so the message and the page in front of the editor agree
        (WF89-89). */
     if (r.body.publishError) say(t("edit.savedFailed"));
+    else if (r.body.purgeError) say(t("edit.savedStale"));
+    else if (r.body.searchIndexError) say(t("edit.savedSearch"));
     else if (next.waiting) say(t("edit.savedWaiting"));
     else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind)) say(t("edit.savedReload"));
     else say(t("edit.saved"));
@@ -1228,9 +1230,12 @@ function build() {
     if (r.status === 200) {
       /* A 200 can carry a failed publish or purge inside it (Q-1412): the
          refresh did not take, so the waiting count stands and the bar says
-         the update did not reach the site instead of reporting success. */
-      if (r.body.publishError || r.body.purgeError) { say(t("edit.savedFailed")); return; }
-      me.waiting = 0; drawBar(); say(t("edit.refreshed")); return;
+         the update did not reach the site instead of reporting success. The
+         same holds for the refresh's note and shared-forget steps (Q-3265);
+         a failed search-index rebuild is named on its own line. */
+      if (r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError) { say(t("edit.savedFailed")); return; }
+      me.waiting = 0; drawBar();
+      say(r.body.searchIndexError ? t("edit.refreshSearch") : t("edit.refreshed")); return;
     }
     if (r.status === 429) {
       /* Worded from the answer (WF89-86): a refresh by another editor at a named time already

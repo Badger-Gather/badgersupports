@@ -2292,6 +2292,21 @@
       "text": "Refreshed. Every page shows the newest text and events.",
       "where": "Read by screen readers after Refresh Now worked."
     },
+    "staff.edit.refreshedSearch": {
+      "group": "staff",
+      "text": "Refreshed. Search results haven't updated yet.",
+      "where": "Read by screen readers after Refresh Now, when the search index could not be rebuilt."
+    },
+    "staff.edit.stalePages": {
+      "group": "staff",
+      "text": "Some pages may still show the previous version.",
+      "where": "Staff page, after a save's done line, when the old pages could not be cleared."
+    },
+    "staff.edit.staleSearch": {
+      "group": "staff",
+      "text": "Search results haven't updated yet.",
+      "where": "Staff page, after a save's done line, when the search index could not be rebuilt."
+    },
     "staff.edit.refreshSoon": {
       "group": "staff",
       "text": "The site was refreshed a moment ago. Try again in a minute.",
@@ -4152,6 +4167,21 @@
       "text": "Saved. Visitors see it now.",
       "where": "After saving, when the page already shows the change."
     },
+    "edit.savedStale": {
+      "group": "staff",
+      "text": "Saved. Some pages may still show the previous version.",
+      "where": "Edit bar, after a save whose old pages could not be cleared."
+    },
+    "edit.savedSearch": {
+      "group": "staff",
+      "text": "Saved. Search results haven't updated yet.",
+      "where": "Edit bar, after a save whose search index could not be rebuilt."
+    },
+    "edit.refreshSearch": {
+      "group": "staff",
+      "text": "Refreshed. Search results haven't updated yet.",
+      "where": "Read aloud after Refresh Now in the edit bar, when the search index could not be rebuilt."
+    },
     "edit.savedWaiting": {
       "group": "staff",
       "text": "Saved, but not on the site yet.",
@@ -5954,6 +5984,11 @@
       "group": "staff",
       "text": "Form settings saved.",
       "where": "Editable form settings and intake window information."
+    },
+    "staff.formSettings.drawStale": {
+      "group": "staff",
+      "text": "The page may still show the previous settings.",
+      "where": "Staff page, after the form settings saved line, when the form's page could not be drawn again."
     },
     "staff.formSettings.conflict": {
       "group": "staff",
