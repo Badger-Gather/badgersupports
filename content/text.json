@@ -5667,6 +5667,11 @@
       "text": "This list may be out of date. We couldn’t confirm the current listings.",
       "where": "On the Campus Events Explorer: beside the Last updated line when the listings could not be confirmed as current."
     },
+    "explore.events.partial": {
+      "group": "explore",
+      "text": "This list is incomplete. One of its sources could not be read, so some events are missing.",
+      "where": "On the Campus Events Explorer: beside the Last updated line when only some of the event sources could be read."
+    },
     "explore.events.noneTonight.title": {
       "group": "explore",
       "text": "Nothing on tonight",

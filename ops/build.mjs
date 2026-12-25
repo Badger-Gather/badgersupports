@@ -475,11 +475,15 @@ const relLum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 const contrast = (a, b) => { const [hi, lo] = [relLum(a), relLum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-function routeCss(routes) {
+export function routeCss(routes) {
   return (routes || []).map((r) => {
     const cls = String(r.name).replace(/[^A-Za-z0-9-]/g, "-");
     let text = r.textColor;
-    if (contrast(r.color, text) < 4.5) text = contrast(r.color, "000000") >= contrast(r.color, "FFFFFF") ? "000000" : "FFFFFF";
+    /* A route with no published text colour has no contrast to measure — relLum of a
+       missing colour is NaN and NaN < 4.5 is false, so the fallback below would never
+       run and the badge would ship color:#undefined. A missing colour takes the
+       fallback directly. */
+    if (!text || contrast(r.color, text) < 4.5) text = contrast(r.color, "000000") >= contrast(r.color, "FFFFFF") ? "000000" : "FFFFFF";
     return `.bus-badge--r${cls}{background:#${r.color};color:#${text}}\n.bus-strip--r${cls}::before{background:#${r.color}}\n.bus-strip--r${cls} li::before{border-color:#${r.color}}`;
   }).join("\n") + "\n";
 }

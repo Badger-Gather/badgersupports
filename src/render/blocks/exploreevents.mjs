@@ -103,7 +103,7 @@ export default {
     const interests = ctx.data.campusInterests || { interests: [] };
     const all = data.events || [];
     const categories = [...new Set(all.flatMap((e) => e.categories))].sort();
-    const payload = { events: all, interests: interests.interests || [], updated: data.updated || null, stale: !!data.stale, today: ctx.today };
+    const payload = { events: all, interests: interests.interests || [], updated: data.updated || null, stale: !!data.stale, partial: !!data.partial, today: ctx.today };
     /* The explorer's whole set, in a file beside the page for the client to fetch on first
        use — the payload the page used to carry in a JSON island. */
     ctx.defer({ file: "events-data.json", body: JSON.stringify({ schema: "bss.events-data/1", ...payload }) });
@@ -166,6 +166,7 @@ export default {
     <p class="ce-count" data-ce-count tabindex="-1">${tonight.length ? ctx.t(tonight.length === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: tonight.length }) : ctx.t("explore.events.count.none")}</p>
     ${data.updated ? html`<p class="ce-updated" data-ce-updated>${ctx.t("explore.events.updated", { when: updatedWords(data.updated) })}</p>` : ""}
     <p class="ce-stale" data-ce-stale ${data.stale ? "" : "hidden"}>${data.stale ? ctx.t("explore.events.stale") : ""}</p>
+    <p class="ce-partial" data-ce-partial ${data.partial ? "" : "hidden"}>${data.partial ? ctx.t("explore.events.partial") : ""}</p>
   </div>
   <p class="ce-retry" data-ce-retry hidden><button type="button" class="btn btn--quiet" data-ce-retrybtn>${ctx.t("explore.events.retry")}</button></p>
   <div data-ce-list>
