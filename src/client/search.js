@@ -133,6 +133,12 @@ for (const box of document.querySelectorAll("[data-search]")) {
     const q = words(input.value).split(" ").filter(Boolean);
     if (clear) clear.hidden = !input.value;
     if (crisisEl) crisisEl.hidden = !isCrisis(q);
+    /* The address carries the typed words before the index guard (Q-3305):
+       typing while the index loads, or after it failed, still reaches the
+       ?q= address, so a copied or reloaded address keeps the query. */
+    const url = new URL(location.href);
+    if (input.value.trim()) url.searchParams.set("q", input.value.trim()); else url.searchParams.delete("q");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
     if (!pages) { count.textContent = t(failed ? "search.failed" : "search.loading"); return; }
     if (!q.length) {
       list.replaceChildren();
@@ -140,9 +146,6 @@ for (const box of document.querySelectorAll("[data-search]")) {
       if (none) none.hidden = true;
       if (relaxed) relaxed.hidden = true;
       count.textContent = pages.length === 1 ? t("search.count.one") : t("search.count.all", { n: pages.length });
-      const url = new URL(location.href);
-      url.searchParams.delete("q");
-      if (url.href !== location.href) history.replaceState(history.state, "", url);
       return;
     }
     let shown = pages.filter((p) => q.every((w) => hitsWord(w, p.hay, p.haySet)));
@@ -218,9 +221,6 @@ for (const box of document.querySelectorAll("[data-search]")) {
     count.textContent = shown.length === pages.length
       ? (pages.length === 1 ? t("search.count.one") : t("search.count.all", { n: pages.length }))
       : t("search.count.some", { shown: shown.length, total: pages.length });
-    const url = new URL(location.href);
-    if (input.value.trim()) url.searchParams.set("q", input.value.trim()); else url.searchParams.delete("q");
-    if (url.href !== location.href) history.replaceState(history.state, "", url);
   };
 
   /* The index read carries the shared deadline (fetch-timeout.js): this page's whole
