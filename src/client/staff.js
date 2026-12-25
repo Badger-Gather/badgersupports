@@ -766,7 +766,7 @@ function readAgainSection() {
 /* ---------- words ---------- */
 
 /* When the pages were last drawn with new words, or why the last update did not reach them. */
-const updateLine = (me) => (me.publishError ? t("staff.edit.updateFailed")
+const updateLine = (me) => (me.publishError || me.purgeError || me.searchIndexError ? t("staff.edit.updateFailed")
   : t("staff.edit.timing", { when: me.published ? when(me.published.at) : t("staff.edit.neverUpdated") }));
 
 function editSection(me) {
