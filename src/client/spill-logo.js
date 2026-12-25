@@ -11,7 +11,9 @@
  * words beside it say what it is), so this file puts none on the page. */
 
 const LOGO_SRC = /\/assets\/brand\/spill-logo-wide-(240|480|720)\.webp(\?.*)?$/;
-const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* The site's own Reduce-motion setting counts too: the Accessibility panel marks it as the
+   a11y-motion class on the root, the same signal mood.js and popup.js read (Q-3353). */
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("a11y-motion");
 const isLogo = (img) => img.tagName === "IMG" && LOGO_SRC.test(img.getAttribute("src") || "") && !img.getAttribute("alt");
 const part = (cls) => {
   const el = document.createElement("span");
@@ -52,8 +54,7 @@ const liveStages = new Set();
 /* Reduced motion asked for mid-move stops every staged logo where it stands
    (Q-1419): the running animations are cancelled and the ripples and splashes
    still waiting on their timers are called off. */
-matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
-  if (!e.matches) return;
+const stopAllStages = () => {
   for (const stage of liveStages) {
     const s = staged.get(stage);
     if (!s) continue;
@@ -62,7 +63,12 @@ matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) =>
     s.busyUntil = 0;
     if (stage.getAnimations) for (const a of stage.getAnimations({ subtree: true })) a.cancel();
   }
-});
+};
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => { if (e.matches) stopAllStages(); });
+/* The panel setting can change mid-move without any media-query event: watch the root's
+   class for a11y-motion arriving and stop every staged logo the same way (Q-3353). */
+new MutationObserver(() => { if (document.documentElement.classList.contains("a11y-motion")) stopAllStages(); })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 const seen = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
