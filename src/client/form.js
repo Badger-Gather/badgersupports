@@ -721,7 +721,16 @@ function enhance(form, { started = false } = {}) {
      answers, so all of them see what came back. A form the server swapped in starts from the
      answers it kept, so its draft is written from those instead. A preview keeps none. */
   const draft = def.draft && !preview ? formDraft(form, def) : null;
-  if (draft && !started) draft.restore();
+  /* PREVIEW ONLY (branch public-resume-preview-2026-12-25, never merged): where the
+     proposed Resume prompt is rendered, the draft is held back until the visitor
+     chooses — Resume restores it, Start over drops it — so the preview behaves
+     the way the proposal would. Without the prompt, today's restore runs. */
+  const resumeBox = form.querySelector("[data-resume-preview]");
+  if (draft && resumeBox && !started) {
+    const [resumeBtn, startOverBtn] = resumeBox.querySelectorAll("button");
+    resumeBtn.addEventListener("click", () => { draft.restore(); resumeBox.remove(); });
+    startOverBtn.addEventListener("click", () => { draft.drop(); resumeBox.remove(); });
+  } else if (draft && !started) draft.restore();
   else if (draft) draft.save();
   counters(form);
   rankSync(form);
