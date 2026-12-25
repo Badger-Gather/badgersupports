@@ -63,6 +63,16 @@ export function dropWithdrawnProfiles(pages, team) {
 export async function refreshSearchIndex({ revision } = {}) {
   try {
     const rev = revision != null ? Number(revision) : Number((await currentRevision())?.n || 0);
+    /* The stored entry is read BEFORE the index is built (Q-3324): when the stored
+       index is already newer than this revision, the whole build — site composition
+       and index construction — is work whose result cannot be used, so it is skipped
+       outright instead of being built and then refused at the write. */
+    const early = await searchIndexGetEntry().catch(() => undefined);
+    if (early === undefined) return false;
+    if (early?.value && Number(early.value.revision || 0) > rev) {
+      console.error(`search index: revision ${rev}'s rebuild was skipped — the stored index is already from revision ${early.value.revision}`);
+      return false;
+    }
     const site = await siteNow();
     if (!site) return false;
     const pages = dropWithdrawnProfiles(searchIndex(
