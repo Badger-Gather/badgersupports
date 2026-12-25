@@ -80,9 +80,9 @@ export function makeContext({ site, media, builtPaths, programs = new Map(), rou
  */
 export function resolveLink(ctx, href) {
   if (!href) return { href: null };
-  if (/^(#|mailto:|tel:)/.test(href)) return { href };
-  if (href.startsWith(ctx.site.connectOrigin)) return { href, connect: true, external: true };
-  if (/^https?:\/\//.test(href)) return { href, external: true };
+  if (/^(#|mailto:|tel:)/i.test(href)) return { href };
+  if (ctx.site.connectOrigin && href.toLowerCase().startsWith(ctx.site.connectOrigin.toLowerCase())) return { href, connect: true, external: true };
+  if (/^https?:\/\//i.test(href)) return { href, external: true };
   const hashAt = href.indexOf("#");
   const fragment = hashAt < 0 ? "" : href.slice(hashAt);
   const beforeHash = hashAt < 0 ? href : href.slice(0, hashAt);
