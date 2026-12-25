@@ -1869,7 +1869,7 @@ function eventsSection() {
       primary: primaryLabel.value.trim() || primaryHref.value.trim() ? { label: primaryLabel.value.trim(), href: primaryHref.value.trim(), ...(ev?.primary?.icon ? { icon: ev.primary.icon } : {}) } : null,
       links: moreLinks.read(), peopleTitle: peopleTitle.value.trim(), people: people.read(),
       highlights: hiTitle.value.trim() ? { title: hiTitle.value.trim(), body: lines(hiBody), items: hiItems.read(), photos: [his1.value, his2.value, ev?.highlights?.photos?.[2]].filter(Boolean) } : null,
-      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value, ev?.programme?.photos?.[1], ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
+      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), body: ev?.programme?.body || [], topics: topics.read(), photos: [ps1.value, ev?.programme?.photos?.[1], ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
       gallery: gallerySelects.map((s) => s.value).filter(Boolean),
       place: place.value || null, directionsTitle: directionsTitle.value.trim() });
     let started = null, seenVersion = list.version, startedRecord = ev ? JSON.stringify(ev) : null;
