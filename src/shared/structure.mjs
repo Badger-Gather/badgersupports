@@ -804,6 +804,9 @@ export function siteLinks(site, pages) {
 /* The ids a section draws on the page: its anchor and every id or anchor inside it. */
 function idsIn(b) {
   const ids = new Set([b.anchor || b.id]);
+  /* Nearly every block renderer gives its heading the id `${b.id}-h` (text.mjs, cards.mjs,
+     program.mjs and the rest), so a link to that heading lands on this section too (Q-3352). */
+  if (b.id) ids.add(`${b.id}-h`);
   if (b.type === "questions") for (const g of b.groups || []) {
     ids.add(`${b.anchor || b.id}-${g.id}`);
     ids.add(`${b.anchor || b.id}-${g.id}-h`);
@@ -963,6 +966,10 @@ function sectionChange(doc, change, ctx, { find, authored }) {
     case "sectionBack": {
       if (visible(change.section)) fail("section.notRetired");
       named(change.section);
+      /* The one-notice rule counts a restored notice too (Q-3352): a replacement made while
+         the original was retired must not leave two notices of one kind on the page. */
+      const back = gone.find((b) => b.id === change.section);
+      if (back && NOTICES.has(back.type) && shown.some((b) => b.type === back.type)) fail("section.notice");
       sec.order = full;
       sec.retired = sec.retired.filter((id) => id !== change.section);
       return { doc, page: p.id, section: change.section };
@@ -1198,7 +1205,12 @@ function layMenu(nav, s, { live, moves, gone }) {
     const k = linkKey(item.href);
     if (gone.has(k)) return null;
     const m = moves.get(k);
-    if (m) return m.to ? { ...item, href: m.to } : null;
+    if (m) {
+      if (!m.to) return null;
+      /* The move replaces the address only (Q-3352): the link's own query and fragment ride along. */
+      const suffix = String(item.href).match(/[?#].*$/)?.[0] || "";
+      return { ...item, href: suffix && !/[?#]/.test(m.to) ? m.to + suffix : m.to };
+    }
     return item;
   };
   const laid = tree
