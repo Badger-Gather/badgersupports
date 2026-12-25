@@ -107,7 +107,11 @@ for (const line of lines) {
   }
   if ((m = /^not ok \d+\s+-\s+(.+)$/.exec(t))) { detail(m[1]); continue; }
   // Public prints a failing gate's problems as indented lines under the gate line.
-  if (currentStep && currentStep.publicGate && /^\s{4,}\S/.test(line) && !t.startsWith("…")) {
+  // The "…and N more" line is check.mjs's truncation marker for the problems it
+  // did not print: it stands for failures counted nowhere else, so it is kept as
+  // an entry of its own — no list entry names it, so it reads as unclassified and
+  // the gate cannot read as fully known while problems were omitted.
+  if (currentStep && currentStep.publicGate && /^\s{4,}\S/.test(line)) {
     detail(t);
     continue;
   }
@@ -136,9 +140,12 @@ for (const ev of events) {
   const hit = entries.find((e) => e.re.test(ev.text));
   if (hit) note(ev, hit);
 }
-// A coversStep entry covers the named failures under its step.
+// A coversStep entry covers the named failures under its step. The truncation
+// marker is never covered: it stands for problems nobody has seen, so no list
+// entry can have named them.
 for (const ev of events) {
   if (ev.step || ev.knownBy || !ev.parent || !ev.parent.knownBy) continue;
+  if (/^…/.test(ev.text)) continue;
   const entry = entries.find((e) => e.id === ev.parent.knownBy);
   if (entry && entry.coversStep) ev.knownBy = entry.id;
 }
