@@ -302,7 +302,7 @@ function formSettingsControl(f, connect, saved) {
       return;
     }
     saved(r.body.forms.find(x => x.key === f.key));
-    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : ""));
+    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : "") + (r.body.drawError ? " " + t("staff.formSettings.drawStale") : ""));
   });
   box.append(form); return box;
 }
@@ -674,7 +674,7 @@ function programSwitchControl(p, chip, onChange) {
     }
     draw();
     onChange?.();
-    const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : ""].filter(Boolean).join(" ");
+    const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : "", r.body.searchIndexError ? t("staff.edit.staleSearch") : ""].filter(Boolean).join(" ");
     box.append(el("p", { textContent: words }));
     shown().focus();
     say(words);
@@ -768,9 +768,15 @@ function readAgainSection() {
 
 /* ---------- words ---------- */
 
-/* When the pages were last drawn with new words, or why the last update did not reach them. */
-const updateLine = (me) => (me.publishError ? t("staff.edit.updateFailed")
+/* When the pages were last drawn with new words, or why the last update did not reach them.
+   Any of the reply's failure fields means the update did not fully reach the site. */
+const updateLine = (me) => (me.publishError || me.purgeError || me.searchIndexError || me.sharedError || me.noteError ? t("staff.edit.updateFailed")
   : t("staff.edit.timing", { when: me.published ? when(me.published.at) : t("staff.edit.neverUpdated") }));
+
+/* A save's spoken result: the done line, plus the partial failure the reply
+   names — a save is never reported complete while a step it needed failed. */
+const publishNote = (body, done) => (body.publishError ? t("staff.edit.updateFailed")
+  : [done, body.purgeError ? t("staff.edit.stalePages") : "", body.searchIndexError ? t("staff.edit.staleSearch") : ""].filter(Boolean).join(" "));
 
 function editSection(me) {
   const line = el("p", { textContent: me.waiting ? t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting }) : t("staff.edit.none") });
@@ -803,7 +809,9 @@ function editSection(me) {
     }
     problem.hidden = true;
     update.textContent = updateLine(r.body);
-    say(r.body.publishError || r.body.purgeError ? t("staff.edit.updateFailed") : t("staff.edit.refreshed"));
+    say(r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError ? t("staff.edit.updateFailed")
+      : r.body.searchIndexError ? t("staff.edit.refreshedSearch")
+      : t("staff.edit.refreshed"));
   });
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-edit-h", textContent: t("staff.edit.title") }),
@@ -970,7 +978,7 @@ function sectionsBox(me, changed) {
     }
     problem.hidden = true;
     confirm.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : done);
+    say(publishNote(r.body, done));
     published();
     changed();
     await load(focus);
@@ -1114,7 +1122,7 @@ function pagesSection(me, onData) {
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
     problem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : done);
+    say(publishNote(r.body, done));
     published();
     await load();
     return true;
@@ -1363,7 +1371,7 @@ function settingsSection(me) {
     }
     if (r.status !== 200) { failed(r, settingsProblem); return; }
     settingsProblem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.settings.done"));
+    say(publishNote(r.body, t("staff.settings.done")));
     published();
     pagesChanged();
     await load();
@@ -1477,7 +1485,7 @@ function settingsSection(me) {
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); if (now) moodSeen = { version: now.version, values: JSON.stringify(now.moodCheckin?.moods || []) }; } return false; }
     moodProblem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.mood.done"));
+    say(publishNote(r.body, t("staff.mood.done")));
     published();
     pagesChanged();
     await load();
@@ -1626,7 +1634,7 @@ function roomsSection() {
           : r.body.error === "room.photo" ? t("staff.rooms.error.photo") : t("staff.pages.error.failed"));
       }
       if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); return say2(words); }
-      say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.rooms.done"));
+      say(publishNote(r.body, t("staff.rooms.done")));
       published();
       pagesChanged();
       await load();
@@ -1913,7 +1921,7 @@ function eventsSection() {
         return say2(t("staff.pages.error.failed"));
       }
       if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); return say2(words); }
-      say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.events.done"));
+      say(publishNote(r.body, t("staff.events.done")));
       published();
       pagesChanged();
       const id = r.body.event || ev?.id;
@@ -1936,7 +1944,7 @@ function eventsSection() {
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events: [a, b], expected: list.version } }).catch(offline);
     if (!section.isConnected) return;
     if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); say(words); await load(); return; }
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.events.done"));
+    say(publishNote(r.body, t("staff.events.done")));
     published();
     pagesChanged();
     await load();
@@ -2223,7 +2231,7 @@ function overviewSection(me, go, offered, bare, searchNode) {
   const draw = () => {
     if (bare) { needs.replaceChildren(el("p", { className: "staff-note", textContent: t("staff.nothing") })); return; }
     const items = [];
-    if (me.publishError) items.push(["words", t("staff.edit.updateFailed")]);
+    if (me.publishError || me.purgeError || me.searchIndexError || me.sharedError || me.noteError) items.push(["words", t("staff.edit.updateFailed")]);
     const d = found.deliveries;
     if (d && !d.connect) items.push(["forms", t("staff.delivery.off")]);
     else if (d) {
