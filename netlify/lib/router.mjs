@@ -264,11 +264,12 @@ async function moodTap(req, _m, context) {
   const asJson = wantsJson(req);
   const body = await readBody(req);
   const id = typeof body.get === "function" ? body.get("mood") : body.mood;
+  const token = typeof body.get === "function" ? body.get("token") : body.token;
   const cfg = await moodCfg();
   // A feeling this site does not offer is refused before the limiter writes anything.
   if (!cfg.moods.some((m) => m.id === String(id || ""))) throw new HttpError(400, "mood.unknown");
   await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
-  const r = await recordMood(String(id || ""), new Date(), cfg);
+  const r = await recordMood(String(id || ""), new Date(), cfg, typeof token === "string" ? token : null);
   if (asJson) return json(200, r);
   return page(200, { id: "pg-mood", path: "/", titleKey: "mood.pageTitle" }, (ctx) => html`<section class="mood mood--page band" aria-labelledby="mood-h"><div class="wrap">
   <h1 id="mood-h">${ctx.t("mood.pageTitle")}</h1>

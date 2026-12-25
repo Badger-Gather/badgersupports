@@ -403,6 +403,16 @@ if (form && out) {
      refuses it simply keeps the old behaviour for that visit. */
   const COUNTED = "bss-mood-counted";
   const counted = () => { try { return sessionStorage.getItem(COUNTED); } catch { return null; } };
+  /* One token per tap (Q-3303): minted before the send and kept in session
+     storage until an answer arrives, so a tap whose answer was lost is retried
+     with the same token and the server counts it once. An answer that arrives
+     and refuses the tap clears the token — that tap was not counted, and a
+     retry is a new tap. */
+  const PENDING = "bss-mood-pending";
+  const pendingTap = () => { try { const p = JSON.parse(sessionStorage.getItem(PENDING) || "null"); return p && typeof p.token === "string" ? p : null; } catch { return null; } };
+  const keepPending = (token, mood) => { try { sessionStorage.setItem(PENDING, JSON.stringify({ token, mood })); } catch { /* a refused store leaves this visit as it was */ } };
+  const clearPending = () => { try { sessionStorage.removeItem(PENDING); } catch { /* as above */ } };
+  const mintToken = () => (crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);
   const buttons = form.querySelectorAll(".mood-btn");
   const already = counted();
   if (already) for (const b of buttons) { b.disabled = true; b.setAttribute("aria-pressed", String(b.value === already)); }
@@ -427,14 +437,20 @@ if (form && out) {
        only when the call actually succeeded — a failed or refused save
        lands on the error line instead. */
     let outcome;
+    let answered = false;
+    const prior = pendingTap();
+    const token = prior && prior.mood === btn.value ? prior.token : mintToken();
+    keepPending(token, btn.value);
     try {
       outcome = await runAction(async () => {
-        const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value }), signal: limit.signal });
+        const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value, token }), signal: limit.signal });
+        answered = true;
         const b = await res.json();
         if (!res.ok || !b.ok) throw new Error(b.error || "failed");
         return b;
       });
     } finally { limit.clear(); }
+    if (answered) clearPending();
     if (!outcome.ok) {
       out.hidden = false;
       out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.error") }));
