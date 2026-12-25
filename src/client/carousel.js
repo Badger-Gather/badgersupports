@@ -23,7 +23,7 @@ function init(root) {
   const status = root.querySelector("[data-carousel-status]");
   const items = [...track.children];
   if (items.length < 2) return;
-  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("a11y-motion");
   const current = () => {
     const left = track.getBoundingClientRect().left;
     let best = 0, dist = Infinity;
@@ -107,17 +107,30 @@ function init(root) {
     if (document.hidden) pause(); else play();
   };
   document.addEventListener("visibilitychange", onVisibility);
+  /* Detach cleanup removes the document listener immediately when the
+     carousel leaves the document, not only when a visibility change
+     happens to fire afterwards. */
+  const dispose = () => { document.removeEventListener("visibilitychange", onVisibility); pause(); };
+  disposers.set(root, dispose);
   track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
   update();
   syncPauseBtn();
   play();
 }
 
+const disposers = new WeakMap();
 for (const el of document.querySelectorAll("[data-carousel]")) init(el);
 new MutationObserver((muts) => {
-  for (const m of muts) for (const n of m.addedNodes) {
-    if (n.nodeType !== 1) continue;
-    if (n.matches?.("[data-carousel]")) init(n);
-    n.querySelectorAll?.("[data-carousel]").forEach(init);
+  for (const m of muts) {
+    for (const n of m.removedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches?.("[data-carousel]")) disposers.get(n)?.();
+      n.querySelectorAll?.("[data-carousel]").forEach((el) => disposers.get(el)?.());
+    }
+    for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches?.("[data-carousel]")) init(n);
+      n.querySelectorAll?.("[data-carousel]").forEach(init);
+    }
   }
 }).observe(document.body, { childList: true, subtree: true });
