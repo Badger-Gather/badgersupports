@@ -189,8 +189,9 @@ function sourceLine(r, ctx) {
    second entries in it. Before this the floated copies were full entries, so the page's
    cards began with the opening's three, out of the catalogue's order and twice over.
    The card's name is an h3 in a list under its block's h2. A card floated into a page
-   head sits before any h2, so it is called with heading "h2" there; blocks.css styles
-   .res-card h2 exactly as .res-card h3, so the card looks the same. */
+   head is also called with heading "h3": the page's h1 stands above it and the list's
+   own h2 section title follows, so a featured name sits one level below that title;
+   blocks.css styles .res-card h2 exactly as .res-card h3, so the card looks the same. */
 export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } = {}) {
   /* The card's one button is a visit to the resource's website, so it stands only for an
      https address: a record whose address is a phone number, an email or an http page
