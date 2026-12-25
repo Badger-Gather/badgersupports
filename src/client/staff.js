@@ -2134,7 +2134,7 @@ function ribbonsSection() {
     }
     if (r.status !== 200) { const [box, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r); problem.replaceChildren(box); problem.hidden = false; say(words); return; }
     problem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.ribbons.done"));
+    say(publishNote(r.body, t("staff.ribbons.done")));
     published();
     pagesChanged();
     await load();

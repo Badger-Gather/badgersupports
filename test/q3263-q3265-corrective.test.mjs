@@ -58,15 +58,15 @@ test("Q-3265: every pages save speaks through the partial-failure helper", () =>
     "the helper names purge and search-index failures");
   assert.ok(!/say\(r\.body\.publishError \? t\("staff\.edit\.updateFailed"\) :/.test(staff),
     "no pages save reports from publishError alone any more");
-  assert.equal((staff.match(/say\(publishNote\(r\.body/g) || []).length, 7,
-    "all seven pages-save sites use the helper");
+  assert.equal((staff.match(/say\(publishNote\(r\.body/g) || []).length, 8,
+    "all eight pages-save sites use the helper (the ribbons save arrived with the Q-1050 port after the count was written)");
 });
 
 test("Q-3265: Refresh Now, form settings and programs name their remaining fields", () => {
   assert.match(staff, /r\.body\.publishError \|\| r\.body\.purgeError \|\| r\.body\.noteError \|\| r\.body\.sharedError \? t\("staff\.edit\.updateFailed"\)/,
     "the staff Refresh Now covers the note and shared steps");
-  assert.match(edit, /r\.body\.publishError \|\| r\.body\.purgeError \|\| r\.body\.noteError \|\| r\.body\.sharedError/,
-    "the edit-bar Refresh Now covers the same fields");
+  assert.match(edit, /\["publishError", "edit\.refreshPart\.publish"\],\s*\["purgeError", "edit\.refreshPart\.purge"\],\s*\["searchIndexError", "edit\.refreshPart\.searchIndex"\],\s*\["sharedError", "edit\.refreshPart\.shared"\],\s*\["noteError", "edit\.refreshPart\.note"\]/,
+    "the edit-bar Refresh Now covers the same fields (Q-3289's named-parts handler, which superseded the four-field line)");
   assert.match(staff, /r\.body\.drawError \? " " \+ t\("staff\.formSettings\.drawStale"\)/,
     "form settings names a failed draw");
   assert.match(staff, /r\.body\.searchIndexError \? t\("staff\.edit\.staleSearch"\) : ""\]\.filter\(Boolean\)/,
