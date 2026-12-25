@@ -207,6 +207,16 @@ test("the hero's circles drift only once its script runs, and that script brings
   assert.equal(words["hero.pause"], "Pause the Moving Photos");
   assert.equal(words["hero.play"], "Play the Moving Photos");
   assert.match(fs.readFileSync(path.join(ROOT, "src/client/hero.js"), "utf8"), /button\.title = label\.textContent/, "its name is also its tooltip");
+
+test("Q-3327: the hero honors the site's own reduce-motion setting, not only the OS one", () => {
+  const hero = fs.readFileSync(path.join(ROOT, "src/client/hero.js"), "utf8");
+  assert.match(hero, /const motionReduced = \(\) => reduce\.matches \|\| document\.documentElement\.classList\.contains\("a11y-motion"\)/,
+    "the Accessibility panel's a11y-motion class counts as reduced motion, as in mood.js");
+  assert.match(hero, /net\.classList\.toggle\("is-moving", !paused && !motionReduced\(\)\)/, "the automatic drift stops under the site setting");
+  assert.match(hero, /button\.hidden = motionReduced\(\)/, "the pause button stays hidden under the site setting");
+  assert.match(hero, /if \(!touched && !motionReduced\(\)\) \{ face = true/, "the first automatic turn is held under the site setting");
+  assert.ok(!/!reduce\.matches/.test(hero), "no decision reads the OS setting alone");
+});
   const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
   for (const sel of [".hub", ".bubble"]) {
     const rule = css.match(new RegExp(`^\\${sel} \\{[^}]*\\}`, "m"))[0];
