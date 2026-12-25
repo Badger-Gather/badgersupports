@@ -54,7 +54,7 @@ const SPECS = {
   wall: { action: 'publicWallNotes', schema: WALL_EXPORT, field: 'notes', map: r => mapWall(r).wall },
 };
 
-export function forgetShared() { held.clear(); teamHeld = null; teamFlight = null; teamPersistedJson = null; teamGen++; forgetAlumni(); forgetLegal(); }
+export function forgetShared() { held.clear(); teamHeld = null; teamFlight = null; teamPersistedJson = null; teamPersistedAt = null; teamGen++; forgetAlumni(); forgetLegal(); }
 export async function forgetSharedEverywhere() {
   forgetShared();
   await noteSet(FORGET, { token: crypto.randomUUID() });
@@ -161,6 +161,7 @@ let teamCommittedSeq = 0;
    actually lands, so a failed write is retried by a later read instead of being
    suppressed by the held roster's change check. */
 let teamPersistedJson = null;
+let teamPersistedAt = null;
 /* A roster read's generation: forgetShared (the Refresh path) bumps it, so a read
    that was in flight across a refresh does not put back what the refresh cleared
    when its persistence lands (P19-20). */
@@ -185,14 +186,14 @@ async function teamCatalogue(now, token) {
      the roster persisted, so a later read retries a write the store refused. */
   const persist = async value => {
     const json = JSON.stringify(value);
-    if (json === teamPersistedJson) return true;
+    if (json === teamPersistedJson && !(teamPersistedAt != null && now - teamPersistedAt > TEAM_FALLBACK_MS / 2)) return true;
     /* The write itself refuses a superseded read (Q-3026): ownership is judged at
        the moment of the write, so a refresh or newer read landing between a
        caller's own re-check and this write still keeps the stale roster out of
        the kept store copy. A refused write reports not-persisted, like a store
        failure, so no held copy claims it landed. */
     if (gen !== teamGen || seq !== teamSeq || seq <= teamCommittedSeq) return false;
-    try { await noteSet(storeKey, { source, at: now, value }); teamPersistedJson = json; return true; }
+    try { await noteSet(storeKey, { source, at: now, value }); teamPersistedJson = json; teamPersistedAt = now; return true; }
     catch { return false; }
   };
   flight.promise = (async () => {
