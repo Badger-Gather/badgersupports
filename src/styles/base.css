@@ -181,10 +181,10 @@ html.a11y-spacing body { line-height: 1.5; letter-spacing: .12em; word-spacing: 
 /* The preset reaches the texts that set their own spacing too (Q-1417):
    headings, buttons, eyebrows and chips carry their own line-height and
    letter-spacing, which the inherited preset above never moves. */
-html.a11y-spacing h1, html.a11y-spacing h2, html.a11y-spacing .btn, html.a11y-spacing .eyebrow, html.a11y-spacing .chip { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
+html.a11y-spacing h1, html.a11y-spacing h2, html.a11y-spacing h3, html.a11y-spacing .btn, html.a11y-spacing .eyebrow, html.a11y-spacing .chip { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
 html.a11y-underline a { text-decoration-line: underline; text-decoration-thickness: 2px; }
 html.a11y-focus :focus-visible { outline-width: 5px; outline-offset: 3px; }
-html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after, html.a11y-motion ::backdrop, html.a11y-motion ::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 /* a theme switch lands at once (Q-1259, the kit's switchTheme pattern): while
    accessibility.js lays a new theme on, transitions stand down for that frame
    only — the class is always taken off again on the next frame, so no choice
