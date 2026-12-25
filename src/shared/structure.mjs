@@ -514,7 +514,10 @@ function eventChange(doc, change, ctx) {
   const list = change.events;
   if (!Array.isArray(list) || !list.length || list.length > 50) fail("event.field");
   const seed = ctx.hubEvents || [];
-  const known = new Set([...seed.map((e) => e.id), ...Object.keys(doc.events || {})]);
+  const known = new Set([...seed.map((e) => e.id), ...Object.keys(doc.events || {}),
+    /* Ordinary page ids are reserved too (Q-3336): a hub event's page is composed as
+       pg-<event id>, so an existing page pg-foo reserves the event id foo. */
+    ...(ctx.pages || []).flatMap((pg) => (typeof pg?.id === "string" && pg.id.startsWith("pg-") ? [pg.id.slice(3)] : []))]);
   const taken = new Map();
   for (const p of ctx.pages || []) if (p.path) taken.set(linkKey(p.path), p.id);
   for (const e of [...seed, ...Object.values(doc.events || {})]) if (e?.path) taken.set(linkKey(e.path), `pg-${e.id}`);
