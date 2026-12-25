@@ -70,7 +70,13 @@ export function nodeModulesSelfLinkProblems(root) {
   if (stat.isSymbolicLink()) return [`node_modules/node_modules is a symlink inside the tree at ${inner} — a bundle built from this tree would recurse into itself; remove the link before publishing`];
   let resolved, rootResolved;
   try { resolved = fs.realpathSync(inner); rootResolved = fs.realpathSync(root); } catch { return []; }
-  if (resolved === rootResolved || resolved.startsWith(rootResolved + path.sep)) {
+  /* Only a resolution back to an ANCESTOR of the inner entry — the tree root or
+     node_modules itself — is a self-reference: the entry then contains itself and a
+     bundle would recurse. An ordinary descendant directory (the nested same-name
+     directory a package may legitimately hold) resolves to its own path deeper in
+     the tree, which starts with the root's path without being a self-link at all
+     (Q-3312). */
+  if (resolved === rootResolved || resolved === path.join(rootResolved, "node_modules")) {
     return [`node_modules/node_modules resolves into the tree itself at ${inner} — a bundle built from this tree would recurse into itself; remove it before publishing`];
   }
   return [];

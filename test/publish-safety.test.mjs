@@ -50,8 +50,9 @@ test("Q-2680: migration numbers are compared as numbers, so 015_ and 15_ collide
   assert.equal(migrationNumberProblems(root).length, 1, "a distinct number adds no new problem");
 });
 
-test("Q-2483: node_modules/node_modules as a real entry resolving into the tree fails", () => {
+test("Q-3312: an ordinary nested node_modules directory is not a self-link", () => {
   const root = fixture();
   fs.mkdirSync(path.join(root, "node_modules", "node_modules"));
-  assert.equal(nodeModulesSelfLinkProblems(root).length, 1);
+  assert.deepEqual(nodeModulesSelfLinkProblems(root), [], "a real descendant directory resolves deeper into the tree, not back into itself");
+  assert.deepEqual(publishSafetyProblems(root), []);
 });
