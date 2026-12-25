@@ -18,11 +18,13 @@ for (const box of document.querySelectorAll(".share-code-box")) {
     if (await copyText(code.textContent)) {
       note.hidden = false;
       if (failed) failed.hidden = true;
-    } else if (failed) {
+    } else {
       /* A failed copy is a recoverable step, not a silent dead end (WF89-77): say so in the
-         box and select the code, so the visitor can copy it by hand. */
+         box when the box carries the failure words, and select the code either way, so the
+         visitor can copy it by hand. The renderer only emits the failure note when copy
+         exists for it, so its absence must not skip the manual-copy fallback (Q-3354). */
       note.hidden = true;
-      failed.hidden = false;
+      if (failed) failed.hidden = false;
       const range = document.createRange();
       range.selectNodeContents(code);
       const sel = getSelection();
