@@ -69,7 +69,7 @@ export function gitleaksReport(root) {
       const why = r.error && r.error.code === "ETIMEDOUT"
         ? "gitleaks did not finish inside the one-hour bound, so this run's result is not trusted: a scan that did not finish is not a clean scan"
         : `gitleaks exited ${r.status}, so this run's result is not trusted: ${String(r.stderr || "").replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-2).join(" ")}`;
-      return { available: true, version: found.version, findings: [], note: why };
+      return { available: true, failed: true, version: found.version, findings: [], note: why };
     }
     const findings = raw.map((f) => ({
       file: f.File, line: f.StartLine, rule: f.RuleID, commit: String(f.Commit || "").slice(0, 8),
@@ -100,6 +100,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(impor
   const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
   const r = gitleaksReport(root);
   if (!r.available) { console.log(`gitleaks: ${r.note}`); process.exit(2); }
+  if (r.failed) { console.log(`gitleaks ${r.version}: ${r.note}`); process.exit(2); }
   console.log(`gitleaks ${r.version}: ${r.note}`);
   for (const f of r.findings.slice(0, 50)) console.log(`gitleaks: ${f.file}:${f.line} \u2014 ${f.rule} (commit ${f.commit})`);
   if (r.findings.length > 50) console.log(`gitleaks: \u2026and ${r.findings.length - 50} more finding(s)`);
