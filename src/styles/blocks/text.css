@@ -5,7 +5,10 @@
 .is-era .wrap { position: relative; display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: var(--s6); row-gap: var(--s3); }
 .is-era .wrap::before { content: ""; position: absolute; left: calc(var(--gutter) + 15rem + var(--s6) / 2 - 1.5px); top: calc(-1 * var(--s6)); bottom: calc(-1 * var(--s6)); width: 3px; background: var(--rule-strong); }
 .text-block:not(.is-era) + .is-era .wrap::before { top: .7rem; }
-.is-era:not(:has(+ .is-era)) .wrap::before { bottom: auto; height: .7rem; }
+/* The final segment keeps the shared top above the section and runs to the heading
+   dot (.7rem into the wrap, the same offset the first segment starts at), instead of
+   stopping .7rem short of it above the section. */
+.is-era:not(:has(+ .is-era)) .wrap::before { bottom: auto; height: calc(var(--s6) + .7rem); }
 .era-head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; margin: 0; position: relative; }
 /* The head-to-card distance is the wrap's row-gap alone: the history page's general h2 rule
    (styles/blocks.css) would otherwise stack its margin under the head on top of the gap. */
