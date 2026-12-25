@@ -13,6 +13,10 @@
 import { t } from "./text.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+/* The site's own Reduce motion choice counts too (Q-3327): the Accessibility panel marks
+   it as the a11y-motion class on the root, the same signal mood.js and popup.js read, so
+   either source stops the drift, hides the pause button and holds the first turn. */
+const motionReduced = () => reduce.matches || document.documentElement.classList.contains("a11y-motion");
 
 for (const net of document.querySelectorAll("[data-network]")) {
   const you = net.querySelector("[data-you]");
@@ -33,8 +37,8 @@ for (const net of document.querySelectorAll("[data-network]")) {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           seen.disconnect();
-          if (reduce.matches) return;
-          setTimeout(() => { if (!touched && !reduce.matches) { face = true; showYou(); } }, 1600);
+          if (motionReduced()) return;
+          setTimeout(() => { if (!touched && !motionReduced()) { face = true; showYou(); } }, 1600);
         }
       }, { threshold: 0.6 });
       seen.observe(you);
@@ -45,8 +49,8 @@ for (const net of document.querySelectorAll("[data-network]")) {
   const label = button.querySelector("span");
   let paused = false;
   const show = () => {
-    net.classList.toggle("is-moving", !paused && !reduce.matches);
-    button.hidden = reduce.matches;
+    net.classList.toggle("is-moving", !paused && !motionReduced());
+    button.hidden = motionReduced();
     label.textContent = t(paused ? "hero.play" : "hero.pause");
     button.title = label.textContent;
   };
