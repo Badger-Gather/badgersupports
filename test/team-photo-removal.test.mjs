@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { teamPhoto, refreshTeamPhoto, dropTeamPhoto, forgetGonePhotos } from "../netlify/lib/live-team.mjs";
 import { usePhotoStore, memoryPhotoStore, cachedPhoto, cachePhoto, dropCachedPhoto, PHOTO_CACHE_FRESH_MS } from "../netlify/lib/team-photo-cache.mjs";
+import { usePurger } from "../netlify/lib/published.mjs";
 
 const ID = "p" + "a".repeat(24), VERSION = "b".repeat(32);
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9l8AAAAASUVORK5CYII=", "base64");
@@ -73,6 +74,39 @@ test("a fill that started before a removal does not restore the portrait", async
   release(); gate = null;
   assert.equal((await pending).status, 404, "the in-flight ask answers gone rather than restoring the photo (T14-MF8/DS-14)");
   assert.equal(await cachedPhoto(ID), null, "and nothing was kept");
+});
+
+test("Q-3293: the stale fallback re-checks removal — a removal landing during the failed read suppresses it", async () => {
+  reset();
+  await cachePhoto(ID, { version: VERSION, type: "image/png", body: PNG, at: Date.now() - PHOTO_CACHE_FRESH_MS - 60_000 });
+  mode = "down";
+  let release; gate = new Promise((res) => { release = res; });
+  const pending = ask();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(await dropTeamPhoto(ID), true, "the removal lands while the re-read is in flight");
+  release(); gate = null;
+  assert.equal((await pending).status, 404, "the stale fallback does not serve the withdrawn photo");
+});
+
+test("Q-3293: an unversioned refresh stores no version-null copy, and no unversioned ask is answered from the cache", async () => {
+  reset();
+  assert.equal(await refreshTeamPhoto(ID, null), "ok", "the unversioned refresh itself succeeds");
+  assert.equal(await cachedPhoto(ID), null, "nothing was kept from the unversioned read");
+  mode = "down";
+  assert.equal((await ask(null)).status, 502, "an unversioned ask is read live, never answered from a kept copy");
+});
+
+test("Q-3293: a photo ask that learns the photo is gone purges the team-photo CDN tag", async () => {
+  reset();
+  const cleared = [];
+  usePurger(async (tags) => { cleared.push(...tags); });
+  try {
+    await cachePhoto(ID, { version: VERSION, type: "image/png", body: PNG, at: Date.now() - PHOTO_CACHE_FRESH_MS - 60_000 });
+    mode = "gone";
+    assert.equal((await ask()).status, 404);
+    assert.ok(cleared.includes("team-photo"), "the team-photo CDN tag was purged on the gone path");
+    assert.equal(await cachedPhoto(ID), null, "the kept copy was dropped");
+  } finally { usePurger(null); }
 });
 
 test("the stale fallback is bounded in age and earns no new CDN lifetime", async () => {
