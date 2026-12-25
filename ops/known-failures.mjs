@@ -101,7 +101,10 @@ for (const line of lines) {
   }
   // A named failure (Connect suites print " FAIL <name>"; node --test prints ✖ / not ok).
   if ((m = /^FAIL\s+(.+)$/.exec(t))) { detail(m[1]); continue; }
-  if ((m = /^✖\s+(.+?)(?:\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\))?$/.exec(t))) { detail(m[1]); continue; }
+  if ((m = /^✖\s+(.+?)(?:\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\))?$/.exec(t))) {
+    if (m[1] === "failing tests:") continue; /* the runner's section heading, not a failure */
+    detail(m[1]); continue;
+  }
   if ((m = /^not ok \d+\s+-\s+(.+)$/.exec(t))) { detail(m[1]); continue; }
   // Public prints a failing gate's problems as indented lines under the gate line.
   if (currentStep && currentStep.publicGate && /^\s{4,}\S/.test(line) && !t.startsWith("…")) {
