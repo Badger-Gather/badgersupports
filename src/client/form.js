@@ -344,9 +344,9 @@ function done(form, def, ref, submitted = null) {
   /* The person's own answers, as the review step showed them, are captured before the form
      goes: the confirmation is the only copy of the reference and of what was sent, so the
      panel carries both, with an action that prints or saves them. No email is sent.
-     The answers are the snapshot the Send submitted (Q-1404): the form stays editable
-     while a send is in flight, and a confirmation drawn from the form afterwards
-     could show words that were never sent. */
+     The answers are the snapshot the Send submitted (Q-1404): the fields are
+     locked while a send is in flight (Q-3264), and the snapshot keeps the
+     confirmation to what was sent even so. */
   const answers = submitted?.answers || validateAnswers(def, rawFrom(form, def)).answers;
   const vis = visibility(def, answers);
   const sent = [];
@@ -814,6 +814,14 @@ function enhance(form, { started = false } = {}) {
     if (unanswered && JSON.stringify(submitted) !== JSON.stringify(unanswered)) { idem.value = newKey(); unanswered = null; }
     sending = true;
     submit.disabled = true;
+    /* The fields lock while the send is in flight: an answer typed now could
+       not be in the body already sent, and the draft it would be saved to is
+       dropped when the send lands, so it would vanish without a word. Inert
+       leaves every control in the form's data, so the checks that read the
+       form while it is locked still see the answers as they stand. */
+    form.inert = true;
+    form.setAttribute("aria-busy", "true");
+    const unlock = () => { form.inert = false; form.removeAttribute("aria-busy"); };
     sayStatus(t("form.sending"));
     let res, body;
     /* A send that hangs strands this person mid-action — Send disabled, no way forward —
@@ -829,10 +837,11 @@ function enhance(form, { started = false } = {}) {
     } catch {
       unanswered = submitted;
       sayStatus(t("form.status.network"), true);
-      sending = false; if (!closed) submit.disabled = false;
+      sending = false; unlock(); if (!closed) submit.disabled = false;
       return;
     } finally { limit.clear(); }
     sending = false;
+    unlock();
     if (res.ok && body.ok) {
       draft?.drop();
       announce("form_submit_success", { form: key });
