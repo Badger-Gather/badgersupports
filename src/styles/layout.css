@@ -361,7 +361,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    list (with the Staff sign-in at its end) and the closing block on one row, the
    closing block at the row's far end; the bar wraps as a whole at narrow widths and
    the closing block keeps its one line. The Legal and Staff box is gone. */
-.footer-bar { border-top: var(--hairline-on-red); padding-block: var(--s2) var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+/* The bar's bottom padding reserves the floating buttons' height (48px at a 1rem
+   offset): scrolled to the foot, the legal row and the closing block rest above the
+   Safety Exit and the accessibility button instead of under them, on their edges. */
+.footer-bar { border-top: var(--hairline-on-red); padding-block: var(--s2) calc(48px + 1rem + var(--s3)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .footer-bar p { margin: 0; line-height: 1.5; }
 /* The merged Contact column's accessibility line stands under its links, off them by
    the band's --s2 step, the chip's own set-off. */

@@ -1,7 +1,9 @@
 /* Elements, the page ground, and the few utilities every block shares. */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--s3)); }
+/* The bottom scroll padding matches the floating buttons' height plus their offset and
+   a step more, so a jump target near the page foot never rests under them. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--s3)); scroll-padding-bottom: calc(48px + var(--s5)); }
 body {
   margin: 0;
   color: var(--ink);
