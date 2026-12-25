@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 132 230">
+<title>Badger Gather — Synthesis</title>
+<g stroke="#181D49" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<g id="crown">
+<path id="rim-west" fill="#2253AA" d="M0 64A64 64 0 0 1 13.919 24.148L25 33 13 64Z"/>
+<path id="ray-west" fill="#EDB229" d="M43 64 L13 64 25 33 L47.561 50.933 A21 21 0 0 0 43 64Z"/>
+<path id="ruby-crown" fill="#CF3887" d="M13.919 24.148A64 64 0 0 1 47.436 2.181L54 26 35 40.949Z"/>
+<path id="ice-ray" fill="#15B3CF" d="M47.561 50.933 L35 40.949 54 26 L58.656 43.691 A21 21 0 0 0 47.561 50.933Z"/>
+<path id="zenith" fill="#009E99" d="M47.436 2.181A64 64 0 0 1 96 8.574L74.5 45.813A21 21 0 0 0 58.656 43.691Z"/>
+<path id="azure-crown" fill="#0689C4" d="M96 8.574A64 64 0 0 1 119.426 32L96 45.525 84 29.359Z"/>
+<path id="gold-ray" fill="#EDB229" d="M74.5 45.813 L84 29.359 96 45.525 L82.187 53.5 A21 21 0 0 0 74.5 45.813Z"/>
+<path id="rim-east" fill="#15B3CF" d="M119.426 32A64 64 0 0 1 128 64H113L103 41.483Z"/>
+<path id="ray-east" fill="#ACCA39" d="M82.187 53.5 L103 41.483 113 64 L85 64 A21 21 0 0 0 82.187 53.5Z"/>
+</g>
+<g id="heart">
+<path id="lake" fill="#0689C4" d="M85 64 L128 64 128 106 105 94 L80.948 76.401 A21 21 0 0 0 85 64Z"/>
+<path id="cobalt" fill="#2253AA" d="M80.948 76.401 L105 94 64 114 L64 85 A21 21 0 0 0 80.948 76.401Z"/>
+<path id="rose" fill="#CF3887" d="M64 85 L64 114 42 136 27 121 0 136 0 112 35 93 L49.151 78.849 A21 21 0 0 0 64 85Z"/>
+<path id="ember" fill="#CC5615" d="M49.151 78.849 L35 93 20 101.143 0 64 L43 64 A21 21 0 0 0 49.151 78.849Z"/>
+<path id="west" fill="#0689C4" d="M0 64 20 101.143 0 112Z"/>
+<path id="gold" fill="#EDB229" d="M64 114 105 94 128 106 128 127 108 127 86 149 64 138Z"/>
+</g>
+<g id="weave">
+<path id="channel" fill="#15B3CF" d="M42 136 64 114 64 138 86 149 66 169 42 169 25 186 0 186 0 163 24 154Z"/>
+<path id="inlet" fill="#009E99" d="M0 136 27 121 42 136 24 154 0 163Z"/>
+<path id="jade" fill="#07996A" d="M66 169 108 127 128 127 128 151 113 151 84 180 66 180Z"/>
+<path id="bank" fill="#2253AA" d="M0 186 25 186 42 169 66 169 66 180 42 204 0 204Z"/>
+<path id="current" fill="#0689C4" d="M42 204 66 180 84 180 113 151 128 151 128 174 115 174 100 189 100 204Z"/>
+<path id="berry" fill="#CF3887" d="M100 204 100 189 115 174 128 174 128 204Z"/>
+</g>
+<g id="sill">
+<path id="clay-west" fill="#CC5615" d="M0 204H42V216H0Z"/>
+<path id="threshold" fill="#EDB229" d="M42 204H100V216H42Z"/>
+<path id="clay-east" fill="#CC5615" d="M100 204H128V216H100Z"/>
+<path id="base-west" fill="#009E99" d="M0 216H66V226H0Z"/>
+<path id="base-east" fill="#15B3CF" d="M66 216H128V226H66Z"/>
+</g>
+<circle id="sun" cx="64" cy="64" r="21" fill="#E18516"/>
+</g>
+</svg>
