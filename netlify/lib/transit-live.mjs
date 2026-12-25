@@ -54,6 +54,32 @@ export function chicagoMidnightMs(dateStr) {
   return guess - (localAsUtc - guess);
 }
 
+/* The UTC instant of a GTFS service-day time (Q-3282): the timetable's seconds
+ * are wall-clock seconds from the service day's Chicago midnight, not elapsed
+ * seconds, so on a DST transition day the civil day has 23 or 25 elapsed hours
+ * and adding the seconds to the midnight instant lands an hour off after the
+ * transition. The day's elapsed length, read from its two midnights, gives the
+ * correction: on the spring day, wall times at or after 03:00 sit one hour
+ * earlier in elapsed time (wall times inside the skipped 02:00 hour read as
+ * the hour after it); on the fall day, wall times at or after 02:00 sit one
+ * hour later, and the repeated 01:00 hour reads as its first occurrence.
+ * Times past 24:00 belong to the next civil day and convert there. */
+const dayOriginCache = new Map();
+export function serviceDayMs(dateStr, sec) {
+  if (sec >= 86400) return serviceDayMs(addDays(dateStr, 1), sec - 86400);
+  let origin = dayOriginCache.get(dateStr);
+  if (!origin) {
+    const start = chicagoMidnightMs(dateStr);
+    origin = { start, len: chicagoMidnightMs(addDays(dateStr, 1)) - start };
+    if (dayOriginCache.size > 64) dayOriginCache.clear();
+    dayOriginCache.set(dateStr, origin);
+  }
+  let adjust = 0;
+  if (origin.len < 86_400_000) adjust = sec < 10_800 ? 0 : -3_600_000;
+  else if (origin.len > 86_400_000) adjust = sec < 7_200 ? 0 : 3_600_000;
+  return origin.start + sec * 1000 + adjust;
+}
+
 /* A pattern's stops and offsets ride in the schedule file as slash-joined
  * strings (the builder's note in ops/transit.mjs says why); an array is taken
  * as it stands, so a schedule written either way reads the same. */
@@ -125,7 +151,6 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
     const date = addDays(today, dayOffset);
     const active = activeServices(index.schedule, date);
     if (!active.size) continue;
-    const dayStart = chicagoMidnightMs(date);
     for (const si of stopIdxs) {
       const gtfsStopId = index.schedule.stops[si];
       for (const e of index.byStop.get(si) || []) {
@@ -134,7 +159,7 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         const route = index.schedule.routes[trip.route];
         if (!route) continue;
         if (routeName && route.name !== routeName && route.id !== routeName) continue;
-        const schedMs = dayStart + e.sec * 1000;
+        const schedMs = serviceDayMs(date, e.sec);
         let ms = schedMs, live = false, delaySec = null, cancelled = false;
         /* The update that belongs to this service day (P19-31): an update naming a
            start date applies only to that day's run of the trip; one naming none
