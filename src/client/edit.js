@@ -27,6 +27,9 @@ const t = (key, vars = {}) => String(table[key] ?? "").replace(/\{\{(\w+)\}\}/g,
 
 const SKIP = "script, style, template, svg, option, noscript, [data-edit-ui]";
 const SHORT = 90;
+/* The server rejects note anchor text over 80 characters (netlify/lib/notes.mjs), so anchor text is truncated to that limit, not the display limit. */
+const ANCHOR_SHORT = 80;
+const shortAnchor = (s) => (s.length > ANCHOR_SHORT ? `${s.slice(0, ANCHOR_SHORT - 1)}…` : s);
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -719,9 +722,10 @@ async function checkNotes() {
     if (!note || !note.fingerprint) continue;
     const cands = candidatesOf(note);
     if (!cands.length) continue;
-    let same = false;
-    for (const c of cands) { if (await fingerprintOf(c) === note.fingerprint) { same = true; break; } }
-    if (same) continue;
+    let same = false, uncalculable = false;
+    for (const c of cands) { const fp = await fingerprintOf(c); if (!fp) { uncalculable = true; break; } if (fp === note.fingerprint) { same = true; break; } }
+    /* An uncalculable fingerprint (no crypto.subtle) proves nothing: skip this note's check instead of marking it cleared. */
+    if (same || uncalculable) continue;
     const r = await notesWrite("/api/staff/notes/save", { id: note.id, state: "cleared" });
     if (r.status === 200) clearedUnseen++;
   }
@@ -833,7 +837,7 @@ async function noteClick(e) {
   const pos = { dx: r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0, dy: r.height ? Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) : 0 };
   const draft = {
     page: { name: pageName(), route: here() },
-    anchor: { kind: marked ? "edit-target" : "selector", id: marked ? marked.getAttribute("data-edit-target") : "", text: short(norm(elm.textContent || "")) },
+    anchor: { kind: marked ? "edit-target" : "selector", id: marked ? marked.getAttribute("data-edit-target") : "", text: shortAnchor(norm(elm.textContent || "")) },
     selector: selectorOf(elm),
     pos,
     fingerprint: await fingerprintOf(elm),
