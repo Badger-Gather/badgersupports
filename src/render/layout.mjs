@@ -230,7 +230,7 @@ function footer(ctx) {
       <p class="footer-funding">${fundingLine(ctx)}</p>
       </div>
     </div>
-    ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A (owner, 7 Dec 2026): the Contact column is the one Contact group — the
+    ${f.columns.map((c) => html`<div><p class="footer-col-title">${c.title}</p><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A (owner, 7 Dec 2026): the Contact column is the one Contact group — the
            accessibility line and the SPILL chip stand in it, under its links, so the
            footer's two Contact headings merge into this column's one heading. The
            chip's words, link and styling are unchanged (owner, 28 Nov 2026). */
