@@ -161,6 +161,27 @@ async function leftBehind(def, versionSeen, input) {
   return answersForPerson(gone, readRaw(gone, input));
 }
 
+/* The accepted submission a closed form's re-send repeats, if any. A chosen key is
+   looked up as it stands; a derived key is rebuilt the way submit() builds it, and only
+   when the answers still validate — anything else is not shown to be a duplicate, and
+   the caller refuses it as closed. */
+async function acceptedDuplicate(def, input, raw, context, now) {
+  let idem = String(field(input, "_key") || "").trim();
+  if (!IDEM_RE.test(idem) || DERIVED_KEY_RE.test(idem)) {
+    const versionRaw = field(input, "_version");
+    const versionSeen = versionRaw == null || String(versionRaw).trim() === "" ? null : Number(versionRaw);
+    if (versionSeen !== null && (!Number.isInteger(versionSeen) || versionSeen < 1)) return null;
+    const check = validateAnswers(def, raw);
+    const agreed = agreementsOf(def, check.answers);
+    if (!check.ok || Object.keys(agreed.errors).length) return null;
+    const ctx = agreed.agreements.length ? { ...context, agreements: agreed.agreements } : context;
+    const contextKey = Object.keys(ctx).length ? `|${canonicalJSON(ctx)}` : "";
+    idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${String(field(input, "_nonce") || "")}|${chicagoDate(now)}`).slice(0, 40)}`;
+  }
+  const existing = await one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);
+  return existing ? { ok: true, ref: existing.ref, def, duplicate: true } : null;
+}
+
 /* One submission. Returns one of
      { ok: true, ref, def, duplicate }               accepted (or the same one again)
      { ok: false, error: "form.closed", ... }        switched off, or closed while the tab was open
@@ -178,7 +199,16 @@ export async function submit(key, input, { now = new Date() } = {}) {
   const def = withoutProgramOptions(form.def, off);
   const raw = readRaw(def, input);
   const context = hiringContext(key, input);
-  if (form.state !== "open") return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
+  if (form.state !== "open") {
+    /* A re-send of a submission already accepted is answered as that submission, even
+       though the form has since closed: its idem key is already on record. The trap
+       field keeps its meaning here — a trapped send is refused as closed, as now. */
+    if (!String(field(input, "_website") || "").trim()) {
+      const dup = await acceptedDuplicate(def, input, raw, context, now);
+      if (dup) return dup;
+    }
+    return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
+  }
 
   // The trap field: only automated spam fills it. It is told it succeeded and nothing is kept.
   if (String(field(input, "_website") || "").trim()) return { ok: true, ref: newRef(def), def, trapped: true };
