@@ -89,6 +89,72 @@ test("a cancelled trip and a skipped stop both show as cancelled", () => {
   assert.equal(mergedDepartures(index, [0], { now: at(MON, 7, 30), rt: rtStop }).get(0)[0].cancelled, true);
 });
 
+test("P19-31: a live update applies only to the service day it names", () => {
+  const otherDay = { tripUpdates: [{ tripId: "T1", startDate: "20261124", stops: [{ stopId: "100", departureDelay: 300, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  const deps = mergedDepartures(index, [0], { now: at(MON, 7, 30), rt: otherDay }).get(0);
+  assert.equal(deps[0].live, false, "Tuesday's update does not move Monday's departure");
+  assert.equal(deps[0].time, new Date(at(MON, 8)).toISOString());
+  const sameDay = { tripUpdates: [{ tripId: "T1", startDate: "20261123", stops: [{ stopId: "100", departureDelay: 300, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  assert.equal(mergedDepartures(index, [0], { now: at(MON, 7, 30), rt: sameDay }).get(0)[0].delaySec, 300, "the named day's own update applies");
+});
+
+test("P19-31: the decoder reads a trip update's start date", async () => {
+  const { decodeFeed } = await import("../netlify/lib/gtfsrt.mjs");
+  const varint = (v) => { const out = []; let n = BigInt(v); do { let b = Number(n & 0x7fn); n >>= 7n; if (n) b |= 0x80; out.push(b); } while (n); return Buffer.from(out); };
+  const field = (num, payload) => Buffer.concat([varint((num << 3) | 2), varint(payload.length), payload]);
+  const strField = (num, s) => field(num, Buffer.from(s, "utf8"));
+  const trip = Buffer.concat([strField(1, "T1"), strField(3, "20261123")]);
+  const tu = field(1, trip);
+  const entity = Buffer.concat([strField(1, "e1"), field(3, tu)]);
+  const header = Buffer.concat([strField(1, "2.0")]);
+  const feed = Buffer.concat([field(1, header), field(2, entity)]);
+  assert.equal(decodeFeed(feed).tripUpdates[0].startDate, "20261123");
+});
+
+test("P19-32: stop updates match by their stop sequence when a trip visits one stop twice", () => {
+  const loop = scheduleIndex({
+    ...SCHEDULE,
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1, 0], offsets: [0, 300, 600] }],
+    trips: [{ id: "TL", pattern: 0, service: 0, start: 28800 }],
+  });
+  const rt = { tripUpdates: [{ tripId: "TL", stops: [
+    { stopId: "100", seq: 1, departureDelay: 60, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 },
+    { stopId: "100", seq: 3, departureDelay: 600, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 },
+  ] }] };
+  const deps = mergedDepartures(loop, [0], { now: at(MON, 7, 30), rt }).get(0);
+  assert.equal(deps.length, 2, "both visits to the stop are departures");
+  assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8)).toISOString()).delaySec, 60, "the first visit takes the first sequence's delay");
+  assert.equal(deps.find((d) => d.scheduled === new Date(at(MON, 8, 10)).toISOString()).delaySec, 600, "the second visit takes the third sequence's delay, not the first update for its stop");
+});
+
+test("Q-3025: live updates match the feed's real stop_sequence, numbered in steps", () => {
+  const stepped = scheduleIndex({
+    ...SCHEDULE,
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1], offsets: [0, 300], seqs: [10, 20] }],
+    trips: [{ id: "TS", pattern: 0, service: 0, start: 28800 }],
+  });
+  const rt = { tripUpdates: [{ tripId: "TS", stops: [{ stopId: "200", seq: 20, departureDelay: 420, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  const deps = mergedDepartures(stepped, [1], { now: at(MON, 7, 30), rt }).get(1);
+  assert.equal(deps.length, 1);
+  assert.equal(deps[0].delaySec, 420, "the update numbered 20 lands on the second stop, whose real sequence is 20 — not on an invented index + 1");
+  assert.equal(deps[0].live, true);
+  const byStopId = { tripUpdates: [{ tripId: "TS", stops: [{ stopId: "200", seq: 99, departureDelay: 120, arrivalDelay: null, departureTime: null, arrivalTime: null, relationship: 0 }] }] };
+  const fallback = mergedDepartures(stepped, [1], { now: at(MON, 7, 30), rt: byStopId }).get(1);
+  assert.equal(fallback[0].delaySec, 120, "an update whose sequence matches nothing still lands on the stop it names, by stop id");
+});
+
+test("P19-33: the duplicate key includes the stop, so one bus at two stops at one instant is two departures", () => {
+  const twin = scheduleIndex({
+    ...SCHEDULE,
+    stops: ["100", "100"],
+    patterns: [{ route: "80", dir: 0, headsign: 0, shape: 0, stops: [0, 1], offsets: [0, 0] }],
+    trips: [{ id: "TD", pattern: 0, service: 0, start: 28800 }],
+  });
+  const out = mergedDepartures(twin, [0, 1], { now: at(MON, 7, 30) });
+  assert.equal(out.get(0).length, 1);
+  assert.equal(out.get(1).length, 1, "the second stop's departure is not dropped as a duplicate of the first");
+});
+
 test("a trip past 24:00 belongs to the service day that started it", () => {
   const tue = chicagoMidnightMs("2026-11-24");
   const deps = mergedDepartures(index, [0], { now: at(tue, 0, 30) }).get(0);
@@ -193,6 +259,31 @@ test("Q-1396: bus answers apply only to the selection they were fetched for, and
   assert.equal((src.match(/return "buses-superseded"/g) || []).length, 2, "the vehicle read checks before and after reading the body");
   assert.match(src, /if \(d\.live && Date\.parse\(d\.time\) < Date\.now\(\) - 120_000\) continue;/, "a live prediction two minutes past is dropped instead of standing at Due");
 });
+test("Q-2538: address results are held, refreshed and countdown re-rendered like the other lists", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  assert.match(src, /let addrState = null;/, "the last address answer is held");
+  assert.match(src, /addrState = \{ outcomes, near, body \};\s*\n\s*renderAddressResults\(\);/, "the submit handler stores its answer and renders from the held state");
+  assert.match(src, /Promise\.all\(\[loadPanels\(\), loadRouteDeps\(\), loadBuses\(\), loadAddressDeps\(\)\]\)/, "the refresh rhythm re-reads the address stops too");
+  assert.match(src, /if \(addrState && addrState\.body && !addrState\.body\.lapsed\) renderAddressResults\(\);/, "the countdown interval re-renders the address cards");
+});
+test("Q-2539: changing the stop clears the previous stop's departures before the new read", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  const selectStop = src.slice(src.indexOf("function selectStop"), src.indexOf("function renderStrip"));
+  assert.match(selectStop, /routeBody = null; renderRouteRows\(\);/, "selectStop drops the held answer and renders the loading state");
+  assert.ok(selectStop.indexOf("routeBody = null") < selectStop.indexOf("loadRouteDeps()"), "the clear happens before the new read starts");
+});
+test("Q-2545: bus-routes minor findings — service time zone, stale labels, marker and skeleton ownership, geocode supersession, lapsed address results", () => {
+  const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
+  assert.match(src, /timeZone: "America\/Chicago"/, "P18-31: departure times are formatted in the transit service's zone");
+  assert.match(src, /function markStale\(body\)/, "P18-32: retained answers are re-labelled on a failed refresh");
+  assert.match(src, /if \(panelBody\) \{ markStale\(panelBody\);/, "P18-32: the panels' retained answer is re-labelled");
+  assert.match(src, /if \(routeBody\) \{ markStale\(routeBody\);/, "P18-32: the route view's retained answer is re-labelled");
+  assert.match(src, /if \(busLayer\) busLayer\.clearLayers\(\);/, "P18-33: changing routes clears the previous route's vehicle markers");
+  assert.match(src, /catch \{ if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \} outcomes\.push/, "P18-34: a failed geocode checks supersession before recording its outcome");
+  assert.match(src, /if \(body\.lapsed\) \{ card\.append\(el\("p", "bus-none", endedText\(body\)\)\)/, "P18-35: address results render the ended text for an expired timetable");
+  assert.doesNotMatch(src, /addrResults\.querySelectorAll\("\.bus-skel-card"\)/, "P18-53: skeleton cleanup never selects every submission's cards");
+  assert.match(src, /\(run\.cards \|\| \[\]\)\.forEach\(\(n\) => n\.remove\(\)\)/, "P18-53: skeleton cleanup removes only the owning run's cards");
+});
 test("Q-1398: alert addresses are scheme-checked before they become links, and stop names reach tooltips as text", () => {
   const src = fs.readFileSync(new URL("../src/client/bus-routes.js", import.meta.url), "utf8");
   assert.match(src, /const webAddress = \(u\) => \{\s*\n\s*try \{ const p = new URL\(u\); return p\.protocol === "http:" \|\| p\.protocol === "https:" \? u : null; \} catch \{ return null; \}\s*\n\s*\};/, "the feed address is checked against the web schemes");
@@ -212,5 +303,5 @@ test("Q-1397: lookups and the vehicle read run under deadlines, submissions keep
   assert.match(src, /const first = rows\(\)\[0\] \|\| rowTemplate;/, "Add clones the template when no row stands");
   assert.match(src, /function armSkeleton\(run, inputs\)/, "the skeleton state is per-submission");
   assert.match(src, /const mySeq = \+\+submitSeq;/, "each submission takes its own number");
-  assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 2, "a superseded submission stops after each wait");
+  assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 3, "a superseded submission stops after each wait, the failed-geocode path included (Q-2545/P18-34)");
 });

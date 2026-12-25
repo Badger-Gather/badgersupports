@@ -59,4 +59,8 @@
 @media (max-width: 480px) {
   html[data-a11y-text="150"] .mood-bars li { grid-template-columns: minmax(0, 1fr) auto; }
   html[data-a11y-text="150"] .mood-bars .bar { grid-column: 1 / -1; }
+  /* The count is placed in the first row explicitly: it follows the bar in the
+     markup, so auto-placement would put it in a row of its own under the bar
+     instead of beside its label. */
+  html[data-a11y-text="150"] .mood-bars .n { grid-column: 2; grid-row: 1; }
 }

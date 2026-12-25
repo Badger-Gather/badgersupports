@@ -83,6 +83,17 @@ const stop = (problems) => Object.assign(new Error(problems.join("\n")), { probl
 /* Write the records file at `file` (default content/records.json under `root`) into the files.
    Returns { written, records }: the files written and the records carried. Throws an Error
    whose message names every problem when any record cannot be written or verified. */
+/* Leave an unproved external bundle standing where the build looks, without
+   destroying a different bundle already standing there (P19-11). Returns
+   "copied" when the bundle now stands at standingPath (or already did,
+   identical), and "different-preserved" when a different bundle stands there
+   and was left unchanged. */
+export function preserveStandingBundle(bundlePath, standingPath, bundleText) {
+  if (fs.existsSync(standingPath) && fs.readFileSync(standingPath, "utf8") !== bundleText) return "different-preserved";
+  try { fs.copyFileSync(bundlePath, standingPath); } catch { /* the caller's stop still names the kept records file */ }
+  return "copied";
+}
+
 export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   const bundlePath = file || path.join(root, "content/records.json");
   const shown = path.relative(root, bundlePath) || bundlePath;
@@ -155,9 +166,15 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     /* The build's standing check looks only in content/ (recordsStandingProblems below),
        so an external records file whose write-back wrote files it could not prove would
        be invisible to it. Leave the bundle standing where the build looks, so the next
-       build refuses instead of publishing over unproved files. */
-    if (external) { try { fs.copyFileSync(bundlePath, standingPath); } catch { /* the stop below still names the kept records file */ } }
-    throw stop([...verify.map((p) => `written, but not proved: ${p}`), `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`]);
+       build refuses instead of publishing over unproved files. A different bundle
+       already standing there is never overwritten: it is preserved and both paths
+       are named, so the displaced bundle keeps a recovery path (P19-11). */
+    let kept = `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`;
+    if (external) {
+      const preserved = preserveStandingBundle(bundlePath, standingPath, bundleText);
+      if (preserved === "different-preserved") kept = `The files listed were written (${written.join(", ")}); a different records bundle already stands at content/records.json and was left unchanged, and the records file at ${shown} was kept too, so neither bundle is lost and the write-back can be run again once one bundle is chosen.`;
+    }
+    throw stop([...verify.map((p) => `written, but not proved: ${p}`), kept]);
   }
 
   /* A standing copy left by an earlier unproved write-back of this same bundle has now

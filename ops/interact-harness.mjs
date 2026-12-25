@@ -213,7 +213,7 @@ export const widths = (page) => page.evaluate((compact) => {
         else if (Math.abs(c.getBoundingClientRect().width - inside) > 1) out.narrow.push(c.id);
       }
     }
-    out.sideways = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    out.sideways = Math.max(out.sideways, document.documentElement.scrollWidth - document.documentElement.clientWidth);
   };
   measure();
   for (const b of document.querySelectorAll("[data-step-item]:not([hidden]) [data-step-link]")) { b.click(); measure(); }

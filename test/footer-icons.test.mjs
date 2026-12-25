@@ -145,6 +145,13 @@ test("every page carries the hexagon site icon, and the icon files ship", () => 
   }
 });
 
+test("P18-23: the footer sign-in and ASM pop-ups leave claimed and modified presses to the browser", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/site.js"), "utf8");
+  const guard = /if \(e\.defaultPrevented \|\| e\.button !== 0 \|\| e\.metaKey \|\| e\.ctrlKey \|\| e\.shiftKey \|\| e\.altKey\) return;\s*e\.preventDefault\(\);/;
+  assert.match(src, new RegExp(`signinLink\\.addEventListener\\("click", \\(e\\) => \\{[^}]*?${guard.source}`), "the Staff sign-in handler guards before preventDefault");
+  assert.match(src, new RegExp(`asmLink\\.addEventListener\\("click", \\(e\\) => \\{\\s*${guard.source}`), "the ASM handler guards before preventDefault");
+});
+
 test("Q-1419: an active SPILL logo sequence stops the moment reduced motion is enabled", () => {
   const src = fs.readFileSync(path.join(ROOT, "src/client/spill-logo.js"), "utf8");
   assert.match(src, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.addEventListener\("change", \(e\) => \{\s*if \(!e\.matches\) return;/, "a change listener watches the setting");

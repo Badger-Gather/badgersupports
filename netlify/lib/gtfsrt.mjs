@@ -52,7 +52,7 @@ function fields(buf) {
     [tag, i] = varint(buf, i);
     const n = Number(tag >> 3n), wt = Number(tag & 7n);
     if (wt === 0) { let v; [v, i] = varint(buf, i); out.push({ n, wt, v }); }
-    else if (wt === 2) { let len; [len, i] = varint(buf, i); len = Number(len); out.push({ n, wt, v: buf.subarray(i, i + len) }); i += len; }
+    else if (wt === 2) { let len; [len, i] = varint(buf, i); len = Number(len); if (i + len > buf.length) throw new Error("gtfsrt: a length-delimited field runs off the end"); out.push({ n, wt, v: buf.subarray(i, i + len) }); i += len; }
     else if (wt === 5) { out.push({ n, wt, v: buf.readFloatLE(i) }); i += 4; }
     else if (wt === 1) { out.push({ n, wt, v: Number(buf.readBigInt64LE(i)) }); i += 8; }
     else throw new Error(`gtfsrt: wire type ${wt} is not one this reader follows`);
@@ -72,7 +72,10 @@ const snum = (fs, n) => { const v = first(fs, n); return v == null ? null : Numb
 function tripDescriptor(buf) {
   if (!buf) return {};
   const fs = fields(buf);
-  return { tripId: str(fs, 1), routeId: str(fs, 5), dir: num(fs, 6), relationship: num(fs, 4) };
+  /* startDate (field 3, YYYYMMDD) names the service day the trip runs on: two
+     service days can carry the same trip id, and their updates must not be
+     applied to each other's departures (P19-31). */
+  return { tripId: str(fs, 1), routeId: str(fs, 5), dir: num(fs, 6), relationship: num(fs, 4), startDate: str(fs, 3) };
 }
 
 function stopTimeEvent(buf) {

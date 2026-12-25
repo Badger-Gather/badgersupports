@@ -302,7 +302,7 @@ function formSettingsControl(f, connect, saved) {
       return;
     }
     saved(r.body.forms.find(x => x.key === f.key));
-    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : ""));
+    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : "") + (r.body.drawError ? " " + t("staff.formSettings.drawStale") : ""));
   });
   box.append(form); return box;
 }
@@ -345,7 +345,9 @@ function receiptsTable(r) {
 const DETAIL_STATUS = { new: "new", seen: "seen", done: "done", archived: "archived", sent: "sent", pending: "pending", subscribed: "subscribed", not_joined: "notJoined" };
 let detailBox = null;
 function openDeliveryDetail(f) {
-  if (!detailBox) {
+  /* A dialog the pagehide cleanup removed is recreated (Q-2557): a detached
+     node is never re-appended by showModal on the stale reference. */
+  if (!detailBox || !detailBox.box.isConnected) {
     const body = el("div", { className: "staff-detail" });
     /* The pop-up's actions share one row at its foot: Send Waiting Answers Now stands beside
        Close from the start, hidden until the fetched detail says a stopped delivery can be
@@ -669,7 +671,7 @@ function programSwitchControl(p, chip, onChange) {
     }
     draw();
     onChange?.();
-    const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : ""].filter(Boolean).join(" ");
+    const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : "", r.body.searchIndexError ? t("staff.edit.staleSearch") : ""].filter(Boolean).join(" ");
     box.append(el("p", { textContent: words }));
     shown().focus();
     say(words);
@@ -763,9 +765,15 @@ function readAgainSection() {
 
 /* ---------- words ---------- */
 
-/* When the pages were last drawn with new words, or why the last update did not reach them. */
-const updateLine = (me) => (me.publishError ? t("staff.edit.updateFailed")
+/* When the pages were last drawn with new words, or why the last update did not reach them.
+   Any of the reply's failure fields means the update did not fully reach the site. */
+const updateLine = (me) => (me.publishError || me.purgeError || me.searchIndexError || me.sharedError || me.noteError ? t("staff.edit.updateFailed")
   : t("staff.edit.timing", { when: me.published ? when(me.published.at) : t("staff.edit.neverUpdated") }));
+
+/* A save's spoken result: the done line, plus the partial failure the reply
+   names — a save is never reported complete while a step it needed failed. */
+const publishNote = (body, done) => (body.publishError ? t("staff.edit.updateFailed")
+  : [done, body.purgeError ? t("staff.edit.stalePages") : "", body.searchIndexError ? t("staff.edit.staleSearch") : ""].filter(Boolean).join(" "));
 
 function editSection(me) {
   const line = el("p", { textContent: me.waiting ? t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting }) : t("staff.edit.none") });
@@ -798,7 +806,9 @@ function editSection(me) {
     }
     problem.hidden = true;
     update.textContent = updateLine(r.body);
-    say(r.body.publishError || r.body.purgeError ? t("staff.edit.updateFailed") : t("staff.edit.refreshed"));
+    say(r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError ? t("staff.edit.updateFailed")
+      : r.body.searchIndexError ? t("staff.edit.refreshedSearch")
+      : t("staff.edit.refreshed"));
   });
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-edit-h", textContent: t("staff.edit.title") }),
@@ -965,7 +975,7 @@ function sectionsBox(me, changed) {
     }
     problem.hidden = true;
     confirm.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : done);
+    say(publishNote(r.body, done));
     published();
     changed();
     await load(focus);
@@ -1088,6 +1098,17 @@ function pagesSection(me, onData) {
     const r = await call("/api/staff/pages").catch(offline);
     if (!section.isConnected || r.status !== 200 || !now) return;
     now.version = r.body.version;
+    /* The refreshed record lands in place (Q-2557): the page objects the
+       cards already hold take the server's fields, and every other open
+       drawer is closed, so no drawer keeps stale fields to send under the
+       refreshed version. The drawer in use keeps its typing (Q-1408) and
+       reopens against the refreshed record. */
+    if (Array.isArray(r.body.pages) && Array.isArray(now.pages)) {
+      for (const fresh of r.body.pages) { const held = now.pages.find((x) => x.id === fresh.id); if (held && held !== fresh) Object.assign(held, fresh); }
+    }
+    for (const d of section.querySelectorAll(".staff-drawer")) {
+      if (!d.hidden && !(document.activeElement && d.contains(document.activeElement))) d.hidden = true;
+    }
   }
   /* Send one change; on success the list is drawn again from the server. Returns whether it saved. */
   async function send(button, change, done) {
@@ -1098,7 +1119,7 @@ function pagesSection(me, onData) {
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
     problem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : done);
+    say(publishNote(r.body, done));
     published();
     await load();
     return true;
@@ -1163,11 +1184,11 @@ function pagesSection(me, onData) {
     });
     return el("li", { className: "staff-form" },
       el("h3", {}, p.title, el("span", { className: `staff-chip ${STATE_CHIP[p.state]}`, textContent: t(`staff.pages.state.${p.state}`) })),
-      el("p", { textContent: p.path }), actions.length && el("div", { className: "staff-actions" }, ...actions),
+      el("p", { textContent: p.path }), actions.length ? el("div", { className: "staff-actions" }, ...actions) : null,
       /* The page's own actions stand on the card itself (Q-1409): they were
          inserted into the sections box's bar only when Sections was opened,
          so a card never opened that way carried none of them in the DOM. */
-      side.length && el("div", { className: "staff-actions" }, ...side), drawer);
+      side.length ? el("div", { className: "staff-actions" }, ...side) : null, drawer);
   }
 
   /* The menu, reordered here and saved once. Up and Down move an entry within its level; an entry taken off is listed
@@ -1347,7 +1368,7 @@ function settingsSection(me) {
     }
     if (r.status !== 200) { failed(r, settingsProblem); return; }
     settingsProblem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.settings.done"));
+    say(publishNote(r.body, t("staff.settings.done")));
     published();
     pagesChanged();
     await load();
@@ -1412,7 +1433,9 @@ function settingsSection(me) {
       const f = row.mood;
       let id = row.dataset.id || moodSlug(f.label.value);
       const base = id; let n = 2;
-      while (used.has(id)) id = `${base}_${n++}`;
+      /* The collision suffix is reserved before it is appended (Q-2557):
+         the shared limit is 40 characters however many collisions precede. */
+      while (used.has(id)) { const suffix = `_${n++}`; id = `${base.slice(0, 40 - suffix.length)}${suffix}`; }
       used.add(id);
       return { id, emoji: f.emoji.value.trim(), label: f.label.value.trim(), color: f.color.value,
         messages: f.messages.value.split("\n").map((x) => x.trim()).filter(Boolean) };
@@ -1457,9 +1480,9 @@ function settingsSection(me) {
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: moodSeen ? moodSeen.version : seen.version } }).catch(offline);
     undo();
     if (!section.isConnected) return false;
-    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) await load(); return false; }
+    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); if (now) moodSeen = { version: now.version, values: JSON.stringify(now.moodCheckin?.moods || []) }; } return false; }
     moodProblem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.mood.done"));
+    say(publishNote(r.body, t("staff.mood.done")));
     published();
     pagesChanged();
     await load();
@@ -1608,7 +1631,7 @@ function roomsSection() {
           : r.body.error === "room.photo" ? t("staff.rooms.error.photo") : t("staff.pages.error.failed"));
       }
       if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); return say2(words); }
-      say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.rooms.done"));
+      say(publishNote(r.body, t("staff.rooms.done")));
       published();
       pagesChanged();
       await load();
@@ -1854,7 +1877,7 @@ function eventsSection() {
       primary: primaryLabel.value.trim() || primaryHref.value.trim() ? { label: primaryLabel.value.trim(), href: primaryHref.value.trim(), ...(ev?.primary?.icon ? { icon: ev.primary.icon } : {}) } : null,
       links: moreLinks.read(), peopleTitle: peopleTitle.value.trim(), people: people.read(),
       highlights: hiTitle.value.trim() ? { title: hiTitle.value.trim(), body: lines(hiBody), items: hiItems.read(), photos: [his1.value, his2.value, ev?.highlights?.photos?.[2]].filter(Boolean) } : null,
-      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value, ps2.value, ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
+      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value, ev?.programme?.photos?.[1], ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
       gallery: gallerySelects.map((s) => s.value).filter(Boolean),
       place: place.value || null, directionsTitle: directionsTitle.value.trim() });
     let started = null, seenVersion = list.version, startedRecord = ev ? JSON.stringify(ev) : null;
@@ -1869,7 +1892,13 @@ function eventsSection() {
       undo();
       if (!section.isConnected) return;
       if (r.status === 409 && r.body.current) {
-        seenVersion = r.body.current;
+        /* The fresh version is adopted only when this event is not the one
+           that changed (Q-2557): adopting it over a changed record would
+           send this retained draft's stale fields under the new version
+           with no reconciliation. The conflict line stands either way, and
+           a draft whose own event changed is reconciled by reopening it. */
+        const fresh = Array.isArray(r.body.events) ? r.body.events.find((x) => x.id === ev?.id) : null;
+        if (!ev?.id || (fresh && JSON.stringify(fresh) === startedRecord)) seenVersion = r.body.current;
         if (Array.isArray(r.body.events)) { list = { ...list, version: r.body.current, events: r.body.events }; }
         say2(t("staff.events.conflict"));
         draw();
@@ -1889,7 +1918,7 @@ function eventsSection() {
         return say2(t("staff.pages.error.failed"));
       }
       if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); return say2(words); }
-      say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.events.done"));
+      say(publishNote(r.body, t("staff.events.done")));
       published();
       pagesChanged();
       const id = r.body.event || ev?.id;
@@ -1912,7 +1941,7 @@ function eventsSection() {
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events: [a, b], expected: list.version } }).catch(offline);
     if (!section.isConnected) return;
     if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); say(words); await load(); return; }
-    say(t("staff.events.done"));
+    say(publishNote(r.body, t("staff.events.done")));
     published();
     pagesChanged();
     await load();
@@ -2073,7 +2102,7 @@ function overviewSection(me, go, offered, bare) {
   const draw = () => {
     if (bare) { needs.replaceChildren(el("p", { className: "staff-note", textContent: t("staff.nothing") })); return; }
     const items = [];
-    if (me.publishError) items.push(["words", t("staff.edit.updateFailed")]);
+    if (me.publishError || me.purgeError || me.searchIndexError || me.sharedError || me.noteError) items.push(["words", t("staff.edit.updateFailed")]);
     const d = found.deliveries;
     if (d && !d.connect) items.push(["forms", t("staff.delivery.off")]);
     else if (d) {

@@ -285,4 +285,114 @@ await part("recommendation cycle context", async () => {
   }
 });
 
+await part("draft honesty and the send lock (Q-3263, Q-3264)", async () => {
+  const key = "programming-feedback";
+  const draftKey = `bss-form-draft:${key}`;
+  const texts = JSON.parse(fs.readFileSync(path.join(ROOT, "content/text.json"), "utf8")).text;
+  await freshServer(); useConnect(false);
+  await q("INSERT INTO form_state(form_key,state,changed_by) VALUES($1,'open','harness')", [key]);
+  const openPage = async (ctx) => {
+    const page = await ctx.newPage();
+    await page.route((u) => u.pathname === `/forms/${key}/`, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(' data-preview=""', "") });
+    });
+    await page.route(`**/api/forms/${key}/state`, (route) => route.fulfill({ json: { ok: true, state: "open" } }));
+    await page.goto(BASE + `/forms/${key}/`, { waitUntil: "networkidle" });
+    return page;
+  };
+  const draftState = (page) => page.evaluate((k) => ({
+    record: localStorage.getItem(k),
+    rowHidden: document.querySelector("[data-form-draft]")?.hidden ?? null,
+    status: document.querySelector("[data-form-status]")?.textContent || "",
+  }), draftKey);
+
+  /* A store that refuses the write: no draft row, and the status says the
+     answers could not be saved — never that they were. */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    try {
+      await ctx.addInitScript(() => {
+        const orig = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { if (String(k).startsWith("bss-form-draft:")) throw new DOMException("full", "QuotaExceededError"); return orig.call(this, k, v); };
+      });
+      const page = await openPage(ctx);
+      await page.locator('[name="category"][value="general"]').check();
+      await page.locator('[name="general_comment"]').fill("Fictional words the browser cannot keep.");
+      await page.waitForTimeout(250);
+      const s = await draftState(page);
+      check(s.record === null && s.rowHidden === true && s.status === texts["form.draft.saveFailed"].text,
+        "Q-3263: a refused draft write shows no saved note and says the answers couldn't be saved on this device");
+    } finally { await ctx.close(); }
+  }
+
+  /* A store that can neither remove the record nor overwrite it (the flag
+     rides in sessionStorage so the patch survives the reload): Clear says
+     so, the record stays, and the draft row stays with it. */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    try {
+      await ctx.addInitScript(() => {
+        const stuck = () => { try { return sessionStorage.getItem("bss-test-stuck") === "1"; } catch { return false; } };
+        const origSet = Storage.prototype.setItem, origRemove = Storage.prototype.removeItem;
+        Storage.prototype.setItem = function (k, v) { if (this === localStorage && stuck() && String(k).startsWith("bss-form-draft:")) throw new DOMException("full", "QuotaExceededError"); return origSet.call(this, k, v); };
+        Storage.prototype.removeItem = function (k) { if (this === localStorage && stuck() && String(k).startsWith("bss-form-draft:")) return; return origRemove.call(this, k); };
+      });
+      const page = await openPage(ctx);
+      await page.evaluate((k) => {
+        const def = JSON.parse(document.getElementById("form-def-programming-feedback").textContent);
+        localStorage.setItem(k, JSON.stringify({ version: def.version, savedAt: "2026-12-25T09:00:00.000Z", answers: { general_comment: "Fictional saved words." } }));
+        sessionStorage.setItem("bss-test-stuck", "1");
+      }, draftKey);
+      await page.reload({ waitUntil: "networkidle" });
+      const restored = await page.evaluate(() => document.querySelector('[name="general_comment"]')?.value);
+      check(restored === "Fictional saved words.", "Q-3263: a held draft restores its answers on the next visit");
+      await page.locator("[data-form-draft] button").click();
+      await page.waitForTimeout(250);
+      const s = await draftState(page);
+      check(s.record !== null && s.rowHidden === false && s.status === texts["form.draft.clearFailed"].text,
+        "Q-3263: a refused removal is announced, the record stays stored and the draft row stays");
+    } finally { await ctx.close(); }
+  }
+
+  /* The send lock: while a slowed send is in flight the form is inert; when
+     it fails the lock lifts with the answers intact, and a retry that lands
+     clears the draft for real. */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    try {
+      const page = await openPage(ctx);
+      let attempts = 0;
+      await page.route(`**/api/forms/${key}/submit`, async (route) => {
+        attempts++;
+        if (attempts === 1) { await sleep(1200); await route.fulfill({ status: 500, json: { ok: false, error: "server.boom" } }); return; }
+        const request = route.request();
+        const response = await handle(new Request(request.url(), { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json", accept: "application/json" }, body: request.postData() }), { ip: `192.0.2.${takeIpN()}` });
+        await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+      });
+      await page.locator('[name="category"][value="general"]').check();
+      await page.locator('[name="general_comment"]').fill("Fictional feedback sent under the lock.");
+      await page.locator("[data-submit]").click();
+      await page.waitForTimeout(400);
+      const during = await page.evaluate(() => {
+        const form = document.querySelector("form[data-form]");
+        return { inert: form.inert, busy: form.getAttribute("aria-busy"), status: document.querySelector("[data-form-status]")?.textContent || "" };
+      });
+      check(during.inert === true && during.busy === "true" && during.status === texts["form.sending"].text,
+        "Q-3264: while a send is in flight the form is inert and says it is sending");
+      await page.waitForFunction(() => !document.querySelector("form[data-form]")?.inert, null, { timeout: 5000 });
+      const after = await page.evaluate(() => ({
+        status: document.querySelector("[data-form-status]")?.textContent || "",
+        words: document.querySelector('[name="general_comment"]')?.value || "",
+      }));
+      check(after.status === texts["form.status.serverError"].text && after.words === "Fictional feedback sent under the lock.",
+        "Q-3264: a failed send unlocks at once, with the answers still in place");
+      await page.locator("[data-submit]").click();
+      await page.locator("[data-form-done]").waitFor();
+      const s = await draftState(page);
+      check(s.record === null, "Q-3263: a send that lands clears the draft, verified against the store");
+    } finally { await ctx.close(); }
+  }
+});
+
 finish(await closeAndTally("interact-forms"));

@@ -76,9 +76,17 @@ export function scheduleIndex(schedule) {
     const p = schedule.patterns[trip.pattern];
     const stops = nums(p.stops);
     const offsets = nums(p.offsets);
+    /* The feed's real stop_sequence for each visit, when the schedule carries it
+       (Q-3025): GTFS requires only that stop_sequence increase, so a feed may number
+       its stops in steps or from another base, and an invented index + 1 sequence
+       matches nothing in its Trip Updates. Schedules built before the sequence was
+       carried have no seqs and fall back to index + 1, as before. */
+    const seqs = p.seqs != null ? nums(p.seqs) : [];
     stops.forEach((stopIdx, i) => {
       const list = byStop.get(stopIdx) || [];
-      list.push({ trip: ti, sec: trip.start + offsets[i] });
+      /* The stop's sequence in its trip, as the feed numbers it: a trip that
+         visits one stop twice is told apart by sequence, not by stop alone (P19-32). */
+      list.push({ trip: ti, sec: trip.start + offsets[i], seq: seqs[i] ?? i + 1 });
       byStop.set(stopIdx, list);
     });
   });
@@ -109,7 +117,7 @@ export function activeServices(schedule, dateStr) {
  * from, so a row drawn from several merged stops can name its own stop. */
 export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null, routeName = null } = {}) {
   const byTrip = new Map();
-  if (rt) for (const tu of rt.tripUpdates || []) if (tu.tripId && !byTrip.has(tu.tripId)) byTrip.set(tu.tripId, tu);
+  if (rt) for (const tu of rt.tripUpdates || []) if (tu.tripId) { const list = byTrip.get(tu.tripId) || []; list.push(tu); byTrip.set(tu.tripId, list); }
   const today = chicagoDayOf(now);
   const out = new Map(stopIdxs.map((si) => [si, []]));
   const seen = new Set();
@@ -128,10 +136,20 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         if (routeName && route.name !== routeName && route.id !== routeName) continue;
         const schedMs = dayStart + e.sec * 1000;
         let ms = schedMs, live = false, delaySec = null, cancelled = false;
-        const tu = byTrip.get(trip.id);
+        /* The update that belongs to this service day (P19-31): an update naming a
+           start date applies only to that day's run of the trip; one naming none
+           applies as before. */
+        const serviceDay = date.replaceAll("-", "");
+        const tu = (byTrip.get(trip.id) || []).find((u) => !u.startDate || u.startDate === serviceDay);
         if (tu) {
           if (tu.relationship === 3) cancelled = true;
-          const stu = (tu.stops || []).find((s) => s.stopId === gtfsStopId);
+          /* The stop update for this visit (P19-32): matched first by the stop's
+             sequence in the trip — a trip visiting one stop twice has two updates
+             for it — and otherwise by stop id (Q-3025): the fallback is not limited
+             to updates carrying no sequence, because a live feed whose numbering
+             differs from the static pattern's must still land its update on the
+             stop it names rather than lose it. */
+          const stu = (tu.stops || []).find((s) => s.seq != null && s.seq === e.seq) || (tu.stops || []).find((s) => s.stopId === gtfsStopId);
           if (stu) {
             if (stu.relationship === 1) cancelled = true;
             const abs = stu.departureTime ?? stu.arrivalTime;
@@ -150,8 +168,10 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         const winMs = cancelled ? schedMs : ms;
         if (winMs < now - BEHIND_MS || winMs > now + AHEAD_MS) continue;
         if (!cancelled && ms < now - 60_000) continue;
-        /* A trip evaluated on both service days is one bus, not two. */
-        const key = `${trip.id}|${ms}`;
+        /* A trip evaluated on both service days is one bus, not two — at one stop:
+           the duplicate key names the stop too (P19-33), so the same bus leaving
+           two asked-for stops at one instant is a departure at each. */
+        const key = `${si}|${trip.id}|${ms}`;
         if (seen.has(key)) continue;
         seen.add(key);
         out.get(si).push({

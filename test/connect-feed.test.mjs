@@ -9,7 +9,7 @@ import { build, ROOT, loadContent, unnamedLines } from "../ops/build.mjs";
 import { TEAM_PATH, teamProblems } from "../src/render/team.mjs";
 import { feedConfig, feedConfigGaps, feedRuleProblems, mapEvents, mapResources, mapTeam, mapWall, readConnectFeed, readFeedRules, roomFor } from "../ops/connect-feed.mjs";
 import { BLOCKS } from "../src/render/registry.mjs";
-import { rowsBetween } from "../src/render/events.mjs";
+import { rowsBetween, breakState } from "../src/render/events.mjs";
 import { makeContext } from "../src/render/context.mjs";
 
 const RULES = { ...readFeedRules(ROOT), exports: { team: false, wall: false } };
@@ -241,6 +241,14 @@ test("a weekly id that cannot be a calendar file name is left out, never written
   const icsFiles = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".ics")).map((e) => path.relative(out, path.join(e.parentPath ?? e.path, e.name)).split(path.sep).join("/"));
   assert.ok(icsFiles.length > 0, "the valid weekly group's calendar file is still built");
   assert.ok(icsFiles.every((f) => f.startsWith("calendar/")), `every calendar file stays in the calendar folder: ${icsFiles.join(", ")}`);
+});
+
+test("Q-2678: a weekly id whose prefixed identity would exceed the calendar route's 120 characters is left out", () => {
+  const wk = (id) => ({ id, title: "Example directorate", weekday: 1, start: "17:00", end: "18:00", room: "", from: null, until: null, skip: [] });
+  const { events, dropped } = mapEvents({ weekly: [wk("x".repeat(105)), wk("y".repeat(106)), wk("z".repeat(112))], events: [] }, RULES);
+  assert.deepEqual(events.recurring.map((r) => r.id), [`connect-weekly-${"x".repeat(105)}`], "105 characters plus the 15-character prefix fits the route exactly");
+  assert.equal(events.recurring[0].id.length, 120);
+  assert.equal(dropped.length, 2, "106- and 112-character weekly ids are left out");
 });
 
 test("resources keep Connect's list and never who approved it", () => {
@@ -629,6 +637,16 @@ test("during a break the timetable shows the break and the day sessions start ag
   assert.ok(out.includes("Example break"), "the panel names the break in the group's own words");
   assert.ok(out.includes("Monday, November 2"), "and the first session day after it");
   assert.ok(!out.includes(TEXT["schedule.none"]), "the generic empty words are not used");
+});
+
+test("Q-2567: breakState searches each entry from the end of its own break, not the latest break's end", () => {
+  const src = { recurring: [
+    { id: "mon", weekday: 1, breaks: [{ from: "2026-12-07", until: "2026-12-20", label: "Short break" }] },
+    { id: "wed", weekday: 3, breaks: [{ from: "2026-11-30", until: "2027-01-10", label: "Long break" }] },
+  ] };
+  const st = breakState(src, "2026-12-15");
+  assert.equal(st.label, "Long break", "the named break is still the earliest-starting one covering today");
+  assert.equal(st.back, "2026-12-21", "the Monday entry's first session after its own break (Monday 21 December), not a date after the Wednesday entry's longer break");
 });
 
 test("a break with no label uses the site's words, and before the break the week is ordinary", () => {

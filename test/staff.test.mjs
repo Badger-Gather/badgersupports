@@ -1218,7 +1218,7 @@ test("a save whose revision cannot be written is kept and says so, and Refresh n
   } finally { console.error = was; }
 });
 
-test("Refresh now: editors and publishers only, from this site, JSON, bounded, and it clears only the pages and the feeds", async () => {
+test("Refresh now: editors and publishers only, from this site, JSON, bounded, and it clears the pages, the feeds and the Resources data", async () => {
   await freshServer();
   const cleared = [];
   usePurger(async (tags) => { cleared.push(...tags); });
@@ -1240,7 +1240,7 @@ test("Refresh now: editors and publishers only, from this site, JSON, bounded, a
     const ok = await refresh(editor.cookie);
     assert.equal(ok.status, 200);
     assert.equal(ok.headers.get("cache-control"), "no-store");
-    assert.deepEqual(cleared, ["page", "events"]);
+    assert.deepEqual(cleared, ["page", "events", "resources-data"]);
     const first = await noteGet("events-forgotten");
     assert.ok(first?.token, "item 9 (b): it leaves a note every running copy reads before using Connect's list it holds");
     assert.equal((await refresh(publisher.cookie)).status, 429, "one a minute for the whole site");

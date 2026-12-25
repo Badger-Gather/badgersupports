@@ -40,16 +40,33 @@ let persistedJson = null;
    oneCatalogue shape in live-content.mjs): concurrent draws after the window expires
    start a single read, and its result lands once, in read order. */
 let inFlight = null;
-export function forgetAlumni() { held = null; inFlight = null; }
+/* A read's generation: forgetAlumni (the Refresh path, through forgetShared in
+   live-content.mjs) bumps it, so a read that was in flight across a refresh is
+   discarded on landing — neither held nor persisted — instead of putting back what
+   the refresh cleared (P19-12). */
+let readGen = 0;
+/* The last read's outcome when it carried no record to hold: an empty answer
+   (nothing published yet) or a failure. Those outcomes are held for the same
+   window as a record (P19-41), so a draw inside the window does not ask Connect —
+   and wake its database — again on every turn for an answer that cannot have
+   changed the page. */
+let heldResult = null;
+export function forgetAlumni() { held = null; inFlight = null; heldResult = null; readGen++; }
 
 async function readNow(cfg) {
+  const gen = readGen;
   try {
     const record = cfg ? await fromConnect(cfg) : await noteGet("public-alumni-history");
-    if (!record) return { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
+    if (!record) {
+      const result = { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
+      if (cfg && gen === readGen) heldResult = { result, at: Date.now() };
+      return result;
+    }
     /* Validate before anything is stored or held: an invalid reply is neither written
        to the publication store nor kept in memory, so no later draw can be served —
        or throw on — a record that never passed publicHistory. */
     const result = settled(record);
+    if (gen !== readGen) return result; // superseded by a refresh while reading: serve this draw, keep nothing
     // Storage failure must not turn a successful public read into an unavailable service.
     // The kept copy is rewritten only when it changed.
     if (cfg) {
@@ -57,20 +74,24 @@ async function readNow(cfg) {
       if (json !== persistedJson) {
         try { await noteSet("public-alumni-history", record); persistedJson = json; } catch { /* not persisted: a later read retries the write */ }
       }
+      if (gen !== readGen) return result;
       held = { record, at: Date.now() };
+      heldResult = { result, at: Date.now() };
     } else {
       held = { recordJson: JSON.stringify(record), record };
     }
     return result;
   } catch (e) {
     console.error(`public content: alumni history could not be read (${e.code || "error"})`);
+    let result = { value: emptyHistory(), state: "unavailable", stale: true, unavailable: true };
     if (cfg) {
       try {
         const kept = await noteGet("public-alumni-history");
-        if (kept) return { ...settled(kept), stale: true };
+        if (kept) result = { ...settled(kept), stale: true };
       } catch { /* no kept copy could be read: the unavailable state below stands */ }
     }
-    return { value: emptyHistory(), state: "unavailable", stale: true, unavailable: true };
+    if (cfg && gen === readGen) heldResult = { result, at: Date.now() };
+    return result;
   }
 }
 
@@ -78,6 +99,7 @@ export async function alumniNow(config) {
   if (config?.enabled !== true) return { value: emptyHistory(), state: "disabled", stale: false, unavailable: false };
   const cfg = serviceConfigNow();
   if (cfg && held?.record && Date.now() - held.at < FRESH_MS) return settled(held.record);
+  if (cfg && heldResult && Date.now() - heldResult.at < FRESH_MS) return heldResult.result;
   if (inFlight) return inFlight;
   const promise = readNow(cfg);
   inFlight = promise;

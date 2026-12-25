@@ -340,10 +340,14 @@ one ease-out curve).
 
 Every move that happens once ends within a second (SPILL's lesson); the hero's drift is the one loop.
 
-- **Icon presses**: most icons are still. The arrows, the tick, and a plain pop on the close, sliders,
-  pencil, play and pause buttons still move — only when the pointer is over the icon itself, its own
-  control is pressed, or keyboard focus reaches its control; pointing at a link or pressing it anywhere
-  else plays nothing (`docs/DECISIONS.md`, 12 November 2026).
+- **Icon presses**: every icon kind that has a move keeps it — the arrows, the tick, a plain pop on the
+  close, sliders, pencil, play and pause buttons, and the moves for the external-link arrow, pin, envelope,
+  calendar, speech bubbles, scissors, bulb and more in `src/styles/motion.css`. What is narrowed is the
+  trigger: a move plays only when the pointer is over the icon itself, its own control is pressed, or
+  keyboard focus reaches its control, and a move also plays once when the icon first comes into view;
+  pointing at a link or pressing it anywhere else plays nothing (`docs/DECISIONS.md`, the two
+  12 November 2026 entries — the second, correcting the first the same day, withdrew the "most icons
+  are still" narrowing).
   `src/client/site.js` adds `.i-press` and removes it when the move ends. The moves are in `src/styles/motion.css`.
 - **Hello once**: the hero's circles arrive with a small bounce, the "you" fades in, and the big button's hand waves
   once, a beat after the page opens.

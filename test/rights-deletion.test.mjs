@@ -124,6 +124,34 @@ test("T14-MF10 / DS-19: a claimed delivery makes the deletion wait; when it land
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0, "the site's own copies are purged");
 });
 
+test("P19-51: a delivery attempted but never recorded sent makes the deletion wait for a person, with the reference kept as unknown", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  /* The worker tried, and the attempt was recorded as a failure: the copy may or may not
+   * have reached Connect — a timeout after acceptance records the same failure as a
+   * refusal — so absence of a 'sent' row must not be read as proof nothing left. */
+  await q("UPDATE outbox SET state = 'failed', attempts = 1 WHERE submission_id = $1 AND kind = 'connect.ingest'", [sub.id]);
+  const del = await file("deletion", "avery@example.org");
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "needs-person", "an unknown-outcome delivery is a person's work, not a completed erasure");
+  assert.deepEqual(done.outcome.deliveredRefs, [], "nothing is claimed delivered");
+  assert.deepEqual(done.outcome.unknownRefs, [sub.ref], "the reference is kept as unknown-outcome for the person to check");
+  assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0, "the site's own copies are still purged");
+});
+
+test("P19-51: a delivery never attempted does not hold a deletion", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  const row = await one("SELECT state, attempts FROM outbox WHERE submission_id = $1 AND kind = 'connect.ingest'", [sub.id]);
+  assert.equal(row.attempts, 0, "the seeded ingest row was never attempted");
+  const del = await file("deletion", "avery@example.org");
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "done", "a copy that never left this site is purged with its submission");
+  assert.equal(done.outcome.purged, 1);
+});
+
 test("T14-MF10 / DS-19: no delivery can be interposed between the delivered snapshot and the purge", async () => {
   const db = await freshServer();
   useConnect(null);
@@ -166,6 +194,31 @@ test("T14-MF9 / DS-20: if the outcome update fails, the purge rolls back with it
   assert.equal(done.state, "needs-person", "the retry still finds the delivered copy and waits for a person");
   assert.deepEqual(done.outcome.deliveredRefs, [sub.ref]);
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0);
+});
+
+test("P19-3: the access copy is assembled under the address lock, inside the transaction that queues it", async () => {
+  const db = await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  const acc = await file("access", "avery@example.org");
+  /* Interpose the way a deletion purge landing mid-assembly would: the moment the copy's
+   * submissions read happens outside a transaction, purge the submission directly. On
+   * PGlite's single connection a purge cannot run inside another transaction's lock, so
+   * an interposition that can only fire outside the transaction is the faithful shape of
+   * the race: before the fix the assembly stood outside, the interposition fired, and a
+   * copy of just-erased records was queued after the deletion. */
+  let fired = false;
+  wrapAdapter(db, { onQuery: async ({ text, inTx }) => {
+    if (fired || inTx || !text.includes("jsonb_each_text")) return;
+    fired = true;
+    await db.query("DELETE FROM submissions WHERE id = $1", [sub.id]);
+  } });
+  const done = await processRequest(acc.id, { origin: ORIGIN });
+  assert.equal(fired, false, "the copy's reads happen inside the access transaction, under the address lock");
+  assert.equal(done.state, "done");
+  const copy = await copyRow("avery@example.org");
+  assert.ok(copy, "the copy is still queued");
+  assert.match(copy.payload.text, /First workshop/, "the copy carries the answers it was assembled from");
 });
 
 test("T14-MF9 / DS-20: two processors running the same deletion at once land one outcome and one notice", async () => {

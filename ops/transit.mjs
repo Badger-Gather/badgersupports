@@ -179,7 +179,7 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     if (!t || !stopIdx.has(stop)) continue;
     const sec = gtfsSeconds(dep);
     if (sec == null) continue;
-    t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec };
+    t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec, seq: Number(seq) || 0 };
   }
   for (const t of trips.values()) t.times = t.times.filter(Boolean);
 
@@ -194,12 +194,16 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     if (t.times.length < 2) continue;
     const start = t.times[0].sec;
     const offsets = t.times.map((x) => x.sec - start);
-    const key = [t.route, t.dir, t.headsign, t.times.map((x) => x.stop).join("."), offsets.join(".")].join("|");
+    /* The pattern key and the pattern itself carry the feed's real stop_sequence
+       values (Q-3025): two trips whose stops and offsets agree but whose sequence
+       numbering differs are different patterns, and the live merge matches Trip
+       Updates by those sequences, so inventing them at merge time loses updates. */
+    const key = [t.route, t.dir, t.headsign, t.times.map((x) => x.stop).join("."), offsets.join("."), t.times.map((x) => x.seq).join(".")].join("|");
     let pi = patternIdx.get(key);
     if (pi == null) {
       pi = patterns.length;
       patternIdx.set(key, pi);
-      patterns.push({ route: t.route, dir: t.dir, headsign: headsignIdx(t.headsign), stops: t.times.map((x) => x.stop), offsets, shape: t.shape });
+      patterns.push({ route: t.route, dir: t.dir, headsign: headsignIdx(t.headsign), stops: t.times.map((x) => x.stop), offsets, seqs: t.times.map((x) => x.seq), shape: t.shape });
     }
     tripRows.push({ id: t.id, pattern: pi, service: t.service, start });
   }
@@ -301,7 +305,7 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
        repository's privacy scan reads three bare number runs in a row as a phone
        number, and a timetable's stop indexes and offsets are exactly that. The
        function's index splits them back (netlify/lib/transit-live.mjs). */
-    patterns: patterns.map((p) => ({ route: p.route, dir: p.dir, headsign: p.headsign, stops: p.stops.join("/"), offsets: p.offsets.join("/") })),
+    patterns: patterns.map((p) => ({ route: p.route, dir: p.dir, headsign: p.headsign, stops: p.stops.join("/"), offsets: p.offsets.join("/"), seqs: p.seqs.join("/") })),
     trips: tripRows.filter((t) => t.service >= 0),
   };
   /* Patterns name their route by id in the schedule; the function's index turns

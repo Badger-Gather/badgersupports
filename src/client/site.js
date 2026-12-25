@@ -201,6 +201,10 @@ if (signinLink && signinPop && typeof signinPop.showModal === "function") {
   let timer = null;
   const callOff = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
   signinLink.addEventListener("click", (e) => {
+    /* A press another control claimed, or a changed press (a modifier key, a
+       button other than the main one), is left to the browser (P18-23), as
+       the Alumni handler below already leaves it. */
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (signinPop.open) return;
     signinPop.showModal();
@@ -265,6 +269,7 @@ const asmLink = document.querySelector("[data-asm-open]");
 const asmPopEl = document.querySelector("[data-asm-pop]");
 if (asmLink && asmPopEl && typeof asmPopEl.showModal === "function") {
   asmLink.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (asmPopEl.open) return;
     asmPopEl.showModal();

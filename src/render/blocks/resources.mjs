@@ -93,7 +93,9 @@ function buttonLabel(action, ctx) {
 }
 
 /* Additional Details, as Connect builds it: no fact twice. A line is left out when, with case,
-   punctuation and a leading "Label:" removed, it repeats or begins one already shown. Two of
+   punctuation and a leading "Label:" removed, it repeats one already shown or adds nothing to
+   one (it is only the beginning of one already shown). A line that begins with one already
+   shown and then says more is kept: the added words are new information. Two of
    Connect's rows stay out for the same reason (Explore redesign, 15 Nov 2026): the phone
    number already stands on the card as its footnote, and the cost note repeats the card's
    cost tag or restates it — the details hold what the card does not already say. */
@@ -102,7 +104,7 @@ function details(r, ctx) {
   const norm = (s) => String(s || "").toLowerCase().replace(/^[a-z][a-z ]{0,18}:\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
   const fresh = (s) => {
     const n = norm(s);
-    if (!n || seen.some((x) => n === x || n.startsWith(x) || x.startsWith(n))) return false;
+    if (!n || seen.some((x) => n === x || x.startsWith(n))) return false;
     seen.push(n);
     return true;
   };

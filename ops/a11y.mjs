@@ -209,11 +209,12 @@ for (const p of withEvents) {
   const rows = await page.evaluate(() => [...document.querySelectorAll("[data-bus-row]")].map((row) => {
     const input = row.querySelector("[data-bus-address]");
     const label = row.querySelector("label");
-    return { words: label?.textContent?.trim(), id: input?.id || "", for: label?.htmlFor || "" };
+    return { words: label?.textContent?.trim(), id: input?.id || "", for: label?.htmlFor || "", control: !!label && label.control === input };
   }));
-  const unlabelled = rows.filter((r) => !r.id || r.for !== r.id);
-  (rows.length === 4 && !unlabelled.length ? pass : fail)(
-    `bus routes: every address row is labelled after adding rows — ${rows.map((r) => `"${r.words}" (id "${r.id}", label for "${r.for}")`).join(", ")}${unlabelled.length ? `; unlabelled: ${unlabelled.map((r) => `"${r.words}"`).join(", ")}` : ""}`);
+  const unlabelled = rows.filter((r) => !r.id || r.for !== r.id || !r.control);
+  const duplicated = rows.filter((r, idx) => r.id && rows.findIndex((x) => x.id === r.id) !== idx);
+  (rows.length === 4 && !unlabelled.length && !duplicated.length ? pass : fail)(
+    `bus routes: every address row is labelled after adding rows — ${rows.map((r) => `"${r.words}" (id "${r.id}", label for "${r.for}")`).join(", ")}${unlabelled.length ? `; unlabelled: ${unlabelled.map((r) => `"${r.words}"`).join(", ")}` : ""}${duplicated.length ? `; duplicate ids: ${duplicated.map((r) => `"${r.id}"`).join(", ")}` : ""}`);
   await page.locator("[data-bus-row]").nth(1).locator("[data-bus-remove]").focus();
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelectorAll("[data-bus-row]").length === 3);
@@ -267,8 +268,9 @@ for (const p of withEvents) {
       // folder (ops/build.mjs, staff-client): the application serves those
       // modules only behind a staff session, so this unauthenticated
       // listener never serves them.
-      if (p === "/_server" || p.startsWith("/_server/")) { res.writeHead(404); res.end(); return; }
-      const file = path.join(out, p.endsWith("/") || !path.extname(p) ? path.join(p, "index.html") : p);
+      const norm = path.posix.normalize(p);
+      if (norm === "/_server" || norm.startsWith("/_server/")) { res.writeHead(404); res.end(); return; }
+      const file = path.join(out, norm.endsWith("/") || !path.extname(norm) ? path.join(norm, "index.html") : norm);
       if (!(file === out || file.startsWith(out + path.sep)) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
       res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
       fs.createReadStream(file).pipe(res);

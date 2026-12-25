@@ -77,6 +77,22 @@ test("trips on one pattern collapse; a different timing is its own pattern", () 
   assert.deepEqual(starts, [28800, 32400], "both trips ride the pattern at their own starts");
 });
 
+test("Q-3025: the schedule pattern carries the feed's real stop_sequence values", () => {
+  const stepped = buildTransitData({
+    stopsTxt, routesTxt, tripsTxt, shapesTxt, calendarTxt, calendarDatesTxt, feedInfoTxt,
+    stopTimesTxt: [
+      "trip_id,arrival_time,departure_time,stop_id,stop_sequence",
+      "t1,08:00:00,08:00:00,a1,10", "t1,08:05:00,08:05:00,a2,20", "t1,08:09:00,08:09:00,a3,30",
+      "t2,09:00:00,09:00:00,a1,10", "t2,09:05:00,09:05:00,a2,20", "t2,09:09:00,09:09:00,a3,30",
+      "t4,11:00:00,11:00:00,b1,5", "t4,11:06:00,11:06:00,a2,15",
+    ].join("\n"),
+    panels: [{ id: "mid", label: "Alpha Mid", stops: ["a2"] }],
+  });
+  const seqs = stepped.schedule.patterns.map((p) => p.seqs).sort();
+  assert.ok(seqs.includes("10/20/30"), `the stepped numbering is preserved, not renumbered from 1 (got ${seqs.join(", ")})`);
+  assert.ok(seqs.includes("5/15"), "a pattern numbered from another base keeps its base");
+});
+
 test("services carry their week and their dated exceptions", () => {
   const wd = schedule.services.find((s) => s.id === "wd");
   assert.deepEqual(wd.days, [1, 1, 1, 1, 1, 0, 0]);

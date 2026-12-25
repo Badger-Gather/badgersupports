@@ -73,7 +73,8 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
   /* The window, with the real clock: an event is in when it intersects the window's days
    * and has not yet ended. Tonight also asks that it run at or across 5 PM and not be an
    * all-day listing. This Weekend is the coming Saturday and Sunday — or, on the weekend
-   * itself, today through Sunday. */
+   * itself, today through Sunday: on Sunday that is Sunday alone, so a Saturday-only
+   * event is not carried into it (Q-2546). */
   function inWindow(e) {
     const w = state.window;
     if (!w || w === "all") return true;
@@ -93,7 +94,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     if (w === "weekend") {
       const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
       const add = (n) => { const x = new Date(`${today}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-      const days = dow === 0 ? [add(-1), today] : dow === 6 ? [today, add(1)] : [add(6 - dow), add(7 - dow)];
+      const days = dow === 0 ? [today] : dow === 6 ? [today, add(1)] : [add(6 - dow), add(7 - dow)];
       return days.some(intersects);
     }
     return true;
@@ -104,8 +105,10 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
   }
   function matches(e) {
     if (!inWindow(e)) return false;
-    const day = dayOf(e.start);
-    if (from.value && day < from.value) return false;
+    /* The typed range meets the event's whole span, not just its first day: a
+       multi-day event is in the range on every day it runs (Q-1402). */
+    const day = dayOf(e.start), lastDay = dayOf(e.end || e.start);
+    if (from.value && lastDay < from.value) return false;
     if (to.value && day > to.value) return false;
     if (cat.value && !e.categories.includes(cat.value)) return false;
     if (src.value && !e.sources.some((s) => s.source === src.value)) return false;
@@ -124,6 +127,11 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
   const filtered = () => data.events.filter(matches);
 
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  /* A source's address comes from the events feed, so it becomes a link only when
+     it is a web address; anything else the feed carries is not a link (Q-1402). */
+  const webAddress = (u) => {
+    try { const p = new URL(u); return p.protocol === "http:" || p.protocol === "https:" ? u : null; } catch { return null; }
+  };
   function card(e) {
     const li = el("li", `cecard${e.badger ? " is-badger" : ""}`);
     const date = el("div", "cecard-date"); date.setAttribute("aria-hidden", "true");
@@ -135,7 +143,8 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     const body = el("div", "cecard-body");
     const h = el("h3");
     const first = e.sources[0];
-    if (first?.url) { const a = el("a", null, e.title); a.href = first.url; h.append(a); } else h.textContent = e.title;
+    const firstUrl = first?.url ? webAddress(first.url) : null;
+    if (firstUrl) { const a = el("a", null, e.title); a.href = firstUrl; h.append(a); } else h.textContent = e.title;
     body.append(h);
     if (e.badger) body.append(el("p", "cecard-program", t("explore.events.program")));
     const multi = !e.allDay && !!e.end && dayOf(e.end) > dayOf(e.start);
@@ -151,7 +160,8 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     e.sources.forEach((s, i) => {
       if (i) source.append(document.createTextNode(" · "));
       source.append(document.createTextNode(t("explore.events.sourceLine", { name: s.name })));
-      if (s.url) { const a = el("a", null, t("explore.events.official")); a.href = s.url; source.append(document.createTextNode(" — "), a); }
+      const sUrl = s.url ? webAddress(s.url) : null;
+      if (sUrl) { const a = el("a", null, t("explore.events.official")); a.href = sUrl; source.append(document.createTextNode(" — "), a); }
     });
     body.append(source);
     li.append(date, body);
@@ -163,11 +173,18 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     const base = state.month ? new Date(`${state.month}-15T12:00:00Z`) : new Date();
     const first = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), 1));
     const head = el("div", "cecal-head");
-    const title = el("h3", "cecal-title", monthLong.format(first));
+    /* The heading names the month the grid shows: it is read from the grid's own
+       month at midday UTC, not from the first's midnight — midnight UTC on the 1st
+       is still the previous month in Chicago, and monthLong reads in Chicago time,
+       so the heading named the month before the grid's (Q-1402). */
+    const title = el("h3", "cecal-title", monthLong.format(new Date(`${first.toISOString().slice(0, 7)}-15T12:00:00Z`)));
     const prev = el("button", "cecal-nav", t("explore.events.prevMonth")); prev.type = "button";
     const next = el("button", "cecal-nav", t("explore.events.nextMonth")); next.type = "button";
-    prev.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); render(); });
-    next.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1)).toISOString().slice(0, 7); render(); });
+    /* render() rebuilds the calendar, button included: focus goes to the
+       replacement button of the same name, or the reader is left nowhere
+       (Q-2546). */
+    prev.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); render(); cal.querySelectorAll(".cecal-nav")[0]?.focus(); });
+    next.addEventListener("click", () => { state.month = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1)).toISOString().slice(0, 7); render(); cal.querySelectorAll(".cecal-nav")[1]?.focus(); });
     head.append(prev, title, next);
     cal.append(head);
     const grid = el("div", "cecal-grid");

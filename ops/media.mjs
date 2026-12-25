@@ -114,7 +114,14 @@ async function encodeItem(item, buf, outDir, files, log, cacheDir = CACHE) {
         if (ext === "avif") img = img.avif({ quality: QUALITY.avif, effort: 4, tune: "ssim" });
         if (ext === "webp") img = img.webp({ quality: QUALITY.webp });
         if (ext === "jpg") img = img.flatten({ background: "#FAF7F2" }).jpeg({ quality: QUALITY.jpg, mozjpeg: true, progressive: true });
-        await img.toFile(cached);
+        const tmp = `${cached}.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
+        try {
+          await img.toFile(tmp);
+          fs.renameSync(tmp, cached);
+        } catch (e) {
+          fs.rmSync(tmp, { force: true });
+          throw e;
+        }
         encoded++;
         log(`encoded ${name}`);
       }

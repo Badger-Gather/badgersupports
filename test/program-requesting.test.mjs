@@ -300,6 +300,28 @@ test("switching a program off clears the search-index tag and rebuilds the index
   assert.ok(purged().slice(before).includes("search-index"), "the cached search index is cleared when a program goes off");
 });
 
+test("P19-27/28/29: Refresh invalidates the held catalogues before rebuilding the index, reports a failed invalidation, and clears the Resources data tag", async () => {
+  const src = fs.readFileSync(new URL("../netlify/lib/router.mjs", import.meta.url), "utf8");
+  const route = src.slice(src.indexOf("async function refreshRoute"), src.indexOf("const editsPages"));
+  assert.ok(route.indexOf("forgetSharedEverywhere") > -1 && route.indexOf("forgetSharedEverywhere") < route.indexOf("refreshSearchIndex"), "the catalogues are forgotten before the index rebuild reads them");
+  assert.match(route, /\["page", "events", "resources-data"\]/, "the Resources data tag is cleared with the page tags");
+  await given();
+  const cookie = await staffSession(["site.edit"]);
+  const was = console.error; console.error = () => {};
+  try {
+    const before = purged().length;
+    const ok = await (await handle(post("/api/staff/refresh", {}, { headers: { cookie } }), { ip: "203.0.113.1" })).json();
+    assert.equal(ok.sharedError, undefined);
+    assert.ok(purged().slice(before).includes("resources-data"), "a completed refresh clears the Resources data tag");
+    await q("DELETE FROM rate_limits");
+    const base = memoryStore();
+    useStore({ kind: "forget-flaky", get: (k) => base.get(k), set: (k, v) => (k === "notes/public-content-forgotten" ? Promise.reject(Object.assign(new Error("note down"), { code: "note.unavailable" })) : base.set(k, v)) });
+    const r = await (await handle(post("/api/staff/refresh", {}, { headers: { cookie } }), { ip: "203.0.113.1" })).json();
+    assert.equal(r.sharedError, "note.unavailable", "a failed catalogue invalidation is reported in the reply");
+    assert.equal(await noteGet("last-refresh"), null, "and the refresh is not recorded as completed");
+  } finally { console.error = was; }
+});
+
 test("Refresh now records last-refresh only after a completed refresh, and a failed note write is reported (Q-1486, T14-7)", async () => {
   await given();
   const cookie = await staffSession(["site.edit"]);

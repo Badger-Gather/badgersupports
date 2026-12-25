@@ -9,7 +9,7 @@ import { freshServer, ORIGIN } from "./helpers.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { many, one, q } from "../netlify/lib/db.mjs";
 import { useStore, memoryStore } from "../netlify/lib/published.mjs";
-import { deliverRightsMail, exchange, processRequest, processPendingRights } from "../netlify/lib/rights.mjs";
+import { deliverRightsMail, exchange, processRequest, processPendingRights, completeRequest } from "../netlify/lib/rights.mjs";
 
 const sha256 = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 const b64u = (buf) => Buffer.from(buf).toString("base64url");
@@ -140,6 +140,60 @@ test("T14-38: a swap link is not spent when the swap it authorises fails, and th
   assert.equal(done.state, "done");
 });
 
+test("P19-25: a swap whose completion fails leaves the records under the old address, and the retry changes them once", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seedSubmission();
+  const req = await seedRequest({ kind: "correction", outcome: { swap: "awaiting", newAddress: "avery.new@example.org" } });
+  const raw = b64u(crypto.randomBytes(24));
+  await q("INSERT INTO rights_tokens (token_hash, purpose, address, request_id, expires_at) VALUES ($1, 'swap', $2, $3, now() + interval '1 day')",
+    [sha256(raw), "avery.new@example.org", req.id]);
+  await q(`CREATE OR REPLACE FUNCTION q1485_fail_req2() RETURNS trigger AS $fn$ BEGIN RAISE EXCEPTION 'injected swap completion failure'; END; $fn$ LANGUAGE plpgsql`);
+  await q(`CREATE TRIGGER q1485_fail_req2 BEFORE UPDATE ON rights_requests FOR EACH ROW EXECUTE FUNCTION q1485_fail_req2()`);
+  await assert.rejects(() => exchange(raw, { origin: ORIGIN }), /injected swap completion failure/);
+  const mid = (await one("SELECT answers FROM submissions WHERE id = $1", [sub.id])).answers;
+  assert.equal(mid.email, "avery@example.org", "the address change rolled back with the failed completion");
+  await q("DROP TRIGGER q1485_fail_req2 ON rights_requests");
+  const out = await exchange(raw, { origin: ORIGIN });
+  assert.equal(out?.kind, "swap");
+  const after = await one("SELECT answers FROM submissions WHERE id = $1", [sub.id]);
+  assert.equal(after.answers.email, "avery.new@example.org");
+  const done = await one("SELECT state, outcome FROM rights_requests WHERE id = $1", [req.id]);
+  assert.equal(done.state, "done");
+  assert.equal(done.outcome.changed, 1, "the retry records the change it actually made, not zero");
+});
+
+test("P19-52: a swap leaves a record an earlier correction already moved, and does not count it", async () => {
+  await freshServer();
+  useConnect(null);
+  const moved = await seedSubmission();
+  const kept = await seedSubmission();
+  const req = await seedRequest({ kind: "correction", outcome: { swap: "awaiting", newAddress: "avery.new@example.org" } });
+  /* An earlier correction for the same address lands first on one record. */
+  await q("UPDATE submissions SET answers = jsonb_set(answers, '{email}', '\"avery.other@example.org\"') WHERE id = $1", [moved.id]);
+  const raw = b64u(crypto.randomBytes(24));
+  await q("INSERT INTO rights_tokens (token_hash, purpose, address, request_id, expires_at) VALUES ($1, 'swap', $2, $3, now() + interval '1 day')",
+    [sha256(raw), "avery.new@example.org", req.id]);
+  const out = await exchange(raw, { origin: ORIGIN });
+  assert.equal(out?.kind, "swap");
+  const movedAfter = (await one("SELECT answers FROM submissions WHERE id = $1", [moved.id])).answers;
+  assert.equal(movedAfter.email, "avery.other@example.org", "the earlier correction's address stands");
+  const keptAfter = (await one("SELECT answers FROM submissions WHERE id = $1", [kept.id])).answers;
+  assert.equal(keptAfter.email, "avery.new@example.org", "the record still carrying the old address is corrected");
+  const done = await one("SELECT outcome FROM rights_requests WHERE id = $1", [req.id]);
+  assert.equal(done.outcome.changed, 1, "only the record this swap actually changed is counted");
+  /* The committing update itself carries the ownership predicate, so a record whose
+   * address moves between this swap's read and its write is left alone, not overwritten
+   * back — the race a sequential test cannot interleave on one connection. */
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const src = fs.readFileSync(path.join(root, "netlify/lib/rights.mjs"), "utf8");
+  const swapFn = src.slice(src.indexOf("async function applySwap"), src.indexOf("/* The backstop pass"));
+  assert.match(swapFn, /UPDATE submissions SET answers = \$2::jsonb WHERE id = \$1\s+AND EXISTS \(SELECT 1 FROM jsonb_each_text\(answers\) e WHERE e\.key = ANY\(\$3::text\[\]\) AND lower\(e\.value\) = \$4\)/, "the swap's update re-checks that the record still carries the original address");
+});
+
 test("T14-38: a verify link is not spent when creating its session fails, and the retry succeeds", async () => {
   await freshServer();
   useConnect(null);
@@ -205,4 +259,49 @@ test("T14-40: finishing a request clears the address from its free-text fields a
   assert.ok(!String(after.details || "").includes("avery@example.org"), "the person's own words no longer hold the address");
   assert.ok(!String(after.notice_custom || "").includes("avery@example.org"), "the director's notice words no longer hold the address");
   assert.equal(after.outcome.newAddress, undefined, "the outcome's new address is still removed, as before");
+});
+
+test("P19-4: a director's completion queues its notice in the same transaction as the completion", async () => {
+  await freshServer();
+  useConnect(null);
+  const req = await seedRequest({ kind: "deletion", state: "needs-person" });
+  /* Inject a failure into the completion update: before the fix the notice insert had
+   * already committed on its own, leaving a sendable notice for a request that was never
+   * completed; inside one transaction the failure rolls the notice back with it. */
+  await q(`CREATE OR REPLACE FUNCTION q1485_fail_complete() RETURNS trigger AS $fn$ BEGIN RAISE EXCEPTION 'injected completion failure'; END; $fn$ LANGUAGE plpgsql`);
+  await q(`CREATE TRIGGER q1485_fail_complete BEFORE UPDATE ON rights_requests FOR EACH ROW EXECUTE FUNCTION q1485_fail_complete()`);
+  await assert.rejects(() => completeRequest(req.id, { sub: "u-test-0001" }, {}), /injected completion failure/);
+  const mid = await one("SELECT state FROM rights_requests WHERE id = $1", [req.id]);
+  assert.equal(mid.state, "needs-person", "the failed completion leaves the request waiting");
+  const orphan = await one("SELECT count(*)::int AS n FROM outbox WHERE kind = 'mail.rights' AND dedupe_key = $1", [`rights:${req.ref}:notice`]);
+  assert.equal(orphan.n, 0, "no notice row survives a completion that did not commit");
+  await q("DROP TRIGGER q1485_fail_complete ON rights_requests");
+  const done = await completeRequest(req.id, { sub: "u-test-0001" }, {});
+  assert.equal(done.state, "done");
+  const rows = await many("SELECT id FROM outbox WHERE kind = 'mail.rights' AND dedupe_key = $1", [`rights:${req.ref}:notice`]);
+  assert.equal(rows.length, 1, "the retry queues exactly one notice");
+});
+
+test("Q-2482: a rights mail row parked in stuck is claimed only by a forced run", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  process.env.RECEIPT_SENDER = "directors@badgersupports.org";
+  const req = await seedRequest({ state: "done", noticeState: "queued" });
+  const row = await seedNoticeRow(req);
+  await q("UPDATE outbox SET state = 'stuck', attempts = 5, next_at = now() + interval '1 hour' WHERE id = $1", [row.id]);
+  const plain = await deliverRightsMail();
+  assert.equal(plain.sent, 0, "an ordinary run does not claim a stuck row");
+  assert.equal((await one("SELECT state FROM outbox WHERE id = $1", [row.id])).state, "stuck");
+  const forced = await deliverRightsMail({ force: true });
+  assert.equal(forced.sent, 1, "a forced run claims the stuck row");
+  assert.equal((await one("SELECT state FROM outbox WHERE id = $1", [row.id])).state, "sent");
+  assert.equal(fake.mailed.length, 1, "the stuck row is mailed exactly once");
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const deliver = fs.readFileSync(path.join(root, "netlify/lib/deliver.mjs"), "utf8");
+  const forcedBlock = deliver.slice(deliver.indexOf("const receiptsR"), deliver.indexOf("const parts"));
+  assert.match(forcedBlock, /deliverRightsMail\(\{ limit, force: true \}\)/, "the outbox forced run (Try again) includes rights mail");
 });

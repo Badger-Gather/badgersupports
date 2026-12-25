@@ -200,14 +200,16 @@ option given a different place) and `file` (one PDF of at most 3 MB, never on an
 `resource`: one resource from the list the resource viewer shows, written into the definition by the build
 (`withResources()`), so a file never holds the list.
 
-**A new form** ships `closed`. A prototype build gives a closed form with questions a preview page at
+**A new form** ships in the state its file carries; forms open by default under ADR 0002, so a new form
+normally ships `state: "open"`. A prototype build gives a closed form with questions a preview page at
 `/forms/<key>/preview/`, which checks answers in the browser and sends nothing. To open one: a page in
 `content/pages/` with a `form` block (as `workshop-request.json` has), a row in `content/routes.json`, the door
-link that pointed at the Google Form, and `state: "open"` — and the form's database switch set to open:
-the `form_state` switch in the database wins over the state a form ships with (`effectiveForm()` in
-`netlify/lib/form-settings.mjs`), so a form whose database switch is not "open" stays closed however its
-file reads. The switch is the Form on/off row in `docs/FEATURE-SWITCHES.md`. A `--launch` build still turns every open form into a link
-to its Google Form (`launchForms()`; `../WORK.md`, Decisions, "Launch").
+link that pointed at the Google Form, and `state: "open"`. The shipped state governs when no switch row
+exists: `effectiveForm()` in `netlify/lib/form-settings.mjs` serves the shipped state in that case. Where a
+switch row exists, it wins over the shipped state — a form whose switch row is not "open" stays closed
+however its file reads. The switch is the Form on/off row in `docs/FEATURE-SWITCHES.md`. No build closes
+every open form or turns it into a Google Form link: the launch closure was superseded by ADR 0002 and
+`launchForms()` is retired; a `--launch` build only checks each form as a published build would serve it.
 
 **A question may be marked `confidential`.** Its answer goes to Connect only: the staff page here leaves it out, and
 the Sheets backup must too.

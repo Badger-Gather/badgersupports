@@ -45,7 +45,7 @@ import { q, one, many, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { call, connectConfig } from "./connect.mjs";
-import { receiptSender, definitionFor } from "./deliver.mjs";
+import { receiptSender } from "./deliver.mjs";
 import { answersForPerson } from "./intake.mjs";
 import { makeT } from "../../src/shared/text.mjs";
 import { allQuestions } from "../../src/shared/forms.mjs";
@@ -83,6 +83,11 @@ const fingerprint = (address, scope) => crypto.createHmac("sha256", rightsKey())
 /* For the day's send count the fingerprint carries the day, so it names nobody tomorrow. */
 const dayFingerprint = (address, day) => fingerprint(address, `rights-send:${day}`);
 const tombstone = (address) => fingerprint(address, "rights-done");
+/* One lock per address, taken inside the transaction that reads or purges that address's
+ * records: the access copy's assembly and the deletion purge take the same lock, so a copy
+ * is never assembled from records a deletion is purging, nor queued after that deletion has
+ * committed (PR #19, P19-3). The lock key is the address's fingerprint, never the address. */
+const lockAddress = (tr, address) => tr.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`rights-addr:${fingerprint(address, "rights-lock")}`]);
 
 const t = () => makeT(serverContent().text);
 const normalise = (v) => String(v || "").trim().toLowerCase();
@@ -191,10 +196,11 @@ function noticeMail(request, custom) {
 /* Send the rights mail that is due: the held rows first released when a sender and a connection
  * exist, then each due row claimed the way the outbox's other kinds are claimed (deliver.mjs),
  * so two runs never send one row twice. A row that fails waits longer each time and parks at
- * the same ceiling the outbox keeps. */
+ * the same ceiling the outbox keeps. A forced run (a person's Try again, through deliver.mjs)
+ * also claims parked stuck rows and rows still in their wait; an ordinary run never does. */
 const MAX_ATTEMPTS = 5;
 const CLAIM_SECONDS = 120;
-export async function deliverRightsMail({ limit = 5 } = {}) {
+export async function deliverRightsMail({ limit = 5, force = false, deadline = null } = {}) {
   const cfg = connectConfig();
   const sender = receiptSender();
   if (!cfg || !sender) return { sent: 0, failed: 0, configured: false };
@@ -202,15 +208,16 @@ export async function deliverRightsMail({ limit = 5 } = {}) {
   const token = crypto.randomBytes(12).toString("base64url");
   const ids = await many(
     `UPDATE outbox SET claim_until = now() + ($2::int * interval '1 second'), claim_token = $1
-      WHERE id IN (SELECT id FROM outbox WHERE kind = 'mail.rights' AND state IN ('pending', 'failed')
-        AND next_at <= now() AND (claim_until IS NULL OR claim_until < now())
+      WHERE id IN (SELECT id FROM outbox WHERE kind = 'mail.rights' AND (state IN ('pending', 'failed') OR ($4::boolean AND state = 'stuck'))
+        AND ($4::boolean OR next_at <= now()) AND (claim_until IS NULL OR claim_until < now())
         ORDER BY next_at, id LIMIT $3 FOR UPDATE SKIP LOCKED)
-      RETURNING id`, [token, CLAIM_SECONDS, limit]);
+      RETURNING id`, [token, CLAIM_SECONDS, limit, !!force]);
   if (!ids.length) return { sent: 0, failed: 0, configured: true };
   const rows = await many("SELECT id, dedupe_key, attempts, payload FROM outbox WHERE id = ANY($1::bigint[]) ORDER BY next_at, id",
     [ids.map((r) => r.id)]);
   let sent = 0, failed = 0;
   for (const row of rows) {
+    if (deadline && Date.now() >= deadline) break;
     const p = row.payload || {};
     try {
       await call(cfg, { action: "publicRightsMail", dedupeKey: row.dedupe_key, template: `public.rights.${p.template}`, to: p.to, sender, subject: p.subject, text: p.text });
@@ -370,17 +377,22 @@ export async function fileRequest(cookieValue, { kind, details } = {}) {
  * questions it answered, as label and value rows (intake.mjs's answersForPerson — the same
  * rows a form page gives back), with the names of any files sent with it. Plain text: it is
  * emailed, and only ever to the verified address. */
-export async function composeCopy(address) {
+export async function composeCopy(address, run = { many }) {
   const words = t();
-  const subs = await submissionsForAddress(address);
+  const subs = await submissionsForAddress(address, run);
   const lines = [words("rights.mail.copy.heading"), "", words("rights.mail.copy.intro"), ""];
   for (const sub of subs) {
-    const def = await definitionFor(sub.form_key, sub.form_version).catch(() => null);
+    /* definitionFor's lookup, run on this copy's own runner: the assembly runs inside the
+     * access transaction (P19-3), and a read on any other connection would wait on that
+     * transaction's locks instead of reading under them. */
+    const defRow = (await run.many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [sub.form_key, sub.form_version]).catch(() => []))[0];
+    const shippedDef = serverContent().forms?.[sub.form_key];
+    const def = defRow ? defRow.definition : (shippedDef?.version === Number(sub.form_version) ? shippedDef : null);
     const when = new Date(sub.received_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "medium" });
     lines.push(words("rights.mail.copy.formLine", { form: def?.title || sub.form_key, when, ref: sub.ref }), "");
     if (def) for (const row of answersForPerson(def, sub.answers || {})) lines.push(`${row.label}: ${row.value}`);
     else for (const [k, v] of Object.entries(sub.answers || {})) if (typeof v === "string" && v) lines.push(`${k}: ${v}`);
-    const files = await many("SELECT name FROM uploads WHERE submission_id = $1 ORDER BY created_at", [sub.id]);
+    const files = await run.many("SELECT name FROM uploads WHERE submission_id = $1 ORDER BY created_at", [sub.id]);
     for (const f of files) lines.push(words("rights.mail.copy.file", { name: f.name }));
     lines.push("");
   }
@@ -398,21 +410,31 @@ export async function processRequest(id, { origin } = {}) {
   const words = t();
 
   if (r.kind === "access") {
-    const copy = await composeCopy(r.address);
-    /* The copy's queueing and the request's transition commit in one transaction
-     * (PR #14, T14-39): as two statements, a mail run landing between them could send
-     * the copy and record notice_state 'sent' against a still-processing request, and
-     * this update would then overwrite it back to 'queued' — the pair was never
-     * selected again, and the address was never scrubbed. Inside one transaction the
-     * mail row is not visible to any run until the transition has committed with it. */
-    await tx(async (tr) => {
+    /* The copy is assembled, queued and the request's transition committed in one
+     * transaction, under the address lock the deletion purge also takes (PR #19, P19-3):
+     * assembled outside any lock, a copy could be queued after a deletion for the same
+     * address had purged and committed, mailing out records the site had just erased.
+     * The queueing/transition pairing is PR #14, T14-39: as two statements, a mail run
+     * landing between them could send the copy and record notice_state 'sent' against a
+     * still-processing request, and this update would then overwrite it back to 'queued'
+     * — the pair was never selected again, and the address was never scrubbed. Inside
+     * one transaction the mail row is not visible to any run until the transition has
+     * committed with it. The request row is re-read under its lock, so a request another
+     * processor already finished is left alone. */
+    const acted = await tx(async (tr) => {
+      await lockAddress(tr, r.address);
+      const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
+      if (!locked || locked.state !== "processing" || locked.kind !== "access") return false;
+      const copy = await composeCopy(locked.address, tr);
       await insertMail({
-        template: "copy", to: r.address, subject: words("rights.mail.copy.subject"), text: copy.text,
-        dedupe: `rights:${r.ref}:copy`, requestRef: r.ref,
+        template: "copy", to: locked.address, subject: words("rights.mail.copy.subject"), text: copy.text,
+        dedupe: `rights:${locked.ref}:copy`, requestRef: locked.ref,
       }, tr.query);
       await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-        [r.id, JSON.stringify({ submissions: copy.count })]);
+        [locked.id, JSON.stringify({ submissions: copy.count })]);
+      return true;
     });
+    if (!acted) return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
     await spoilOutboxNote();
     await deliverRightsMail().catch(() => {});
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
@@ -442,6 +464,7 @@ export async function processRequest(id, { origin } = {}) {
      *     makes the request wait, like any other claimed delivery. A sent copy had its
      *     payload cut back when it was sent, so nothing of the answers remains in it. */
     const result = await tx(async (tr) => {
+      await lockAddress(tr, r.address);
       const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
       if (!locked || locked.state !== "processing" || locked.kind !== "deletion") return { skipped: true };
       const subs = await submissionsForAddress(locked.address, tr);
@@ -461,6 +484,17 @@ export async function processRequest(id, { origin } = {}) {
       const deliveredRefs = ids.length ? (await tr.many(
         `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
           WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup') AND o.state = 'sent'`, [ids])).map((x) => x.ref) : [];
+      /* A delivery that was attempted but never recorded sent is not proof no copy left
+       * (PR #19, P19-51): the worker may have delivered and lost the answer — a timeout
+       * after Connect accepted records the same 'failed' as a refusal — so a row with
+       * attempts behind it and no 'sent' state names an unknown outcome, and the request
+       * waits for a person to check the other side, exactly as a delivered copy does.
+       * A row never attempted (attempts = 0) is still only here, and the purge below
+       * takes it with the submissions. */
+      const unknownRefs = ids.length ? (await tr.many(
+        `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
+          WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup')
+            AND o.state IN ('pending', 'failed', 'stuck') AND o.attempts > 0`, [ids])).map((x) => x.ref) : [];
       await tr.query(
         `UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL,
                 payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
@@ -472,9 +506,9 @@ export async function processRequest(id, { origin } = {}) {
         await tr.query("DELETE FROM submission_events WHERE submission_id = ANY($1::bigint[])", [ids]);
         await tr.query("DELETE FROM submissions WHERE id = ANY($1::bigint[])", [ids]);
       }
-      if (deliveredRefs.length) {
+      if (deliveredRefs.length || unknownRefs.length) {
         await tr.query("UPDATE rights_requests SET state = 'needs-person', reason = 'delivered', outcome = $2::jsonb WHERE id = $1",
-          [locked.id, JSON.stringify({ purged: ids.length, deliveredRefs })]);
+          [locked.id, JSON.stringify({ purged: ids.length, deliveredRefs, ...(unknownRefs.length ? { unknownRefs } : {}) })]);
         return { needsPerson: true };
       }
       /* The notice row is queued in this same transaction (its dedupe key makes the insert
@@ -530,24 +564,38 @@ async function applySwap(tokenRow) {
   const r = await one("SELECT * FROM rights_requests WHERE id = $1", [tokenRow.request_id]);
   if (!r || r.state !== "processing") return;
   const from = r.address, to = tokenRow.address;
-  const subs = await submissionsForAddress(from);
-  await tx(async (tr) => {
-    for (const sub of subs) {
-      const answers = { ...(sub.answers || {}) };
-      let changed = false;
-      for (const [k, v] of Object.entries(answers)) {
-        if (typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; changed = true; }
-      }
-      if (changed) await tr.query("UPDATE submissions SET answers = $2::jsonb WHERE id = $1", [sub.id, JSON.stringify(answers)]);
-    }
-  });
-  /* Same atomic pairing as the access branch (PR #14, T14-39): the notice's queueing and
-   * the request's transition commit together, so no mail run can record the notice as
+  /* The address change, the notice's queueing and the request's completion commit in ONE
+   * transaction (PR #19, P19-25): as two, an interruption between them left the records
+   * under the new address with the request still processing, and a retry searched the old
+   * address and recorded changed: 0. The submissions are read on this transaction's own
+   * runner, so the count the outcome records is the count this transaction changed. The
+   * notice/completion pairing is PR #14, T14-39: no mail run can record the notice as
    * sent against a request that does not yet show it queued. */
   await tx(async (tr) => {
+    const subs = await submissionsForAddress(from, tr);
+    let changed = 0;
+    for (const sub of subs) {
+      const answers = { ...(sub.answers || {}) };
+      let swap = false;
+      for (const [k, v] of Object.entries(answers)) {
+        if (typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; swap = true; }
+      }
+      if (!swap) continue;
+      /* The update re-checks ownership as it commits (PR #19, P19-52): the record must
+       * still carry the original address in an email answer, the same predicate that
+       * found it. Two corrections for one address can interleave, and a write keyed on
+       * the id alone would silently undo the correction that landed first; a record
+       * that no longer carries the old address is left as the earlier correction made
+       * it, and is not counted as changed here. */
+      const updated = await tr.one(
+        `UPDATE submissions SET answers = $2::jsonb WHERE id = $1
+           AND EXISTS (SELECT 1 FROM jsonb_each_text(answers) e WHERE e.key = ANY($3::text[]) AND lower(e.value) = $4)
+         RETURNING id`, [sub.id, JSON.stringify(answers), emailKeys(), from]);
+      if (updated) changed++;
+    }
     await insertMail(noticeMail(r, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-      [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed: subs.length })]);
+      [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed })]);
   });
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
@@ -630,12 +678,24 @@ export async function completeRequest(id, who, { customNotice } = {}) {
   if (!r) throw new HttpError(404, "not.found");
   if (r.state !== "needs-person") throw new HttpError(409, "rights.state");
   const custom = String(customNotice || "").trim().slice(0, CUSTOM_MAX) || null;
-  /* The notice is queued before the state flips: queueing cannot duplicate (the row's dedupe
-   * key), so a failure here leaves the request waiting and finishable, never done without a
-   * notice (tier-2 review, finding M3). */
-  await queueMail(noticeMail(r, custom));
-  await q("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
-    [r.id, who?.sub || "", custom]);
+  /* The notice's queueing and the completion commit in one transaction, under the request
+   * row's lock (PR #19, P19-4) — the pairing the access branch was fixed for (T14-39).
+   * As separate commits, a mail run landing between them could send the notice and record
+   * it 'sent' against a still-waiting request, after which this completion overwrote
+   * notice_state back to 'queued' and the private fields were never scrubbed. Inside one
+   * transaction the mail row is not visible until the completion has committed with it,
+   * and the locked re-read means a request another director already finished is refused
+   * here instead of completed twice. Queueing cannot duplicate (the row's dedupe key), so
+   * a failure leaves the request waiting and finishable, never done without a notice
+   * (tier-2 review, finding M3). */
+  await tx(async (tr) => {
+    const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
+    if (!locked || locked.state !== "needs-person") throw new HttpError(409, "rights.state");
+    await insertMail(noticeMail(locked, custom), tr.query);
+    await tr.query("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
+      [locked.id, who?.sub || "", custom]);
+  });
+  await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
   return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
 }

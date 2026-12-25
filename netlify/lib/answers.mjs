@@ -90,11 +90,19 @@ const DETAIL = 50;
 const DETAIL_KIND = { "connect.ingest": "ingest", "mail.receipt": "receipt", "mail.notify": "notice", "sheets.backup": "backup" };
 export async function deliveryDetail(key) {
   const f = await formOrNull(key);
+  /* The reference limit is applied in SQL (P19-57): the subquery names the newest
+     DETAIL submissions carrying a held, failed or stuck row, and only their rows
+     are read — the cap no longer depends on reading every such row ever held and
+     trimming the list in memory. */
   const rows = await many(
     `SELECT s.ref, s.received_at, o.kind, o.state, o.attempts, o.next_at, o.last_error, o.hold_reason, o.sent_at
        FROM outbox o JOIN submissions s ON s.id = o.submission_id
       WHERE s.form_key = $1 AND o.state IN ('held', 'failed', 'stuck')
-      ORDER BY s.received_at DESC, s.id DESC, o.kind`, [key]);
+        AND s.id IN (SELECT s2.id FROM submissions s2 JOIN outbox o2 ON o2.submission_id = s2.id
+                      WHERE s2.form_key = $1 AND o2.state IN ('held', 'failed', 'stuck')
+                      GROUP BY s2.id, s2.received_at
+                      ORDER BY s2.received_at DESC, s2.id DESC LIMIT $2)
+      ORDER BY s.received_at DESC, s.id DESC, o.kind`, [key, DETAIL]);
   if (!f && !rows.length) return null;
   const byRef = new Map();
   for (const r of rows) {

@@ -37,8 +37,11 @@ if (form) {
     const limit = deadline();
     try {
       const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), signal: limit.signal });
-      let j = {};
-      try { j = await r.json(); } catch { /* an unreadable answer is a failure like any other */ }
+      /* A body that cannot be read is a failed call, not an empty answer
+         (P18-22): returning the status alone would let the exchange caller
+         call a link expired when its trade may already have succeeded. */
+      const j = await r.json().catch(() => null);
+      if (j === null) return { status: 0, body: {} };
       return { status: r.status, body: j };
     } finally { limit.clear(); }
   };
@@ -85,10 +88,13 @@ if (form) {
   const match = /#t=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (match) {
     history.replaceState(null, "", location.pathname);
+    /* While the trade is out the start controls must not complete over its
+       answer (P18-52): the state leaves "start" until the trade settles. */
+    state = "exchanging";
     const r = await post("/api/rights/exchange", { token: match[1] }).catch(() => null);
     if (r && r.status === 200 && r.body.state === "form") show("form");
     else if (r && r.status === 200 && r.body.state === "swapped") show("swapped");
-    else if (r) show("expired");
+    else if (r && r.status !== 0) show("expired");
     else {
       /* No answer at all: the network failed, not the link. The token goes back into
          the address's fragment — where it never reaches a server log — so reloading

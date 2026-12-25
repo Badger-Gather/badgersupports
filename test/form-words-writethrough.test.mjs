@@ -123,6 +123,20 @@ test('a stale refusal from Connect is the settings conflict the screens already 
   } finally { useConnect(null); }
 });
 
+test('a settings version conflict is refused before any wording is written to Connect (P19-26)', async () => {
+  await freshServer();
+  const fake = fakeConnect(); useConnect(fake.cfg);
+  try {
+    const key = 'workshop-request', cookie = await session([`forms.switch:${key}`]);
+    const f = await currentForm(key);
+    const r = await sendSettings(key, { ...f.settings, version: f.settings.version + 5, title: 'Fictional New Title' }, cookie);
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).error, 'settings.conflict');
+    assert.equal(fake.calls.filter(c => c.action === 'publicSaveFormWording').length, 0, 'no wording reaches Connect when the settings version is stale');
+    assert.equal((await readFormSettings(key)).version, 0, 'the local save was not attempted either');
+  } finally { useConnect(null); }
+});
+
 test('settings that fail validation are refused before any wording is written to Connect (Q-1470, T14-M2)', async () => {
   await freshServer();
   const fake = fakeConnect(); useConnect(fake.cfg);

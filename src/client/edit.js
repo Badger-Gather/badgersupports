@@ -432,6 +432,8 @@ async function save(value) {
        page here needs a reload, so the message and the page in front of the editor agree
        (WF89-89). */
     if (r.body.publishError) say(t("edit.savedFailed"));
+    else if (r.body.purgeError) say(t("edit.savedStale"));
+    else if (r.body.searchIndexError) say(t("edit.savedSearch"));
     else if (next.waiting) say(t("edit.savedWaiting"));
     else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind)) say(t("edit.savedReload"));
     else say(t("edit.saved"));
@@ -617,8 +619,12 @@ function selectorOf(elm) {
 /* The computed styles a fingerprint reads. Padding and margins are not among
    them (Q-1411): they move with the viewport, so a resize would change the
    fingerprint of a note whose element never changed, and the check would mark
-   the note cleared for nothing but a narrower window. */
-const FP_STYLES = ["color", "background-color", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-decoration-line", "text-align", "display", "visibility", "opacity",
+   the note cleared for nothing but a narrower window. The styles the site's
+   own accessibility settings move are not among them either (Q-2543): the
+   text-size, spacing and theme settings restyle every element on the page,
+   so a reader's own setting would otherwise clear notes pinned to elements
+   nobody changed. */
+const FP_STYLES = ["font-family", "font-weight", "font-style", "text-decoration-line", "text-align", "display", "visibility", "opacity",
   "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style"];
 async function fingerprintOf(elm) {
   if (!crypto?.subtle) return "";
@@ -839,7 +845,13 @@ async function saveNote() {
      dialog may have been closed and reopened for another note meanwhile, and
      this answer must neither close it nor write into it — the guard save()
      and versions() already keep for the words dialog. */
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The write still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     if (mine.pin) mine.pin.remove();
     noteOpened = null;
@@ -851,7 +863,7 @@ async function saveNote() {
   }
   d.save.disabled = false;
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
-  d.status.textContent = t("edit.error.failed");
+  d.status.textContent = r.body?.ref ? `${t("edit.error.failed")} ${t("edit.error.reference", { ref: r.body.ref })}` : t("edit.error.failed");
 }
 
 async function removeNote() {
@@ -860,7 +872,13 @@ async function removeNote() {
   const d = ui.noteDialog;
   d.save.disabled = true;
   const r = await notesWrite("/api/staff/notes/remove", { id: mine.note.id });
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The remove still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     noteOpened = null;
     d.okClose = true;
@@ -1162,9 +1180,12 @@ function build() {
     if (r.status === 200) {
       /* A 200 can carry a failed publish or purge inside it (Q-1412): the
          refresh did not take, so the waiting count stands and the bar says
-         the update did not reach the site instead of reporting success. */
-      if (r.body.publishError || r.body.purgeError) { say(t("edit.savedFailed")); return; }
-      me.waiting = 0; drawBar(); say(t("edit.refreshed")); return;
+         the update did not reach the site instead of reporting success. The
+         same holds for the refresh's note and shared-forget steps (Q-3265);
+         a failed search-index rebuild is named on its own line. */
+      if (r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError) { say(t("edit.savedFailed")); return; }
+      me.waiting = 0; drawBar();
+      say(r.body.searchIndexError ? t("edit.refreshSearch") : t("edit.refreshed")); return;
     }
     if (r.status === 429) {
       /* Worded from the answer (WF89-86): a refresh by another editor at a named time already
@@ -1243,12 +1264,20 @@ async function start() {
   // A session that ended elsewhere: drop the hint so the next page does not ask again.
   if (r.status === 401) document.cookie = `bss_staff_hint=; Path=/; Max-Age=0; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   if (r.status !== 200 || !r.body.canEdit) return;
+  if (document.querySelector("[data-edit-ui]")) return;
   me = r.body;
   table = me.text || {};
   build();
   document.addEventListener("click", pick, true);
   document.addEventListener("keydown", pick, true);
   document.addEventListener("click", noteClick, true);
+}
+
+/* Remount after a kept page is restored (P18-37): staff-signin's pagehide took
+   the layer off, and this module otherwise runs only at load. A layer still
+   standing needs nothing. */
+export async function remount() {
+  if (!document.querySelector("[data-edit-ui]")) await start();
 }
 
 start();

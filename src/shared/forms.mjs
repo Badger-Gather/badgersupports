@@ -79,9 +79,21 @@ export function googleFormUrl(def) {
 /* The definition with every `resource` question given the site's resource list, by name. The
    list is the build's: the resource viewer's own records. A definition with no such question comes
    back unchanged. */
+/* Whether a resource record is offered at all: the resource viewer's own rule
+   (resourceVisible, src/render/blocks/resources.mjs) — a record naming a source
+   shows only under that source's approval. Kept here, in the shared module, so
+   a form's resource question offers exactly what the viewer shows, whoever
+   hands the list in (P18-42). */
+const resourceOffered = (r) => {
+  const s = r?.source;
+  if (!s || typeof s !== "object") return true;
+  if (s.status != null) return s.status === "approved";
+  return s.kind == null || s.kind === "badger-supports";
+};
+
 export function withResources(def, resources) {
   if (!def || !Array.isArray(def.sections) || !def.sections.some((s) => (s.questions || []).some((q) => q.type === "resource"))) return def;
-  const list = (resources || []).filter((r) => r && r.id && r.name).map((r) => ({ id: String(r.id), name: String(r.name) }))
+  const list = (resources || []).filter((r) => r && r.id && r.name && resourceOffered(r)).map((r) => ({ id: String(r.id), name: String(r.name) }))
     .sort((a, z) => a.name.localeCompare(z.name, "en") || a.id.localeCompare(z.id));
   return { ...def, ...(list.length ? {} : { state: "closed" }), sections: def.sections.map((s) => ({ ...s, questions: (s.questions || []).map((q) => (q.type === "resource" ? { ...q, resources: list } : q)) })) };
 }
@@ -132,7 +144,11 @@ export function definitionProblems(def) {
     if (!String(section.title || "").trim()) add("section-title-missing", at);
     if (proseProblem(section.intro)) add("prose-shape", `${at}.intro`);
     if (section.showIf) conditionProblems(section.showIf, seen, at, add);
-    for (const q of section.questions || []) {
+    /* A collection whose shape has failed is not walked: a non-array value
+       passes an `|| []` guard and the walk throws instead of returning the
+       recorded diagnostic (P18-9). */
+    if (section.questions != null && !Array.isArray(section.questions)) add("questions-shape", at);
+    for (const q of Array.isArray(section.questions) ? section.questions : []) {
       if (!q || typeof q !== "object") { add("question-shape", at); continue; }
       const qat = `${at}.${q.id}`;
       if (!ID_RE.test(String(q.id || ""))) add("question-id-shape", qat);
@@ -149,7 +165,7 @@ export function definitionProblems(def) {
       if (type.options) {
         if (!Array.isArray(q.options) || q.options.length === 0) add("options-missing", qat);
         const ids = new Set();
-        for (const o of q.options || []) {
+        for (const o of Array.isArray(q.options) ? q.options : []) {
           if (!o || typeof o !== "object") { add("option-shape", qat); continue; }
           if (!ID_RE.test(String(o.id || ""))) add("option-id-shape", `${qat}.${o.id}`);
           if (ids.has(o.id)) add("option-id-duplicate", `${qat}.${o.id}`);
@@ -160,7 +176,7 @@ export function definitionProblems(def) {
       if (type.list) {
         if (!Array.isArray(q.resources) || (!q.resources.length && def.state !== "closed")) add("resources-missing", qat);
         const ids = new Set();
-        for (const r of q.resources || []) {
+        for (const r of Array.isArray(q.resources) ? q.resources : []) {
           if (!RESOURCE_ID_RE.test(String(r?.id || ""))) add("resource-id-shape", `${qat}.${r?.id}`);
           else if (ids.has(r.id)) add("resource-id-duplicate", `${qat}.${r.id}`);
           if (!String(r?.name || "").trim()) add("resource-name-missing", `${qat}.${r?.id}`);
@@ -215,6 +231,14 @@ export function definitionProblems(def) {
     if (def.key === "wall-note" && (qs.length !== 1 || qs[0]?.q.maxLength !== 280)) add("wall-shape", def.key);
   }
 
+  /* A requiredUnless waiver must name a real question other than itself,
+     or the waiver can never be satisfied and the question is required in
+     effect while claiming otherwise. Reads the walk's own map, so a
+     malformed entry is a problem row here too, never a throw. */
+  for (const [id, q] of seen) {
+    if (q.requiredUnless != null && (q.requiredUnless === id || !seen.has(q.requiredUnless))) add("required-unless-target", `${def.key}.${id}`);
+  }
+
   return problems;
 }
 
@@ -255,11 +279,11 @@ function conditionProblems(cond, seen, at, add) {
   if (UNCONDITIONAL.has(target.type)) { add("condition-target-type", at); return; }
   const ops = ["equals", "in", "includes"].filter((k) => k in cond);
   if (ops.length !== 1) { add("condition-operator", at); return; }
-  const optionIds = new Set((target.options || []).map((o) => o?.id));
+  const optionIds = new Set((Array.isArray(target.options) ? target.options : []).map((o) => o?.id));
   const values = ops[0] === "in" ? cond.in : [cond[ops[0]]];
   if (!Array.isArray(values) || values.length === 0) add("condition-values", at);
   if (QUESTION_TYPES[target.type]?.options) {
-    for (const v of values || []) if (!optionIds.has(v)) add("condition-option-unknown", at);
+    for (const v of Array.isArray(values) ? values : []) if (!optionIds.has(v)) add("condition-option-unknown", at);
   }
   if (ops[0] === "includes" && target.type !== "checkboxes") add("condition-includes-needs-checkboxes", at);
 }
@@ -374,7 +398,12 @@ export function validateAnswers(def, raw) {
     const v = typed[q.id];
     if (oversize.has(q.id)) { errors[q.id] = "too-long"; answers[q.id] = v; continue; }
     if (isEmpty(v)) {
-      if (q.required) errors[q.id] = "required";
+      /* A question may name another question that satisfies it instead
+         (requiredUnless): the applications' resume upload is required
+         unless the applicant used the Alternative Submission(s) field
+         (Q-3230). The named question must itself be visible and answered. */
+      const waived = q.requiredUnless != null && vis.questions.has(q.requiredUnless) && !isEmpty(typed[q.requiredUnless]);
+      if (q.required && !waived) errors[q.id] = "required";
       continue;
     }
     const code = typeProblem(q, v);

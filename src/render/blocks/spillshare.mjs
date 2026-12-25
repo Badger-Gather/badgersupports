@@ -64,7 +64,7 @@ export default {
   loading: "lazy",
   render(b, ctx) {
     const body = b.body == null ? [] : [].concat(b.body);
-    return html`<section class="spill-band spill-share" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap"><div class="spill-card spill-share-card">
+    return html`<section class="spill-band spill-share" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap"><div class="spill-card spill-share-card">
   <div class="spill-words">
     <h2 id="${b.id}-h">${b.title}</h2>
     ${body.map((p) => html`<p>${p}</p>`)}
