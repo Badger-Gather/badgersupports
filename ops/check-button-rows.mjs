@@ -195,7 +195,11 @@ function parseFile(root, file) {
           for (const c of strings[Number(m[1])].split(/[\s\u0003]+/)) if (c) classes.add(c);
         }
       }
-      ariaLive = /\baria-live\b/.test(props) || /["']?ariaLive["']?\s*:/.test(props);
+      /* A quoted prop name is a masked string placeholder, so "aria-live": and
+       * "ariaLive": reach here as a placeholder token before the colon: resolve
+       * the placeholder's value as well as the unquoted identifier form. */
+      ariaLive = /\baria-live\b/.test(props) || /["']?ariaLive["']?\s*:/.test(props)
+        || [...props.matchAll(/\u0001(\d+)\u0002\s*:/g)].some((m) => strings[Number(m[1])] === "aria-live" || strings[Number(m[1])] === "ariaLive");
       hasStyle = /\bstyle\s*:/.test(props);
       const ts = propSpan(props, "textContent");
       if (ts) {
@@ -301,7 +305,15 @@ function classifyArg(ctx, span, depth = 0) {
   const base = span[0] + (raw.length - raw.trimStart().length);
   const end = base + text.length;
   if (/^(null|false|undefined)$/.test(text)) return [];
-  if (/^\u0001\d+\u0002$/.test(text)) return []; // a bare string renders as text, no box of its own
+  const bareString = text.match(/^\u0001(\d+)\u0002$/);
+  if (bareString) {
+    /* A bare string renders as text, no box of its own — but a non-empty one is
+     * still a text child: it must stay in the sequence, or a row carrying words
+     * beside its buttons reads as a pure action row. Only an empty string
+     * renders as nothing. */
+    const value = ctx.strings[Number(bareString[1])] || "";
+    return value.trim() === "" ? [] : [{ text: value }];
+  }
   if (text.startsWith("...")) return classifyArg(ctx, [base + 3, end], depth + 1);
   if (text.startsWith("[") && text.endsWith("]")) {
     return splitArgs(ctx.masked, base + 1, end - 1).flatMap((s) => classifyArg(ctx, s, depth + 1));
