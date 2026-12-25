@@ -223,7 +223,7 @@ test("the Hub's old address goes to its directions page", () => {
   assert.ok(fs.existsSync(path.join(OUT, "directions/sac-mhh/index.html")));
 });
 
-test("a calendar file is CRLF, UTC, escaped and folded at 75 octets", () => {
+test("a calendar file is CRLF, escaped and folded at 75 octets; a dated event's start is UTC and a recurring event's start is Chicago-anchored (Q-1376)", () => {
   const files = fs.readdirSync(path.join(OUT, "calendar")).filter((f) => f.endsWith(".ics"));
   assert.ok(files.length > 0);
   for (const f of files) {
@@ -231,7 +231,8 @@ test("a calendar file is CRLF, UTC, escaped and folded at 75 octets", () => {
     assert.ok(ics.endsWith("\r\n"), f);
     assert.doesNotMatch(ics.replace(/\r\n/g, ""), /\n|\r/, `${f}: every line ends CRLF`);
     for (const line of ics.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75, `${f}: ${line}`);
-    assert.match(ics, /\r\nDTSTART:\d{8}T\d{6}Z\r\n/, f);
+    if (ics.includes("RRULE:")) assert.match(ics, /\r\nDTSTART;TZID=America\/Chicago:\d{8}T\d{6}\r\n/, `${f}: a recurring file anchors its start to Chicago wall time`);
+    else assert.match(ics, /\r\nDTSTART:\d{8}T\d{6}Z\r\n/, `${f}: a dated file's start is a UTC instant`);
   }
   const ics = eventIcs(
     { event: "x-2026-11-01", title: "Paint; draw, chat", startsAt: "2026-11-01T18:00:00-05:00", endsAt: "2026-11-01T20:00:00-05:00", note: "a".repeat(120) },
