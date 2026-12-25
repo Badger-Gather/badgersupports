@@ -243,6 +243,11 @@ export async function submit(key, input, { now = new Date() } = {}) {
       }
     }
     if (!row) throw new Error("could not mint a unique reference");
+    await t.query(
+      `INSERT INTO form_versions (form_key, version, definition, published_by)
+       VALUES ($1, $2, $3::jsonb, 'intake')
+       ON CONFLICT (form_key, version) DO NOTHING`,
+      [def.key, def.version, JSON.stringify(def)]);
     await claimFiles(t, row.id, files.ids);
     await t.query("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'public', 'received', $2::jsonb)",
       [row.id, JSON.stringify({ version: def.version, versionSeen })]);
