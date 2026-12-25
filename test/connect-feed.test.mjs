@@ -661,3 +661,44 @@ test("a break with no label uses the site's words, and before the break the week
   assert.match(outB, /class="days"/, "the week before the break lists its sessions");
   assert.ok(!outB.includes(TEXT["schedule.break"]), "and says nothing about a break that has not started");
 });
+
+/* THE STANDARD BREAKS (SB-1's second half): Connect's four yearly breaks cross in the same
+   list as a group's own, merged at Connect's door — the ranges below are the ones the default
+   rules make for Winter Break 2026–27 (16 December to 19 January) and Spring Break 2027
+   (20 to 28 March), on a Monday group with no break of its own. The timetable must agree
+   with Connect's own screens: the sessions inside either break are gone, and the ones
+   either side of them stand. */
+const STD_WEEKLY = [{ id: "w9", title: "Example directorate", weekday: 1, start: "17:00", end: "18:00", room: "", from: null, until: null, skip: [],
+  breaks: [{ from: "2026-12-16", until: "2027-01-19", label: "Winter Break" }, { from: "2027-03-20", until: "2027-03-28", label: "Spring Break" }] }];
+
+test("the feed keeps the standard ranges with their names, beside a group's own breaks", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: STD_WEEKLY, events: [] }, RULES);
+  assert.deepEqual(events.recurring[0].breaks, [
+    { from: "2026-12-16", until: "2027-01-19", label: "Winter Break" },
+    { from: "2027-03-20", until: "2027-03-28", label: "Spring Break" },
+  ]);
+});
+
+test("a Monday group shows the week before Winter Break, none of the Mondays inside it, and is back on 25 January", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: STD_WEEKLY, events: [] }, RULES);
+  const rows = rowsBetween({ ...events, places: {} }, "2026-12-07", 50, { includeSkipped: true });
+  assert.deepEqual(rows.map((r) => r.date), ["2026-12-07", "2026-12-14", "2027-01-25"],
+    "21 and 28 December and 4, 11 and 18 January are inside the break; 14 December and 25 January stand");
+});
+
+test("during Winter Break the panel names it and gives the first session day after it", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: STD_WEEKLY, events: [] }, RULES);
+  const st = breakState({ ...events, places: {} }, "2026-12-24");
+  assert.equal(st.label, "Winter Break");
+  assert.equal(st.back, "2027-01-25", "the first Monday after 19 January");
+});
+
+test("a Monday group shows the week before Spring Break, not the Monday inside it, and is back on 29 March", () => {
+  const { events } = mapEvents({ ...EVENTS, weekly: STD_WEEKLY, events: [] }, RULES);
+  const rows = rowsBetween({ ...events, places: {} }, "2027-03-08", 22, { includeSkipped: true });
+  assert.deepEqual(rows.map((r) => r.date), ["2027-03-08", "2027-03-15", "2027-03-29"],
+    "22 March is inside the break (20 to 28 March); 15 and 29 March stand");
+  const st = breakState({ ...events, places: {} }, "2027-03-24");
+  assert.equal(st.label, "Spring Break");
+  assert.equal(st.back, "2027-03-29");
+});

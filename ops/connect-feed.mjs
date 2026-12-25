@@ -129,8 +129,10 @@ function seriesFor(rules, title) {
 /* The stretches a weekly group does not meet at all (Connect's `breaks`, Q-1505/Q-1506).
    A range is believed only when both days are dates in shape and the last is not before
    the first; anything else is left behind, the way a malformed skipped date is. The label
-   is the group's own words for the stretch, capped the way Connect caps it. A Connect
-   that does not send breaks sends none, and nothing here changes. */
+   is the group's own words for the stretch, capped the way Connect caps it. The standard
+   breaks arrive in the same list — Connect merges the ranges its rules make into every
+   group's breaks at the door — so they are believed, and named, exactly as a group's own
+   are. A Connect that does not send breaks sends none, and nothing here changes. */
 const breaksFor = (w) => (Array.isArray(w?.breaks) ? w.breaks : [])
   .map((b) => (b && DAY.test(b.from || "") && DAY.test(b.until || "") && b.until >= b.from
     ? { from: b.from, until: b.until, ...(typeof b.label === "string" && b.label.trim() ? { label: b.label.trim().slice(0, 60) } : {}) }
