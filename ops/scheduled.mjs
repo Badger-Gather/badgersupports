@@ -57,6 +57,14 @@ if (process.argv.includes("--list")) {
   for (const [i, s] of STAGES.entries()) console.log(`  ${i + 1}. ${s}`);
   finish(0);
 } else if (process.argv.includes("--print-plist")) {
+  /* Every path interpolated into the plist is XML-escaped: a checkout path holding
+     & or < would otherwise produce a plist launchd cannot parse. */
+  const xml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  /* The log directory the plist points launchd at is created here, before the plist
+     can be installed: launchd must open those paths when the job first fires, which
+     is before this script's run branch (the only other place the directory is made)
+     has ever run. */
+  fs.mkdirSync(path.join(ROOT, "local", "scheduled-runs"), { recursive: true });
   console.log(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -65,11 +73,11 @@ if (process.argv.includes("--list")) {
   <string>org.badgersupports.public.scheduled-checks</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${NODE}</string>
-    <string>${path.join(HERE, "scheduled.mjs")}</string>
+    <string>${xml(NODE)}</string>
+    <string>${xml(path.join(HERE, "scheduled.mjs"))}</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>${ROOT}</string>
+  <string>${xml(ROOT)}</string>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Weekday</key>
@@ -80,9 +88,9 @@ if (process.argv.includes("--list")) {
     <integer>30</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>${path.join(ROOT, "local", "scheduled-runs", "launchd.out")}</string>
+  <string>${xml(path.join(ROOT, "local", "scheduled-runs", "launchd.out"))}</string>
   <key>StandardErrorPath</key>
-  <string>${path.join(ROOT, "local", "scheduled-runs", "launchd.out")}</string>
+  <string>${xml(path.join(ROOT, "local", "scheduled-runs", "launchd.out"))}</string>
 </dict>
 </plist>`);
   finish(0);
