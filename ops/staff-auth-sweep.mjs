@@ -78,12 +78,19 @@ function samplePath(route) {
   return sampled;
 }
 
+/* Every request is bounded through body completion (Q-3330): the fetch carries an
+   abort deadline, and the signal stays attached while res.json() reads the body, so
+   a route that answers its headers and then never finishes its body stalls at most
+   REQUEST_TIMEOUT_MS instead of stalling the whole sweep forever. The bound can be
+   shortened in the environment for a proof against a local server. */
+const REQUEST_TIMEOUT_MS = Number(process.env.STAFF_SWEEP_TIMEOUT_MS || 10_000);
+
 const routes = staffRoutes();
 const failures = [];
 for (const route of routes) {
   const method = route.method === "*" ? "GET" : route.method;
   const pathname = samplePath(route);
-  const init = { method, headers: { accept: "application/json" }, redirect: "manual" };
+  const init = { method, headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
   if (method === "POST") {
     init.headers.origin = new URL(base).origin;
     init.headers["content-type"] = "application/json";
