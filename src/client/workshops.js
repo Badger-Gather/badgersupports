@@ -38,7 +38,11 @@ for (const ws of document.querySelectorAll("[data-ws]")) {
       select((n + tabs.length) % tabs.length, true);
     });
   });
-  const start = Math.max(0, panels.findIndex((p) => `#${p.id}` === location.hash));
+  /* A hash naming a nested fragment target inside a panel (its heading or an activity)
+     opens that panel, not the first one (Q-3356). */
+  const hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
+  const target = hashId ? document.getElementById(hashId) : null;
+  const start = Math.max(0, panels.findIndex((p) => p.id === hashId || (target && p.contains(target))));
   ws.classList.add("is-tabbed");
   select(start, false);
 }
@@ -92,6 +96,10 @@ for (const act of document.querySelectorAll('[data-act="scenarios"]')) {
   const nav = act.querySelector("[data-scene-nav]"), next = act.querySelector("[data-scene-next]"), again = act.querySelector("[data-scene-again]");
   let at = 0;
   const show = (i, focus) => {
+    /* Moving to another scene clears the shared verdict, so the previous scene's answer
+       is not left standing in the live region (Q-3356). A redraw of the same scene keeps
+       it: the change that answered this scene is what wrote it. */
+    if (i !== at) { const status = act.querySelector("[data-say-status]"); if (status) status.textContent = ""; }
     at = i;
     scenes.forEach((s, j) => { s.hidden = j !== i; });
     const answered = !!scenes[i].querySelector("input:checked"), last = i === scenes.length - 1;
