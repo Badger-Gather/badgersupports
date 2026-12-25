@@ -231,7 +231,7 @@ function photoControl(entry) {
     cap.textContent = p ? (p.alt || p.id) : current;
     for (const [id, tile] of tiles) { tile.classList.toggle("is-chosen", id === current); tile.setAttribute("aria-checked", String(id === current)); }
   };
-  const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.photo.choose") });
+  const toggle = el("button", { type: "button", className: "btn photo-replace" }, swapIcon(), t("edit.photo.replace"));
   toggle.setAttribute("aria-expanded", "false");
   toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
   for (const p of library) {
@@ -245,8 +245,9 @@ function photoControl(entry) {
     tiles.push([p.id, tile]);
     grid.append(tile);
   }
-  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", {}, toggle), grid);
+  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", { className: "photo-pick-togglewrap" }, toggle), grid);
   Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
+  pick.replaceButton = toggle;
   draw();
   return pick;
 }
@@ -379,29 +380,43 @@ function showEntry(entry, from) {
   d.revert.hidden = entry.current === entry.original;
   d.status.textContent = entry.waiting ? t("edit.waitingNote") : "";
   d.save.disabled = d.revert.disabled = false;
-  /* The minimal box for words (Q-1433): titled with the name of the place being edited
-     (a words entry's section, its `where` — words carry no field label of their own), the
-     round close instead of Cancel, Put Back the Original as the action row's pill beside
-     one filled Done, and the original line, the key line, the saved-by line, the section settings and
-     Earlier Versions folded under More options. Nothing is dropped, only re-shelved, and
-     the save is the same save. Any other kind gets the box exactly as it was: the
-     shelving is undone here on every open that is not words. */
+  /* The minimal boxes (Q-1433 words, Q-1432 Option C photo): a words field is titled
+     with the name of the place being edited and shelves the original line, the key
+     line, the saved-by line, the section settings and Earlier Versions under More
+     options, with Put Back the Original on the action row; a photo field is titled
+     Photo and shelves the original line, Put Back the Original, the section
+     settings, Earlier Versions and the saved-by line under More options, with
+     Replace photo on the action row. Both take the round close instead of Cancel
+     and one filled Done. Nothing is dropped, only re-shelved, and the save is the
+     same save. Any other kind gets the box exactly as it was: the shelving is
+     undone here on every open that is neither words nor a photo. */
   const words = !entry.kind;
+  const photo = entry.kind === "media";
+  const minimal = words || photo;
   d.box.classList.toggle("edit-dialog--minimal", words);
-  d.heading.textContent = words ? (entry.where || t("edit.dialog.title")) : t("edit.dialog.title");
-  d.closeX.hidden = !words;
-  d.more.hidden = !words;
+  d.box.classList.toggle("edit-dialog--photo", photo);
+  d.heading.textContent = photo ? t("edit.dialog.photoTitle") : words ? (entry.where || t("edit.dialog.title")) : t("edit.dialog.title");
+  d.closeX.hidden = !minimal;
+  d.more.hidden = !minimal;
   d.more.open = false;
-  d.cancel.hidden = words;
-  d.label.hidden = words;
+  d.cancel.hidden = minimal;
+  d.label.hidden = minimal;
+  d.key.hidden = photo;
+  for (const b of d.actions.querySelectorAll(".photo-replace")) b.remove();
   if (words) {
     d.where.hidden = true;
     d.more.append(d.original, d.key, d.by, d.section, d.history);
+    d.save.textContent = t("edit.dialog.done");
+  } else if (photo) {
+    d.where.hidden = true;
+    d.more.append(d.original, d.revert, d.section, d.history, d.by);
+    if (fresh.replaceButton) d.actions.insertBefore(fresh.replaceButton, d.save);
     d.save.textContent = t("edit.dialog.done");
   } else {
     d.form.insertBefore(d.original, d.currentLine);
     d.form.insertBefore(d.key, d.label);
     d.form.insertBefore(d.by, d.status);
+    d.actions.insertBefore(d.revert, d.save);
     d.form.insertBefore(d.section, d.more);
     d.form.insertBefore(d.history, d.more);
     d.save.textContent = t("edit.save");
@@ -548,7 +563,26 @@ function copyIcon() {
   return svg;
 }
 
-/* The cross in the minimal box's round close (Q-1433), built here as nodes the way
+/* The swap arrows on Replace photo in the photo box (Q-1432), built here as nodes the way
+   pencil() above is: two arrows passing each other, for trading the photo in place for
+   another from the library. */
+function swapIcon() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("data-i", "swap");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const d of ["M4 7h12.5", "M13.5 3.8L16.7 7L13.5 10.2", "M20 17H7.5", "M10.5 13.8L7.3 17L10.5 20.2"]) {
+    const pa = document.createElementNS(NS, "path");
+    pa.setAttribute("d", d);
+    svg.append(pa);
+  }
+  return svg;
+}
+
+/* The cross in the minimal boxes' round close (Q-1432/Q-1433), built here as nodes the way
    pencil() above is. */
 function xIcon() {
   const NS = "http://www.w3.org/2000/svg";
@@ -1278,11 +1312,11 @@ function build() {
   const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
   const label = el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") });
   const actions = el("div", { className: "edit-actions" }, cancel, revert, saveB, link);
-  /* The minimal box for words (Q-1433): a round close in the top corner instead of
-     Cancel, and one More options fold holding what the box used to spread out — the
-     original line, the saved-by line, the section settings and Earlier Versions. Both
-     are built with the box and shown only for words; open() shelves and un-shelves the
-     pieces on every open. */
+  /* The minimal boxes (Q-1432 photo, Q-1433 words): a round close in the top corner
+     instead of Cancel, and one More options fold holding what the box used to spread
+     out. Both are built with the box and shown only for a minimal kind; open()
+     shelves and un-shelves the pieces on every open. The fold carries the edit-fold
+     class for both kinds (the photo styles are scoped under .edit-dialog--photo). */
   const closeX = el("button", { type: "button", className: "edit-x", hidden: true }, xIcon());
   closeX.setAttribute("aria-label", t("edit.close"));
   const moreFold = el("details", { className: "edit-fold", hidden: true }, el("summary", { textContent: t("edit.dialog.more") }));
