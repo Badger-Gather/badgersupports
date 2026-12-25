@@ -58,7 +58,12 @@ async function call(url, { method = "GET", body } = {}) {
     headers: { accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  return { status: res.status, body: await res.json().catch(() => ({})) };
+  const parsed = await res.json().catch(() => null);
+  /* An unparseable body on a success status is not an empty success (Q-3355): callers key on
+     status alone, so it is reported on the failure path (status 0, like offline) instead. An
+     unparseable body on an error status keeps its status; the status already signals failure. */
+  if (parsed === null) return res.ok ? { status: 0, body: { error: "unreadable" } } : { status: res.status, body: {} };
+  return { status: res.status, body: parsed };
 }
 
 const noteBox = (words, ...more) => el("div", { className: "staff-note" }, el("p", { textContent: words }), ...more);
@@ -576,7 +581,7 @@ function formsSection(me, onData) {
     guide.hidden = !r.forms.some(f => f.settings && (f.canEdit || f.canSwitch));
     if (!r.forms.length) list.replaceChildren(el("li", { textContent: t("staff.forms.empty") }));
     off.hidden = r.connect;
-    retry.hidden = !r.connect || !r.forms.some((f) => f.delivery.pending || f.delivery.failed || f.delivery.stuck);
+    retry.hidden = !r.connect || !r.forms.some((f) => f.delivery?.pending || f.delivery?.failed || f.delivery?.stuck);
     /* The overview hears what the forms are carrying: answers waiting, failed or stuck, or no Connect at all. */
     onData?.({ connect: !!r.connect, pending: r.forms.reduce((n, f) => n + (f.delivery?.pending || 0), 0), failed: r.forms.reduce((n, f) => n + (f.delivery?.failed || 0), 0), stuck: r.forms.reduce((n, f) => n + (f.delivery?.stuck || 0), 0),
       heldMail: r.forms.reduce((n, f) => n + (f.delivery?.heldMail || 0), 0), senderVerified: !!r.deliveryState?.senderVerified,
@@ -939,7 +944,24 @@ function sectionsBox(me, changed) {
   const named = (x) => x.name || t(`staff.sections.kind.${x.type}`);
   const show = (words) => { problem.replaceChildren(noteBox(words)); problem.hidden = false; say(words); };
 
-  async function load(focus) {
+  /* The editor's unsaved sections work, captured before a conflict reload and laid back
+     over the fresh state (Q-3355): the reordering in `order` and the add-section form's
+     typed values, in field order. */
+  const captureDraft = () => ({
+    orderIds: order.map((x) => x.id),
+    addValues: [...addWrap.querySelectorAll("input, textarea, select")].map((f) => f.value),
+  });
+  const restoreDraft = (draft) => {
+    if (!draft) return;
+    const byId = new Map(order.map((x) => [x.id, x]));
+    const kept = draft.orderIds.filter((id) => byId.has(id)).map((id) => byId.get(id));
+    order = [...kept, ...order.filter((x) => !draft.orderIds.includes(x.id))];
+    draw();
+    const fields = [...addWrap.querySelectorAll("input, textarea, select")];
+    draft.addValues.forEach((v, i) => { if (fields[i]) fields[i].value = v; });
+    for (const f of fields) if (f.tagName === "SELECT") f.dispatchEvent(new Event("change"));
+  };
+  async function load(focus, draft = null) {
     const asked = page;
     const r = await call(`/api/staff/sections/${asked.id}`).catch(offline);
     if (!box.isConnected) return;
@@ -950,7 +972,7 @@ function sectionsBox(me, changed) {
     if (r.status !== 200) { const [b] = refused(r); list.replaceChildren(el("li", {}, b)); return; }
     now = r.body;
     order = [...now.sections];
-    draw(focus);
+    if (draft) restoreDraft(draft); else draw(focus);
   }
   async function send(button, change, done, focus) {
     if (isBusy(button)) return false;
@@ -959,7 +981,7 @@ function sectionsBox(me, changed) {
     undo();
     if (!box.isConnected) return false;
     if (r.status !== 200) {
-      if (r.status === 409) { show(t("staff.pages.conflict")); await load(); return false; }
+      if (r.status === 409) { show(t("staff.pages.conflict")); await load(null, captureDraft()); return false; }
       if (r.status === 422 || r.status === 400 || r.status === 404) { show(t(`staff.sections.error.${SECTION_ERRORS[r.body.error] || "changed"}`)); return false; }
       const [b, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r);
       problem.replaceChildren(b); problem.hidden = false; say(words);
@@ -1929,8 +1951,18 @@ function eventsSection() {
     const i = list.events.indexOf(ev);
     const other = list.events[i + dir];
     if (!other) return;
-    const a = { ...ev, order: other.order }, b = { ...other, order: ev.order };
-    const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events: [a, b], expected: list.version } }).catch(offline);
+    /* A swap of order values is a no-op when the two orders tie or are absent (the server
+       breaks ties by id), so in that case every event takes a distinct rank from its new
+       position and all of them are sent (Q-3355). */
+    let events;
+    if ((ev.order ?? null) === (other.order ?? null) || ev.order == null || other.order == null) {
+      const swapped = [...list.events];
+      [swapped[i], swapped[i + dir]] = [swapped[i + dir], swapped[i]];
+      events = swapped.map((e, j) => ({ ...e, order: j + 1 }));
+    } else {
+      events = [{ ...ev, order: other.order }, { ...other, order: ev.order }];
+    }
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events, expected: list.version } }).catch(offline);
     if (!section.isConnected) return;
     if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); say(words); await load(); return; }
     say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.events.done"));
