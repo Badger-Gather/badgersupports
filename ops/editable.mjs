@@ -171,6 +171,15 @@ function keysUsed(src) {
   return { exact, prefixes };
 }
 
+/* Is a dynamically referenced key family (a prefix such as "form.status.")
+ * delivered to a browser page? Only a CLIENT_TEXT wildcard entry whose own
+ * prefix is an ancestor of — or equal to — the family delivers the whole
+ * family: an exact key sends one key, and a narrower wildcard sends only its
+ * own sub-family, so neither can stand for the family the code may build. */
+export function prefixSent(prefix, allowed) {
+  return (allowed || []).some((a) => a.endsWith(".*") && prefix.startsWith(a.slice(0, -1)));
+}
+
 export function editableReport() {
   const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "content/text.json"), "utf8"));
   const keys = new Set(Object.keys(registry.text));
@@ -200,6 +209,7 @@ export function editableReport() {
       const allowed = CLIENT_TEXT[path.basename(f)] || [];
       const sent = (key) => allowed.some((a) => (a.endsWith(".*") ? key.startsWith(a.slice(0, -1)) : a === key));
       for (const key of k.exact) if (!sent(key)) problems.push(`${rel}: uses "${key}" but CLIENT_TEXT does not send it to the page`);
+      for (const p of k.prefixes) if (!prefixSent(p, allowed)) problems.push(`${rel}: uses keys under "${p}" but CLIENT_TEXT does not send that family to the page`);
     }
   }
   // errorText() takes its keys from a switch over codes, through t: count those as used.
