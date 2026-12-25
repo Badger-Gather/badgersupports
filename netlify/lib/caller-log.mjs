@@ -145,8 +145,9 @@ async function flushNow(s, slot, t) {
       entry = { ...slot.entry, callerId: "unknown", tokenFingerprint: "", userAgent: "", known: false, verified: false };
     }
     const prior = doc.callers[key];
+    const newer = prior && prior.lastAt > entry.lastAt ? prior : entry;
     const merged = {
-      ...entry,
+      ...newer,
       count: (prior?.count || 0) + pending,
       firstAt: prior && prior.firstAt < entry.firstAt ? prior.firstAt : entry.firstAt,
     };
@@ -157,6 +158,16 @@ async function flushNow(s, slot, t) {
     slot.flushedAt = t;
   }
   await prune(s, t);
+}
+
+async function sweepStaleHours(s, hk, t) {
+  if (hk === sweptHour) return;
+  sweptHour = hk;
+  for (const [k, v] of buffer) {
+    if (v.hourKey === hk) continue;
+    if (v.pending > 0) await flush(s, v, t);
+    if (!v.pending) buffer.delete(k);
+  }
 }
 
 /* Record one call. Never throws and never touches the database.
@@ -196,7 +207,7 @@ export async function recordCaller({ action, callerId, token, userAgent, verifie
         /* Hard cap, pending slots included: fold into the action's unknown bucket
          * when it exists; otherwise drop this record rather than grow the map. */
         const bucket = buffer.get(`unknown|${act}|${hk}`);
-        if (!bucket) return;
+        if (!bucket) { await sweepStaleHours(s, hk, t); return; }
         slot = bucket;
         folded = true;
       } else {
@@ -218,16 +229,9 @@ export async function recordCaller({ action, callerId, token, userAgent, verifie
     };
     slot.pending += 1;
     if (t - slot.flushedAt >= FLUSH_EVERY_MS) await flush(s, slot, t);
-    if (hk !== sweptHour) {
-      /* The hour has turned: flush every earlier-hour slot still holding counts and
-       * retire its empty slots, so nothing pending is stranded in a past hour. */
-      sweptHour = hk;
-      for (const [k, v] of buffer) {
-        if (v.hourKey === hk) continue;
-        if (v.pending > 0) await flush(s, v, t);
-        if (!v.pending) buffer.delete(k);
-      }
-    }
+    /* The hour has turned: flush every earlier-hour slot still holding counts and
+     * retire its empty slots, so nothing pending is stranded in a past hour. */
+    await sweepStaleHours(s, hk, t);
   } catch { /* identification must never break the door it watches */ }
 }
 
