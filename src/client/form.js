@@ -495,7 +495,9 @@ function swapForm(form, markup) {
    for a later visit; the draft's note says a file is attached again) and a confirmation or an
    agreement (affirmed again on the visit that sends). A draft saved under an older version of
    the questions is dropped, not poured into questions that have changed. Storage that refuses
-   — a private window, a full disk — simply means no draft; the form works as it always has. */
+   — a private window, a full disk — means no draft is kept, and the form says so; the form
+   works as it always has. A save or a clearing counts only when the store reads back that
+   way (Q-3263). */
 const NO_DRAFT = new Set(["file", "confirm", "agree"]);
 
 function draftStore(key) {
