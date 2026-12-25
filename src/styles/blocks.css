@@ -4129,3 +4129,25 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-dialog--minimal .edit-fold { border-top: var(--hairline); padding-top: var(--s3); }
 .edit-dialog--minimal .edit-fold > summary { color: var(--muted); font-weight: 600; cursor: pointer; }
 .edit-dialog--minimal .edit-fold > :not(summary) { margin-top: var(--s3); }
+/* The photo field's box as the minimal dialog (Q-1432, Option C, approved by Nicholas
+   16 Dec 2026): narrow, titled Photo, the photo large with its description under it,
+   Replace photo and Done on one row, and one quiet More options fold. These rules are
+   appended last on purpose: blocks.css still carries a duplicated section above (its
+   removal is Q-1426's card), and sitting after it keeps these the last word for the
+   photo box only — every other field kind's box is untouched. */
+.edit-dialog--photo { inline-size: min(31rem, calc(100vw - (var(--s4) * 2))); }
+.edit-dialog--photo h2 { font-size: 1.375rem; padding-right: 3rem; }
+.edit-dialog--photo .edit-x { position: absolute; top: var(--s4); right: var(--s4); inline-size: 2.375rem; block-size: 2.375rem; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.edit-dialog--photo .edit-x .ic { width: 1.125rem; height: 1.125rem; }
+.edit-dialog--photo .photo-pick-chosen { flex-direction: column; align-items: stretch; }
+.edit-dialog--photo .photo-pick-img { inline-size: 100%; block-size: auto; max-block-size: none; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
+.edit-dialog--photo .photo-pick-cap { font-size: 1rem; color: var(--ink); border-bottom: var(--hairline); padding-bottom: var(--s2); }
+.edit-dialog--photo .photo-pick-togglewrap { display: none; }
+.edit-dialog--photo .photo-replace { display: inline-flex; align-items: center; gap: var(--s2); background: var(--accent-tint); border: 2px solid var(--accent); color: var(--accent); border-radius: 999px; padding: var(--s2) var(--s4); font-size: 1rem; font-weight: 700; cursor: pointer; }
+.edit-dialog--photo .photo-replace .ic { width: 1.125rem; height: 1.125rem; }
+.edit-dialog--photo .edit-actions { justify-content: space-between; align-items: center; }
+.edit-dialog--photo .edit-actions .btn[type="submit"] { border-radius: 999px; padding-inline: var(--s5); }
+.edit-dialog--photo .edit-status:empty { display: none; }
+.edit-dialog--photo .edit-fold { border-top: var(--hairline); padding-top: var(--s3); }
+.edit-dialog--photo .edit-fold > summary { color: var(--muted); font-weight: 600; cursor: pointer; }
+.edit-dialog--photo .edit-fold > :not(summary) { margin-top: var(--s3); }
