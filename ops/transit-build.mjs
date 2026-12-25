@@ -56,6 +56,16 @@ export function unzipText(buf, name) {
   throw new Error(`zip has no ${name}`);
 }
 
+/* A GTFS file the spec allows a feed to omit (Q-3299): calendar.txt and
+ * calendar_dates.txt are each optional — a feed may carry either, both or
+ * neither — so a missing one reads as empty. Any other failure to read an
+ * entry (a corrupt archive, an unsupported method, a present-but-unreadable
+ * file) still throws, exactly as before. */
+export function unzipTextOptional(buf, name) {
+  try { return unzipText(buf, name); }
+  catch (e) { if (e.message === `zip has no ${name}`) return ""; throw e; }
+}
+
 export async function refreshTransit({ fetchImpl = fetch, dir = path.join(ROOT, "content/transit") } = {}) {
   const res = await fetchImpl(GTFS_URL, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`the GTFS download answered ${res.status}`);
@@ -63,8 +73,8 @@ export async function refreshTransit({ fetchImpl = fetch, dir = path.join(ROOT, 
   const files = {
     stopsTxt: unzipText(buf, "stops.txt"), routesTxt: unzipText(buf, "routes.txt"),
     tripsTxt: unzipText(buf, "trips.txt"), stopTimesTxt: unzipText(buf, "stop_times.txt"),
-    shapesTxt: unzipText(buf, "shapes.txt"), calendarTxt: unzipText(buf, "calendar.txt"),
-    calendarDatesTxt: unzipText(buf, "calendar_dates.txt"), feedInfoTxt: unzipText(buf, "feed_info.txt"),
+    shapesTxt: unzipText(buf, "shapes.txt"), calendarTxt: unzipTextOptional(buf, "calendar.txt"),
+    calendarDatesTxt: unzipTextOptional(buf, "calendar_dates.txt"), feedInfoTxt: unzipText(buf, "feed_info.txt"),
   };
   const panels = JSON.parse(fs.readFileSync(path.join(dir, "panels.json"), "utf8")).panels;
   const { client, schedule } = buildTransitData({ ...files, panels });
