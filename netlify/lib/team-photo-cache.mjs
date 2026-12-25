@@ -132,12 +132,42 @@ export async function cachedPhoto(id) {
    cachedPhoto's >= is deliberate: a marker still standing over an entry means no
    post-removal fill has cleared it, while a fill arriving with the marker's own timestamp
    cannot be ordered against it and is trusted, because it was validated by Connect.) */
-export async function cachePhoto(id, entry) {
+/* Fills for one upload id run one at a time, in the order they were called: two fills
+   racing in this process cannot interleave their checks and writes, so the later check
+   always sees the earlier fill's committed copy. */
+const fillChains = new Map();
+export function cachePhoto(id, entry) {
+  const run = (fillChains.get(id) || Promise.resolve()).then(() => cachePhotoNow(id, entry));
+  const tracked = run.catch(() => {});
+  fillChains.set(id, tracked);
+  tracked.finally(() => { if (fillChains.get(id) === tracked) fillChains.delete(id); });
+  return run;
+}
+
+async function cachePhotoNow(id, entry) {
   try {
-    const marker = await removalMarker(id);
+    let marker = await removalMarker(id);
     if (marker && Number(marker.at) > Number(entry.at)) { console.error("team photo cache: a fill that started before a removal was not kept"); return false; }
-    if (marker) { try { await current().delete(goneKey(id)); } catch { /* the fill below still lands; the marker check above runs on every read */ } }
+    /* A fresher copy is already kept: a stale fill finishing late must not overwrite it. */
+    const existing = await current().get(id);
+    if (existing && Number(existing.at) > Number(entry.at)) { console.error("team photo cache: a stale fill was not kept over a fresher copy"); return false; }
+    /* The removal state is read again immediately before the write commits: a removal
+       that landed while this fill was being checked suppresses it here, not on some
+       later read. */
+    marker = await removalMarker(id);
+    if (marker && Number(marker.at) > Number(entry.at)) { console.error("team photo cache: a fill that started before a removal was not kept"); return false; }
     await current().set(id, entry);
+    /* A removal that landed during the write itself: the marker stands after this
+       fill's start, so the copy just written is dropped again and the fill reports
+       suppression. The marker is cleared only once the fill has actually landed —
+       never before it — so a failed write leaves the barrier standing. */
+    marker = await removalMarker(id);
+    if (marker && Number(marker.at) > Number(entry.at)) {
+      try { await current().delete(id); } catch { /* the marker still suppresses the copy on every read */ }
+      console.error("team photo cache: a fill that started before a removal was not kept");
+      return false;
+    }
+    if (marker) { try { await current().delete(goneKey(id)); } catch { /* the marker check runs on every read */ } }
     return true;
   } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || "error"})`); return false; }
 }
