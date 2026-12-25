@@ -2674,15 +2674,36 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }
-/* The tools menu: the site's section menu (secnav, above) under the who bar, the view in use filled
-   in behind a plain outline, as the header marks the page in use. (The red bar the current pill used
-   to carry along its bottom inside edge went on 14 Nov 2026 — a curved coloured bar.) */
-.staff-nav { margin-top: var(--s5); display: flex; align-items: center; gap: var(--s1); }
-.staff-nav ul { flex: 1 1 auto; min-width: 0; }
-.staff-nav .secnav-item[aria-current="page"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
-/* The menu's scroll buttons (client/staff.js): the site's button made square, one at each end of
-   the bar, standing there only while the menu can scroll their way ([hidden] takes them out). */
-.staff-nav-scroll { flex: none; width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+/* The workspace sidebar (client/staff.js): a fixed column of grouped view links beside the open
+   view, inside the shared container; the page ground behind it is var(--ground). The view in use
+   takes the red tint. The column sticks while a long view scrolls. On a narrow screen the groups
+   sit behind the menu button, which only stands there. */
+.staff-workspace { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); margin-top: var(--s5); align-items: start; }
+.staff-sidebar { position: sticky; top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-side-toggle { display: none; }
+.staff-side-group + .staff-side-group { margin-top: var(--s4); }
+.staff-side-heading { margin: 0 0 var(--s2); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.staff-side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.staff-side-item { display: flex; align-items: center; min-height: 44px; padding-inline: var(--s3); border-radius: var(--r-input); font-weight: 700; color: var(--ink); text-decoration: none; }
+.staff-side-item:hover { background: var(--cream-soft); }
+.staff-side-item[aria-current="page"] { background: var(--red-tint); color: var(--red-deep); }
+.staff-side-return { margin: var(--s4) 0 0; }
+.staff-main { min-width: 0; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-main .staff-part { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 860px) {
+  .staff-workspace { grid-template-columns: minmax(0, 1fr); }
+  .staff-sidebar { position: static; }
+  .staff-side-toggle { display: inline-flex; }
+  .staff-side-groups { margin-top: var(--s3); }
+  .staff-main { padding: var(--s4); }
+}
+/* The dashboard's frequent actions: plain links in a row, each into the view it names. */
+.staff-actions-block { margin-top: var(--s5); }
+.staff-actions-block h3 { margin: 0; }
+.staff-action-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.staff-action { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--s4); border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--accent-deep); font-weight: 700; text-decoration: none; }
+.staff-action:hover { border-color: var(--accent); }
+.staff-attention-h { margin-top: var(--s6); }
 /* The overview's needs: one line each, the whole line the way into the view that deals with it. */
 .staff-needs { display: grid; gap: var(--s3); margin-top: var(--s4); }
 .staff-need { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); text-decoration: none; }
@@ -3496,15 +3517,36 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 /* A staff inline error takes the public forms' error treatment: danger colour and weight. */
 .staff-app [role="alert"] { color: var(--danger); font-weight: 700; }
 .staff-forms[hidden] { display: none; }
-/* The tools menu: the site's section menu (secnav, above) under the who bar, the view in use filled
-   in behind a plain outline, as the header marks the page in use. (The red bar the current pill used
-   to carry along its bottom inside edge went on 14 Nov 2026 — a curved coloured bar.) */
-.staff-nav { margin-top: var(--s5); display: flex; align-items: center; gap: var(--s1); }
-.staff-nav ul { flex: 1 1 auto; min-width: 0; }
-.staff-nav .secnav-item[aria-current="page"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
-/* The menu's scroll buttons (client/staff.js): the site's button made square, one at each end of
-   the bar, standing there only while the menu can scroll their way ([hidden] takes them out). */
-.staff-nav-scroll { flex: none; width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+/* The workspace sidebar (client/staff.js): a fixed column of grouped view links beside the open
+   view, inside the shared container; the page ground behind it is var(--ground). The view in use
+   takes the red tint. The column sticks while a long view scrolls. On a narrow screen the groups
+   sit behind the menu button, which only stands there. */
+.staff-workspace { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); margin-top: var(--s5); align-items: start; }
+.staff-sidebar { position: sticky; top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-side-toggle { display: none; }
+.staff-side-group + .staff-side-group { margin-top: var(--s4); }
+.staff-side-heading { margin: 0 0 var(--s2); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.staff-side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.staff-side-item { display: flex; align-items: center; min-height: 44px; padding-inline: var(--s3); border-radius: var(--r-input); font-weight: 700; color: var(--ink); text-decoration: none; }
+.staff-side-item:hover { background: var(--cream-soft); }
+.staff-side-item[aria-current="page"] { background: var(--red-tint); color: var(--red-deep); }
+.staff-side-return { margin: var(--s4) 0 0; }
+.staff-main { min-width: 0; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.staff-main .staff-part { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 860px) {
+  .staff-workspace { grid-template-columns: minmax(0, 1fr); }
+  .staff-sidebar { position: static; }
+  .staff-side-toggle { display: inline-flex; }
+  .staff-side-groups { margin-top: var(--s3); }
+  .staff-main { padding: var(--s4); }
+}
+/* The dashboard's frequent actions: plain links in a row, each into the view it names. */
+.staff-actions-block { margin-top: var(--s5); }
+.staff-actions-block h3 { margin: 0; }
+.staff-action-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.staff-action { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--s4); border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--paper); color: var(--accent-deep); font-weight: 700; text-decoration: none; }
+.staff-action:hover { border-color: var(--accent); }
+.staff-attention-h { margin-top: var(--s6); }
 /* The overview's needs: one line each, the whole line the way into the view that deals with it. */
 .staff-needs { display: grid; gap: var(--s3); margin-top: var(--s4); }
 .staff-need { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); text-decoration: none; }
