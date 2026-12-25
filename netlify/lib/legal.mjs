@@ -4,7 +4,8 @@
  * or null when there is no answer to give. A document whose fingerprint does not match its words is dropped: the
  * fingerprint is what a person agrees to, so a mismatched one could never be agreed to.
  *
- * Read at most once a minute per instance. A good answer is also kept in the publication store, and a failed read
+ * Read at most once every five minutes per instance, once the kept copy is stored; a read whose kept copy
+ * could not be stored is retried a minute later. A good answer is also kept in the publication store, and a failed read
  * falls back to it: these are published public words, not anyone's record. With neither, the answer is null and
  * callers fall back on their own (the privacy page keeps the site's words; a form asking for an agreement stays shut).
  */
@@ -13,7 +14,11 @@ import { noteGet, noteSet, noteGetEntry, noteSetEntry } from "./published.mjs";
 
 export const LEGAL_SCHEMA = "bss.legal-documents/1";
 export const LEGAL_DOC_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
-const FRESH_MS = 60_000;
+const FRESH_MS = 5 * 60_000;
+/* A read whose kept copy was not stored, and a fallback answer, are held for
+   only a minute: the next read after that retries the store write (T14-32)
+   or Connect, instead of waiting out the five-minute window. */
+const RETRY_MS = 60_000;
 const STORE = "public-legal-documents";
 let held = { until: 0, value: undefined, source: "" };
 
@@ -53,6 +58,7 @@ async function readLegal({ now = Date.now() } = {}) {
   if (held.source === cfg.url && held.until > now && held.value !== undefined) return held.value;
   let value = null;
   let storedJson = held.json;
+  let persisted = false;
   let entry = null;
   let entryOk = true;
   try { entry = await noteGetEntry(STORE); } catch { entryOk = false; }
@@ -60,10 +66,11 @@ async function readLegal({ now = Date.now() } = {}) {
     value = legalDocuments(await call(cfg, { action: "publicLegalDocuments" }));
     // The kept copy is rewritten only when the documents changed (burn hunt round 2,
     // 11 December 2026): every successful read used to rewrite the whole note,
-    // unchanged or not, on the one-minute cadence. The note's `at` anchors no
+    // unchanged or not, on the five-minute cadence. The note's `at` anchors no
     // expiry, so an unchanged copy needs no fresh stamp.
     const json = JSON.stringify(value);
     if (gen !== legalGen) return value; // a refresh landed during the read: nothing is stored or held
+    persisted = json === held.json;
     if (json !== held.json) {
       // Counted as stored only once the store accepts the write (T14-32); a failed write
       // leaves the remembered fingerprint untouched, so the next read writes it again.
@@ -85,6 +92,7 @@ async function readLegal({ now = Date.now() } = {}) {
         }
       }
       catch { /* not stored: the next read writes it again */ }
+      persisted = storedJson === json;
     }
   } catch (e) {
     console.error(`public content: legal documents could not be read (${e.code || "error"})`);
@@ -94,6 +102,6 @@ async function readLegal({ now = Date.now() } = {}) {
     } catch { value = null; }
   }
   if (gen !== legalGen) return value; // superseded by a refresh while reading: serve this caller, keep nothing
-  held = { until: now + FRESH_MS, value, source: cfg.url, json: value ? storedJson : held.json };
+  held = { until: now + (persisted ? FRESH_MS : RETRY_MS), value, source: cfg.url, json: value ? storedJson : held.json };
   return value;
 }
