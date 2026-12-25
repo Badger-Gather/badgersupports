@@ -233,9 +233,10 @@ export function definitionProblems(def) {
 
   /* A requiredUnless waiver must name a real question other than itself,
      or the waiver can never be satisfied and the question is required in
-     effect while claiming otherwise. */
-  for (const { q } of allQuestions(def)) {
-    if (q.requiredUnless != null && (q.requiredUnless === q.id || !questionById(def, q.requiredUnless))) add("required-unless-target", `${def.key}.${q.id}`);
+     effect while claiming otherwise. Reads the walk's own map, so a
+     malformed entry is a problem row here too, never a throw. */
+  for (const [id, q] of seen) {
+    if (q.requiredUnless != null && (q.requiredUnless === id || !seen.has(q.requiredUnless))) add("required-unless-target", `${def.key}.${id}`);
   }
 
   return problems;
