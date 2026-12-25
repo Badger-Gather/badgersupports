@@ -2,7 +2,7 @@
    tapped, and nothing here is sent to analytics. */
 
 import crypto from "node:crypto";
-import { q, many } from "./db.mjs";
+import { q, many, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
@@ -29,12 +29,28 @@ export function afterParts(cfg) {
   return { before: after.slice(0, i), link: cfg.afterLink, rest: after.slice(i + cfg.afterLink.length) };
 }
 
-export async function recordMood(id, now = new Date(), cfg = serverContent().mood) {
+/* A tap token is the random value the browser mints for one tap and reuses
+   when the tap's answer was lost (Q-3303). Anything not shaped like one is
+   ignored, so a tap without a usable token counts exactly as before. */
+const TAP_TOKEN = /^[A-Za-z0-9_-]{16,80}$/;
+
+export async function recordMood(id, now = new Date(), cfg = serverContent().mood, token = null) {
   const mood = cfg.moods.find((m) => m.id === id);
   if (!mood) throw new HttpError(400, "mood.unknown");
   const day = chicagoDate(now);
-  await q(`INSERT INTO mood_daily (day, mood, n) VALUES ($1, $2, 1)
+  if (typeof token === "string" && TAP_TOKEN.test(token)) {
+    /* The token claim and the count are one transaction: a retry carrying the
+       same token finds its claim already there and adds nothing. */
+    await tx(async (t) => {
+      const claimed = await t.query("INSERT INTO mood_tap_tokens (token, day, mood) VALUES ($1, $2, $3) ON CONFLICT (token) DO NOTHING", [token, day, id]);
+      if (!claimed.rowCount) return;
+      await t.query(`INSERT INTO mood_daily (day, mood, n) VALUES ($1, $2, 1)
            ON CONFLICT (day, mood) DO UPDATE SET n = mood_daily.n + 1`, [day, id]);
+    });
+  } else {
+    await q(`INSERT INTO mood_daily (day, mood, n) VALUES ($1, $2, 1)
+           ON CONFLICT (day, mood) DO UPDATE SET n = mood_daily.n + 1`, [day, id]);
+  }
   const message = mood.messages[crypto.randomInt(mood.messages.length)];
   return { ok: true, mood: id, message, after: cfg.after, afterParts: afterParts(cfg), ...(cfg.afterHref ? { afterHref: cfg.afterHref } : {}), ...(await moodCounts(day, cfg)) };
 }
