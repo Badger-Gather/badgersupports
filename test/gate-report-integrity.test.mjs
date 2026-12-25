@@ -183,3 +183,20 @@ test("gate-shards: the success report cannot follow a partition fault", () => {
   assert.ok(ok.out.includes("exact partition"), `a sound partition still reports success:\n${ok.out}`);
   assert.ok(!ok.out.includes("PARTITION FAULT"), `and names no fault:\n${ok.out}`);
 });
+
+/* ---- Q-3329: an incomplete run's diagnostics survive its rejection ---- */
+test("pr-gate: the captured check log is printed before an incomplete run is rejected", () => {
+  const dir = fs.mkdtempSync(path.join(TMP, "pr-gate-fixture-"));
+  const ops = path.join(dir, "ops");
+  fs.mkdirSync(ops);
+  fs.copyFileSync(path.join(ROOT, "ops", "pr-gate.mjs"), path.join(ops, "pr-gate.mjs"));
+  fs.writeFileSync(path.join(ops, "check.mjs"),
+    'console.log("DIAGNOSTIC-LINE-q3329: the half-finished check output");\nprocess.exit(1);\n');
+  const r = spawnSync(process.execPath, [path.join(ops, "pr-gate.mjs")], { cwd: dir, encoding: "utf8", timeout: 60_000 });
+  const out = (r.stdout || "") + (r.stderr || "");
+  assert.equal(r.status, 1, `the incomplete run is still rejected:\n${out}`);
+  const diag = out.indexOf("DIAGNOSTIC-LINE-q3329");
+  const rejection = out.indexOf("the check run produced no completion verdict");
+  assert.ok(diag !== -1, `the captured diagnostics are printed, not lost:\n${out}`);
+  assert.ok(rejection !== -1 && diag < rejection, `and they are printed before the rejection:\n${out}`);
+});

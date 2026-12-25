@@ -48,17 +48,20 @@ const fail = (why) => {
 const logPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pr-gate-")), "check.log");
 const run = spawnSync("node", [path.join(HERE, "check.mjs"), "--no-media"], { cwd: ROOT, encoding: "utf8", maxBuffer: MAX });
 if (run.error) fail(`the check run could not start (${run.error.message})`);
+const log = (run.stdout || "") + (run.stderr || "");
+/* The captured diagnostics are printed and written BEFORE any rejection based on
+ * them (Q-3329): fail() exits at once, so a killed or verdict-less run used to take
+ * its whole check log with it and the incomplete run could not be diagnosed. */
+process.stdout.write(log);
+fs.writeFileSync(logPath, log);
 /* A killed check run fails closed (Q-1460, T13-M6): run.status is null on a
  * signal, which used to map to checkExit 1 and could still report green when
  * the partial log named one already-known failure and no NEW FAILURE line. */
 if (run.signal) fail(`the check run was killed (${run.signal}) — a run cut short produced no verdict`);
-const log = (run.stdout || "") + (run.stderr || "");
 /* The check's own completion verdict is required as well as the report's
  * summary (P19-10): a check run that stops before printing its "verdict: …"
  * line never completed, however the partial log reads to the report. */
 if (!/^verdict: /m.test(log)) fail("the check run produced no completion verdict");
-process.stdout.write(log);
-fs.writeFileSync(logPath, log);
 const checkExit = run.status === null ? 1 : run.status;
 
 const report = spawnSync("node", [path.join(HERE, "known-failures.mjs"), logPath, `--check-exit=${checkExit}`], { cwd: ROOT, encoding: "utf8", maxBuffer: MAX });
