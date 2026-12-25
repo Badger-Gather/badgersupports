@@ -1665,7 +1665,7 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 
 /* an ordinary page's opening, on its band: the name, a line or two, the one big button, and people
    beside it, one tall photo and two stacked */
-.pagehead { padding-block: var(--s6); background: var(--tex-wash); background-blend-mode: normal, multiply; }
+.pagehead { padding-block: var(--pad-lg); background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .pagehead .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); align-items: center; }
 .pagehead.has-photos .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
 .pagehead h1 { font-size: var(--fs-page); color: var(--accent); margin-bottom: var(--s3); }
@@ -4002,10 +4002,10 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   --fr-spill-quiet-bg: color-mix(in srgb, var(--spill) 28%, var(--paper));
 }
 .frame > .wrap { border-radius: var(--r-panel); }
-.frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--s5); }
+.frame--panel > .wrap, .frame--dotted > .wrap { padding-block: var(--pad-std); }
 .frame--quiet > .wrap { padding-block: var(--s4); }
-.frame--panel > .wrap { background: var(--fr-panel-bg); border: 2px solid var(--fr-panel-edge); box-shadow: var(--lift); overflow: clip; }
-.frame--quiet > .wrap { background: var(--fr-quiet-bg); border: 2px solid var(--fr-quiet-edge); overflow: clip; }
+.frame--panel > .wrap { background: var(--fr-panel-bg); border: 1px solid var(--fr-panel-edge); overflow: clip; }
+.frame--quiet > .wrap { background: var(--fr-quiet-bg); border: 1px solid var(--fr-quiet-edge); overflow: clip; }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
