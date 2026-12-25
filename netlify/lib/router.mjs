@@ -466,7 +466,7 @@ async function staffRetry(req, _m, _c, who) {
    the staff page's second yes, so a stray call cannot open an application; a form with no questions never opens.
    The form's state answer and the pages that show it are then cleared from the CDN. If that fails the switch
    still holds, the server goes by it at once, and the reply says the pages may lag (up to 30 minutes). */
-async function formSwitch(req, [key], _c, who) {
+async function formSwitch(req, [key], context, who) {
   need(who, `forms.switch:${key}`);
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
@@ -478,7 +478,10 @@ async function formSwitch(req, [key], _c, who) {
   if (state === "open" && (!allQuestions(f.def).length || allQuestions(f.def).some(({ q }) => q.type === "resource" && !q.resources?.length))) throw new HttpError(409, "switch.empty");
   await setSwitch(key, state, who.sub);
   let purgeError = null;
-  try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
+  /* The delayed second clear other save paths use (Q-3307): a running copy
+     that read the form state just before the switch could otherwise redraw
+     and re-cache the old state for its full cache life. */
+  try { await clearTags(context, await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
   const updated = await currentForm(key);
   return json(200, { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) });
 }
@@ -574,7 +577,7 @@ function pullWordFields(body, f) {
   return fields;
 }
 
-async function formSettings(req, [key], _c, who) {
+async function formSettings(req, [key], context, who) {
   const f = await currentForm(key);
   if (!f) throw new HttpError(404, "form.unknown");
   const body = await readBody(req);
@@ -596,7 +599,8 @@ async function formSettings(req, [key], _c, who) {
   if (Object.keys(words).length) await saveStaffWords(key, words, who);
   const saved = await saveFormSettings(key, body, who.sub);
   let purgeError = null;
-  try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  /* The delayed second clear, as in formSwitch (Q-3307). */
+  try { await clearTags(context, await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
   return json(200, { ok: true, ...(await formsFor(who)), ...(purgeError ? { purgeError } : {}), ...(saved.drawError ? { drawError: saved.drawError } : {}) });
 }
 
