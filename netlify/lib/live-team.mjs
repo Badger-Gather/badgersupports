@@ -14,6 +14,7 @@
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
 import { mapTeam, TEAM_EXPORT } from "../../ops/connect-feed.mjs";
 import { PHOTO_CACHE_FRESH_MS, PHOTO_CACHE_MAX_MS, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt } from "./team-photo-cache.mjs";
+import { purgeTags } from "./published.mjs";
 
 export const PHOTO_ID = /^p[0-9a-f]{24}$/;
 const VERSION = /^[0-9a-f]{32}$/;
@@ -222,7 +223,10 @@ export async function teamPhoto(req, id) {
      removal took, or a later versioned ask would serve it without re-checking Connect.
      cachedPhoto already suppresses a copy a recorded removal predates. */
   const kept = await cachedPhoto(id);
-  const usable = kept && kept.version === version ? kept : null;
+  /* An unversioned ask is never answered from the kept copies (team-photo-cache.mjs):
+     it names no version to match, so `usable` exists only for a versioned ask whose
+     version the kept copy carries. */
+  const usable = kept && version && kept.version === version ? kept : null;
   if (usable && Date.now() - usable.at < PHOTO_CACHE_FRESH_MS) return servePhoto(req, id, version, width, usable);
   if (!version && (gonePhotos.get(id) || 0) > Date.now()) return photoFailure(404);
   if (!version) {
@@ -246,12 +250,26 @@ export async function teamPhoto(req, id) {
   if (got.outcome === "gone") {
     await dropCachedPhoto(id);
     rememberGone(id);
+    /* The edge may still hold this photo under the team-photo tag (servePhoto answers
+       carry s-maxage=300 under it): learning here that the photo is gone purges the
+       tag, as the refresh door does, instead of leaving the withdrawn photo servable
+       from the edge until the tag's lifetime runs out. A failed purge is logged,
+       never hidden, and does not change the 404. */
+    await purgeTags(["team-photo"]).catch((e) => { console.error(`team photo: the CDN tag could not be cleared (${e.code || "purge.unavailable"})`); });
     return photoFailure(404);
   }
   /* The last-good fallback has an absolute bound (DS-15): a kept copy older than
      PHOTO_CACHE_MAX_MS is never served after a failed verification, and a stale answer
-     inside the bound is served no-store so it earns no new public CDN lifetime. */
-  if (usable && Date.now() - usable.at < PHOTO_CACHE_MAX_MS) { console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`); return servePhoto(req, id, version, width, usable, { stale: true }); }
+     inside the bound is served no-store so it earns no new public CDN lifetime. The
+     removal state is checked again here, as the ok path checks it: a removal that
+     landed while the failed read was in flight suppresses the stale copy instead of
+     the fallback serving the withdrawn photo. */
+  if (usable && Date.now() - usable.at < PHOTO_CACHE_MAX_MS) {
+    const removedAt = await photoRemovedAt(id);
+    if (removedAt && removedAt >= usable.at) { rememberGone(id); return photoFailure(404); }
+    console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`);
+    return servePhoto(req, id, version, width, usable, { stale: true });
+  }
   return photoFailure(got.outcome === "unavailable" ? 503 : 502);
 }
 
@@ -264,7 +282,11 @@ export async function refreshTeamPhoto(id, version = null) {
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
     gonePhotos.delete(id);
-    const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
+    /* An unversioned refresh keeps nothing: a version-null copy could be served from
+       the fresh cache by a later unversioned ask, and an unversioned ask is never
+       answered from the kept copies (team-photo-cache.mjs). The read itself is the
+       refresh; there is simply no copy to keep from it. */
+    const keptFill = version ? await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt }) : true;
     /* A removal landed while this read was in flight: the fill was not kept (T14-MF8/DS-14). */
     if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return "gone"; }
     /* The refreshed photo was not stored for any other reason — the store refused
