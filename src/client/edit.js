@@ -600,7 +600,11 @@ function textHash(text) {
 /* New to this editor: an open note by someone else that the last copy did not carry in
    these words — its id is absent from the marker, or its words have changed since. An
    editor's own notes never count, and neither do cleared ones. */
-const isNewNote = (note) => note.state === "open" && note.author !== (me?.name || "") && notesCopied[note.id] !== textHash(note.text);
+/* Whose note it is is judged by the stable identity when the note carries
+   one (Q-3306); a note stored before authorId existed falls back to the
+   display name, as before. */
+const isMine = (note) => (note.authorId ? note.authorId === (me?.sub || "") : note.author === (me?.name || ""));
+const isNewNote = (note) => note.state === "open" && !isMine(note) && notesCopied[note.id] !== textHash(note.text);
 const newNotes = () => openNotes().filter(isNewNote);
 
 /* A note's number: open notes grouped by page, pages in the order they were first noted, notes
