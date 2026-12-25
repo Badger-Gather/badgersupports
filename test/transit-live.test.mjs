@@ -16,7 +16,7 @@ import { build, ROOT } from "../ops/build.mjs";
 
 import { useContent } from "../netlify/lib/content.mjs";
 import {
-  scheduleIndex, activeServices, mergedDepartures, chicagoMidnightMs, chicagoDayOf,
+  scheduleIndex, activeServices, mergedDepartures, chicagoMidnightMs, chicagoDayOf, serviceDayMs,
   transitDepartures, transitVehicles, forgetRt, RT_URLS, timetableEnd,
 } from "../netlify/lib/transit-live.mjs";
 
@@ -304,4 +304,29 @@ test("Q-1397: lookups and the vehicle read run under deadlines, submissions keep
   assert.match(src, /function armSkeleton\(run, inputs\)/, "the skeleton state is per-submission");
   assert.match(src, /const mySeq = \+\+submitSeq;/, "each submission takes its own number");
   assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 3, "a superseded submission stops after each wait, the failed-geocode path included (Q-2545/P18-34)");
+});
+
+test("Q-3282: service-day times convert by the wall clock on both DST transition days", () => {
+  /* 2026-03-08: clocks spring forward at 02:00 CST; 03:00 CDT is 08:00 UTC. */
+  assert.equal(new Date(serviceDayMs("2026-03-08", 3600)).toISOString(), "2026-03-08T07:00:00.000Z", "01:00 CST before the transition");
+  assert.equal(new Date(serviceDayMs("2026-03-08", 10800)).toISOString(), "2026-03-08T08:00:00.000Z", "03:00 CDT after the transition, not 09:00 UTC");
+  assert.equal(new Date(serviceDayMs("2026-03-08", 90000)).toISOString(), "2026-03-09T06:00:00.000Z", "a 25:00 trip converts on the next civil day (01:00 CDT)");
+  /* 2026-11-01: clocks fall back at 02:00 CDT; 03:00 CST is 09:00 UTC. */
+  assert.equal(new Date(serviceDayMs("2026-11-01", 3600)).toISOString(), "2026-11-01T06:00:00.000Z", "01:00 reads as its first occurrence, CDT");
+  assert.equal(new Date(serviceDayMs("2026-11-01", 10800)).toISOString(), "2026-11-01T09:00:00.000Z", "03:00 CST after the transition, not 08:00 UTC");
+  /* An ordinary day is unchanged. */
+  assert.equal(new Date(serviceDayMs("2026-11-23", 28800)).toISOString(), "2026-11-23T14:00:00.000Z");
+});
+
+test("Q-3282: a departure after the spring transition is placed by the wall clock in the merge", () => {
+  const dst = scheduleIndex({
+    ...SCHEDULE,
+    services: [{ start: "2026-03-01", end: "2026-03-31", days: [1, 1, 1, 1, 1, 1, 1] }],
+    exceptions: {},
+    trips: [{ id: "TD", pattern: 0, service: 0, start: 10800 }],
+  });
+  const now = Date.parse("2026-03-08T07:30:00Z"); /* 01:30 CST on the transition morning */
+  const deps = mergedDepartures(dst, [0], { now }).get(0);
+  assert.equal(deps.length, 1);
+  assert.equal(deps[0].time, "2026-03-08T08:00:00.000Z", "the 03:00 wall-clock departure is 08:00 UTC (CDT), not 09:00 UTC");
 });
