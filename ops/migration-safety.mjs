@@ -61,12 +61,14 @@ const BASELINE = new Set(["001_intake", "002_staff", "003_files", "004_session_c
 
 export function dangerousOps(sqlRaw) {
   const waived = new Set();
-  for (const m of sqlRaw.matchAll(/--\s*migration-safety:\s*waive\s+([a-z][a-z-]*)/gi)) waived.add(m[1].toLowerCase());
+  /* A waiver counts only in its documented form — "waive <op> — <reason>": a bare
+     "waive <op>" with no reason after the dash waives nothing. */
+  for (const m of sqlRaw.matchAll(/--\s*migration-safety:\s*waive\s+([a-z][a-z-]*)\s+—\s*\S/gi)) waived.add(m[1].toLowerCase());
   const sql = sqlRaw.replace(/--[^\n]*/g, "");
   const found = [];
   const add = (op, label) => { if (!waived.has(op)) found.push({ op, label }); };
   if (/\bDROP\s+TABLE\b/i.test(sql)) add("drop-table", "removes a table (DROP TABLE)");
-  if (/\bDROP\s+COLUMN\b/i.test(sql)) add("drop-column", "removes a column (DROP COLUMN)");
+  if (/\bDROP\s+COLUMN\b/i.test(sql) || /\bDROP\s+(?!TABLE\b|INDEX\b|CONSTRAINT\b|COLUMN\b)["`]?\w+/i.test(sql)) add("drop-column", "removes a column (DROP COLUMN)");
   if (/\bALTER\s+TABLE\b[^;]*?\bRENAME\s+TO\b/i.test(sql)) add("rename-table", "renames a table (RENAME TO)");
   if (/\bRENAME\s+COLUMN\b/i.test(sql)) add("rename-column", "renames a column (RENAME COLUMN)");
   if (/\bSET\s+NOT\s+NULL\b/i.test(sql)) add("set-not-null", "sets NOT NULL on an existing column");
@@ -77,9 +79,9 @@ export function dangerousOps(sqlRaw) {
     if (!m[1]) add("index-not-concurrent", "drops an index without CONCURRENTLY");
   }
   const altered = new Set();
-  for (const m of sql.matchAll(/ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?["`]?(\w+)["`]?\s+ADD\s+COLUMN/gi)) altered.add(m[1].toLowerCase());
+  for (const m of sql.matchAll(/ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:["`]?\w+["`]?\.)?["`]?(\w+)["`]?\s+ADD\s+(?:COLUMN\s+)?/gi)) altered.add(m[1].toLowerCase());
   const filled = new Set();
-  for (const m of sql.matchAll(/\bUPDATE\s+["`]?(\w+)["`]?\b/gi)) if (altered.has(m[1].toLowerCase())) filled.add(m[1].toLowerCase());
+  for (const m of sql.matchAll(/\bUPDATE\s+(?:["`]?\w+["`]?\.)?["`]?(\w+)["`]?\b/gi)) if (altered.has(m[1].toLowerCase())) filled.add(m[1].toLowerCase());
   for (const t of filled) add("backfill-with-alter", `fills ${t} with UPDATE in the same migration that adds a column to it`);
   return found;
 }
@@ -100,6 +102,19 @@ export function migrationSafetyProblems(root = ROOT) {
     const sql = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
     for (const o of dangerousOps(sql)) {
       problems.push(`${d}: ${o.label} — waive it in the migration (-- migration-safety: waive ${o.op} — <reason>) or split it across releases`);
+    }
+  }
+  /* Flat <number>_<slug>.sql migrations are migrations too (publish-safety.mjs accepts
+     both forms): a flat file is safety-scanned exactly like a directory's migration.sql. */
+  const flats = fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile() && /^\d+_[a-z0-9_-]+\.sql$/i.test(e.name))
+    .map((e) => e.name)
+    .sort();
+  for (const f of flats) {
+    if (BASELINE.has(f.replace(/\.sql$/i, ""))) continue;
+    const sql = fs.readFileSync(path.join(dir, f), "utf8");
+    for (const o of dangerousOps(sql)) {
+      problems.push(`${f}: ${o.label} — waive it in the migration (-- migration-safety: waive ${o.op} — <reason>) or split it across releases`);
     }
   }
   return problems;
