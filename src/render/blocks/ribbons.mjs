@@ -86,7 +86,10 @@ export function ribbonProblems(b) {
   if(!Array.isArray(b.items)||!b.items.length)out.push(`${b.id}: ribbons need items`);
   if(!b.meanings||typeof b.meanings!=="object"||Array.isArray(b.meanings))return [...out,`${b.id}: meanings must be reference groups`];
   for(const [tone,entry]of Object.entries(b.meanings)){
-    if(!ORDER.includes(tone.replaceAll("_", "-")))out.push(`${b.id}: unknown ribbon ${tone}`);
+    /* Q-3344: lookup reads meanings[tone.replaceAll("-", "_")], so only the underscore
+       form of a tone can ever be found; a hyphen-form stored key is refused here instead
+       of silently rendering as a meaning-less ribbon. */
+    if(!ORDER.some((known) => known.replaceAll("-", "_") === tone))out.push(`${b.id}: unknown ribbon ${tone}`);
     if(!entry||typeof entry.title!=="string"||!entry.title.trim())out.push(`${b.id}: ${tone} needs a title`);
     if(!Array.isArray(entry?.causes)||!entry.causes.length||entry.causes.some(c=>typeof c!=="string"||!c.trim()||c.length>500))out.push(`${b.id}: ${tone} needs a readable cause list`);
     if(!Array.isArray(entry?.references)||!entry.references.length||entry.references.some(r=>!r||typeof r.label!=="string"||!r.label.trim()||linkProblem(r.href)))out.push(`${b.id}: ${tone} needs valid reference links`);
