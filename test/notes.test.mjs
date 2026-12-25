@@ -321,7 +321,8 @@ test("Q-1412: copies acknowledge only on success and mark the clipboard snapshot
   assert.match(open, /edit\.discard\.ask/, "the switch asks with the close guard's own words");
   const toggle = src.slice(src.indexOf("async function toggleNotes"), src.indexOf("function notesOff"));
   assert.match(toggle, /if \(!await loadNotes\(\)\) return;\n  \/\* Editing may have ended[\s\S]*?if \(!editing\) return;/, "the activation is cancelled when editing ended during the load");
-  assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError \|\| r\.body\.noteError \|\| r\.body\.sharedError\) \{ say\(t\("edit\.savedFailed"\)\); return; \}/, "a refresh whose publish or purge failed says so instead of reporting success");
+  assert.match(src, /\["publishError", "edit\.refreshPart\.publish"\],[\s\S]*?\["purgeError", "edit\.refreshPart\.purge"\],[\s\S]*?\["searchIndexError", "edit\.refreshPart\.searchIndex"\],[\s\S]*?\["sharedError", "edit\.refreshPart\.shared"\],[\s\S]*?\["noteError", "edit\.refreshPart\.note"\]/, "Q-3289 (widening Q-3265): the refresh handler checks every partial-failure field the route can return");
+  assert.match(src, /if \(failedParts\.length\) \{ say\(t\("edit\.refreshPartial", \{ parts: failedParts\.join\(", "\) \}\)\); return; \}/, "a refresh with a partial failure names the failed parts instead of reporting success");
   assert.match(src, /if \(r\.body\.publishError\) say\(t\("edit\.savedFailed"\)\);/, "Q-3331: a save answer carrying a publishError is reported as failed, not plainly saved");
   assert.match(src, /else if \(r\.body\.purgeError\) say\(t\("edit\.savedStale"\)\);/, "Q-3331: a save answer carrying only a purgeError is reported as stale, not plainly saved");
   assert.match(src, /else if \(r\.body\.searchIndexError\) say\(t\("edit\.savedSearch"\)\);/, "Q-3331: a save answer carrying only a searchIndexError is reported as search-stale, not plainly saved");

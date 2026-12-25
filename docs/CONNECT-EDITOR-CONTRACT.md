@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1370 keys. Keys are permanent. Required text cannot be published empty; a
+1406 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -1101,7 +1101,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (757)
+### Staff page and edit button (792)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1201,6 +1201,9 @@ the site adds the markup.
 | `staff.delivery.detail.label.mail` | Connect mail | Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer. |  |
 | `staff.delivery.detail.label.files` | Files | Staff page, in the delivery pop-up, the label for an answer's files in Connect. |  |
 | `staff.delivery.detail.label.why` | Why | Staff page, in the delivery pop-up, the label for why an answer stopped. |  |
+| `staff.delivery.detail.label.cycle` | Cycle link | Staff page, in the delivery pop-up, the label for the recommendation-cycle link a recommendation letter arrived by. |  |
+| `staff.delivery.detail.cycle.empty` | Empty or unreadable, so Connect files it Unassigned | Staff page, in the delivery pop-up, for a recommendation letter whose cycle link carried an empty or unreadable cycle. |  |
+| `staff.delivery.detail.cycle.none` | No cycle link, so Connect files it by its period | Staff page, in the delivery pop-up, for a recommendation letter that arrived with no cycle link. |  |
 | `staff.delivery.detail.kind.ingest` | Sending | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
 | `staff.delivery.detail.kind.receipt` | Receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
 | `staff.delivery.detail.kind.notice` | Team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |
@@ -1514,6 +1517,28 @@ the site adds the markup.
 | `staff.events.error.place` | Choose a room from the list, or No Directions Section. | Under an open event when its room is refused. |  |
 | `staff.events.error.people` | Each person featured needs a name. | Under an open event when a person is refused. |  |
 | `staff.events.error.icon` | Choose a picture from the list, or No Picture. | Under an open event when a highlight point's picture is refused. |  |
+| `staff.ribbons.title` | Ribbons | Heading of the Ribbons part of the staff page, for someone who may publish: the ribbon gallery's whole set. |  |
+| `staff.ribbons.how` | Every ribbon in the Explore Ribbon Meanings gallery, in the order the cards are drawn. A ribbon's artwork is drawn from its colour, so the colour is the choice; there is no picture to pick. Saving the set publishes it, as saving an event does. | On the staff page's Ribbons part: what the set is, and what saving it does. |  |
+| `staff.ribbons.save` | Save Ribbons | On the staff page's Ribbons part: button that saves the whole set. |  |
+| `staff.ribbons.done` | The ribbons are saved. | On the staff page's Ribbons part: what is said when the set is saved. |  |
+| `staff.ribbons.add` | Add a Ribbon | On the staff page's Ribbons part: button that adds a ribbon to the set. |  |
+| `staff.ribbons.remove` | Take Away | On the staff page's Ribbons part: button on a ribbon that takes it out of the set. |  |
+| `staff.ribbons.up` | Move up | On the staff page's Ribbons part: button on a ribbon that draws it before the one above it. |  |
+| `staff.ribbons.down` | Move down | On the staff page's Ribbons part: button on a ribbon that draws it after the one below it. |  |
+| `staff.ribbons.conflict` | The ribbons were saved somewhere else since this page was opened. The set as it stands now is filled in below; look it over, then save again to replace it. | On the staff page's Ribbons part: what is shown when a save is refused because the set changed elsewhere. |  |
+| `staff.ribbons.field.name` | Name | On the staff page's Ribbons part: the ribbon's name, as its card shows it. |  |
+| `staff.ribbons.field.tone` | Artwork Colour | On the staff page's Ribbons part: the colour the ribbon's artwork is drawn in. |  |
+| `staff.ribbons.field.local` | Colors of Support Meaning | On the staff page's Ribbons part: what the ribbon means in Colors of Support, on its line on the page. |  |
+| `staff.ribbons.field.causes` | Causes | On the staff page's Ribbons part: the causes the ribbon's card lists. |  |
+| `staff.ribbons.help.causes` | One cause per line. | On the staff page's Ribbons part: help under the causes box: how the lines are read. |  |
+| `staff.ribbons.field.note` | Note (if any) | On the staff page's Ribbons part: a note the ribbon's card shows under its causes. |  |
+| `staff.ribbons.tone.plain` | No ribbon — a plain line of text | On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone. |  |
+| `staff.ribbons.error.title` | Every ribbon needs a name, of at most 60 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name. |  |
+| `staff.ribbons.error.local` | A Colors of Support meaning may be at most 300 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long. |  |
+| `staff.ribbons.error.causes` | Every ribbon with artwork needs at least one cause, each of at most 500 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's causes. |  |
+| `staff.ribbons.error.note` | A note may be at most 600 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a note that is too long. |  |
+| `staff.ribbons.error.tone` | Each colour may appear only once, and must be a colour the artwork can be drawn in. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's colour. |  |
+| `staff.ribbons.error.field` | The set could not be saved as it stands. Check each ribbon's words and try again. | On the staff page's Ribbons part: what is shown when a save is refused for a reason with no plainer words. |  |
 | `staff.sections.open` | Sections | Staff page, button that opens a page's sections. |  |
 | `staff.sections.title` | Sections of {{title}} | Staff page, heading of one page's sections. | `{{title}}` |
 | `staff.sections.up` | Move {{name}} up | Staff page, button name for screen readers. | `{{name}}` |
@@ -1609,7 +1634,10 @@ the site adds the markup.
 | `edit.hint` | Choose any outlined words to change them. | Read aloud and shown when the edit button is pressed. |  |
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
+| `edit.dialog.photoTitle` | Photo | Heading of the edit box when the field is a photo. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
+| `edit.dialog.section` | Section settings | Edit box: the settings view's title, and the row that opens it. |  |
+| `edit.now` | Now: | Edit box, earlier versions: the line naming the words the site says today. |  |
 | `edit.dialog.done` | Done | Edit box, the button that saves what the box holds. |  |
 | `edit.dialog.more` | More options | Edit box, the fold holding the original words, the section settings and earlier versions. |  |
 | `edit.save` | Save | Edit box, save button. |  |
@@ -1648,11 +1676,18 @@ the site adds the markup.
 | `edit.conflict` | Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it. | Edit box, when two people edit the same words. |  |
 | `edit.currentNow` | On the site now: {{words}} | Edit box, under the box after a conflict: the words the other editor saved. | `{{words}}` |
 | `edit.savedFailed` | The last update did not reach the site. Saved words are saved; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
+| `edit.refreshPartial` | The refresh did not finish: {{parts}}. Saved words are saved; Refresh Now tries again. | Edit bar, after Refresh Now when part of the refresh failed; the parts that failed are named from the edit.refreshPart words. | `{{parts}}` |
+| `edit.refreshPart.publish` | publishing | Edit bar, naming the part of a refresh that failed: putting the saved words on the site. |  |
+| `edit.refreshPart.purge` | clearing old pages | Edit bar, naming the part of a refresh that failed: clearing the old copies of pages. |  |
+| `edit.refreshPart.searchIndex` | rebuilding search | Edit bar, naming the part of a refresh that failed: rebuilding the search index. |  |
+| `edit.refreshPart.shared` | shared content | Edit bar, naming the part of a refresh that failed: the shared content refresh. |  |
+| `edit.refreshPart.note` | the refresh note | Edit bar, naming the part of a refresh that failed: writing the note that records the refresh. |  |
 | `edit.savedReload` | Saved. Visitors see it now; reload this page to see it here. | Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw. |  |
 | `edit.discard.ask` | You have typed words that are not saved. Discard them? | Edit box and note box, when closing with unsaved words. |  |
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
 | `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
+| `edit.photo.replace` | Replace photo | Photo edit box, button that opens the photo library to trade the photo in place for another. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
@@ -1974,7 +2009,7 @@ the site adds the markup.
 | `search.kind.question` | Question — opens the answer on its page | On the search page: the label on a result that is a question, above its wording. |  |
 | `search.scope` | This searches the words on this website’s pages and its resources. Resources also have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (93)
+### Explore Campus (94)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1995,6 +2030,7 @@ the site adds the markup.
 | `explore.events.retry` | Try Again | On the Campus Events Explorer: the button that tries loading the events again. |  |
 | `explore.events.updated` | Last updated {{when}} | On the Campus Events Explorer: when the listings were last read from their sources. | `{{when}}` |
 | `explore.events.stale` | This list may be out of date. We couldn’t confirm the current listings. | On the Campus Events Explorer: beside the Last updated line when the listings could not be confirmed as current. |  |
+| `explore.events.partial` | This list is incomplete. One of its sources could not be read, so some events are missing. | On the Campus Events Explorer: beside the Last updated line when only some of the event sources could be read. |  |
 | `explore.events.noneTonight.title` | Nothing on tonight | On the Campus Events Explorer: the heading when the Tonight window it opens on is empty and no other filter is set. |  |
 | `explore.events.noneTonight.body` | Try today or all dates to see more. | On the Campus Events Explorer: the line under the Nothing on tonight heading, above buttons that switch the window. |  |
 | `explore.events.count.one` | 1 event | On the Campus Events Explorer: the count when one event matches. |  |
