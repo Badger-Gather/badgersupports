@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1390 keys. Keys are permanent. Required text cannot be published empty; a
+1370 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -910,7 +910,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (148)
+### Forms (150)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -948,6 +948,8 @@ the site adds the markup.
 | `form.draft.note` | Answers are saved on this device as you type. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
 | `form.draft.clear` | Clear saved answers | The applications, the button beside the draft note: it removes the saved answers and empties the form. |  |
 | `form.draft.cleared` | Saved answers cleared. | The applications, the form's status line after Clear saved answers is pressed. |  |
+| `form.draft.clearFailed` | Your saved answers couldn't be removed from this device. | The applications, the form's status line when Clear saved answers could not remove the stored answers. |  |
+| `form.draft.saveFailed` | Your answers couldn't be saved on this device. | The applications, the form's status line when the browser will not keep the draft. |  |
 | `form.error.thisQuestion` | this question | Stands in for a question's label in an error, if it has none. |  |
 | `form.error.required` | Fill in “{{label}}”. | A required question left empty. | `{{label}}` |
 | `form.error.requiredChoice` | Choose an answer for “{{label}}”. | A required choice left empty. | `{{label}}` |
@@ -1099,7 +1101,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (779)
+### Staff page and edit button (757)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1199,9 +1201,6 @@ the site adds the markup.
 | `staff.delivery.detail.label.mail` | Connect mail | Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer. |  |
 | `staff.delivery.detail.label.files` | Files | Staff page, in the delivery pop-up, the label for an answer's files in Connect. |  |
 | `staff.delivery.detail.label.why` | Why | Staff page, in the delivery pop-up, the label for why an answer stopped. |  |
-| `staff.delivery.detail.label.cycle` | Cycle link | Staff page, in the delivery pop-up, the label for the recommendation-cycle link a recommendation letter arrived by. |  |
-| `staff.delivery.detail.cycle.empty` | Empty or unreadable, so Connect files it Unassigned | Staff page, in the delivery pop-up, for a recommendation letter whose cycle link carried an empty or unreadable cycle. |  |
-| `staff.delivery.detail.cycle.none` | No cycle link, so Connect files it by its period | Staff page, in the delivery pop-up, for a recommendation letter that arrived with no cycle link. |  |
 | `staff.delivery.detail.kind.ingest` | Sending | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
 | `staff.delivery.detail.kind.receipt` | Receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
 | `staff.delivery.detail.kind.notice` | Team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |
@@ -1268,6 +1267,9 @@ the site adds the markup.
 | `staff.edit.refresh` | Refresh Now | Staff page button: shows the newest words and events on every page at once, instead of within 30 minutes. |  |
 | `staff.edit.refreshing` | Refreshing… | The Refresh Now button while it works. |  |
 | `staff.edit.refreshed` | Refreshed. Every page shows the newest text and events. | Read by screen readers after Refresh Now worked. |  |
+| `staff.edit.refreshedSearch` | Refreshed. Search results haven't updated yet. | Read by screen readers after Refresh Now, when the search index could not be rebuilt. |  |
+| `staff.edit.stalePages` | Some pages may still show the previous version. | Staff page, after a save's done line, when the old pages could not be cleared. |  |
+| `staff.edit.staleSearch` | Search results haven't updated yet. | Staff page, after a save's done line, when the search index could not be rebuilt. |  |
 | `staff.edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Staff page, under Refresh Now, when it was pressed too often. |  |
 | `staff.edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Staff page, under Refresh Now, when another editor refreshed the site a moment ago. | `{{when}}` |
 | `staff.edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Staff page, under Refresh Now, when the reader's own refreshes reach the hourly limit. |  |
@@ -1512,28 +1514,6 @@ the site adds the markup.
 | `staff.events.error.place` | Choose a room from the list, or No Directions Section. | Under an open event when its room is refused. |  |
 | `staff.events.error.people` | Each person featured needs a name. | Under an open event when a person is refused. |  |
 | `staff.events.error.icon` | Choose a picture from the list, or No Picture. | Under an open event when a highlight point's picture is refused. |  |
-| `staff.ribbons.title` | Ribbons | Heading of the Ribbons part of the staff page, for someone who may publish: the ribbon gallery's whole set. |  |
-| `staff.ribbons.how` | Every ribbon in the Explore Ribbon Meanings gallery, in the order the cards are drawn. A ribbon's artwork is drawn from its colour, so the colour is the choice; there is no picture to pick. Saving the set publishes it, as saving an event does. | On the staff page's Ribbons part: what the set is, and what saving it does. |  |
-| `staff.ribbons.save` | Save Ribbons | On the staff page's Ribbons part: button that saves the whole set. |  |
-| `staff.ribbons.done` | The ribbons are saved. | On the staff page's Ribbons part: what is said when the set is saved. |  |
-| `staff.ribbons.add` | Add a Ribbon | On the staff page's Ribbons part: button that adds a ribbon to the set. |  |
-| `staff.ribbons.remove` | Take Away | On the staff page's Ribbons part: button on a ribbon that takes it out of the set. |  |
-| `staff.ribbons.up` | Move up | On the staff page's Ribbons part: button on a ribbon that draws it before the one above it. |  |
-| `staff.ribbons.down` | Move down | On the staff page's Ribbons part: button on a ribbon that draws it after the one below it. |  |
-| `staff.ribbons.conflict` | The ribbons were saved somewhere else since this page was opened. The set as it stands now is filled in below; look it over, then save again to replace it. | On the staff page's Ribbons part: what is shown when a save is refused because the set changed elsewhere. |  |
-| `staff.ribbons.field.name` | Name | On the staff page's Ribbons part: the ribbon's name, as its card shows it. |  |
-| `staff.ribbons.field.tone` | Artwork Colour | On the staff page's Ribbons part: the colour the ribbon's artwork is drawn in. |  |
-| `staff.ribbons.field.local` | Colors of Support Meaning | On the staff page's Ribbons part: what the ribbon means in Colors of Support, on its line on the page. |  |
-| `staff.ribbons.field.causes` | Causes | On the staff page's Ribbons part: the causes the ribbon's card lists. |  |
-| `staff.ribbons.help.causes` | One cause per line. | On the staff page's Ribbons part: help under the causes box: how the lines are read. |  |
-| `staff.ribbons.field.note` | Note (if any) | On the staff page's Ribbons part: a note the ribbon's card shows under its causes. |  |
-| `staff.ribbons.tone.plain` | No ribbon — a plain line of text | On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone. |  |
-| `staff.ribbons.error.title` | Every ribbon needs a name, of at most 60 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name. |  |
-| `staff.ribbons.error.local` | A Colors of Support meaning may be at most 300 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long. |  |
-| `staff.ribbons.error.causes` | Every ribbon with artwork needs at least one cause, each of at most 500 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's causes. |  |
-| `staff.ribbons.error.note` | A note may be at most 600 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a note that is too long. |  |
-| `staff.ribbons.error.tone` | Each colour may appear only once, and must be a colour the artwork can be drawn in. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's colour. |  |
-| `staff.ribbons.error.field` | The set could not be saved as it stands. Check each ribbon's words and try again. | On the staff page's Ribbons part: what is shown when a save is refused for a reason with no plainer words. |  |
 | `staff.sections.open` | Sections | Staff page, button that opens a page's sections. |  |
 | `staff.sections.title` | Sections of {{title}} | Staff page, heading of one page's sections. | `{{title}}` |
 | `staff.sections.up` | Move {{name}} up | Staff page, button name for screen readers. | `{{name}}` |
@@ -1629,10 +1609,7 @@ the site adds the markup.
 | `edit.hint` | Choose any outlined words to change them. | Read aloud and shown when the edit button is pressed. |  |
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
-| `edit.dialog.photoTitle` | Photo | Heading of the edit box when the field is a photo. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
-| `edit.dialog.section` | Section settings | Edit box: the settings view's title, and the row that opens it. |  |
-| `edit.now` | Now: | Edit box, earlier versions: the line naming the words the site says today. |  |
 | `edit.dialog.done` | Done | Edit box, the button that saves what the box holds. |  |
 | `edit.dialog.more` | More options | Edit box, the fold holding the original words, the section settings and earlier versions. |  |
 | `edit.save` | Save | Edit box, save button. |  |
@@ -1656,6 +1633,9 @@ the site adds the markup.
 | `edit.restore` | Restore | Edit box, Earlier versions: saves this version again as the newest. |  |
 | `edit.saving` | Saving… | Edit box, while a change is being saved. |  |
 | `edit.saved` | Saved. Visitors see it now. | After saving, when the page already shows the change. |  |
+| `edit.savedStale` | Saved. Some pages may still show the previous version. | Edit bar, after a save whose old pages could not be cleared. |  |
+| `edit.savedSearch` | Saved. Search results haven't updated yet. | Edit bar, after a save whose search index could not be rebuilt. |  |
+| `edit.refreshSearch` | Refreshed. Search results haven't updated yet. | Read aloud after Refresh Now in the edit bar, when the search index could not be rebuilt. |  |
 | `edit.savedWaiting` | Saved, but not on the site yet. | After saving, when the change waits for a publish. |  |
 | `edit.refresh` | Refresh Now | Edit bar, while saved changes wait: puts them on the site now instead of within 30 minutes. |  |
 | `edit.refreshing` | Refreshing… | The Refresh Now button in the edit bar while it works. |  |
@@ -1673,7 +1653,6 @@ the site adds the markup.
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
 | `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
-| `edit.photo.replace` | Replace photo | Photo edit box, button that opens the photo library to trade the photo in place for another. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
@@ -1793,6 +1772,7 @@ the site adds the markup.
 | `staff.formSettings.save` | Save Form Settings | Editable form settings and intake window information. |  |
 | `staff.formSettings.saving` | Saving… | Editable form settings and intake window information. |  |
 | `staff.formSettings.saved` | Form settings saved. | Editable form settings and intake window information. |  |
+| `staff.formSettings.drawStale` | The page may still show the previous settings. | Staff page, after the form settings saved line, when the form's page could not be drawn again. |  |
 | `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving. | Editable form settings and intake window information. |  |
 | `staff.formSettings.error.date` | Check the dates: each date must exist in Central Time. | Staff page, Form Settings, when a date cannot be read. |  |
 | `staff.formSettings.error.order` | Check the dates: the stop time must follow the start time. | Staff page, Form Settings, when the stop time is not after the start time. |  |
