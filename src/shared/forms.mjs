@@ -102,7 +102,13 @@ export function withResources(def, resources) {
 
 export function allQuestions(def) {
   const out = [];
-  for (const section of def.sections || []) for (const q of section.questions || []) out.push({ section, q });
+  for (const section of Array.isArray(def?.sections) ? def.sections : []) {
+    if (!section || typeof section !== "object") continue;
+    for (const q of Array.isArray(section.questions) ? section.questions : []) {
+      if (!q || typeof q !== "object") continue;
+      out.push({ section, q });
+    }
+  }
   return out;
 }
 
@@ -159,7 +165,7 @@ export function definitionProblems(def) {
       if (seen.has(q.id)) add("question-id-duplicate", qat);
       /* Only the registry's own keys are types: a name the object inherits
          (constructor, toString) is not a question type (Q-1406). */
-      const type = Object.hasOwn(QUESTION_TYPES, q.type) ? QUESTION_TYPES[q.type] : undefined;
+      const type = typeof q.type === "string" && Object.hasOwn(QUESTION_TYPES, q.type) ? QUESTION_TYPES[q.type] : undefined;
       if (!type) { add("type-unknown", qat); seen.set(q.id, q); continue; }
       if (!String(q.label || "").trim()) add("label-missing", qat);
       if (type.options) {
@@ -312,7 +318,8 @@ export function visibility(def, answers) {
     for (const q of section.questions || []) {
       if (!conditionHolds(q.showIf, live)) continue;
       questions.add(q.id);
-      if (q.id in answers) live[q.id] = answers[q.id];
+      /* A visible question with no answer in the map reads as blank, so a condition on the blank value reads the same whether the caller carried the blank or omitted it. */
+      live[q.id] = q.id in answers ? answers[q.id] : "";
     }
   }
   return { sections, questions };
