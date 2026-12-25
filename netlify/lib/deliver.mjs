@@ -245,9 +245,16 @@ async function backups(opts) {
        is idempotent (a reference already in its tab is not written again), so the retry's answer,
        or the references the failed attempt names on its error, say which rows are truly there;
        only the rest are failed. */
-    let present = e?.backupPresent instanceof Set ? e.backupPresent : null;
-    try { present = await writeBackup(b, rows); }
-    catch (e2) { if (e2?.backupPresent instanceof Set) present = e2.backupPresent; }
+    /* The reconcile keeps the references either attempt confirmed: the retry can fail
+       earlier than the first attempt did, and its smaller set must not discard references
+       the first attempt already placed in the workbook. */
+    let present = e?.backupPresent instanceof Set ? new Set(e.backupPresent) : null;
+    try {
+      const retry = await writeBackup(b, rows);
+      present = present ? new Set([...present, ...retry]) : retry;
+    } catch (e2) {
+      if (e2?.backupPresent instanceof Set) present = present ? new Set([...present, ...e2.backupPresent]) : e2.backupPresent;
+    }
     if (!present) {
       for (const row of rows) await failed(row, token, e);
       return { sent: 0, failed: rows.length, configured: true };
