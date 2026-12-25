@@ -101,17 +101,17 @@ test("the bar's legal rows stand tight and the closing block carries no set-off 
 test("Scheme A: four quiet columns — the Contact column is merged and the social circles stand under the lockup", () => {
   const footer = footerOf(read("index.html"));
   const at = (n) => footer.indexOf(n);
-  assert.ok(at("<h2>Organization</h2>") >= 0 && at("<h2>Organization</h2>") < at("<h2>Community</h2>") && at("<h2>Community</h2>") < at("<h2>Contact</h2>"), "the columns stand in order: Organization, Community, Contact");
-  assert.equal(footer.split("<h2>Contact</h2>").length - 1, 1, "Contact is headed once");
-  assert.ok(at("<h2>Contact</h2>") < at("mailto:hello@badgersupports.org") && at("mailto:hello@badgersupports.org") < at("Feedback, questions or accessibility issues:"), "the accessibility line stands in the Contact column, under its links");
+  assert.ok(at('<p class="footer-col-title">Organization</p>') >= 0 && at('<p class="footer-col-title">Organization</p>') < at('<p class="footer-col-title">Community</p>') && at('<p class="footer-col-title">Community</p>') < at('<p class="footer-col-title">Contact</p>'), "the columns stand in order: Organization, Community, Contact");
+  assert.equal(footer.split('<p class="footer-col-title">Contact</p>').length - 1, 1, "Contact is headed once");
+  assert.ok(at('<p class="footer-col-title">Contact</p>') < at("mailto:hello@badgersupports.org") && at("mailto:hello@badgersupports.org") < at("Feedback, questions or accessibility issues:"), "the accessibility line stands in the Contact column, under its links");
   assert.ok(at("Feedback, questions or accessibility issues:") < at('class="footer-spill"') && at('class="footer-spill"') < at('class="footer-bar"'), "the SPILL chip stands in the Contact column, under the accessibility line");
   assert.ok(!footer.includes("Badger Supports elsewhere"), "the Elsewhere heading is dropped");
-  const brand = footer.slice(at('class="footer-brand"'), at("<h2>Organization</h2>"));
+  const brand = footer.slice(at('class="footer-brand"'), at('<p class="footer-col-title">Organization</p>'));
   assert.ok(brand.indexOf('class="social"') > brand.indexOf("footer-lockup"), "the social circles stand under the lockup");
   for (const name of ["Instagram", "TikTok", "LinkedIn", "WIN"]) assert.ok(brand.includes(name), `the ${name} circle stands in the brand column with its name`);
   const sheet = css();
-  assert.match(sheet, /\.site-footer h2\{[^}]*text-transform:uppercase/, "the headings are quieted to small capitals");
-  assert.match(sheet, /\.site-footer h2\{[^}]*opacity:\.85/, "the headings stand at reduced opacity");
+  assert.match(sheet, /\.site-footer \.footer-col-title\{[^}]*text-transform:uppercase/, "the headings are quieted to small capitals");
+  assert.match(sheet, /\.site-footer \.footer-col-title\{[^}]*opacity:\.85/, "the headings stand at reduced opacity");
   assert.match(sheet, /\.footer-funding\{[^}]*font-size:\.875rem/, "the funding line stands smaller");
   assert.match(sheet, /\.footer-funding\{[^}]*opacity:\.85/, "the funding line stands quieter");
 });

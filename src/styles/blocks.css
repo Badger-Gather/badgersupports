@@ -2586,7 +2586,7 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .res-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); max-height: min(44rem, calc(100dvh - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
 .res-dialog::backdrop { background: var(--scrim); }
 .res-dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); background: var(--paper); }
-.res-dialog-head h2 { margin: 0; padding-top: var(--s1); font-size: var(--fs-h3); }
+.res-dialog-head .res-dialog-title { margin: 0; padding-top: var(--s1); font-size: var(--fs-h3); font-family: var(--font-display); font-weight: var(--fw-display); text-transform: uppercase; line-height: var(--lh-display); letter-spacing: -.01em; }
 .res-close { flex: none; }
 .res-dialog-body { display: grid; gap: var(--s2); padding: 0 var(--s5) var(--s5); }
 .res-dialog-body .res-more-body { padding-top: 0; font-size: var(--fs-body); }
@@ -3435,7 +3435,7 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .res-dialog { width: min(36rem, calc(100vw - 2 * var(--s4))); max-height: min(44rem, calc(100dvh - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
 .res-dialog::backdrop { background: var(--scrim); }
 .res-dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); background: var(--paper); }
-.res-dialog-head h2 { margin: 0; padding-top: var(--s1); font-size: var(--fs-h3); }
+.res-dialog-head .res-dialog-title { margin: 0; padding-top: var(--s1); font-size: var(--fs-h3); font-family: var(--font-display); font-weight: var(--fw-display); text-transform: uppercase; line-height: var(--lh-display); letter-spacing: -.01em; }
 .res-close { flex: none; }
 .res-dialog-body { display: grid; gap: var(--s2); padding: 0 var(--s5) var(--s5); }
 .res-dialog-body .res-more-body { padding-top: 0; font-size: var(--fs-body); }

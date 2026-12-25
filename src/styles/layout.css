@@ -321,7 +321,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    colour below the contrast floor: at .72 opacity the cream fell under 4.5:1 on
    the footer ground in the assembled sets 8-11 gate (219 axe failures, every
    page), so the quiet level is .85, the funding line's own passing level */
-.site-footer h2 { font: 700 .875rem/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; margin-bottom: var(--s2); color: var(--cream); }
+.site-footer .footer-col-title { font: 700 .875rem/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; margin-bottom: var(--s2); color: var(--cream); }
 .site-footer ul { list-style: none; display: grid; gap: var(--s1); }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
 /* The top band's three link columns stand tighter than the band's other lists (owner,

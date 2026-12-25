@@ -41,13 +41,13 @@ test("the footer's SPILL chip stands in the merged Contact column, under the acc
     const at = (needle) => footer.indexOf(needle);
     const top = footer.slice(at('class="footer-top"'), at('class="footer-bar"'));
     const tat = (needle) => top.indexOf(needle);
-    assert.ok(tat("<h2>Contact</h2>") >= 0 && tat("<h2>Contact</h2>") < tat("Feedback, questions or accessibility issues:"), `${p}: the accessibility line stands under Contact`);
+    assert.ok(tat('<p class="footer-col-title">Contact</p>') >= 0 && tat('<p class="footer-col-title">Contact</p>') < tat("Feedback, questions or accessibility issues:"), `${p}: the accessibility line stands under Contact`);
     assert.ok(tat("Feedback, questions or accessibility issues:") < tat('class="footer-spill"'), `${p}: the chip follows the accessibility line`);
-    const column = top.slice(tat("<h2>Contact</h2>"));
+    const column = top.slice(tat('<p class="footer-col-title">Contact</p>'));
     const inColumn = column.slice(0, column.indexOf("</div>"));
     assert.ok(inColumn.includes('class="footer-spill"'), `${p}: the chip stands inside the Contact column's own element`);
     assert.ok(inColumn.indexOf("Feedback, questions or accessibility issues:") < inColumn.indexOf('class="footer-spill"'), `${p}: inside the column, the chip follows the accessibility line`);
-    const brand = footer.slice(at('class="footer-brand"'), at("<h2>Organization</h2>"));
+    const brand = footer.slice(at('class="footer-brand"'), at('<p class="footer-col-title">Organization</p>'));
     assert.doesNotMatch(brand, /footer-spill/, `${p}: the chip is not in the brand column's markup`);
     assert.match(footer, /class="footer-spill"[\s\S]*?class="spill-logo footer-spill-logo"[\s\S]*?<span>Ready to SPILL\?<\/span>/, p);
   }
@@ -76,10 +76,10 @@ test("the footer's Scheme A structure: four quiet columns and the slim bar, and 
     const page = read(p);
     const footer = page.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
     const at = (needle) => footer.indexOf(needle);
-    assert.ok(at("<h2>Organization</h2>") >= 0 && at("<h2>Organization</h2>") < at("<h2>Community</h2>") && at("<h2>Community</h2>") < at("<h2>Contact</h2>"), `${p}: the columns stand in the picked order`);
+    assert.ok(at('<p class="footer-col-title">Organization</p>') >= 0 && at('<p class="footer-col-title">Organization</p>') < at('<p class="footer-col-title">Community</p>') && at('<p class="footer-col-title">Community</p>') < at('<p class="footer-col-title">Contact</p>'), `${p}: the columns stand in the picked order`);
     assert.ok(!footer.includes("Badger Supports elsewhere"), `${p}: no Elsewhere heading stands`);
     assert.ok(!footer.includes("Legal and staff"), `${p}: no Legal and Staff heading stands`);
-    const brand = footer.slice(at('class="footer-brand"'), at("<h2>Organization</h2>"));
+    const brand = footer.slice(at('class="footer-brand"'), at('<p class="footer-col-title">Organization</p>'));
     assert.ok(brand.indexOf('class="social"') > brand.indexOf("footer-lockup"), `${p}: the social icons stand under the lockup`);
     assert.match(brand, /<img class="footer-lockup" src="\/assets\/brand\/bss-lockup-white-redheart\.png"/, `${p}: the cream lockup with the red heart stands in the brand column`);
     const bar = footer.slice(at('class="footer-bar"'));

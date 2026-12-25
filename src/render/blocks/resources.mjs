@@ -312,7 +312,7 @@ export default {
     ${b.feedbackLink ? html`<p class="res-feedback-link">${link(ctx, b.feedbackLink.href, b.feedbackLink.label, { class: "btn btn--quiet" })}</p>` : ""}
   </div>
   <dialog class="res-dialog" aria-labelledby="${b.id}-dh" data-res-dialog>
-    <div class="res-dialog-head"><h2 id="${b.id}-dh" data-res-dtitle></h2><button type="button" class="btn btn--quiet res-close" data-res-close>${ctx.t("resources.close")}</button></div>
+    <div class="res-dialog-head"><p class="res-dialog-title" id="${b.id}-dh" data-res-dtitle></p><button type="button" class="btn btn--quiet res-close" data-res-close>${ctx.t("resources.close")}</button></div>
     <div class="res-dialog-body" data-res-dbody></div>
   </dialog>
 </div></section>`;
