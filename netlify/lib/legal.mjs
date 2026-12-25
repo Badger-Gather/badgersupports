@@ -9,7 +9,7 @@
  * callers fall back on their own (the privacy page keeps the site's words; a form asking for an agreement stays shut).
  */
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
-import { noteGet, noteSet } from "./published.mjs";
+import { noteGet, noteSet, noteGetEntry, noteSetEntry } from "./published.mjs";
 
 export const LEGAL_SCHEMA = "bss.legal-documents/1";
 export const LEGAL_DOC_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
@@ -53,6 +53,9 @@ async function readLegal({ now = Date.now() } = {}) {
   if (held.source === cfg.url && held.until > now && held.value !== undefined) return held.value;
   let value = null;
   let storedJson = held.json;
+  let entry = null;
+  let entryOk = true;
+  try { entry = await noteGetEntry(STORE); } catch { entryOk = false; }
   try {
     value = legalDocuments(await call(cfg, { action: "publicLegalDocuments" }));
     // The kept copy is rewritten only when the documents changed (burn hunt round 2,
@@ -64,7 +67,23 @@ async function readLegal({ now = Date.now() } = {}) {
     if (json !== held.json) {
       // Counted as stored only once the store accepts the write (T14-32); a failed write
       // leaves the remembered fingerprint untouched, so the next read writes it again.
-      try { await noteSet(STORE, { source: cfg.url, at: now, documents: value }); storedJson = json; }
+      // The write is conditional on the copy read at this read's start (Q-3245): a
+      // superseded read whose write lands after a refreshed read's write is refused by
+      // the store instead of replacing the newer documents, while a read that is still
+      // current re-bases on the copy that now stands and writes over it.
+      try {
+        const doc = { source: cfg.url, at: now, documents: value };
+        if (!entryOk) { await noteSet(STORE, doc); storedJson = json; }
+        else {
+          const res = await noteSetEntry(STORE, doc, entry ? { onlyIfMatch: entry.etag, expected: entry.value } : { onlyIfNew: true });
+          if (res.modified) storedJson = json;
+          else if (gen === legalGen) {
+            const fresh = await noteGetEntry(STORE).catch(() => null);
+            const res2 = await noteSetEntry(STORE, doc, fresh ? { onlyIfMatch: fresh.etag, expected: fresh.value } : { onlyIfNew: true });
+            if (res2.modified) storedJson = json;
+          }
+        }
+      }
       catch { /* not stored: the next read writes it again */ }
     }
   } catch (e) {
