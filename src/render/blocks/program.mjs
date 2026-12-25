@@ -85,6 +85,10 @@ function galleryEmpty(b, ctx) {
 }
 
 function gallery(b, ctx) {
+  /* The strip's first photo loads eagerly: lazy loading left the leading slide blank
+     at desktop width long after the page settled (its AVIF only loaded and decoded
+     once the strip neared the viewport), while the smaller mobile variant arrived in
+     time. The remaining slides stay lazy — they sit off the track's edge. */
   const src = ctx.data.events;
   const stale = !!ctx.data.eventsState?.stale;
   const next = !stale && b.upcoming && src ? nextDated(src, ctx.today, b.upcoming.count || 2, b.upcoming.program, ctx.now) : [];
@@ -100,7 +104,7 @@ function gallery(b, ctx) {
     ${links(ctx, b.links)}
   </div>
   <div class="strip" data-strip>
-    <div class="strip-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id) => html`<div><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem" })}</div></div>`)}</div>
+    <div class="strip-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id, i) => html`<div><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem", eager: i === 0, priority: i === 0 ? "high" : null })}</div></div>`)}</div>
     <div class="strip-controls"><button type="button" data-strip-prev aria-label="${ctx.t("strip.prev")}">${ARROW_L}</button><div class="strip-dots">${b.photos.map((id, i) => html`<button${attrs({ type: "button", "data-strip-dot": true, "aria-label": ctx.t("carousel.dot", { n: i + 1 }), "aria-current": i === 0 ? "true" : null })}><span aria-hidden="true"></span></button>`)}</div><button type="button" data-strip-next aria-label="${ctx.t("strip.next")}">${ARROW_R}</button><span class="strip-count sr-only" data-strip-count aria-live="polite"></span></div>
   </div>
 </div>`;
