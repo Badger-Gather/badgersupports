@@ -170,7 +170,12 @@ export async function publishRevision(who, { now = new Date() } = {}) {
     const edits = await revisionEdits(doc);
     // A save that read the words before a later one has nothing newer to say, and the same words are not
     // published twice.
-    if (was && was.stamp >= stamp && (was.sstamp || 0) >= sstamp) return { n: was.n, at: was.at, kept: true };
+    /* Kept requires the words to match, not only the stamp (Q-3295): a save whose history row
+       carries a lower id than a later save's can commit after a publish read the stamp, so that
+       publish counted its id in the stamp while its words never reached the revision. A stamp
+       alone would then tell every later publish there is nothing new and strand those words;
+       a stamp strictly ahead of the rows (a recovered reservation) still keeps, as before. */
+    if (was && was.stamp >= stamp && (was.sstamp || 0) >= sstamp && (was.stamp > stamp || sameJson(was.edits || {}, edits))) return { n: was.n, at: was.at, kept: true };
     const revision = { schema: REVISION_SCHEMA, n: (was?.n || 0) + 1, at: now.toISOString(), by: who?.name || "", stamp, edits, ...(sstamp ? { sstamp, structure: doc } : {}) };
     if (!conditional) {
       /* A store with no conditional seam (a test double) keeps the plain write; both real stores —
@@ -192,6 +197,17 @@ export async function publishRevision(who, { now = new Date() } = {}) {
         const sameSnapshot = existing && existing.n === revision.n && existing.stamp === revision.stamp
           && (existing.sstamp || 0) === (revision.sstamp || 0) && sameJson(existing.edits, revision.edits)
           && sameJson(existing.structure ?? null, revision.structure ?? null);
+        if (sameSnapshot) {
+          /* The reserved record IS this snapshot (Q-3295): current moves to that record itself,
+             so the revision visitors are drawn from and the record under revisions/<n> stay the
+             same document — its own at/by included — never this publish's re-dated copy of it. */
+          if (!(await s.setIf("current", existing, tag))) {
+            if (attempt >= 50) throw Object.assign(new Error("publish kept racing another publisher"), { code: "publish.unavailable" });
+            await new Promise((r) => setTimeout(r, 25));
+            continue;
+          }
+          return { n: existing.n, at: existing.at };
+        }
         if (!sameSnapshot) {
           /* The reservation may be abandoned: its publisher claimed the number and died
              before moving "current", so no retry of ours can ever claim the number or
