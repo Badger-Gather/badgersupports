@@ -139,7 +139,7 @@ async function failed(row, token, e) {
 }
 
 async function ingest(cfg, opts) {
-  const deadline = Date.now() + DELIVERY_BUDGET_MS;
+  const deadline = opts.deadline ?? Date.now() + DELIVERY_BUDGET_MS;
   const { token, rows } = await claim("connect.ingest", opts);
   let n = 0, bad = 0;
   for (const row of rows) {
@@ -183,7 +183,7 @@ async function receipts(cfg, opts) {
   /* The receipt loop is bounded by the same delivery budget as the ingest loop
      (P19-15): rows not started inside the budget are released back for the next
      run when the loop ends, exactly as the ingest loop releases its own. */
-  const deadline = Date.now() + DELIVERY_BUDGET_MS;
+  const deadline = opts.deadline ?? Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
     if (Date.now() >= deadline) break;
@@ -215,14 +215,19 @@ async function notifies(cfg, opts) {
   if (!sender) return { sent: 0, failed: 0, configured: false };
   await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.notify' AND state = 'held' AND hold_reason = 'sender-unverified'");
   const { token, rows } = await claim("mail.notify", opts);
+  const deadline = opts.deadline ?? Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
+    if (Date.now() >= deadline) break;
     try {
       await call(cfg, { action: "publicNotify", dedupeKey: row.dedupe_key, ref: row.ref, form: row.form_key, template: `public.${row.form_key}.notify`, sender });
       await sent(row, token, { to: "notify" });
       n++;
     } catch (e) { await failed(row, token, e); bad++; }
   }
+  /* Rows the deadline cut off release this run's claims on the way out, as the
+     ingest and receipt loops do, so the next run can claim them at once. */
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
@@ -230,6 +235,7 @@ async function notifies(cfg, opts) {
 async function backups(opts) {
   const b = backupConfig();
   if (!b) return { sent: 0, failed: 0, configured: false };
+  if (opts.deadline && Date.now() >= opts.deadline) return { sent: 0, failed: 0, configured: true, deferred: true };
   const { token, rows } = await claim("sheets.backup", opts);
   if (!rows.length) return { sent: 0, failed: 0, configured: true };
   try {
@@ -378,7 +384,7 @@ export const deliverOnce = (opts = {}) => run({ limit: 5, force: false, forms: n
 /* What a scheduled function calls. It reads when work is next due without the database, and returns at once
    when nothing is (or nothing can be sent); otherwise it sends every kind that is set up, then notes when
    work is next due. A note it cannot read counts as work due, so a fault never stops delivery. */
-export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
+export async function runOutbox({ now = Date.now(), limit = 20, deadline } = {}) {
   let note;
   try { note = await noteGet("outbox-next"); } catch { note = undefined; }
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
@@ -393,10 +399,25 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
      caller passes here — a signed-in person's own retry calls deliver() directly. */
   const guard = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick", now });
   if (!guard.allowed) return { woke: false, guardRefused: true, episodes: guard.episodes };
+  /* The whole pass shares one deadline (Q-3244): each kind is handed the time
+     remaining, not a budget of its own, so the kinds' budgets cannot add up past
+     the scheduled function's limit. A kind the deadline reaches first is not
+     started at all — its rows stay due for the next run — and the next-due note
+     is still written on the way out. */
+  const passDeadline = deadline ?? now + DELIVERY_BUDGET_MS;
+  const left = () => passDeadline - Date.now();
+  const deferred = (configured) => ({ sent: 0, failed: 0, configured, deferred: true });
   try {
     await processPendingRights().catch(() => {});
     const cfg = connectConfig();
-    return { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, rightsMail: cfg && receiptSender() ? await deliverRightsMail({ limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
+    return {
+      woke: true,
+      ingest: cfg ? (left() > 0 ? await ingest(cfg, { limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      receipts: cfg ? (left() > 0 ? await receipts(cfg, { limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      notifies: cfg ? (left() > 0 ? await notifies(cfg, { limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      rightsMail: cfg && receiptSender() ? (left() > 0 ? await deliverRightsMail({ limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      backup: left() > 0 ? await backups({ limit: 200, deadline: passDeadline }) : deferred(!!backupConfig()),
+    };
   } finally {
     await noteNextDue().catch(() => {});
   }
