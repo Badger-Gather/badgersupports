@@ -57,7 +57,9 @@ test("Q-2557: a pages conflict refresh lands in place and closes other drawers",
 test("Q-2557: Move reports a publish failure the way Save does", () => {
   const src = read("src/client/staff.js");
   const move = src.slice(src.indexOf("async function move"), src.indexOf("function draw()", src.indexOf("async function move")));
-  assert.match(move, /r\.body\.publishError \? t\("staff\.edit\.updateFailed"\) : t\("staff\.events\.done"\)/, "move reads publishError on a 200");
+  assert.match(move, /say\(publishNote\(r\.body, t\("staff\.events\.done"\)\)\)/, "move reports through the shared publish note, as Save does");
+  const note = src.slice(src.indexOf("const publishNote"), src.indexOf("function editSection"));
+  assert.match(note, /body\.publishError \? t\("staff\.edit\.updateFailed"\)/, "the shared note reads publishError on a 200");
 });
 
 test("Q-2546: on Sunday the weekend window is Sunday alone", () => {
