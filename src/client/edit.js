@@ -701,9 +701,15 @@ async function loadNotes() {
 }
 
 /* A write the server refused as stale is retried once against the document as it now stands;
-   the second refusal is the editor's to see. Returns the call's answer. */
+   the second refusal is the editor's to see. Returns the call's answer. A save to an existing
+   note is never retried that way: the server checks only the whole-document version, so
+   rebasing the edit onto the reloaded document would silently overwrite a concurrent change
+   to that same note. Its 409 stands as a conflict for the editor to see; the local document
+   is still refreshed, so the pins and list show the document as it now stands. */
 async function notesWrite(url, body) {
   let r = await call(url, { ...body, version: notesDoc.version }).catch(() => ({ status: 0, body: {} }));
+  const existingNoteSave = url === "/api/staff/notes/save" && body.id != null;
+  if (r.status === 409 && existingNoteSave) { await loadNotes(); return r; }
   if (r.status === 409 && await loadNotes()) r = await call(url, { ...body, version: notesDoc.version }).catch(() => ({ status: 0, body: {} }));
   if (r.status === 200 && r.body.ok) notesDoc = { version: r.body.version, notes: r.body.notes };
   return r;
