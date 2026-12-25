@@ -1803,6 +1803,24 @@ test("item 16: an earlier version of the site comes back as the newest, words an
   assert.deepEqual(h.versions.slice(0, 3).map((x) => x.value), ["Made-up words, version A", "Made-up words, version B", "Made-up words, version A"], "history only grows");
 });
 
+test("Q-3333: restore refuses a revision record publication never committed", async (t) => {
+  const { as, content } = await pagesSite(t);
+  const store = memoryStore();
+  useStore(store);
+  const publisher = await as(["site.edit", "site.publish"]);
+  const a = await saveWord(publisher, HERO, content.editable[HERO].shown, "Made-up words, committed");
+  assert.equal(a.published.n, 1);
+  /* A reserved-but-uncommitted record, as publishRevision leaves behind when it writes
+     revisions/<n> and `current` never moves to it. */
+  await store.set("revisions/2", { schema: "bss.revision/1", n: 2, at: "2026-10-20T00:00:00.000Z", by: "test", stamp: 99, edits: { [HERO]: "Made-up words, never published" }, structure: null });
+  const list = await (await handle(get("/api/staff/versions", { cookie: publisher }), ip())).json();
+  const refused = await handle(staffPost("/api/staff/versions/2/restore", { expected: list.expected }, publisher), ip());
+  assert.equal(refused.status, 404, await refused.clone().text());
+  assert.equal((await refused.json()).error, "versions.unknown", "an uncommitted record is no published version");
+  const ok = await handle(staffPost("/api/staff/versions/1/restore", { expected: list.expected }, publisher), ip());
+  assert.equal(ok.status, 200, "restore of a genuinely published version still works");
+});
+
 /* ------------------------------------------------------------------ sections within a page (item 15, first slice) */
 
 const sectionsOf = async (cookie, id) => { const r = await handle(get(`/api/staff/sections/${id}`, { cookie }), ip()); return { status: r.status, body: await r.json() }; };
