@@ -572,6 +572,14 @@ async function applySwap(tokenRow) {
    * notice/completion pairing is PR #14, T14-39: no mail run can record the notice as
    * sent against a request that does not yet show it queued. */
   await tx(async (tr) => {
+    /* The request is locked and re-read inside the transaction, the same way the access
+     * and deletion branches re-read theirs (Q-3281): the row read above stood outside any
+     * lock, so a transition another path committed in between — a finish on the staff
+     * page, an expiry — would be overwritten here with this swap's stale outcome. A
+     * request that has moved out of 'processing', or is no longer a correction, is left
+     * exactly as the move left it. */
+    const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
+    if (!locked || locked.state !== "processing" || locked.kind !== "correction") return;
     const subs = await submissionsForAddress(from, tr);
     let changed = 0;
     for (const sub of subs) {
@@ -593,9 +601,9 @@ async function applySwap(tokenRow) {
          RETURNING id`, [sub.id, JSON.stringify(answers), emailKeys(), from]);
       if (updated) changed++;
     }
-    await insertMail(noticeMail(r, null), tr.query);
+    await insertMail(noticeMail(locked, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-      [r.id, JSON.stringify({ ...(r.outcome || {}), swap: "done", changed })]);
+      [locked.id, JSON.stringify({ ...(locked.outcome || {}), swap: "done", changed })]);
   });
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
