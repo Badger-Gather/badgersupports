@@ -795,11 +795,10 @@ function editSection(me) {
     done();
     if (!refresh.isConnected) return;
     if (r.status !== 200) {
-      /* A refused refresh says why, from the answer (WF89-86): another editor's refresh a
-         moment ago already covers everything saved before it, so it is named with its time;
-         the per-person cap names itself; the plain line stands for the rest. */
+      /* A refused refresh says why, from the answer: the per-person cap names itself; a site
+         refusal carries no timestamp (Q-3332), so the plain retry line stands for it. */
       const soon = r.status === 429
-        ? (r.body.lastRefreshedAt ? t("staff.edit.refreshDone", { when: when(r.body.lastRefreshedAt) }) : r.body.scope === "person" ? t("staff.edit.refreshPerson") : t("staff.edit.refreshSoon"))
+        ? (r.body.scope === "person" ? t("staff.edit.refreshPerson") : t("staff.edit.refreshSoon"))
         : null;
       const [box, words] = soon ? [noteBox(soon), soon] : refused(r);
       problem.replaceChildren(box);
