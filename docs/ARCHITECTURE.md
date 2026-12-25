@@ -237,12 +237,14 @@ Alumni history is disabled in `content/alumni-history.json` until an approved di
 `netlify/lib/intake.mjs`.
 
 **Form Settings.** Each form card on `/staff/` offers start time, displayed deadline and stop time to its existing
-`forms.switch:<key>` holder, and title, introduction and closed message to `site.edit`. Mixed saves require both;
-an editor gains no submission counts, answers, retry or intake control. Settings save immediately without a rebuild,
-with an expected version and append-only `form_settings_history` in the same transaction. A conflicting save returns
-409 and keeps the browser's entries. Question IDs, requiredness and policy sections are not changed by these controls.
-An explicitly saved title/introduction overrides the page's title/closed introduction; untouched fields retain their
-existing page overrides. Presentation settings do not renumber question definitions or replace historical answers.
+`forms.switch:<key>` holder. Those switch fields are the only fields saved to `form_settings` here, with an
+expected version and append-only `form_settings_history` in the same transaction. Title, introduction and
+closed message are not saved to `form_settings`: they save to Connect through `saveStaffWords`
+(`form-wording.mjs`), under Connect's own check of the form's `forms.switch:<key>` line, and are read back
+through Connect's wording. An editor gains no submission counts, answers, retry or intake control. Settings
+save immediately without a rebuild. A conflicting save returns 409 and keeps the browser's entries. Question
+IDs, requiredness and policy sections are not changed by these controls. Presentation settings do not
+renumber question definitions or replace historical answers.
 
 Times are entered in America/Chicago and resolved with `chicagoInstant`: impossible wall times are rejected and a
 repeated hour uses its earlier occurrence. Start is inclusive, stop exclusive. Manual Close always wins; manual Open
@@ -379,17 +381,17 @@ check that makes a session follow Connect within minutes once `CONNECT_SESSION_S
 **Handing a submission to Connect** (`deliver.mjs`). After a submission is saved and the reply sent, the function
 sends due `connect.ingest` rows to Connect's Website Forms queue, signed with `PUBLIC_SITE_SERVICE_SECRET`. Since 25
 Oct 2026 (built locally): a worker claims its rows in one statement (`006_outbox_claims`), so two instances never
-send one row; a failed row waits 2, 4, 8, then 15 minutes at most; `runOutbox()` is what a scheduled function would
-call every 15 minutes, so a due retry happens within 30, and it reads when work is next due from a note outside the
-database, so an idle run never wakes it. The schedule is not registered (owner action, `COMMUNICATIONS.md`). Opening
+send one row; a failed row waits 2, 4, 8, then 15 minutes at most; `runOutbox()` is called every 15 minutes by
+the scheduled function in `netlify/functions/outbox.mjs` (schedule `*/15 * * * *`), so a due retry happens
+within 30, and it reads when work is next due from a note outside the database, so an idle run never wakes it. Opening
 `/staff/` only reads; it sends nothing (owner ruling, 24 Oct 2026). A failure backs off and is retried by the next
 submission. **Send waiting answers now** on the staff page sends at once, and only the forms that reader may read, checked on the
 server (`staffRetry()`, `router.mjs`): every form for `forms.read:*`, otherwise the forms named. Someone else's
 waiting answers stay where they are. An anonymous form carries only what it asked, flagged anonymous (`ingestPayload()`). A form with files
 adds a `files` list (question, id, name, size, SHA-256), and a column holding a confidential answer is marked
 `confidential`. Each answer is sent as words ("1. Programs"); one chosen from options also comes in `optionIds`,
-because labels can be edited. Connect's ingest drops all three extras today (Exchange `APPLICATION-FILES-HANDOVER`). The `sheets.backup` and
-`mail.receipt` rows are still not sent.
+because labels can be edited. Connect's ingest drops all three extras today (Exchange `APPLICATION-FILES-HANDOVER`). `runOutbox()` sends
+the kinds that are set up: `connect.ingest`, `mail.receipt`, `mail.notify`, rights mail and `sheets.backup`.
 
 **The staff page** (`answers.mjs`) leaves out every question marked `confidential` (work study, commitments): the
 form rules send those to Connect only, where who may read them is set.
