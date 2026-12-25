@@ -152,7 +152,7 @@ test("Q-1415: the Get Involved questions override and the no-buttons pagehead ru
   assert.match(gi, /\[data-page="pg-get-involved"\] \.qa-head \.go \{ white-space: nowrap; \}\s*\}/, "the pill's nowrap is inside the same query");
   const bare = css.split('.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }').length - 1;
   const scoped = css.split('@media (min-width: 861px) {\n  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap').length - 1;
-  assert.equal(bare, 6, "all six copies of the no-buttons rule stand");
+  assert.equal(bare, 3, "all three copies of the no-buttons rule stand (Q-1426 reconciled: the duplicated blocks.css section that doubled the count to six is removed, so each of the rule's three standings exists once)");
   assert.equal(scoped, bare, "every copy is inside the wide-screen query, so below 861px the side panel stacks");
 });
 test("Q-1416: the crisis panel and edit controls stay dark in dark mode, and the pressed mood label follows its colour's luminance", () => {
@@ -229,4 +229,23 @@ test("Q-2563: the timetable links a link-signup event to its sign-up address whe
   const out = String(renderBlock({ id: "b-week", type: "schedule", title: "This Week", source: "events" }, ctx({ events, eventsState: {} })));
   assert.match(out, /href="https:\/\/example\.org\/signup"/, "the registration destination is exposed as a link");
   assert.match(out, /Sign-Up Needed/, "with the sign-up words");
+});
+
+test("Q-1426: blocks.css carries no duplicated section, and the merged rules keep every declaration that applied", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const css = fs.readFileSync(path.join(root, "src/styles/blocks.css"), "utf8");
+  const lines = css.split("\n");
+  const W = 25;
+  const seen = new Map();
+  for (let i = 0; i + W <= lines.length; i++) {
+    const h = lines.slice(i, i + W).join("\n");
+    assert.ok(!seen.has(h), `a ${W}-line window repeats at lines ${seen.get(h) + 1} and ${i + 1}`);
+    seen.set(h, i);
+  }
+  assert.match(css, /\.res-hint \{ margin: var\(--s1\) 0 var\(--s2\); max-width: none; color: var\(--muted\); font-size: var\(--fs-small\); \}/, "the hint keeps the first copy's max-width: none, which the second copy never contested");
+  assert.match(css, /\.res-scope \{ margin: var\(--s5\) 0 0; max-width: var\(--measure\); color: var\(--muted\); font-size: var\(--fs-small\); \}/, "the scope line keeps the second copy's winning max-width");
+  assert.match(css, /\.res-closing p \{ margin: 0; max-width: none; \}/, "the closing words keep the first copy's max-width: none");
+  assert.equal(css.match(/\.res-scope \{/g).length, 1, "each merged rule exists once");
+  assert.equal(css.match(/\.res-closing p \{/g).length, 1, "each merged rule exists once");
+  assert.equal(css.match(/html\.a11y-dark \.edit-toggle, html\.a11y-dark \.edit-live \{/g).length, 1, "the first copy's Q-1416 dark edit rule stands once");
 });
