@@ -111,11 +111,13 @@ export async function guardEpisode({ callerId, action, now } = {}) {
   try { s = store(); } catch { s = null; }
   if (!s) { console.error(`db-awake-guard: no Blobs store; allowing ${callerId}/${action} unchecked`); return { allowed: true, guarded: true, episodes: 0, breaches: 0 }; }
   try {
+    let pendingBreach = null;
     const key = keyFor(callerId);
     /* The decision is recomputed from a fresh read on every attempt: a
      * conditional-write loss means another instance wrote first, and this
      * call must be judged against that newer document, not the stale one. */
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+      pendingBreach = null;
       const prior = await readDoc(s, key);
       const doc = prior.doc || { episodes: [], lastCallAt: null, breaches: 0, lastBreachAt: null };
       doc.episodes = (doc.episodes || []).filter((at) => t - at < DB_AWAKE_GUARD.windowMs);
@@ -135,6 +137,7 @@ export async function guardEpisode({ callerId, action, now } = {}) {
       if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour) {
         doc.breaches = (doc.breaches || 0) + 1;
         doc.lastBreachAt = t;
+        pendingBreach = { episodes: doc.episodes.length, breaches: doc.breaches };
         /* lastCallAt is not moved: a refusal opens no episode, so a caller that
          * keeps calling inside the gap is refused again, not waved through. */
         if (!(await writeDoc(s, key, doc, prior))) continue;
@@ -149,6 +152,13 @@ export async function guardEpisode({ callerId, action, now } = {}) {
       doc.episodes.sort((a, b) => a - b);
       doc.lastCallAt = Math.max(doc.lastCallAt || t, t);
       if (await writeDoc(s, key, doc, prior)) return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
+    }
+    if (pendingBreach) {
+      console.error(`db-awake-guard: write contention; refusing ${callerId}/${action} because its breach could not be recorded`);
+      await recordCaller({ action: `${action}.guard-refused`, callerId, token: "", userAgent: "" });
+      const alert = seam && seam.alert ? seam.alert : ({ callerId: c, action: a, episodes: e, breaches: b }) => console.error(`db-awake-guard: REFUSED ${c}/${a} — ${e} episodes in the last hour, refusal #${b}`);
+      await alert({ callerId, action, episodes: pendingBreach.episodes, breaches: pendingBreach.breaches });
+      return { allowed: false, guarded: true, episodes: pendingBreach.episodes, breaches: pendingBreach.breaches };
     }
     console.error(`db-awake-guard: write contention; allowing ${callerId}/${action} unchecked`);
     return { allowed: true, guarded: true, episodes: 0, breaches: 0 };
