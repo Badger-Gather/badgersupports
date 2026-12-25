@@ -318,6 +318,15 @@
   transition: background-color var(--t) var(--ease-out), color var(--t) var(--ease-out);
 }
 .drop .go-ic { order: -1; width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%; background: var(--accent-fill); color: var(--cream); }
+/* the calendar link beside Drop In takes the same 44px round target the event cards'
+   calendar link (.evcard-cal) already carries; unstyled it measured 17x24px */
+.ev-cal {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%;
+  border: 2px solid var(--accent); color: var(--accent); background: var(--field);
+  transition: background-color var(--t) var(--ease-out), color var(--t) var(--ease-out);
+}
+.ev-cal .ic { width: 1.25rem; height: 1.25rem; }
+.ev-cal:hover { background: var(--accent-fill); color: var(--cream); }
 .drop:hover { color: var(--accent-deep); text-decoration: none; background: var(--accent-tint); }
 /* An event that has ended keeps every word at full contrast: its time and name drop to the muted ink at
    regular weight, its Drop in goes and its Ended tag shows. Never opacity, which takes every word in the

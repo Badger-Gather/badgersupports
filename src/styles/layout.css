@@ -278,6 +278,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .support-line p { margin: 0; max-width: 72ch; font-size: var(--fs-small); line-height: 1.55; }
 .support-line strong { color: var(--cream); }
 .support-line a { color: var(--cream); font-weight: 700; }
+/* the crisis numbers are the band's only links: their hit area grows past 44px through
+   padding the negative margin cancels, so the sentence's line and the band keep their
+   height while the numbers themselves take a full-size target */
+.support-line a { padding-block: .8rem; margin-block: -.8rem; }
 .support-line a:hover { color: var(--cream); }
 .support-line img { width: 22px; flex: none; margin-top: var(--s0); }
 .support-line :focus-visible { outline-color: var(--focus-on-red); }
@@ -332,6 +336,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-mail { display: flex; align-items: center; gap: var(--s2); }
 .footer-mail-ic { width: 1.25rem; height: 1.25rem; flex: none; }
 .footer-mail a { font-weight: 700; text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
+/* the footer's running-text links (the mail and address lines, the funding line's names,
+   the accessibility address) take the support line's treatment: a 44px-plus hit area
+   through padding a negative margin cancels, so no line's height or spacing moves */
+.footer-mail a, .footer-address a, .footer-funding a, .footer-access a { padding-block: .8rem; margin-block: -.8rem; }
 .footer-brand .social a { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; text-decoration: none; }
 .footer-brand .social-ic { width: 1.4rem; height: 1.4rem; }
 .footer-brand .social a:hover { background: var(--cream); color: var(--red); }
