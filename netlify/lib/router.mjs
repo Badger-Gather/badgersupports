@@ -807,6 +807,12 @@ async function restoreRoute(req, [n], context, who) {
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const revision = await readRevision(n);
   if (!revision) throw new HttpError(404, "versions.unknown");
+  /* A revision record alone is not a published version (Q-3333): publishRevision writes
+     revisions/<n> (setNew) before `current` moves, so a reserved-but-never-committed
+     record can stand above the committed revision. Restore only what publication
+     actually committed — a number above the current revision was never published. */
+  const committed = await currentRevision();
+  if (!committed || Number(revision.n ?? n) > Number(committed.n)) throw new HttpError(404, "versions.unknown");
   const r = await restoreRevision(who, revision, body.expected);
   return json(200, { ok: true, ...r, ...(await publishAll(who, context)) });
 }
