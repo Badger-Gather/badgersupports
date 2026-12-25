@@ -101,6 +101,13 @@ if (root) {
          came stands at Due until a later answer lands. Two minutes of grace covers
          a bus standing at the stop (Q-1396). */
       if (d.live && Date.parse(d.time) < Date.now() - 120_000) continue;
+      /* A held scheduled departure expires the same way (Q-3301): between
+         reads the countdown re-renders the held answer, and a scheduled time
+         now past would otherwise stand showing a clock time already gone.
+         The merge drops a scheduled departure a minute past its time, so the
+         held answer drops it on the same terms. A cancelled departure keeps
+         its scheduled time, as the merge keeps it. */
+      if (!d.live && !d.cancelled && Date.parse(d.time) < Date.now() - 60_000) continue;
       const cur = byTrip.get(d.trip);
       if (!cur || d.time < cur.time) byTrip.set(d.trip, d);
     }
@@ -147,7 +154,15 @@ if (root) {
   function markStale(body) {
     if (!body) return;
     body.live = false;
-    for (const list of Object.values(body.stops || {})) for (const d of list) d.live = false;
+    /* The departure's own time goes back to its scheduled time too (Q-3301):
+       clearing live alone left the stale predicted time standing, labelled
+       Scheduled, so the row showed a prediction as if it were the timetable.
+       The delay leaves with the prediction it belonged to. */
+    for (const list of Object.values(body.stops || {})) for (const d of list) {
+      d.live = false;
+      if (d.scheduled) d.time = d.scheduled;
+      d.delaySec = null;
+    }
   }
   function retryButton(onClick) {
     const p = el("p", "bus-retryline");
@@ -609,7 +624,10 @@ if (root) {
       renderAddressResults();
       return fingerprint(addrState.body);
     } catch {
-      if (addrState.body) { renderAddressResults(); return "addr-standing"; }
+      /* The address rows are re-labelled like every other list's (Q-3301):
+         without markStale they kept counting down stale predictions while
+         the panels and the route view had already gone back to Scheduled. */
+      if (addrState.body) { markStale(addrState.body); renderAddressResults(); return "addr-standing"; }
       return "addr-down";
     }
   }
@@ -623,6 +641,11 @@ if (root) {
     const run = { timer: null, shown: false, cards: [] };
     const inputs = rows().map((r) => r.querySelector("[data-bus-address]")).filter((i) => i.value.trim());
     addrResults.replaceChildren();
+    /* The held address answer is invalidated with the DOM (Q-3301): it was
+       replaced only when the new answer landed, so until then the countdown
+       and refresh rhythms re-rendered the previous address's results into
+       the cleared box. */
+    addrState = null;
     if (!inputs.length) { addrStatus.textContent = t("explore.bus.needAddress"); return; }
     armSkeleton(run, inputs);
     /* Each address keeps its own outcome (WF89-50): one that cannot be
