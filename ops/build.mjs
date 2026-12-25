@@ -397,7 +397,7 @@ export function loadContent({ production = false, launch = production, textEdits
   // A closed form's review page, on the prototype only (src/render/blocks/form.mjs).
   const previewPages = production ? [] : formPreviewPages(forms, makeT(text));
   for (const p of previewPages) if (paths.has(p.path)) throw new Error(`content/forms: ${p.path} is also a page in content/pages`);
-  const eventPages = hubEventPages(hubEvents, makeT(text));
+  const eventPages = hubEventPages(hubEvents, makeT(text), site);
   for (const p of eventPages) if (paths.has(p.path) || roomPages.some((r) => r.path === p.path) || peoplePages.some((r) => r.path === p.path)) throw new Error(`content/hub-events.json: ${p.path} is also a page in content/pages or a made page`);
   const allPages = [...pages, ...roomPages, ...peoplePages, ...eventPages, ...previewPages];
   for (const p of duplicateOutputProblems(allPages)) throw new Error(`content: ${p}`);

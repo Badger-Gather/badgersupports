@@ -71,7 +71,7 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
   const places = layRooms(snap.places, structure?.rooms, { media: new Set((snap.media?.items || []).map((m) => m.id)) });
   const data = places === snap.places ? liveData : { ...liveData, places, events: withRoomPlaces(liveData.events, places, roomIds) };
   const hubEvents = layHubEvents(snap.hubEvents, structure?.events, { media: new Set((snap.media?.items || []).map((m) => m.id)), places });
-  const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
+  const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t, site), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
   const pages = withLegal(laid.pages, liveData.legal, today || snap.buildInfo?.built || null);
   const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
