@@ -323,7 +323,7 @@ async function staffMe(req, _m, _c, who) {
   const canEdit = can(who, "site.edit");
   const canPublish = can(who, "site.publish");
   return json(200, {
-    ok: true, name: who.name, canEdit, canPublish, canPrograms: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
+    ok: true, name: who.name, sub: who.sub, canEdit, canPublish, canPrograms: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
     /* A publisher whose authentication is older than the step-up allows (staff.mjs, H-P1): the
        staff page says so by the publish actions, as it does for readAgain, rather than letting
        the first publish fail. */

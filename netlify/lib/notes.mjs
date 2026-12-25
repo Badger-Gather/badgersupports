@@ -7,7 +7,7 @@
  *   { schema: "bss.notes/1", version: n, notes: [note, …] }
  *
  * A note: { id, page: { name, route }, anchor: { kind, id, text }, selector, pos: { dx, dy },
- * text, author, createdAt, fingerprint, state: "open" | "cleared", clearedAt? }. The anchor's
+ * text, author, authorId, createdAt, fingerprint, state: "open" | "cleared", clearedAt? }. The anchor's
  * first layer is the edits system's own target for the words; the selector is the way back when
  * those words have been re-rendered, and pos places the pin inside the anchor's box.
  *
@@ -156,6 +156,11 @@ async function saveNoteInner(who, body) {
     pos: { dx, dy },
     text: noteText(body),
     author: who.name || "",
+    /* The stable identity beside the display name (Q-3306): the client tells
+       "my notes" from another editor's by this, so a rename or a shared
+       display name cannot misattribute a note. Notes stored before this
+       field existed carry no authorId and fall back to the name. */
+    authorId: who.sub || "",
     createdAt: new Date().toISOString(),
     fingerprint,
     state: "open",
