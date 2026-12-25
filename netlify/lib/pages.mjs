@@ -121,10 +121,19 @@ async function googleFormsNow(draw = null) {
 
 /* The cache tags a form's switch touches: its state answer (router.mjs) and every page that shows it. When the
    pages cannot be listed, every page. */
+/* A page links to a form when any words it carries name the form's address: the render
+   rewrites such a link to the Google address once the form is switched (src/render/context.mjs),
+   on any page — not only a page that shows the form itself. */
+export function linksToFormPage(page, key) {
+  const at = new RegExp(`^/forms/${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[/?#]|$)`);
+  const walk = (v) => typeof v === "string" ? at.test(v) : Array.isArray(v) ? v.some(walk) : v && typeof v === "object" ? Object.values(v).some(walk) : false;
+  return walk(page);
+}
+
 export async function formTags(key) {
   try {
     const site = await siteNow();
-    return [`form:${key}`, ...(site ? site.pages.filter((p) => formsOn(p).includes(key)).map((p) => `page:${p.id}`) : [])];
+    return [`form:${key}`, ...(site ? site.pages.filter((p) => formsOn(p).includes(key) || linksToFormPage(p, key)).map((p) => `page:${p.id}`) : [])];
   } catch {
     return [`form:${key}`, "page"];
   }
@@ -282,7 +291,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     if (doc) {
       if (!hiddenPaths.size) return new Response(req.method === "HEAD" ? null : JSON.stringify(doc) + "\n", {
         status: 200,
-        headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=300", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
+        headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
       });
       const kept = (doc.pages || []).filter((e) => !hiddenPaths.has(dropSlash(String(e.path || "").split("?")[0])));
       return new Response(req.method === "HEAD" ? null : JSON.stringify({ ...doc, pages: kept }), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
