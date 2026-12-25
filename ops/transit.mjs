@@ -170,13 +170,19 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     if (!line) continue;
     if (!stCols) {
       const head = line.split(",");
-      stCols = { trip: head.indexOf("trip_id"), dep: head.indexOf("departure_time"), stop: head.indexOf("stop_id"), seq: head.indexOf("stop_sequence") };
+      stCols = { trip: head.indexOf("trip_id"), dep: head.indexOf("departure_time"), stop: head.indexOf("stop_id"), seq: head.indexOf("stop_sequence"), pickup: head.indexOf("pickup_type"), dropOff: head.indexOf("drop_off_type") };
       continue;
     }
     const cells = line.split(",");
     const trip = cells[stCols.trip], dep = cells[stCols.dep], stop = cells[stCols.stop], seq = cells[stCols.seq];
     const t = trips.get(trip);
     if (!t || !stopIdx.has(stop)) continue;
+    /* Boarding and alighting restrictions (Q-3279): a visit where no boarding
+       is available (pickup_type 1) is not a departure, so it never enters a
+       pattern; a visit where no alighting is available (drop_off_type 1) still
+       boards, so its departure stands — the restriction is on getting off,
+       not on leaving. A feed that omits either column reads as unrestricted. */
+    if (stCols.pickup >= 0 && cells[stCols.pickup] === "1") continue;
     const sec = gtfsSeconds(dep);
     if (sec == null) continue;
     t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec, seq: Number(seq) || 0 };
