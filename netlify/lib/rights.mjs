@@ -200,7 +200,7 @@ function noticeMail(request, custom) {
  * also claims parked stuck rows and rows still in their wait; an ordinary run never does. */
 const MAX_ATTEMPTS = 5;
 const CLAIM_SECONDS = 120;
-export async function deliverRightsMail({ limit = 5, force = false } = {}) {
+export async function deliverRightsMail({ limit = 5, force = false, deadline = null } = {}) {
   const cfg = connectConfig();
   const sender = receiptSender();
   if (!cfg || !sender) return { sent: 0, failed: 0, configured: false };
@@ -217,6 +217,7 @@ export async function deliverRightsMail({ limit = 5, force = false } = {}) {
     [ids.map((r) => r.id)]);
   let sent = 0, failed = 0;
   for (const row of rows) {
+    if (deadline && Date.now() >= deadline) break;
     const p = row.payload || {};
     try {
       await call(cfg, { action: "publicRightsMail", dedupeKey: row.dedupe_key, template: `public.rights.${p.template}`, to: p.to, sender, subject: p.subject, text: p.text });
