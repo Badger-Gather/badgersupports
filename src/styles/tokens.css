@@ -256,20 +256,21 @@
   --type-trim-edge: cap alphabetic;
   --underline-offset: .18em;
 
-  /* space. The top of the scale tightened 23 Nov 2026 (owner: the spacing between elements
-     across the site was too large): --s5 to --s8 each step down, so section padding (the
-     --s7 band), page heads, card padding and the gaps between cards and columns all sit
-     closer, while --s0 to --s4 — the steps inside text and inside small cards — stay where
-     they were, so reading and tap spacing do not change. */
+  /* space (Q-3179): the brief's scale, 4/8/12/16/24/32/40/48/56px in --s0..--s8.
+     One token creates the separation between neighbouring containers: a band's
+     own block padding (--s7); the adjacent-band rules in base.css already give
+     up the second band's top padding so a pair keeps a single --s7, and a
+     frame's outer padding is its separation while its inner wrap padding
+     (--pad-std) is internal padding, a different job. */
   --s0: .25rem;
   --s1: .5rem;
   --s2: .75rem;
   --s3: 1rem;
   --s4: 1.5rem;
-  --s5: 1.75rem;
-  --s6: 2.25rem;
+  --s5: 2rem;
+  --s6: 2.5rem;
   --s7: 3rem;
-  --s8: 4.5rem;
+  --s8: 3.5rem;
   /* shared container system (Q-3178): one outer width for header, primary
      content, major containers and footer. The page column is 93% of the
      viewport, capped at 1160px; the gutter is the minimum clear space at the
