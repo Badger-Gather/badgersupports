@@ -87,11 +87,15 @@ const stop = (problems) => Object.assign(new Error(problems.join("\n")), { probl
 /* Leave an unproved external bundle standing where the build looks, without
    destroying a different bundle already standing there (P19-11). Returns
    "copied" when the bundle now stands at standingPath (or already did,
-   identical), and "different-preserved" when a different bundle stands there
-   and was left unchanged. */
+   identical) — proved by reading the standing file back — "copy-failed"
+   when the copy did not land (Q-3280: a failed copy was once swallowed and
+   reported as "copied"), and "different-preserved" when a different bundle
+   stands there and was left unchanged. */
 export function preserveStandingBundle(bundlePath, standingPath, bundleText) {
   if (fs.existsSync(standingPath) && fs.readFileSync(standingPath, "utf8") !== bundleText) return "different-preserved";
-  try { fs.copyFileSync(bundlePath, standingPath); } catch { /* the caller's stop still names the kept records file */ }
+  try { fs.copyFileSync(bundlePath, standingPath); } catch { return "copy-failed"; }
+  try { if (fs.readFileSync(standingPath, "utf8") !== bundleText) return "copy-failed"; }
+  catch { return "copy-failed"; }
   return "copied";
 }
 
@@ -180,6 +184,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     if (external) {
       const preserved = preserveStandingBundle(bundlePath, standingPath, bundleText);
       if (preserved === "different-preserved") kept = `The files listed were written (${written.join(", ")}); a different records bundle already stands at content/records.json and was left unchanged, and the records file at ${shown} was kept too, so neither bundle is lost and the write-back can be run again once one bundle is chosen.`;
+      if (preserved === "copy-failed") kept = `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, but it could not be copied to content/records.json where the build looks, so the build will not refuse on these unproved files — run the write-back again from content/records.json, or place the file there, before building.`;
     }
     throw stop([...verify.map((p) => `written, but not proved: ${p}`), kept]);
   }
