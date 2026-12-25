@@ -151,6 +151,7 @@ export function kindAt(blockType, path, value) {
   if (last === "url" && (blockType === "embed" || String(path[0]) === "embed")) return { kind: "video" };
   if (last === "media" || last === "photo" || (path.length >= 2 && String(path.at(-2)) === "photos" && /^\d+$/.test(last))) return { kind: "media" };
   if (last === "icon") return { kind: "icon", options: ICONS };
+  if (path.length >= 2 && String(path.at(-2)) === "icons" && /^\d+$/.test(last)) return { kind: "icon", options: ICONS };
   if (path.length !== 1) return null;
   if (last === "enabled") return { kind: "boolean" };
   if (last === "startsOn" || last === "endsOn") return { kind: "date" };
