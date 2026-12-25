@@ -51,6 +51,10 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
 .site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
 .site-header .nav a[aria-current="page"]:hover { background: var(--red-tint); color: var(--red-deep); }
+/* a leaf that owns the current page's section (a nested page, a form page) takes the
+   current leaf's treatment through its class; aria-current stays on the exact leaf only */
+.site-header .nav a.has-current { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
+.site-header .nav a.has-current:hover { background: var(--red-tint); color: var(--red-deep); }
 .site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-card); }
 /* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
    the leaf's mark, without the leaf's current-page semantics. */

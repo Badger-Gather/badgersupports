@@ -43,12 +43,35 @@ export const pageDescription = (page, site) => (page.id === HOME ? site.descript
    row while resources.js loads (src/styles/blocks.css). */
 export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');if(/(?:^|; )bss_staff_hint=1(?:;|$)/.test(document.cookie)){d.classList.add('staff-hint');setTimeout(function(){d.classList.remove('staff-hint')},8000);var u=new URL(location.href),p=u.searchParams;if(p.has('code')&&p.has('state')){p.delete('code');p.delete('state');history.replaceState(history.state,'',u.href)}}var r=location.pathname;if((r==='/resources/'||r==='/resources')&&/[?&](?:topic|q|cost|where|how)=[^&]/.test(location.search))d.classList.add('res-pre');try{var a=JSON.parse(localStorage.getItem('bss-a11y-v1')||'null');if(a&&typeof a==='object'){if(a.text===125||a.text===150)d.dataset.a11yText=String(a.text);if(a.theme==='dark'||(a.theme==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches))d.classList.add('a11y-dark');if(a.contrast===true)d.classList.add('a11y-contrast');if(a.motion==='reduce')d.classList.add('a11y-motion');if(a.spacing===true)d.classList.add('a11y-spacing');if(a.underline===true)d.classList.add('a11y-underline');if(a.focus===true)d.classList.add('a11y-focus');}}catch(e){}";
 
+/* Form pages stand outside the navigation's own paths, but each belongs to the section
+   whose page sends visitors to it: the application forms to Get Involved, the email-list
+   form to the Email List page. The map names the owning leaf's path, so a form page marks
+   its section (a class, never aria-current — the leaf is not the current page). */
+const SECTION_OWNER = {
+  "/forms/volunteer-application/": "/join/get-involved/",
+  "/forms/staff-application/": "/join/get-involved/",
+  "/forms/email-list/": "/join/email-list/",
+};
+
+/* How a nav leaf stands to the page being drawn: "page" when the leaf is the page itself
+   (the only case that earns aria-current), "section" when the page is nested under the
+   leaf's path or is a form page the leaf's section owns, and null otherwise. */
+function navStanding(ctx, item, currentPath) {
+  const r = ctx.link(item.href);
+  if (r.pending || r.external) return null;
+  if (r.href === currentPath) return "page";
+  const resolved = r.href.split(/[?#]/)[0];
+  if (SECTION_OWNER[currentPath] === resolved) return "section";
+  if (resolved.length > 1 && currentPath.startsWith(resolved)) return "section";
+  return null;
+}
+
 function navItem(ctx, item, currentPath) {
   if (item.children) {
     /* A sub-menu whose child is the current page marks its summary too (WF89-68), so the
        header shows the visitor's section while the menu is closed. The leaf keeps the
        only aria-current; the parent's mark is a class, never a second current page. */
-    const childCurrent = item.children.some((c) => { const r = ctx.link(c.href); return !r.pending && !r.external && r.href === currentPath; });
+    const childCurrent = item.children.some((c) => navStanding(ctx, c, currentPath));
     return html`<li><details data-nav${childCurrent ? html` class="has-current"` : ""}><summary${childCurrent ? html` class="has-current"` : ""}><span class="nav-word" data-text="${item.label}">${item.label}</span></summary><ul class="sub">${item.children.map((c) => html`<li>${navLink(ctx, c, currentPath)}</li>`)}</ul></details></li>`;
   }
   return html`<li>${navLink(ctx, item, currentPath)}</li>`;
@@ -56,14 +79,16 @@ function navItem(ctx, item, currentPath) {
 
 function navLink(ctx, item, currentPath) {
   const r = ctx.link(item.href);
-  const current = !r.pending && !r.external && r.href === currentPath;
+  const standing = navStanding(ctx, item, currentPath);
+  const current = standing === "page";
+  const section = standing === "section";
   /* Search stands in the header as its magnifier, not its word (owner, 16 Nov 2026): the
      word stays in the link, where the phone menu's list shows it and the icon steps aside
      (layout.css), and the link's name carries the word at every width. */
   if (item.id === "nav-search") {
-    return html`<a${attrs({ class: "nav-search", href: r.href, "aria-label": item.label, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${icon("search", "nav-search-ic")}<span class="nav-search-word">${item.label}</span></a>`;
+    return html`<a${attrs({ class: section ? "nav-search has-current" : "nav-search", href: r.href, "aria-label": item.label, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${icon("search", "nav-search-ic")}<span class="nav-search-word">${item.label}</span></a>`;
   }
-  return html`<a${attrs({ href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}><span class="nav-word" data-text="${item.label}">${item.label}</span></a>`;
+  return html`<a${attrs({ class: section ? "has-current" : null, href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}><span class="nav-word" data-text="${item.label}">${item.label}</span></a>`;
 }
 
 function header(ctx, path) {
