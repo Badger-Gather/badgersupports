@@ -53,6 +53,10 @@ deciding any form.
   (backup.mjs), which spans every version a form has had.
 - One limit, unchanged by this combine: when a republish raises a shipped file's version, the
   outgoing version is archived only if a row for it was written while it was live; nothing
-  writes that row automatically today (nothing wrote to the table at all). A submission whose
-  version can no longer be read is read against the current definition instead, and withheld
-  whole only when neither can be read (answers.mjs) — the same behaviour as before the combine.
+  writes that row automatically today (nothing wrote to the table at all). The two readers
+  differ here. For answer display (answers.mjs), a submission whose version can no longer be
+  read is read against the current definition instead, and withheld whole only when neither
+  can be read — the same behaviour as before the combine. For delivery, `definitionFor`
+  (deliver.mjs) is stricter: it returns the archived definition, or the shipped definition
+  only when its version matches exactly, or null, and ingest throws 'no definition' rather
+  than falling back to the current definition.
