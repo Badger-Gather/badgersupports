@@ -353,14 +353,23 @@ await part("edit button: a photo and a link's address, from the page", async () 
   await page.locator(`[data-edit-target="${words_?.target}"]`).first().click({ timeout: 3000 });
   const linkButton = page.getByRole("button", { name: words("edit.link") });
   const offered = await linkButton.isVisible();
-  const section = await page.evaluate(() => {
-    const d = document.querySelector(".edit-section");
-    return { hidden: d.hidden, title: d.querySelector("summary").textContent, names: [...d.querySelectorAll(".edit-pick-where")].map((n) => n.textContent) };
+  /* The section's other values stand behind the box's Section settings row now
+     (Q-1434): the row opens the settings view, whose rows name each value, and
+     the address's own row opens it, as the box's link button did. */
+  const row = await page.evaluate(() => {
+    const b = document.querySelector(".edit-section-open");
+    return b ? { hidden: b.hidden, label: b.textContent.trim() } : null;
   });
-  check(offered && !section.hidden && /\(\d+\)$/.test(section.title) && section.names.length && section.names.every((n) => n.includes(", ")),
-    `link: the box for a link's words offers its address, and lists the section's other values by name (${JSON.stringify({ words_, offered, title: section.title, first: section.names[0] })})`);
-  await linkButton.focus();
-  await page.keyboard.press("Enter");
+  check(offered && row && !row.hidden && row.label.startsWith(words("edit.dialog.section")),
+    `link: the box for a link's words offers its address, and a Section settings row (${JSON.stringify({ words_, offered, row })})`);
+  await page.locator(".edit-section-open").click({ timeout: 3000 });
+  const names = await page.evaluate(() => [...document.querySelectorAll(".edit-set-name")].map((n) => n.textContent));
+  check(names.length >= 1 && names.includes(words("edit.field.href")),
+    `link: the settings view lists the section's other values by name (${JSON.stringify({ names })})`);
+  await page.evaluate((name) => {
+    const r = [...document.querySelectorAll(".edit-set-row")].find((x) => x.querySelector(".edit-set-name")?.textContent === name);
+    r?.click();
+  }, words("edit.field.href"));
   const link = await page.evaluate(() => ({ key: document.querySelector(".edit-key code")?.textContent, value: document.getElementById("edit-d-v")?.value, focused: document.activeElement?.id === "edit-d-v", where: document.querySelector(".edit-where")?.textContent }));
   check(link.key?.endsWith("/href") && link.value === words_?.href && link.focused && link.where.startsWith(`${words("edit.field.href")}, `),
     `link: Change Where This Link Goes opens the address the link has on the page, focused, named (${JSON.stringify(link)})`);
