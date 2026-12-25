@@ -481,6 +481,9 @@ function swapForm(form, markup) {
     if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
   }
   form.replaceWith(next);
+  /* Seed the shown-error record from the errors the replacement markup already shows, so recheckField revisits those questions and their errors can clear as answers are fixed. */
+  next._shownErrors = {};
+  for (const f of next.querySelectorAll(".field.has-error")) { if (f.dataset.q) next._shownErrors[f.dataset.q] = f.querySelector(".field-error")?.textContent || ""; }
   enhance(next, { started: true });
   next.querySelector("[data-error-summary]:not([hidden])")?.focus();
   return true;
@@ -779,7 +782,8 @@ function enhance(form, { started = false } = {}) {
     try {
       res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
       body = await res.json();
-      unanswered = null;
+      /* A rate-limited reply leaves the send's filing uncertain, so its snapshot is kept like an unanswered send's: a retry with changed answers must take a fresh key. Other parsed replies clear the snapshot. */
+      unanswered = body?.error === "rate.limited" ? submitted : null;
     } catch {
       unanswered = submitted;
       sayStatus(t("form.status.network"), true);
