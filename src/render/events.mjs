@@ -92,6 +92,8 @@ function row(src, e, date, cancelled = false) {
     weekday: dated ? null : e.weekday,
     seriesFrom: dated ? null : (e.from || null),
     seriesUntil: dated ? null : (e.until || null),
+    skip: dated ? [] : [...(e.skip || [])],
+    breaks: dated ? [] : [...(e.breaks || [])],
     date,
     from: dated ? e.date : date,
     until: last,
