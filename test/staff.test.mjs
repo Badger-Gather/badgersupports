@@ -1243,7 +1243,10 @@ test("Refresh now: editors and publishers only, from this site, JSON, bounded, a
     assert.deepEqual(cleared, ["page", "events", "resources-data"]);
     const first = await noteGet("events-forgotten");
     assert.ok(first?.token, "item 9 (b): it leaves a note every running copy reads before using Connect's list it holds");
-    assert.equal((await refresh(publisher.cookie)).status, 429, "one a minute for the whole site");
+    const refused = await refresh(publisher.cookie);
+    assert.equal(refused.status, 429, "one a minute for the whole site");
+    assert.equal((await refused.json()).lastRefreshedAt, undefined,
+      "Q-3332: a site-throttle refusal carries no other refresh's completion timestamp");
     await q("DELETE FROM rate_limits WHERE bucket = 'refresh:site'");
     assert.equal((await refresh(publisher.cookie)).status, 200, "site.publish may refresh too");
     assert.notEqual((await noteGet("events-forgotten")).token, first.token, "each Refresh now leaves a new note");

@@ -656,10 +656,12 @@ async function refreshRoute(req, _m, context, who) {
   if (!can(who, "site.edit") && !can(who, "site.publish")) throw new HttpError(403, "staff.forbidden");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
-  /* A refusal says when the site was last refreshed (WF89-86): when another editor's refresh
-     a moment ago already covers everything saved before it, the answer names that time instead
-     of telling this editor to retry; the per-person cap names itself as the cause. The last
-     refresh is kept as a note beside the revision, written by every refresh that lands. */
+  /* A refusal used to say when the site was last refreshed (WF89-86), but that time is the
+     site-wide note: another editor's refresh, which may have completed before this editor's
+     latest saves inside the window — presenting it as covering this editor's work was wrong
+     (Q-3332), so a refusal now names only its scope and the client says to retry shortly.
+     The per-person cap names itself as the cause. The last refresh is kept as a note beside
+     the revision, written by every refresh that lands. */
   try {
     await rateLimit(`refresh:${who.sub}`, REFRESH_PER_PERSON, 3600);
   } catch (e) {
@@ -670,8 +672,7 @@ async function refreshRoute(req, _m, context, who) {
     await rateLimit("refresh:site", 1, REFRESH_SITE_SECONDS);
   } catch (e) {
     if (e.status !== 429) throw e;
-    const last = await noteGet("last-refresh").catch(() => null);
-    return json(429, { ok: false, error: "refresh.soon", scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
+    return json(429, { ok: false, error: "refresh.soon", scope: "site" });
   }
   let publishError = null, purgeError = null, searchIndexError = null, noteError = null, sharedError = null;
   /* The held catalogues are invalidated BEFORE the search index is rebuilt

@@ -1235,9 +1235,9 @@ function build() {
       me.waiting = 0; drawBar(); say(t("edit.refreshed")); return;
     }
     if (r.status === 429) {
-      /* Worded from the answer (WF89-86): a refresh by another editor at a named time already
-         covers everything saved before it; the per-person cap names itself. */
-      if (r.body.lastRefreshedAt) { say(t("edit.refreshDone", { when: when(r.body.lastRefreshedAt) })); return; }
+      /* Worded from the answer: the per-person cap names itself; a site refusal carries no
+         timestamp (Q-3332) — another editor's refresh time must not be presented as covering
+         this editor's saves. */
       if (r.body.scope === "person") { say(t("edit.refreshPerson")); return; }
       say(t("edit.refreshSoon")); return;
     }
