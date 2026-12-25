@@ -241,7 +241,7 @@ export function renderDone(def, ref, t, { level = 1 } = {}) {
 /* What the browser is given: enough to show and hide branches and to check answers before
    sending. Words already on the page (help, intros) and internal notes (review, proposed,
    workflow, source) stay out. */
-const Q_KEYS = ["id", "type", "label", "required", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays", "confirmText"];
+const Q_KEYS = ["id", "type", "label", "required", "requiredUnless", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays", "confirmText"];
 export function publicDefinition(def) {
   return {
     schema: def.schema, key: def.key, version: def.version, title: def.title, state: def.state, stepped: steppedForm(def), draft: draftForm(def),
