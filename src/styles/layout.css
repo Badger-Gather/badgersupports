@@ -51,6 +51,10 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
 .site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
 .site-header .nav a[aria-current="page"]:hover { background: var(--red-tint); color: var(--red-deep); }
+/* In dark the tint is a dark warm grey and --red-deep is not theme-overridden, so the
+   hover word would be dark red on a dark tint; the dark hover takes the ink instead,
+   the same pairing the dark nav hover uses above. Light is unchanged. */
+html.a11y-dark .site-header .nav a[aria-current="page"]:hover { color: var(--ink); }
 .site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-card); }
 /* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
    the leaf's mark, without the leaf's current-page semantics. */
@@ -427,7 +431,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   position: absolute; top: var(--s2); right: var(--s2); z-index: 2;
   width: 44px; height: 44px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: none; color: var(--paper); cursor: pointer;
+  border: 0; border-radius: 50%; background: none; color: #FFFFFF; cursor: pointer;
 }
 .signin-pop-close-ic { width: 1.2rem; height: 1.2rem; }
 /* the wave's top margin matches the band's top padding, so the lockup sits centred in the
