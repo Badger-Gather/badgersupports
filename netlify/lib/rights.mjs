@@ -474,10 +474,14 @@ export async function processRequest(id, { origin } = {}) {
           WHERE submission_id = ANY($1::bigint[])
              OR (kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $2)
           ORDER BY id FOR UPDATE`, [ids, locked.address]);
+      /* Live-claimed receipt and notify sends count here too (Q-3326): they name no
+       * payload snapshot, but the purge below deletes their outbox rows by submission,
+       * and a row deleted mid-send would let the send complete after erasure reports
+       * done — so a live claim on one makes the request wait, like any other. */
       const claimed = await tr.one(
         `SELECT count(*)::int AS n FROM outbox
           WHERE claim_until > now()
-            AND ((submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup'))
+            AND ((submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup', 'mail.receipt', 'mail.notify'))
               OR (kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $2
                   AND state NOT IN ('sent', 'cancelled')))`, [ids, locked.address]);
       if (claimed.n) return { waiting: true };
@@ -571,7 +575,7 @@ async function applySwap(tokenRow) {
    * runner, so the count the outcome records is the count this transaction changed. The
    * notice/completion pairing is PR #14, T14-39: no mail run can record the notice as
    * sent against a request that does not yet show it queued. */
-  await tx(async (tr) => {
+  const blockedByClaimedCopy = await tx(async (tr) => {
     /* The request is locked and re-read inside the transaction, the same way the access
      * and deletion branches re-read theirs (Q-3281): the row read above stood outside any
      * lock, so a transition another path committed in between — a finish on the staff
@@ -579,7 +583,27 @@ async function applySwap(tokenRow) {
      * request that has moved out of 'processing', or is no longer a correction, is left
      * exactly as the move left it. */
     const locked = await tr.one("SELECT * FROM rights_requests WHERE id = $1 FOR UPDATE", [r.id]);
-    if (!locked || locked.state !== "processing" || locked.kind !== "correction") return;
+    if (!locked || locked.state !== "processing" || locked.kind !== "correction") return false;
+    /* Already-queued deliveries are reconciled before anything is re-addressed
+     * (Q-3326): the one payload snapshot among them is a queued access copy — a
+     * mail.rights 'copy' row holds the pre-correction answers in its payload text,
+     * addressed to the old address, and would still send them there after the swap.
+     * The copy rows are locked here, the same order the deletion branch locks them:
+     * a copy a sender holds a live claim on blocks the swap (the request stays
+     * 'processing' and the swap link's spend leaves it to the swapExpired path,
+     * rather than scrubbing a payload out from under its sender); an unclaimed
+     * unsent copy is cancelled and scrubbed below, with the swap itself. The other
+     * kinds carry no snapshot — their sends read the submissions' answers when
+     * they are claimed — so the swap's own re-addressing reconciles them. */
+    await tr.many(
+      `SELECT id FROM outbox
+        WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
+        ORDER BY id FOR UPDATE`, [locked.address]);
+    const claimedCopy = await tr.one(
+      `SELECT count(*)::int AS n FROM outbox
+        WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
+          AND claim_until > now() AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
+    if (claimedCopy.n) return true;
     const subs = await submissionsForAddress(from, tr);
     let changed = 0;
     for (const sub of subs) {
@@ -601,10 +625,20 @@ async function applySwap(tokenRow) {
          RETURNING id`, [sub.id, JSON.stringify(answers), emailKeys(), from]);
       if (updated) changed++;
     }
+    /* The unclaimed unsent copy for the old address is cancelled and its payload cut
+     * back to the template and reference, the same cut the deletion branch makes:
+     * it can never send the pre-correction answers to the old address now. */
+    await tr.query(
+      `UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL,
+              payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
+        WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
+          AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
     await insertMail(noticeMail(locked, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
       [locked.id, JSON.stringify({ ...(locked.outcome || {}), swap: "done", changed })]);
+    return false;
   });
+  if (blockedByClaimedCopy) return;
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
 }
