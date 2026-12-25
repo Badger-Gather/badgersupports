@@ -31,7 +31,9 @@ export async function copyText(text, { clipboard, doc } = {}) {
   area.setAttribute("readonly", "");
   area.style.position = "fixed";
   area.style.opacity = "0";
-  d.body.append(area);
+  /* Inside an open modal dialog when there is one: a textarea on the body sits outside the top layer, so select()/copy cannot operate from a modal caller. */
+  const host = d.querySelector?.("dialog[open]") || d.body;
+  host.append(area);
   try {
     area.select();
     return !!d.execCommand("copy");
@@ -255,6 +257,8 @@ function place(from) {
   }
   pop.style.left = `${Math.round(left)}px`;
   pop.style.top = `${Math.round(top)}px`;
+  /* Placement changed the geometry the hover pause is judged against, so re-judge it now rather than waiting for the pointer to move again. */
+  hoverSync();
 }
 
 async function open(from, fullHref, addr) {
