@@ -30,7 +30,15 @@ import url from "node:url";
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 
-const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+/* Round-tripped through its components: Date.parse alone normalizes a date that does
+   not exist (2026-02-30 parses as 2026-03-02), so the parsed date must give back the
+   same year, month and day the register wrote. */
+export const isDate = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+};
 
 export function switchRegisterProblems(root = ROOT) {
   const file = path.join(root, "docs", "FEATURE-SWITCHES.md");
