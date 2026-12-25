@@ -75,6 +75,15 @@ test("Q-3265: Refresh Now, form settings and programs name their remaining field
     "the content save names purge and search-index failures");
 });
 
+test("Q-3274: the events window switch can wrap inside its outline on narrow screens", () => {
+  const css = read("src/styles/blocks/exploreevents.css");
+  const narrow = css.slice(css.indexOf("@media (max-width: 560px)"));
+  assert.match(narrow, /\.ce-seg \{ flex-wrap: wrap; max-width: 100%; \}/,
+    "inside the stacking breakpoint the switch wraps instead of overflowing");
+  assert.match(css, /\.ce-seg \{ display: inline-flex; gap: 2px;/,
+    "the shared Treatment 1 outline at wider widths is unchanged");
+});
+
 test("Q-3265: the partial-failure lines carry the approved words", () => {
   assert.equal(texts["staff.edit.stalePages"]?.text, "Some pages may still show the previous version.");
   assert.equal(texts["staff.edit.staleSearch"]?.text, "Search results haven't updated yet.");
