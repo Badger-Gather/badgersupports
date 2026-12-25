@@ -271,8 +271,10 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     count.textContent = line;
     if (updated) updated.textContent = data.updated ? t("explore.events.updated", { when: updatedFmt.format(new Date(data.updated)) }) : "";
     if (staleEl) { staleEl.hidden = !data.stale; staleEl.textContent = data.stale ? t("explore.events.stale") : ""; }
-    none.hidden = events.length > 0;
-    if (!events.length) renderNone();
+    /* The failure state replaces the empty state, never accompanies it: while a failed
+       read stands (the Try Again row is showing), the no-events heading stays hidden. */
+    none.hidden = events.length > 0 || failed;
+    if (!events.length && !failed) renderNone();
     const shown = Math.min(ownCount, state.limit) + Math.min(events.length - ownCount, state.limit);
     if (moreRow) moreRow.hidden = !(state.view === "list" && events.length > shown);
     if (state.view === "calendar") { list.replaceChildren(); renderCalendar(events); }
@@ -283,6 +285,10 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
      carry in a JSON island. When it lands, whatever state the controls already hold is
      rendered, and the live read (refresh) follows as it always has. */
   let asking = null;
+  /* True while a failed read is the standing state: set by either read's failure,
+     cleared by either read's success. render() reads it to keep the empty state
+     hidden under the failure state. */
+  let failed = false;
   /* Both reads here carry the shared deadline (fetch-timeout.js): a hang becomes the
      failure state each read already has, instead of its loading line standing forever. */
   async function load() {
@@ -295,11 +301,14 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       if (!got || !Array.isArray(got.events)) throw new Error("bad answer");
       data = { events: got.events, interests: got.interests || [], updated: got.updated || null, stale: !!got.stale, today: got.today || data.today };
       loaded = true;
+      failed = false;
       retryRow.hidden = true;
       render();
       refresh();
     } catch {
+      failed = true;
       retryRow.hidden = false;
+      if (none) none.hidden = true;
       count.textContent = t("explore.events.failed");
     } finally { asking = null; limit.clear(); }
   }
@@ -313,10 +322,13 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       const got = await res.json();
       if (!got.ok || !Array.isArray(got.events)) throw new Error("bad answer");
       data = { events: got.events, interests: got.interests || data.interests, updated: got.updated || null, stale: !!got.stale, today: got.today || data.today };
+      failed = false;
       retryRow.hidden = true;
       render();
     } catch {
+      failed = true;
       retryRow.hidden = false;
+      if (none) none.hidden = true;
       if (!data.events.length) count.textContent = t("explore.events.failed");
     } finally { limit.clear(); }
   }
