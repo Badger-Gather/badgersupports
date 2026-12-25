@@ -74,6 +74,7 @@ async function readNow(cfg) {
       if (json !== persistedJson) {
         try { await noteSet("public-alumni-history", record); persistedJson = json; } catch { /* not persisted: a later read retries the write */ }
       }
+      if (gen !== readGen) return result;
       held = { record, at: Date.now() };
       heldResult = { result, at: Date.now() };
     } else {
