@@ -30,3 +30,15 @@ test("a requiredUnless naming no real question is a definition problem (Q-3230)"
   questionById(broken, "resume").requiredUnless = "no_such_question";
   assert.ok(definitionProblems(broken).some((p) => p.code === "required-unless-target"));
 });
+
+test("staff application: the advertised resume alternative is submittable on its own (Q-3231)", () => {
+  const def = load("staff-application");
+  assert.deepEqual(definitionProblems(def), []);
+  assert.equal(questionById(def, "resume").requiredUnless, "alt_links");
+  const withAlt = validateAnswers(def, readRaw(def, { alt_links: "https://drive.google.com/example-resume" }));
+  assert.equal(withAlt.errors.resume, undefined, "alternative filled: no resume error");
+  const withNeither = validateAnswers(def, readRaw(def, {}));
+  assert.equal(withNeither.errors.resume, "required", "neither given: resume still required");
+  const withUpload = validateAnswers(def, readRaw(def, { resume: SOME_ID }));
+  assert.equal(withUpload.errors.resume, undefined, "upload given: behaves as before");
+});

@@ -1,7 +1,7 @@
 {
   "schema": "bss.form/1",
   "key": "staff-application",
-  "version": 5,
+  "version": 6,
   "title": "Badger Supports Staff Application",
   "audience": "public",
   "anonymous": false,
@@ -807,6 +807,7 @@
           "type": "file",
           "label": "Resume",
           "required": true,
+          "requiredUnless": "alt_links",
           "help": [
             "PDF only. Required for all applicants. Please upload a one page, up-to-date resume. How To’s and Resume examples are available through SuccessWorks.",
             "Name the file using the following format: FIRSTLAST_Resume.pdf",
