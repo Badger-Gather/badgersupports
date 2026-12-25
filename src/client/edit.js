@@ -1330,14 +1330,20 @@ function build() {
     refresh.removeAttribute("aria-busy");
     refresh.textContent = label;
     if (r.status === 200) {
-      /* A 200 can carry a failed publish or purge inside it (Q-1412): the
-         refresh did not take, so the waiting count stands and the bar says
-         the update did not reach the site instead of reporting success. The
-         same holds for the refresh's note and shared-forget steps (Q-3265);
-         a failed search-index rebuild is named on its own line. */
-      if (r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError) { say(t("edit.savedFailed")); return; }
-      me.waiting = 0; drawBar();
-      say(r.body.searchIndexError ? t("edit.refreshSearch") : t("edit.refreshed")); return;
+      /* A 200 can carry a partial failure inside it (Q-1412, Q-3289): the refresh
+         route names each part that failed — publish, purge, search index, shared
+         content, the refresh note — and every one of them is checked here and
+         named in the message, so no partial failure is reported as success and
+         the waiting count stands. */
+      const failedParts = [
+        ["publishError", "edit.refreshPart.publish"],
+        ["purgeError", "edit.refreshPart.purge"],
+        ["searchIndexError", "edit.refreshPart.searchIndex"],
+        ["sharedError", "edit.refreshPart.shared"],
+        ["noteError", "edit.refreshPart.note"],
+      ].filter(([field]) => r.body[field]).map(([, key]) => t(key));
+      if (failedParts.length) { say(t("edit.refreshPartial", { parts: failedParts.join(", ") })); return; }
+      me.waiting = 0; drawBar(); say(t("edit.refreshed")); return;
     }
     if (r.status === 429) {
       /* Worded from the answer: the per-person cap names itself; a site refusal carries no

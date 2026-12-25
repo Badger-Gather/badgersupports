@@ -4382,6 +4382,36 @@
       "text": "The last update did not reach the site. Saved words are saved; Refresh Now tries again.",
       "where": "Edit bar, after a save whose publish failed; the same words the staff page uses for this state."
     },
+    "edit.refreshPartial": {
+      "group": "staff",
+      "text": "The refresh did not finish: {{parts}}. Saved words are saved; Refresh Now tries again.",
+      "where": "Edit bar, after Refresh Now when part of the refresh failed; the parts that failed are named from the edit.refreshPart words."
+    },
+    "edit.refreshPart.publish": {
+      "group": "staff",
+      "text": "publishing",
+      "where": "Edit bar, naming the part of a refresh that failed: putting the saved words on the site."
+    },
+    "edit.refreshPart.purge": {
+      "group": "staff",
+      "text": "clearing old pages",
+      "where": "Edit bar, naming the part of a refresh that failed: clearing the old copies of pages."
+    },
+    "edit.refreshPart.searchIndex": {
+      "group": "staff",
+      "text": "rebuilding search",
+      "where": "Edit bar, naming the part of a refresh that failed: rebuilding the search index."
+    },
+    "edit.refreshPart.shared": {
+      "group": "staff",
+      "text": "shared content",
+      "where": "Edit bar, naming the part of a refresh that failed: the shared content refresh."
+    },
+    "edit.refreshPart.note": {
+      "group": "staff",
+      "text": "the refresh note",
+      "where": "Edit bar, naming the part of a refresh that failed: writing the note that records the refresh."
+    },
     "edit.savedReload": {
       "group": "staff",
       "text": "Saved. Visitors see it now; reload this page to see it here.",
