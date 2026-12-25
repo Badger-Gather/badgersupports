@@ -110,4 +110,8 @@ html.a11y-dark [data-program="craft"] .cecard-date { color: var(--craft-mid); }
   .ce-foldbtn { order: 3; }
   .ce-field--view { order: 4; }
   .ce-seg .ce-chip { padding: .4rem .6rem; }
+  /* The four window choices cannot fit a 320px screen on one row at any
+     padding: the switch wraps inside its shared outline instead, so every
+     choice stays visible and the page never scrolls sideways (Q-3274). */
+  .ce-seg { flex-wrap: wrap; max-width: 100%; }
 }
