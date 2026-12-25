@@ -35,7 +35,7 @@ export default {
     const body = Array.isArray(b.body) ? b.body : [b.body];
     if (b.variant === "era" && b.title) return era(b, body, ctx);
     if (b.variant === "panel" && b.title) return panel(b, body, ctx);
-    const { paras, rest } = inlineLinks(body, b.links, ctx);
+    const { paras, rest } = inlineLinks(body, b.links, ctx, b.pillLinks);
     return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || b.id || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${factsList(b)}${linksRow(b, ctx, rest)}</div></div></section>`;
   },
 };
@@ -53,7 +53,7 @@ function linksRow(b, ctx, links = b.links) {
    that sentence, as an underlined text link, as the legal documents draw theirs; only a
    link the words do not name stands under them as a pill. Each named link is spliced into
    the first paragraph that names it, once. */
-function inlineLinks(body, links, ctx) {
+function inlineLinks(body, links, ctx, pillLinks = false) {
   const used = new Set();
   const paras = body.map((p) => {
     if (typeof p !== "string") return html`<p>${p}</p>`;
@@ -67,7 +67,7 @@ function inlineLinks(body, links, ctx) {
         const i = part.indexOf(l.label);
         if (i < 0) return [part];
         inserted = true;
-        return [part.slice(0, i), link(ctx, l.href, l.label), part.slice(i + l.label.length)];
+        return [part.slice(0, i), pillLinks ? go(ctx, l.href, l.label, l.icon || "arrow") : link(ctx, l.href, l.label), part.slice(i + l.label.length)];
       });
       /* A link counts as used only when it was actually spliced in: an earlier splice can
          take the words this one's label stood in, and then it still stands as a pill. */
