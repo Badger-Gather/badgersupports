@@ -84,6 +84,12 @@ test("Q-3274: the events window switch can wrap inside its outline on narrow scr
     "the shared Treatment 1 outline at wider widths is unchanged");
 });
 
+test("Q-3276: the recent-event photo tile's track is capped at the tile's width", () => {
+  const css = read("src/styles/blocks.css");
+  assert.match(css, /\.evshot \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/,
+    "the .evshot track cannot size to the photo's max-content");
+});
+
 test("Q-3265: the partial-failure lines carry the approved words", () => {
   assert.equal(texts["staff.edit.stalePages"]?.text, "Some pages may still show the previous version.");
   assert.equal(texts["staff.edit.staleSearch"]?.text, "Search results haven't updated yet.");
