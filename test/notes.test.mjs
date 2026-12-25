@@ -322,6 +322,8 @@ test("Q-1412: copies acknowledge only on success and mark the clipboard snapshot
   const toggle = src.slice(src.indexOf("async function toggleNotes"), src.indexOf("function notesOff"));
   assert.match(toggle, /if \(!await loadNotes\(\)\) return;\n  \/\* Editing may have ended[\s\S]*?if \(!editing\) return;/, "the activation is cancelled when editing ended during the load");
   assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError\) \{ say\(t\("edit\.savedFailed"\)\); return; \}/, "a refresh whose publish or purge failed says so instead of reporting success");
+  assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError \|\| r\.body\.searchIndexError\) say\(t\("edit\.savedFailed"\)\);/,
+    "Q-3331: a save answer carrying only a searchIndexError (or purgeError) is reported as failed, not plainly saved");
 });
 
 test("Q-2480: a note-save refusal carries a reference the person can quote, and the client shows it", async () => {

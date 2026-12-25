@@ -461,11 +461,13 @@ async function save(value) {
     if (here) { d.okClose = true; d.box.close(); }
     drawBar();
     /* A save whose publish failed says so, in the staff page's words, and names the remedy in
-       the bar (WF89-21) — not the plain waiting line a slow cache gets. A save of a kind the
+       the bar (WF89-21) — not the plain waiting line a slow cache gets. Every failure field
+       editSave can return counts (Q-3331): publishError, purgeError and searchIndexError —
+       a save whose search refresh or page purge failed is not reported as plainly saved. A save of a kind the
        page cannot redraw in place (a photo, a section on or off, an icon or a link) says the
        page here needs a reload, so the message and the page in front of the editor agree
        (WF89-89). */
-    if (r.body.publishError) say(t("edit.savedFailed"));
+    if (r.body.publishError || r.body.purgeError || r.body.searchIndexError) say(t("edit.savedFailed"));
     else if (next.waiting) say(t("edit.savedWaiting"));
     else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind)) say(t("edit.savedReload"));
     else say(t("edit.saved"));
