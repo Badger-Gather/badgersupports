@@ -174,7 +174,7 @@ test("Q-1417: mood bars keep a visible bar at 150% text on a phone, the spacing 
   assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.bar \{ grid-column: 1 \/ -1; \}/, "and the bar takes the full row under them");
   assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.n \{ grid-column: 2; grid-row: 1; \}/, "Q-2572: and the count is placed in the first row beside its label, not auto-placed under the bar");
   const base = fs.readFileSync(path.join(root, "src/styles/base.css"), "utf8");
-  assert.match(base, /html\.a11y-spacing h1, html\.a11y-spacing h2, html\.a11y-spacing \.btn, html\.a11y-spacing \.eyebrow, html\.a11y-spacing \.chip \{ line-height: 1\.5; letter-spacing: \.12em; word-spacing: \.16em; \}/, "the spacing preset reaches headings, buttons, eyebrows and chips");
+  assert.match(base, /html\.a11y-spacing h1, html\.a11y-spacing h2, html\.a11y-spacing h3, html\.a11y-spacing \.btn, html\.a11y-spacing \.eyebrow, html\.a11y-spacing \.chip \{ line-height: 1\.5; letter-spacing: \.12em; word-spacing: \.16em; \}/, "the spacing preset reaches headings, buttons, eyebrows and chips");
   const layout = fs.readFileSync(path.join(root, "src/styles/layout.css"), "utf8");
   const pop = layout.slice(layout.indexOf(".alumni-pop {"), layout.indexOf(".alumni-pop-head"));
   assert.match(pop, /overflow-y: auto;/, "the Alumni popup scrolls within its capped height");
