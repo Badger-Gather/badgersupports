@@ -58,8 +58,12 @@ await part("9. the safety exit", async () => {
     });
     check(stuck.top >= 0 && stuck.fromBottom >= 8 && stuck.fromBottom <= 40, `safety exit: still at the bottom right after scrolling (${Math.round(stuck.fromBottom)}px from the foot)`);
 
-    /* one press opens Google in a new tab and replaces this page with it too, and nothing is measured on the way out */
+    /* one press opens Google in a new tab and replaces this page with it too, and nothing is measured on the way out.
+       The analytics baseline resets here, at the exit-check boundary: ga has collected every
+       request since the first page load, so without the reset load-time analytics would fail
+       the exit checks below even when leaving itself fires none. */
     exits.length = 0;
+    ga.length = 0;
     await page.click("[data-safety-exit]");
     await sleep(600);
     check(exits.length === 2 && exits.every((u) => u.startsWith("https://www.google.com")),
@@ -69,6 +73,7 @@ await part("9. the safety exit", async () => {
     /* three Escapes in quick succession do the same; two do not */
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     exits.length = 0;
+    ga.length = 0;
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await sleep(400);
