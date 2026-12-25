@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1350 keys. Keys are permanent. Required text cannot be published empty; a
+1361 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (60)
@@ -1099,7 +1099,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (739)
+### Staff page and edit button (750)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1121,10 +1121,10 @@ the site adds the markup.
 | `staff.readAgain` | For the privacy of the people who wrote in, answers can be read for an hour after signing in. Sign in again to keep reading. | Staff page, in place of the forms, or of one form's answers, once reading needs a fresh sign-in. |  |
 | `staff.publishAgain` | To keep the public site safe, publishing needs a sign-in from the last ten minutes. Sign in again to publish. | Staff page, in place of a publish action, once publishing needs a fresher sign-in. |  |
 | `staff.signInAgain` | Sign in again | Staff page, button under the note that reading answers needs a fresh sign-in. |  |
-| `staff.find.label` | Find a setting | Staff page, the find box above the tools: jumps to the named setting or section. |  |
+| `staff.find.label` | Search settings and tools | Staff page, the find box above the tools: jumps to the named setting or section. |  |
 | `staff.find.none` | No setting matches that. | Staff page, under the find box when nothing matches. |  |
-| `staff.forms.title` | Website Forms | Staff page, heading above the list of forms. |  |
-| `staff.programs.title` | Program Requesting | Staff page, heading above the list of programs and their requesting switches. |  |
+| `staff.forms.title` | Forms | Staff page, heading above the list of forms. |  |
+| `staff.programs.title` | Program Requests | Staff page, heading above the list of programs and their requesting switches. |  |
 | `staff.programs.state.on` | Requesting On | Staff page, label beside a program that takes requests. |  |
 | `staff.programs.state.off` | Requesting Off | Staff page, label beside a program whose requesting is turned off. |  |
 | `staff.programs.switch.off` | Turn Requesting Off | Staff page, button under a program that takes requests. |  |
@@ -1136,7 +1136,7 @@ the site adds the markup.
 | `staff.programs.turningOn` | Turning On… | Staff page, on the button while a program's requesting turns on. |  |
 | `staff.programs.turnedOff` | Requesting is off for {{name}}. Its pages are hidden. | Staff page, under a program once its requesting has turned off. | `{{name}}` |
 | `staff.programs.turnedOn` | Requesting is on for {{name}}. | Staff page, under a program once its requesting has turned on. | `{{name}}` |
-| `staff.programs.how` | Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Website Forms. | Staff page, under Program Requesting, above the list of programs. |  |
+| `staff.programs.how` | Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Forms. | Staff page, under Program Requesting, above the list of programs. |  |
 | `staff.programs.now.off` | No one can request this program now: its requesting is turned off. | Staff page, under a program whose requesting is turned off, above the form it is requested through. |  |
 | `staff.programs.now.formOpen` | People can request this program now, through the {{form}} form. | Staff page, under a program that can be requested, above the form it is requested through. | `{{form}}` |
 | `staff.programs.now.formClosed` | No one can request this program now: the {{form}} form is closed. | Staff page, under a program whose requesting is on while its request form is closed. | `{{form}}` |
@@ -1254,17 +1254,17 @@ the site adds the markup.
 | `staff.receipts.state.stuck` | Needs a Person | Staff page, receipts table: sending failed for the last time; a person starts it again. |  |
 | `staff.answers.openConnect` | Work Through Answers in Connect | Staff page, link under the forms. |  |
 | `staff.answers.inConnect` | Work in Connect | Staff page, on a form's card: opens that form's queue in Connect. |  |
-| `staff.edit.title` | Words on the Site | Staff page, heading above the edit tools. |  |
+| `staff.edit.title` | Edit Text | Staff page, heading above the edit tools. |  |
 | `staff.edit.how` | Open any page of this site and press Edit text in the bottom corner. Every word you can change gets a dotted outline; choose one, change it and save. | Staff page, how to use the edit button. |  |
 | `staff.edit.none` | Every saved change is already on the site. | Staff page, when nothing waits to publish. |  |
 | `staff.edit.waiting.one` | {{n}} saved change is not on the site yet. | Staff page, when one change waits. | `{{n}}` |
 | `staff.edit.waiting.other` | {{n}} saved changes are not on the site yet. | Staff page, when several changes wait. | `{{n}}` |
 | `staff.edit.timing` | Changes can take up to 30 minutes to show. Last update: {{when}}. | Staff page, words on the site, for anyone who may change or publish words. {{when}} is the date and time the pages last took new words. | `{{when}}` |
 | `staff.edit.neverUpdated` | none yet | Staff page: stands for {{when}} in the line above before any change has been published. |  |
-| `staff.edit.updateFailed` | The last update did not reach the site. Saved words are saved; Refresh Now tries again. | Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now. |  |
+| `staff.edit.updateFailed` | The last update did not reach the site. Saved changes are saved; Refresh Now tries again. | Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now. |  |
 | `staff.edit.refresh` | Refresh Now | Staff page button: shows the newest words and events on every page at once, instead of within 30 minutes. |  |
 | `staff.edit.refreshing` | Refreshing… | The Refresh Now button while it works. |  |
-| `staff.edit.refreshed` | Refreshed. Every page shows the newest words and events. | Read by screen readers after Refresh Now worked. |  |
+| `staff.edit.refreshed` | Refreshed. Every page shows the newest text and events. | Read by screen readers after Refresh Now worked. |  |
 | `staff.edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Staff page, under Refresh Now, when it was pressed too often. |  |
 | `staff.edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Staff page, under Refresh Now, when another editor refreshed the site a moment ago. | `{{when}}` |
 | `staff.edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Staff page, under Refresh Now, when the reader's own refreshes reach the hourly limit. |  |
@@ -1294,7 +1294,7 @@ the site adds the markup.
 | `staff.edit.recordsWaiting.other` | {{n}} saved records are not in the files yet. | Staff page, when several saved records wait to be written into the content files at a publish. | `{{n}}` |
 | `staff.edit.recordsDownload` | Download the Records File | Staff page, button that saves the saved events, rooms, settings and feelings as one file. |  |
 | `staff.edit.recordsPublish` | Save this file in the site as content/records.json and run the write-back (node ops/write-back.mjs) before you publish, or the files keep their older records. | Staff page, under the records download button. |  |
-| `staff.pages.title` | Pages on the Site | Staff page, heading above the page tools. |  |
+| `staff.pages.title` | Pages | Staff page, heading above the page tools. |  |
 | `staff.pages.how` | A new page or a copy starts as a draft, which only staff can see. Open its Preview and use Edit Text there to change its words; someone who may publish then puts it on the site. | Staff page, what a draft is. |  |
 | `staff.pages.loading` | Loading… | Staff page, while the pages or versions load. |  |
 | `staff.pages.add.title` | Add a Page | Staff page, heading of the form that adds a draft page. |  |
@@ -1421,7 +1421,7 @@ the site adds the markup.
 | `staff.rooms.conflict` | Someone saved this room since you opened it. Their words and photos are under each field. Save Room again to replace them with yours. | Under an open room, when someone else saved it after this page was opened; the fields keep what was typed. |  |
 | `staff.rooms.error.words` | {{field}} takes up to {{max}} characters, with no markup or web address, and cannot be left empty. | Under an open room when a word is refused, naming the field and its limit. | `{{field}}` `{{max}}` |
 | `staff.rooms.error.photo` | Choose a photo from the library, or No Photo. | Under an open room when a step's photo is refused. |  |
-| `staff.events.title` | Hub Events | Heading of the Hub Events part of the staff page, for someone who may publish: each Student Mental Health Hub event's own page. |  |
+| `staff.events.title` | Events | Heading of the Hub Events part of the staff page, for someone who may publish: each Student Mental Health Hub event's own page. |  |
 | `staff.events.how` | Each event shown here has its own page at its address, under the event header. Saving an event publishes it, as saving a room does. An event that is not shown has no page, and its address stays its own. | Under the Hub Events heading on the staff page: where a saved event shows, and what hiding one does. |  |
 | `staff.events.open` | Change Event | Button on each event under Hub Events: opens its words, photos, people and programme. |  |
 | `staff.events.openName` | Change Event: {{name}} | The Change Event button's name for screen readers, naming the event. | `{{name}}` |
@@ -1575,10 +1575,10 @@ the site adds the markup.
 | `staff.sections.kind.staff` | Staff sign-in and tools | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.resources` | Resource list | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.directory` | Directory | Staff page, kind of section in a page's list of sections. |  |
-| `staff.versions.title` | Earlier Versions of the Site | Staff page, heading of the published versions. |  |
+| `staff.versions.title` | Version History | Staff page, heading of the published versions. |  |
 | `staff.versions.how` | Every save is a new version. Bringing one back puts its words and pages on the site again as the newest version; nothing is deleted. | Staff page, what bringing a version back does. |  |
 | `staff.versions.none` | Nothing has been published from this page yet. | Staff page, when there are no versions. |  |
-| `staff.versions.failed` | The earlier versions could not be read. Try again later. | Staff page, when the versions cannot be read. |  |
+| `staff.versions.failed` | Version History could not be read. Try again later. | Staff page, when the versions cannot be read. |  |
 | `staff.versions.words.one` | {{n}} saved word | Staff page, under a published version: how many saved words it carries. | `{{n}}` |
 | `staff.versions.words.other` | {{n}} saved words | Staff page, under a published version: how many saved words it carries. | `{{n}}` |
 | `staff.versions.structure` | includes a pages or structure change | Staff page, under a published version that carries a structure change. |  |
@@ -1589,7 +1589,7 @@ the site adds the markup.
 | `staff.versions.yes` | Yes, Bring It Back | Staff page, button that brings a version back. |  |
 | `staff.versions.done` | Version {{n}} is back on the site as version {{m}}. | Staff page, said after a version comes back. | `{{n}}` `{{m}}` |
 | `staff.versions.conflict` | Something changed since this list was read. The list is fresh now; try again. | Staff page, when a restore is refused as stale. |  |
-| `staff.callers.title` | Who Is Calling | Staff page, heading of the caller list. |  |
+| `staff.callers.title` | Service Activity | Staff page, heading of the caller list. |  |
 | `staff.callers.how` | Every timer and service call of the last 30 days, by caller ID. Unknown callers are flagged. | Staff page, what the caller list shows. |  |
 | `staff.callers.none` | No timer or service call has been recorded yet. | Staff page, when no caller has been recorded. |  |
 | `staff.callers.failed` | The caller list could not be read. Try again later. | Staff page, when the caller list cannot be read. |  |
@@ -1597,7 +1597,7 @@ the site adds the markup.
 | `staff.callers.unknown` | Unknown | Staff page, chip on a caller not in the registry. |  |
 | `staff.callers.item` | {{caller}} · {{action}} · {{n}} calls · last {{when}} | Staff page, one caller and action. | `{{caller}}` `{{action}}` `{{n}}` `{{when}}` |
 | `staff.callers.cadence` | expected every {{n}} minutes | Staff page, under a caller: its expected cadence. | `{{n}}` |
-| `staff.overview.tool.callers` | Who has been calling the site's timers and service doors. | Staff page, the Overview: the Who Is Calling card. |  |
+| `staff.overview.tool.callers` | Which timers and services have been calling the site. | Staff page, the Overview: the Who Is Calling card. |  |
 | `edit.button` | Edit Text | The edit button, bottom corner of every page, for staff who may change words. |  |
 | `edit.buttonWaiting` | Edit Text ({{n}} waiting) | The edit button, when saved changes wait for a publish. | `{{n}}` |
 | `edit.done` | Done Editing | The edit button while words are outlined. |  |
@@ -1636,6 +1636,7 @@ the site adds the markup.
 | `edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Read aloud in the edit bar when another editor refreshed the site a moment ago. | `{{when}}` |
 | `edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Read aloud in the edit bar when the reader's own refreshes reach the hourly limit. |  |
 | `edit.waitingNote` | Saved, but not on the site yet. | Edit box, when the words have a change waiting. |  |
+| `edit.unsaved` | Unsaved changes. | Edit box, under the words while what is typed differs from what is saved. |  |
 | `edit.conflict` | Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it. | Edit box, when two people edit the same words. |  |
 | `edit.currentNow` | On the site now: {{words}} | Edit box, under the box after a conflict: the words the other editor saved. | `{{words}}` |
 | `edit.savedFailed` | The last update did not reach the site. Saved words are saved; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
@@ -1786,10 +1787,20 @@ the site adds the markup.
 | `staff.setup.deliveryNote` | This setup changes wording, dates and intake availability. It does not grant access to answers or enable receipt emails and backup services. | Staff page, in a form's Form Settings on its card. |  |
 | `staff.setup.viewForm` | View This Form | Staff page, in a form's Form Settings on its card. |  |
 | `staff.nav.label` | Staff tools | Staff page, signed in: the name of the menu of views, read aloud by screen readers. |  |
-| `staff.nav.overview` | Overview | Staff page, signed in: the first menu item, and the landing view's heading. |  |
-| `staff.nav.scrollBack` | Scroll the menu back | Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back. |  |
-| `staff.nav.scrollForward` | Scroll the menu forward | Staff page, signed in: the button at the right end of the menu of views, read aloud by screen readers; it stands there only while more of the menu is off its right edge. |  |
-| `staff.overview.how` | What needs attention on the site, and the tool for each job. | Staff page, the Overview: the line under the heading. |  |
+| `staff.nav.overview` | Dashboard | Staff page, signed in: the first menu item, and the landing view's heading. |  |
+| `staff.nav.group.overview` | Overview | Staff page, heading over the Dashboard item in the workspace sidebar. |  |
+| `staff.nav.group.website` | Website | Staff page, heading over the website tools in the workspace sidebar. |  |
+| `staff.nav.group.programs` | Programs | Staff page, heading over the program tools in the workspace sidebar. |  |
+| `staff.nav.group.admin` | Administration | Staff page, heading over the administration tools in the workspace sidebar. |  |
+| `staff.nav.menu` | Workspace menu | Staff page, the button that opens the workspace sidebar menu on a narrow screen. |  |
+| `staff.overview.actions.title` | Frequent actions | Staff page, heading over the dashboard's frequent action links. |  |
+| `staff.overview.action.pages` | Edit a page | Staff page, dashboard frequent action: opens Pages. |  |
+| `staff.overview.action.events` | Update the calendar | Staff page, dashboard frequent action: opens Events. |  |
+| `staff.overview.action.forms` | Manage website forms | Staff page, dashboard frequent action: opens Forms. |  |
+| `staff.overview.action.programs` | Review program availability | Staff page, dashboard frequent action: opens Program Requests. |  |
+| `staff.overview.action.rooms` | Manage rooms and locations | Staff page, dashboard frequent action: opens Rooms. |  |
+| `staff.overview.action.versions` | Review recent changes | Staff page, dashboard frequent action: opens Version History. |  |
+| `staff.overview.attention.title` | Needs attention | Staff page, heading over the dashboard's attention items. |  |
 | `staff.overview.hidden.title` | Not on the public site | Staff page, the Overview: the heading over the links to what visitors cannot see. |  |
 | `staff.overview.hidden.events` | Find Your People — Campus Events Explorer | Staff page, the Overview: the link that opens the Campus Events Explorer, whose home-page section is switched off. |  |
 | `staff.overview.hidden.explore` | Explore Campus | Staff page, the Overview: the link that opens Explore Campus, the switched-off home-page section's second door. |  |
@@ -1809,10 +1820,10 @@ the site adds the markup.
 | `staff.overview.drafts.one` | {{n}} draft page is not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
 | `staff.overview.drafts.other` | {{n}} draft pages are not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
 | `staff.overview.tool.forms` | Answers to the site’s forms, and opening and closing each one. | Staff page, the Overview: the Website Forms card. |  |
-| `staff.overview.tool.words` | Saved word changes, when the site last updated, and the edits file. | Staff page, the Overview: the Words on the Site card. |  |
+| `staff.overview.tool.words` | Saved text changes, when the site last updated, and the edits file. | Staff page, the Overview: the Words on the Site card. |  |
 | `staff.overview.tool.pages` | The site’s pages and drafts, their sections, and the menu. | Staff page, the Overview: the Pages on the Site card. |  |
 | `staff.overview.tool.rooms` | Each room’s words, its steps and their photos. | Staff page, the Overview: the Rooms card. |  |
-| `staff.overview.tool.events` | Hub Events — each event’s own page: its words, photos, people and programme. | Staff page, the Overview: the Hub Events card. |  |
+| `staff.overview.tool.events` | Events — each event’s own page: its words, photos, people and programme. | Staff page, the Overview: the Hub Events card. |  |
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
 | `staff.overview.tool.settings` | The site’s name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 | `staff.rights.title` | Records Requests | Staff page, the Records Requests view's heading and its menu name. |  |
