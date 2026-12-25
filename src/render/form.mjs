@@ -207,6 +207,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
     <ul data-error-list>${ordered.map(({ q }) => html`<li><a href="#${fid(q)}">${errorText(errors[q.id], q, t)}</a></li>`)}</ul>
   </div>
   <div${attrs({ class: "form-notice", "data-form-notice": "", hidden: !shown })}>${shown ? html`${inner === 3 ? html`<h3>${shown.title}</h3>` : html`<h2>${shown.title}</h2>`}<p>${shown.text}</p>${shown.kept?.length ? html`<p>${shown.keptText}</p><dl class="kept-answers">${shown.kept.map((a) => html`<dt>${a.label}</dt><dd>${a.value}</dd>`)}</dl>` : ""}` : ""}</div>
+  ${draftForm(def) ? html`<div class="form-resume" data-resume-preview><p class="form-resume-q">${t("form.draft.resumeTitle")}</p><p class="form-resume-note">${t("form.draft.resumeNote", { date: "24 December 2026" })}</p><div class="form-resume-actions"><button type="button" class="btn">${t("form.draft.resume")}</button><button type="button" class="btn btn--quiet">${t("form.draft.startOver")}</button></div></div>` : ""}
   ${stepNav}
   ${def.sections.map((s) => section(def, s, values, errors, t, ctx, inner))}
   ${review}

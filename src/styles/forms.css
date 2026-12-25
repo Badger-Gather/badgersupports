@@ -194,6 +194,13 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .form-notice h2, .form-notice h3 { font: 700 var(--fs-h3)/1.3 var(--font-body); margin-bottom: var(--s2); }
 .form-notice[hidden] { display: none; }
 
+/* The proposed return visit (preview branch only, Q-3263 follow-on): the
+   choice a held draft opens with, in the notice's container. */
+.form-resume { margin: var(--s4) 0; padding: var(--s4); border-radius: var(--r-card); background: var(--cream-soft); border: 2px solid var(--line); }
+.form-resume-q { font: 700 var(--fs-h3)/1.3 var(--font-body); margin-bottom: var(--s2); }
+.form-resume-note { margin-bottom: var(--s3); }
+.form-resume-actions { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); }
+
 /* The review: every answer the form will send, each with its way back to its question. */
 .form-review { padding: var(--s5) 0 var(--s2); }
 .form-review[hidden] { display: none; }

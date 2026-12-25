@@ -942,6 +942,26 @@
       "text": "Answers are saved on this device as you type. Files are not saved — attach them again if you return.",
       "where": "The applications, in the bar with Send, while a draft of the answers is held on the device."
     },
+    "form.draft.resumeTitle": {
+      "group": "forms",
+      "text": "Continue your application?",
+      "where": "The applications, at the top of the form when a draft is held on the device (proposed)."
+    },
+    "form.draft.resumeNote": {
+      "group": "forms",
+      "text": "Saved on this device on {{date}}. Kept for 7 days.",
+      "where": "Under the resume question, naming when the draft began and how long it is kept (proposed)."
+    },
+    "form.draft.resume": {
+      "group": "forms",
+      "text": "Resume",
+      "where": "The button that fills the saved answers back into the form (proposed)."
+    },
+    "form.draft.startOver": {
+      "group": "forms",
+      "text": "Start over",
+      "where": "The button that removes the saved answers and leaves the empty form (proposed)."
+    },
     "form.draft.clear": {
       "group": "forms",
       "text": "Clear saved answers",
