@@ -321,7 +321,7 @@ test("Q-1412: copies acknowledge only on success and mark the clipboard snapshot
   assert.match(open, /edit\.discard\.ask/, "the switch asks with the close guard's own words");
   const toggle = src.slice(src.indexOf("async function toggleNotes"), src.indexOf("function notesOff"));
   assert.match(toggle, /if \(!await loadNotes\(\)\) return;\n  \/\* Editing may have ended[\s\S]*?if \(!editing\) return;/, "the activation is cancelled when editing ended during the load");
-  assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError\) \{ say\(t\("edit\.savedFailed"\)\); return; \}/, "a refresh whose publish or purge failed says so instead of reporting success");
+  assert.match(src, /if \(r\.body\.publishError \|\| r\.body\.purgeError \|\| r\.body\.noteError \|\| r\.body\.sharedError\) \{ say\(t\("edit\.savedFailed"\)\); return; \}/, "a refresh whose publish or purge failed says so instead of reporting success");
 });
 
 test("Q-2480: a note-save refusal carries a reference the person can quote, and the client shows it", async () => {
