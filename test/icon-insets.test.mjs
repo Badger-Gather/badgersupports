@@ -176,20 +176,141 @@ test("the Resources opening cards stand upright in a grid inside their band", as
   }
 });
 
+/* The ribbons row steps aside on a phone (blocks.css: the row is display:none
+   at 860px and under), so a hidden ribbon measures {0,0} — and a {0,0} rect is
+   not a position: measured against an inset panel it reads as "outside" a
+   panel the ribbon is not rendered in at all. The rule this test holds: a
+   genuinely hidden element (display:none or visibility:hidden on it or any
+   ancestor, or no client rects) is not measured; anything rendered is
+   measured where it stands; and the page must not scroll sideways in any
+   state — as loaded, and again after the page's own interactions (the menu
+   opened, every collapsed section expanded) have revealed what they reveal,
+   because content an interaction reveals is rendered content and is measured
+   like any other. */
+function ribbonsState() {
+  const rendered = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse") return false;
+    }
+    return true;
+  };
+  const panel = document.querySelector(".pagehead-ribbons").closest(".pagehead").querySelector(".wrap").getBoundingClientRect();
+  const ribbons = [...document.querySelectorAll(".pagehead-ribbons .ribbon-art")].map((r) => {
+    const b = r.getBoundingClientRect();
+    return { left: b.left, right: b.right, rendered: rendered(r) };
+  });
+  return { panel: { left: panel.left, right: panel.right }, ribbons, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth };
+}
+
+/* Mark every element rendered in the as-loaded state, so the post-interaction
+   pass can tell what the interaction revealed. A data attribute does not
+   affect layout. */
+function markRendered() {
+  const rendered = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse") return false;
+    }
+    return true;
+  };
+  for (const el of document.querySelectorAll("body *")) if (rendered(el)) el.setAttribute("data-was-rendered", "1");
+}
+
+/* Open the page's own reveals the way a visitor does, one kind at a time:
+   each collapsed section through its summary, then the menu through its
+   toggle. The two are measured as separate states because the page closes
+   its menu when a click lands outside it — a single combined pass would
+   measure the menu already closed and miss what it revealed. Only rendered
+   controls are pressed; a control the page keeps hidden at this width stays
+   unpressed. */
+function expandSections() {
+  const rendered = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse") return false;
+    }
+    return true;
+  };
+  for (const d of document.querySelectorAll("details:not([open])")) {
+    const s = d.querySelector(":scope > summary");
+    if (s && rendered(s)) s.click();
+  }
+}
+
+function openMenu() {
+  const rendered = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse") return false;
+    }
+    return true;
+  };
+  const toggle = document.querySelector("[data-menu-toggle]");
+  if (toggle && rendered(toggle) && toggle.getAttribute("aria-expanded") !== "true") toggle.click();
+}
+
+/* Elements an interaction revealed, with their horizontal extent. An element
+   inside a container that clips or scrolls horizontally by design is
+   contained by that container and is not reported; the page-level scroll
+   assertion remains the measure for everything else. Containment is judged
+   from the ancestors only: an element's own overflow clips its content,
+   never its own box. */
+function newlyRevealedOverflow() {
+  const rendered = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse") return false;
+    }
+    return true;
+  };
+  const contained = (el) => {
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const ox = getComputedStyle(n).overflowX;
+      if (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip") return true;
+    }
+    return false;
+  };
+  const out = [];
+  for (const el of document.querySelectorAll("body *")) {
+    if (el.hasAttribute("data-was-rendered") || !rendered(el) || contained(el)) continue;
+    const b = el.getBoundingClientRect();
+    if (b.left < -1 || b.right > window.innerWidth + 1)
+      out.push(`${el.tagName.toLowerCase()}.${(el.getAttribute("class") || "").split(" ")[0]} ${Math.round(b.left)}..${Math.round(b.right)} of ${window.innerWidth}`);
+  }
+  return out;
+}
+
+function assertRibbonsState(d, width, state) {
+  assert.ok(d.ribbons.length >= 3, `expected the ribbons in the page at ${width}px (${state})`);
+  const shown = d.ribbons.filter((r) => r.rendered);
+  if (width > 860) assert.ok(shown.length >= 3, `expected the ribbons rendered at ${width}px (${state}), saw ${shown.length}`);
+  for (const r of shown) assert.ok(r.left >= d.panel.left - 1 && r.right <= d.panel.right + 1, `a ribbon sits outside the panel at ${width}px (${state}): ${JSON.stringify(r)} vs panel ${JSON.stringify(d.panel)}`);
+  assert.equal(d.scrollW, d.innerW, `the page scrolls sideways at ${width}px (${state})`);
+}
+
 test("the Ribbons decoration stays inside its panel and the page does not scroll sideways", async () => {
-  for (const width of [1568, 1440, 1280, 390]) {
+  for (const width of [1568, 1440, 1280, 390, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 1000 } });
     await page.goto(BASE + "/initiatives/ribbons/", { waitUntil: "load" });
     await page.addStyleTag({ content: "* { animation: none !important; transition: none !important; }" });
     await page.waitForTimeout(200);
-    const d = await page.evaluate(() => {
-      const panel = document.querySelector(".pagehead-ribbons").closest(".pagehead").querySelector(".wrap").getBoundingClientRect();
-      const ribbons = [...document.querySelectorAll(".pagehead-ribbons .ribbon-art")].map((r) => { const b = r.getBoundingClientRect(); return { left: b.left, right: b.right }; });
-      return { panel: { left: panel.left, right: panel.right }, ribbons, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth };
-    });
-    assert.ok(d.ribbons.length >= 3, `expected the ribbons at ${width}px`);
-    for (const r of d.ribbons) assert.ok(r.left >= d.panel.left - 1 && r.right <= d.panel.right + 1, `a ribbon sits outside the panel at ${width}px: ${JSON.stringify(r)} vs panel ${JSON.stringify(d.panel)}`);
-    assert.equal(d.scrollW, d.innerW, `the page scrolls sideways at ${width}px`);
+    assertRibbonsState(await page.evaluate(ribbonsState), width, "as loaded");
+    await page.evaluate(markRendered);
+    await page.evaluate(expandSections);
+    await page.waitForTimeout(120);
+    assertRibbonsState(await page.evaluate(ribbonsState), width, "after expanding the page's sections");
+    assert.deepEqual(await page.evaluate(newlyRevealedOverflow), [], `content revealed by expanding sections overflows at ${width}px`);
+    await page.evaluate(markRendered);
+    await page.evaluate(openMenu);
+    await page.waitForTimeout(120);
+    assertRibbonsState(await page.evaluate(ribbonsState), width, "after opening the menu");
+    assert.deepEqual(await page.evaluate(newlyRevealedOverflow), [], `content revealed by opening the menu overflows at ${width}px`);
     await page.close();
   }
 });
