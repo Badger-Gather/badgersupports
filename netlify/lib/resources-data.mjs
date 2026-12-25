@@ -43,7 +43,7 @@ export function forgetResourcesData() { held = null; }
 
 async function renderResourcesData(snap, shared, today, revision) {
   revision = revision === undefined ? await currentRevision() : revision;
-  const site = composeSite(snap, revision?.edits, revision?.structure || null, shared);
+  const site = composeSite(snap, revision?.edits, revision?.structure || null, shared, today);
   const page = site.pages.find((p) => (p.blocks || []).some((b) => b.type === "resources"));
   if (!page) return null;
   const block = page.blocks.find((b) => b.type === "resources");

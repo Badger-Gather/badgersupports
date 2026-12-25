@@ -7,7 +7,7 @@
  * Pure: no files, no network, no clock but the `today` it is given.
  */
 
-import { makeContext, PROGRAMS } from "./context.mjs";
+import { makeContext, PROGRAMS, chicagoDate } from "./context.mjs";
 import { renderPage } from "./layout.mjs";
 import { placePages, withRoomPlaces } from "./places.mjs";
 import { hubEventPages } from "./hubevents.mjs";
@@ -76,8 +76,10 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
   const hubEvents = layHubEvents(snap.hubEvents, structure?.events, { media: new Set((snap.media?.items || []).map((m) => m.id)), places });
   const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t, site), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
-  const pages = withLegal(laid.pages, liveData.legal, today || snap.buildInfo?.built || null);
-  const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
+  /* The legal window is judged by the composition date — today when the caller names one, otherwise the current date — never the build date: the same window at render is judged by the render date. */
+  const pages = withLegal(laid.pages, liveData.legal, today || chicagoDate());
+  const hiddenHubPaths = new Set(hubEvents.filter((ev) => ev.hidden).map((ev) => trimSlash(ev.path || "")));
+  const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter((p) => !hiddenHubPaths.has(trimSlash(p))).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
   return {
     site, pages, drafts: laid.drafts, retired: laid.retired, moves: laid.moves, offMenu: laid.offMenu, all: [...pages, ...laid.drafts, ...laid.retired],
     authored: new Set(snap.floor.pages.map((p) => p.id)), builtPaths,
