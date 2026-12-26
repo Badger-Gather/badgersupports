@@ -6090,6 +6090,11 @@
       "text": "Closes:",
       "where": "Editable form settings and intake window information."
     },
+    "form.window.closedAt": {
+      "group": "forms",
+      "text": "Closed:",
+      "where": "The form page's intake window line, when the closing time has passed and the form is shown closed."
+    },
     "form.window.deadline": {
       "group": "forms",
       "text": "Deadline:",
