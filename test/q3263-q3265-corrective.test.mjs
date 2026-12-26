@@ -44,8 +44,8 @@ test("Q-3263: the new draft status lines carry the approved words", () => {
 test("Q-3264: the fields lock for the send and unlock on the failure path", () => {
   assert.match(form, /form\.inert = true;\s*form\.setAttribute\("aria-busy", "true"\);/,
     "the form is inert and marked busy while the send is in flight");
-  assert.match(form, /sending = false; unlock\(\); if \(!closed\) submit\.disabled = false;/,
-    "a network failure unlocks at once");
+  assert.match(form, /sending = false; if \(!closed\) submit\.disabled = false; unlock\(\);/,
+    "a network failure unlocks at once, after the state reset Q-1405 pins");
   const lockAt = form.indexOf("form.inert = true");
   const fetchAt = form.indexOf("res = await fetch(form.action");
   assert.ok(lockAt > -1 && fetchAt > lockAt, "the lock is taken before the send goes out");
