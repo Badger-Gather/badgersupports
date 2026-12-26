@@ -5,7 +5,7 @@ const ctx = () => makeContext({ site: { connectOrigin: "https://connect.badgersu
 test("Q-3346: upper-case schemes are recognized as written", () => {
   const c = ctx();
   assert.deepEqual(resolveLink(c, "MAILTO:a@example.org"), { href: "MAILTO:a@example.org" });
-  assert.deepEqual(resolveLink(c, "TEL:+16085550100"), { href: "TEL:+16085550100" });
+  assert.deepEqual(resolveLink(c, "TEL:+16082655600"), { href: "TEL:+16082655600" });
   assert.equal(resolveLink(c, "HTTPS://example.org/x").external, true);
   assert.equal(resolveLink(c, "HTTPS://example.org/x").href, "HTTPS://example.org/x");
   assert.equal(resolveLink(c, "HTTPS://CONNECT.BADGERSUPPORTS.ORG/x").connect, true);
