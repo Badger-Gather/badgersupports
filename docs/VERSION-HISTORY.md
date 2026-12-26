@@ -10,9 +10,63 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Hiring forms can retain a recommendation across the hiring cycle; that retention depends on the paired Connect receiver, and it has no verified Public release.
 
+- Event lists now show whether an event needs registration and whether it has been cancelled.
+
+- Staff pages gained a sidebar workspace with a dashboard: grouped navigation that returns when the window widens, plainer labels, and a line that names unsaved changes before you leave.
+
 ### Changed
 
 - The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
+
+- Pages share one 1160-pixel container system, one spacing scale and a neutral palette in place of cream, with a hairline frame where each page starts.
+
+- The footer carries the Badger Gather symbol beside the copyright line, and its columns shrink to the shared container at 320-pixel widths.
+
+- Headings, tap targets and current-page markers were corrected across the site: footer and section titles sit at the right heading level, small text links reach 44 pixels, the current section is marked on nested and form pages, and /join/ and /about/ land on their sections' landing pages.
+
+- Moving elements honour the site's reduce-motion setting: the hero, the carousel, the footer logo sequence and the SPILL logo all stop when it is on.
+
+- Small layout corrections landed together: the events window switch wraps at phone widths, the recent photo tile keeps its title beside its date, the bus-routes address field can shrink within its row, the history timeline's final segment reaches its heading, and quiet call-to-action actions stay as pills.
+
+- Each housing-hub and referral-card photo now sits in one place on its page, and resource fallbacks keep their freshness information.
+
+### Fixed
+
+- Campus events match every day an event spans, the calendar heading names the month on display, links from the events feed are used only when they are web addresses, and a failed events read replaces the empty state instead of leaving it blank.
+
+- Downloaded calendar files keep Chicago wall-clock times with a timezone block, and recurring events leave out skipped dates and breaks.
+
+- The mood check-in resets its pressed state after a failed send, and a retry after a lost response counts only once.
+
+- The editor's photo dialog is restored, and section settings and earlier versions each open in their own minimal view.
+
+- Form drafts end seven days after they are first saved: editing a draft does not extend it, an expired draft is not restored, and clearing saved answers or sending the form removes the draft.
+
+- An accepted submission keeps the exact form definition it was checked against; sending the same answers again after the form has closed returns the original acceptance instead of a refusal; and a staff wording save is built on the shipped form, not an archived one.
+
+- Forms hold up better mid-send: fields lock while a send is in flight, a failed send resets cleanly, a filled alternative-submission answer satisfies the resume requirement, and staff are told which parts of a save failed to publish.
+
+- Staff editing reports its failures honestly: a refresh names every partial failure, a failed search refresh or purge is reported as a failed save, an existing-note conflict is shown as a conflict, and a restore refuses a revision that publication never committed.
+
+- Bus times use a daylight-saving-correct service day with its overnight tail; quoted GTFS fields parse correctly; boarding restrictions stay on stop visits; and a stale live status is shown as stale.
+
+- Delivery and housekeeping run quieter: held rows no longer wake the outbox schedule, staff sign-in asks are sent again, a backup reconcile keeps the first attempt's references, the scheduled pass has one overall deadline, a staff retry runs backups without Connect, the caller log keeps the newest row on merge, and a kept roster copy renews its timestamp instead of going stale.
+
+- A kept legal copy counts as fresh for five minutes, with a one-minute retry when nothing was stored.
+
+- Team photos and photo rights are safer: a removal marker survives failed and concurrent cache fills and fails closed when unreadable, a withdrawn person's photo is purged from the live team fallback, a correction request is locked inside the swap transaction, and queued copies and claimed mail sends are reconciled.
+
+- The public events feed drops event types that are never public before anything is classified from it, so an internal type cannot reach a public page through the feed.
+
+- The SPILL block's note fold always carries its label, and the label now lives in the text registry like every other word on the page.
+
+- Staff delivery tools show a recommendation letter's stored cycle link, and the Ribbons gallery has one staff-page setting for the whole set, including a fix for saving without changes.
+
+### Security
+
+- Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
+
+- Server reads are bounded: an undeclared body is bounded while it is read, a realtime field past the buffer end is rejected, and the database-awake guard refuses an unsettled breach.
 
 ## [1.0.0] — The next publish, declared 28 November 2026
 
