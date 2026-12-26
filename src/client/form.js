@@ -493,15 +493,27 @@ function swapForm(form, markup) {
 
 /* The long forms (draftForm in src/shared/forms.mjs) keep their text answers on this device,
    so a reload, a crash or a wrong turn costs nothing typed. The draft is written and read only
-   here — nothing in it is sent anywhere — and a successful send clears it. Two kinds of answer
+   here — nothing in it is sent anywhere — and a successful send clears it. Three kinds of answer
    are never part of it: a file (its id names an upload held for the sending in progress, not
-   for a later visit; the draft's note says a file is attached again) and a confirmation or an
-   agreement (affirmed again on the visit that sends). A draft saved under an older version of
+   for a later visit; the draft's note says a file is attached again), a confirmation or an
+   agreement (affirmed again on the visit that sends), and a confidential question's answer
+   (named in the definition's noDraft list; it is kept out of the device entirely). A draft saved under an older version of
    the questions is dropped, not poured into questions that have changed. Storage that refuses
    — a private window, a full disk — means no draft is kept, and the form says so; the form
    works as it always has. A save or a clearing counts only when the store reads back that
    way (Q-3263). */
 const NO_DRAFT = new Set(["file", "confirm", "agree"]);
+
+/* A draft is kept for seven days from its first save. The first-save time is
+   written once and carried unchanged by later saves, so editing a draft never
+   extends its life; a draft older than the limit is dropped on the visit that
+   finds it, never restored. A record whose first-save time cannot be read is
+   treated as past the limit: its age cannot be shown to be within it. */
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const draftExpired = (savedAt) => {
+  const t = Date.parse(savedAt || "");
+  return !Number.isFinite(t) || Date.now() - t > DRAFT_TTL_MS;
+};
 
 function draftStore(key) {
   const name = `bss-form-draft:${key}`;
@@ -573,11 +585,15 @@ function formDraft(form, def) {
       }
     }
   };
+  /* The definition names the controls a draft must never hold (def.noDraft,
+     computed where the definition is published); those answers are neither
+     saved, restored nor wiped from the store — they are simply never in it. */
+  const noDraft = new Set(def.noDraft || []);
   const eachName = (fn) => {
     for (const { q } of allQuestions(def)) {
       if (NO_DRAFT.has(q.type)) continue;
-      for (const name of draftNames(q)) fn(name);
-      if (q.allowOther) fn(`${q.id}${OTHER}`);
+      for (const name of draftNames(q)) if (!noDraft.has(name)) fn(name);
+      if (q.allowOther && !noDraft.has(`${q.id}${OTHER}`)) fn(`${q.id}${OTHER}`);
     }
   };
 
@@ -589,9 +605,13 @@ function formDraft(form, def) {
       if (all.length) answers[name] = all.length > 1 ? all : all[0];
     });
     if (Object.keys(answers).length) {
-      /* The first-save time rides along unchanged, so a later visit can say
-         when the draft began; nothing expires on it yet. */
-      if (!savedAt) savedAt = store.read()?.savedAt || new Date().toISOString();
+      /* The first-save time rides along unchanged while the draft is within
+         its seven days; a stored record already past the limit starts a new
+         draft with a new first-save time instead of inheriting a dead one. */
+      if (!savedAt) {
+        const prev = store.read();
+        savedAt = prev && !draftExpired(prev.savedAt) ? prev.savedAt : new Date().toISOString();
+      }
       held = store.write({ version: def.version, savedAt, answers });
       if (!held && !saveWarned) {
         saveWarned = true;
@@ -608,6 +628,7 @@ function formDraft(form, def) {
     const saved = store.read();
     if (!saved) return;
     if (saved.version !== def.version) { store.drop(); return; }
+    if (draftExpired(saved.savedAt)) { store.drop(); return; }
     if (!Object.keys(saved.answers).length) { store.drop(); return; }
     savedAt = saved.savedAt || null;
     eachName((name) => { if (Object.hasOwn(saved.answers, name)) put(name, saved.answers[name]); });

@@ -342,6 +342,21 @@ export function draftForm(def) {
   return ["staff-application", "volunteer-application", "workshop-request", "program-request", "programming-feedback", "referral-card-survey"].includes(def.key);
 }
 
+/* The control names a draft must never hold: a confidential question's answers go to
+   Connect and nowhere else, so they are not kept on the visitor's device either. Named
+   here, beside draftForm, so the render can hand the browser the names without handing
+   it the reason — the browser definition never carries the confidential flag itself. */
+export function draftExcluded(def) {
+  const names = [];
+  for (const { q } of allQuestions(def)) {
+    if (!q.confidential) continue;
+    if (q.type === "rank") for (const o of q.options || []) names.push(`${q.id}.${o.id}`);
+    else names.push(q.id);
+    if (q.allowOther) names.push(`${q.id}${OTHER}`);
+  }
+  return names;
+}
+
 /* ------------------------------------------------------------------ reading raw input */
 
 /* Turns what arrived — URLSearchParams-like pairs from a no-JS POST, or a JSON object from the

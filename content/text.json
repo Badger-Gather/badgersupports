@@ -944,7 +944,7 @@
     },
     "form.draft.note": {
       "group": "forms",
-      "text": "Answers are saved on this device as you type. Files are not saved — attach them again if you return.",
+      "text": "Drafts are saved in this browser as you type. A draft older than 7 days from when you first saved it is cleared when you return. Files are not saved — attach them again if you return.",
       "where": "The applications, in the bar with Send, while a draft of the answers is held on the device."
     },
     "form.draft.clear": {
