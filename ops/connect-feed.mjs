@@ -173,11 +173,15 @@ export function mapEvents(reply, rules) {
   // (Exchange PUBLIC-EVENTS-RECENT-2026-10-23). A Connect that does not send it leaves those lists empty.
   const seen = new Set();
   const recent = (Array.isArray(reply.recent) ? reply.recent : []).map((e) => ({ e, past: true }));
+  // These types never appear on the public website, whatever Connect sends: Student Supporter
+  // Training is for accepted supporters, and meetings are staff meetings.
+  const neverPublic = new Set(["sstraining", "meeting"]);
   for (const { e, past } of [...(reply.events || []).map((e) => ({ e, past: false })), ...recent]) {
     if (!e?.id || !e.title || !DAY.test(e.date || "")) { dropped.push(`event ${e?.id || "?"}: no id, title or date`); continue; }
     if (!EVENT_ID.test(String(e.id))) { dropped.push(`event ${JSON.stringify(String(e.id).slice(0, 40))} (${e.date}): id is not letters, digits, - or _`); continue; }
     if (seen.has(e.id)) { dropped.push(`event ${e.id} (${e.date}): listed twice`); continue; }
     if (past && DAY.test(reply.today || "") && e.date >= reply.today) { dropped.push(`event ${e.id} (${e.date}): listed as recent but not before today`); continue; }
+    if (neverPublic.has(e.type)) { dropped.push(`event ${e.id} (${e.date}): type "${e.type}" never appears on the public website`); continue; }
     // The last day of an event that runs over several days. An end before the start, or more than LONGEST_DAYS
     // on, is not believed: the event shows on its first day and the build names it.
     let endDate = null;

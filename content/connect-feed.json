@@ -1,6 +1,6 @@
 {
   "schema": "bss.connect-feed/1",
-  "about": "How the site reads Connect's public event list (ops/connect-feed.mjs). Connect sends each event's type, title, date, times and the room in the words it was saved with; this file says which program each type belongs to, which events make up a page's series, and which words name which room here. Nothing in it is an event: the events are whatever a director ticks in Connect, Admin > Resources > Public Website List.",
+  "about": "How the site reads Connect's public event list (ops/connect-feed.mjs). Connect decides which events are public: program defaults and editor choices in Connect's Public Website List and event editor decide what Connect sends. Connect sends each event's type, title, date, times and the room in the words it was saved with; this file only classifies what Connect sends: which program each type belongs to, which events make up a page's series, and which words name which room here. Nothing in it is an event, and nothing in it makes an event public.",
   "types": {
     "craft": { "program": "craft", "href": "/join/craft-nights" },
     "craftnight": { "program": "craft", "href": "/join/craft-nights" },
@@ -10,7 +10,8 @@
     "navigatinghousing": { "program": "other", "href": "/initiatives/housing-hub" },
     "outreach": { "program": "other" },
     "spill": { "program": "other" },
-    "tabling": { "program": "other" }
+    "tabling": { "program": "other" },
+    "yoga": { "program": "other" }
   },
   "otherProgram": "other",
   "series": [
@@ -33,7 +34,7 @@
     { "place": "memorial-union-tripp", "words": ["tripp commons"] },
     { "place": "lcm", "words": ["lcm student center", "lcm"] }
   ],
-  "review": "Proposed 23 Oct 2026 (overnight run, decision 2.4). Words are matched whole, case and punctuation ignored, longest first; a room that matches nothing is shown in Connect's words with no link. The room names are Connect's own (its saved rooms include 'SAC Caucus Room' and 'Student Mental Health Hub, Student Activity Center 3203'). 'S-MHH' is saved there too, as the Hub's short name; it names the same room, and the site shows the full name (owner, 12 Nov 2026). 'Hearing room' and 'multipurpose room' match only with the building named, since other buildings have rooms by those names.",
+  "review": "Connect decides which events are public (program defaults and editor choices in Connect's Public Website List and event editor); this file only classifies what Connect sends. Words are matched whole, case and punctuation ignored, longest first; a room that matches nothing is shown in Connect's words with no link. The room names are Connect's own (its saved rooms include 'SAC Caucus Room' and 'Student Mental Health Hub, Student Activity Center 3203'). 'S-MHH' is saved there too, as the Hub's short name; it names the same room, and the site shows the full name (owner, 12 Nov 2026). 'Hearing room' and 'multipurpose room' match only with the building named, since other buildings have rooms by those names.",
   "exports": {
     "team": true,
     "wall": true,

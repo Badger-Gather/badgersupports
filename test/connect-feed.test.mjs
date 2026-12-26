@@ -661,3 +661,36 @@ test("a break with no label uses the site's words, and before the break the week
   assert.match(outB, /class="days"/, "the week before the break lists its sessions");
   assert.ok(!outB.includes(TEXT["schedule.break"]), "and says nothing about a break that has not started");
 });
+
+/* Never-public types: Connect is the filter for which events are public, and this site drops
+   Student Supporter Training and staff meetings again if Connect sends one, so neither reaches
+   a page through the dated list or the recent list. A public training Connect sends as type
+   "training" is not one of those types and is mapped. */
+test("an sstraining event and a meeting event are dropped, in the dated list and the recent list", () => {
+  const row = (id, type, date, title = "An example session") => ({ id, type, title, short: "", date, endDate: date, start: "17:00", end: "18:00", room: "", full: false });
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [row("ss1", "sstraining", "2026-10-25")], recent: [row("mt1", "meeting", "2026-10-14")] }, RULES);
+  assert.deepEqual(r.events.dated, []);
+  assert.deepEqual(r.dropped, [
+    'event ss1 (2026-10-25): type "sstraining" never appears on the public website',
+    'event mt1 (2026-10-14): type "meeting" never appears on the public website',
+  ]);
+  assert.deepEqual(r.unnamed, [], "a dropped never-public type is not reported as an unnamed type");
+});
+
+test("a training event Connect sends is mapped, and a yoga event is shown as other", () => {
+  const row = (id, type, title) => ({ id, type, title, short: "", date: "2026-10-25", endDate: "2026-10-25", start: "18:00", end: "19:00", room: "", full: false });
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [row("tr1", "training", "An example public training"), row("yg1", "yoga", "An example yoga session")] }, RULES);
+  const by = Object.fromEntries(r.events.dated.map((e) => [e.id, e]));
+  assert.equal(by["connect-tr1"].title, "An example public training", "type training is mapped, not dropped");
+  assert.equal(by["connect-yg1"].program, "other", "type yoga is classified as other");
+  assert.deepEqual(r.dropped, []);
+  assert.ok(!r.unnamed.some((u) => u.type === "yoga"), "yoga is named in the shipped rules, so it is not reported unnamed");
+});
+
+test("an internal leader training title on an sstraining event appears nowhere in the mapped events", () => {
+  const title = "ZQX Internal Leader Training 9f3";
+  const row = { id: "ss9", type: "sstraining", title, short: "", date: "2026-10-25", endDate: "2026-10-25", start: "17:00", end: "18:00", room: "", full: false };
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [row] }, RULES);
+  assert.deepEqual(r.events.dated, []);
+  assert.doesNotMatch(JSON.stringify(r.events), /ZQX Internal Leader Training 9f3/);
+});
