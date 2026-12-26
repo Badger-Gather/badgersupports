@@ -309,6 +309,11 @@
       "text": "Notice",
       "where": "A page pop-up's name, read by screen readers."
     },
+    "spill.noteLabel": {
+      "group": "page",
+      "text": "Crisis help",
+      "where": "The Badger SPILL band's note fold, when the section carries no label of its own."
+    },
     "popup.close": {
       "group": "page",
       "text": "Close",
