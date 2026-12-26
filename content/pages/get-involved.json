@@ -23,7 +23,7 @@
           "title": "Volunteer",
           "closedLabel": "About Volunteering",
           "primary": true,
-          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs. Apply by December 18 for Spring 2027.",
+          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs.",
           "link": {
             "label": "View Volunteer Application",
             "href": "/forms/volunteer-application/"
@@ -44,7 +44,7 @@
                 ]
               }
             ],
-            "after": "Apply by December 18, 2026 at 11:59 PM for Spring 2027. New volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM. Questions? Email hiring@badgersupports.org.",
+            "after": "New volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM. Questions? Email hiring@badgersupports.org.",
             "link": {
               "label": "View Volunteer Application",
               "href": "/forms/volunteer-application/"
@@ -57,7 +57,7 @@
           "title": "Staff Positions",
           "closedLabel": "About Working Here",
           "form": "staff-application",
-          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week. Apply by December 18 for Spring 2027.",
+          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week.",
           "icon": "badge",
           "link": {
             "label": "View Staff Application",
@@ -85,7 +85,7 @@
                 ]
               }
             ],
-            "after": "Apply by December 18, 2026 at 11:59 PM for appointments in Spring 2027. Required training for new staff is Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
+            "after": "Required training for new staff is Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
             "link": {
               "label": "View Staff Application",
               "href": "/forms/staff-application/"
@@ -178,7 +178,7 @@
           "q": "Tell me more about your hiring process.",
           "a": [
             "Applicants complete a Written Application and submit a Resume, and may include a Cover Letter or a Personal Portfolio that highlights their experience or creativity. Selected candidates are then invited to up to two interviews.",
-            "For Spring 2027, applications close December 18, 2026 at 11:59 PM. Applicants hear about next steps by January 6, virtual interviews are January 11–12, and everyone hears about appointments by January 15. New staff and volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
+            "Applicants hear about next steps by January 6, virtual interviews are January 11–12, and everyone hears about appointments by January 15. New staff and volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
             "Interested students do not apply for a specific position. Instead, they share their interests and relevant experiences, and if selected, a role within Badger Supports is offered based on organizational needs and individual fit."
           ]
         },

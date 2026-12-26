@@ -53,9 +53,14 @@ export default {
 };
 
 /* One panel: its photo, its title, a lead sentence, then each list under its own label. A numbered list counts
-   steps in red circles; an unnumbered one is ticked. */
+   steps in red circles; an unnumbered one is ticked. A panel whose door's form is closed carries the
+   door's closed label on its link instead of the application's name: a closed application is not
+   invited, on the panel any more than on the door. */
 const moreHtml = (ctx) => (it) => {
   const m = it.more;
+  const form = it.form ? ctx.data.forms?.[it.form] : null;
+  const closed = form && form.state === "closed" && !form.elsewhere;
+  const linkLabel = closed && it.closedLabel ? it.closedLabel : m.link?.label;
   return html`<section class="${m.photo ? "more has-photo" : "more"}" id="${m.anchor || `${it.id}-more`}" aria-labelledby="${it.id}-more-h">
     ${m.photo ? html`<div class="photo">${picture(ctx, m.photo, { sizes: "(max-width: 860px) calc(100vw - 4.5rem), 34rem" })}</div>` : ""}
     <h2 id="${it.id}-more-h">${m.title || it.title}</h2>
@@ -64,6 +69,6 @@ const moreHtml = (ctx) => (it) => {
       ? html`<ol class="more-steps">${l.items.map((x) => html`<li><span>${x}</span></li>`)}</ol>`
       : html`<ul class="more-list">${l.items.map((x) => html`<li>${icon("check")}<span>${x}</span></li>`)}</ul>`}`)}
     ${m.after ? html`<p class="more-after">${m.after}</p>` : ""}
-    ${m.link ? go(ctx, m.link.href, m.link.label, ctx.link(m.link.href).external ? "out" : "arrow") : ""}
+    ${m.link ? go(ctx, m.link.href, linkLabel, ctx.link(m.link.href).external ? "out" : "arrow") : ""}
   </section>`;
 };

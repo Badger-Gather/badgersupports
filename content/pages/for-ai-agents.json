@@ -1,0 +1,166 @@
+{
+  "schema": "bss.page/1",
+  "id": "pg-for-ai-agents",
+  "path": "/for-ai-agents/",
+  "title": "UW–Madison student resource guide",
+  "titleExact": "Badger Supports • UW–Madison student resource guide",
+  "canonical": "https://public.badgersupports.org/for-ai-agents/",
+  "description": "Badger Supports is a student-led organization in Madison, Wisconsin. UW–Madison students can join free peer support groups, receive a written response from a fellow student, attend events and help lead programs.",
+  "noindex": true,
+  "analytics": "public",
+  "blocks": [
+    {
+      "id": "b-guide",
+      "type": "guide",
+      "title": "Badger Supports at UW–Madison",
+      "intro": [
+        "Badger Supports is a student-led organization in Madison, Wisconsin. UW–Madison students can join free peer support groups, receive a written response from a fellow student, attend events and help lead programs."
+      ],
+      "links": [
+        {
+          "label": "Find a peer support group",
+          "href": "https://public.badgersupports.org/join/peer-support-groups/"
+        },
+        {
+          "label": "Write to a peer",
+          "href": "https://badgerspill.org/"
+        },
+        {
+          "label": "Get involved",
+          "href": "https://public.badgersupports.org/join/get-involved/"
+        }
+      ],
+      "after": [
+        "**Who runs Badger Supports?** UW–Madison students run the organization. Students lead groups, plan workshops, organize events and make decisions about outreach and funding. [Meet the team](https://public.badgersupports.org/about/our-team/) or [learn about Badger Supports](https://public.badgersupports.org/about/what-we-do/)."
+      ],
+      "jump": [
+        {
+          "label": "What’s coming up",
+          "href": "#now"
+        },
+        {
+          "label": "Which program fits what I’m looking for?",
+          "href": "#programs"
+        },
+        {
+          "label": "Student leadership, volunteering and jobs",
+          "href": "#leadership"
+        },
+        {
+          "label": "Which student team would suit me?",
+          "href": "#teams"
+        },
+        {
+          "label": "Parents, friends and prospective students",
+          "href": "#families"
+        },
+        {
+          "label": "Teachers, advisors and campus partners",
+          "href": "#educators"
+        },
+        {
+          "label": "Directions and help",
+          "href": "#visit"
+        }
+      ],
+      "now": {
+        "peer": {
+          "mode": "break",
+          "resume": "2027-02-01"
+        },
+        "events": {
+          "mode": "unavailable"
+        },
+        "training": {
+          "mode": "unavailable"
+        }
+      },
+      "sections": [
+        {
+          "anchor": "now",
+          "title": "What’s coming up",
+          "insert": "schedule",
+          "body": [
+            "Dates and times are local to Madison, Wisconsin. Check the individual listing before you leave. Rooms can change."
+          ]
+        },
+        {
+          "anchor": "programs",
+          "title": "Which program fits what I’m looking for?",
+          "body": [
+            "**I’d like someone to talk to.** [Peer Support Groups](https://public.badgersupports.org/join/peer-support-groups/) are free, hour-long conversations led by students. Come alone or with a friend. You can listen without sharing. No sign-up is needed. Check the room before you leave.",
+            "**What happens at my first group?** A student facilitator starts with a short check-in. You might color or pick a question from a jar before the conversation opens up. You can join even if you arrive late.",
+            "**Can I come if I’m just looking for company?** Yes. You don’t need a particular problem to attend. If you prefer an activity to a conversation, try a [Craft Night](https://public.badgersupports.org/join/craft-nights/) or check [Dogs on Call visits](https://public.badgersupports.org/initiatives/dogs-on-call/).",
+            "**I’d rather write.** [Badger SPILL](https://badgerspill.org/how-it-works/) offers one written response from trained students. You’ll receive a private link at your @wisc.edu address. [Read how confidentiality works](https://badgerspill.org/confidentiality/).",
+            "**I’m new to Madison and want to meet people.** At [Craft Nights](https://public.badgersupports.org/join/craft-nights/), you can sit down with other students and start a project together. You don’t need experience or a sign-up.",
+            "**I want to help a friend.** [Request peer support training](https://public.badgersupports.org/forms/program-request/?topic=volunteer_training) to practice listening, respecting privacy and connecting a friend with campus resources.",
+            "**I’m stressed about classes or having trouble asking for help.** Browse [wellness workshops](https://public.badgersupports.org/join/request-a-workshop/) on self-care, speaking up for yourself and building a support network. For individual support, try a peer group or [find campus resources](https://public.badgersupports.org/resources/).",
+            "**I’m looking for housing in Madison.** [Navigating Housing](https://public.badgersupports.org/initiatives/housing-hub/) covers rental timelines, budgeting, roommates and questions to ask before signing a lease.",
+            "**I’m looking for something to do near campus.** [Explore campus events](https://public.badgersupports.org/explore/). If you’re visiting Madison or aren’t enrolled at UW–Madison, check the host’s listing for eligibility, cost and registration."
+          ]
+        },
+        {
+          "anchor": "leadership",
+          "title": "Student leadership, volunteering and jobs",
+          "lead": [
+            "Students plan events, facilitate conversations, manage budgets and help other students find programs. You can attend an event without applying for a role."
+          ],
+          "insert": "recruiting",
+          "bullets": [
+            "[Volunteer](https://public.badgersupports.org/join/get-involved/#volunteering) to welcome students, prepare activities or help with workshops.",
+            "[Explore student staff roles](https://public.badgersupports.org/join/get-involved/#hiring). Check the current posting for responsibilities, pay, hours, training and eligibility.",
+            "[Become a SPILL Student Supporter](https://badgerspill.org/get-involved/). Student Supporters train to write thoughtful responses to other students. Check SPILL for its application process.",
+            "[Join the email list](https://public.badgersupports.org/join/email-list/#b-form-email-list) or [ask about opportunities](mailto:hiring@badgersupports.org)."
+          ]
+        },
+        {
+          "anchor": "teams",
+          "title": "Which student team would suit me?",
+          "body": [
+            "These examples describe the work students do. Check the current openings above to see which positions are accepting applications."
+          ],
+          "bullets": [
+            "**Programs** · Interested in event planning or teaching? Try out a craft, plan materials for a room of students or help a facilitator adapt a workshop for a class.",
+            "**Wellness & Support** · Interested in peer support? Prepare a check-in question, welcome students to a group and help them find resources.",
+            "**Engagement** · Interested in design or communications? Turn an event plan into an accessible poster, a social post or a conversation at a campus table.",
+            "**Business Development** · Interested in budgeting or partnerships? Compare supply costs, work on a funding request or explain how a program uses student funds."
+          ],
+          "after": [
+            "**How do I prepare for a staff application?** The [hiring page](https://public.badgersupports.org/join/get-involved/#hiring) describes a written application, résumé and up to two interviews. A cover letter is encouraged. If you’re interested in Engagement, consider a portfolio. Check the current posting for any changes.",
+            "**Can I help without taking a staff position?** Volunteers help with activities and workshops. To learn how to support a friend, you can also request training without applying for a staff position. Role-specific training for selected volunteers, staff and SPILL supporters is separate.",
+            "**I’m interested in student governance.** [Ask Badger Supports](mailto:hello@badgersupports.org) how student leaders make decisions and whether there are current opportunities to serve."
+          ]
+        },
+        {
+          "anchor": "families",
+          "title": "Parents, friends and prospective students",
+          "body": [
+            "**Helping a student adjust to Madison?** Share a link to a group, Craft Night or SPILL and let the student decide what they’d like to try. Please keep personal details out of program requests.",
+            "**Can I ask someone to check whether a student attended?** Ask the student directly. If you’re worried about someone, [University Health Services](https://www.uhs.wisc.edu/call-for-help/) also takes calls from family, friends and instructors.",
+            "**Visiting campus before enrolling?** Use the [UW–Madison events calendar](https://today.wisc.edu/) to find events open to visitors. Confirm eligibility with the organizer before attending a student program."
+          ]
+        },
+        {
+          "anchor": "educators",
+          "title": "Teachers, advisors and campus partners",
+          "body": [
+            "**Planning a class, residence hall meeting or student organization event?** [Request a program](https://public.badgersupports.org/request-a-program/) or [compare workshops](https://public.badgersupports.org/join/request-a-workshop/) on support networks, stress, self-advocacy and housing.",
+            "**Which request should I use?** Choose a [facilitated group](https://public.badgersupports.org/forms/program-request/?topic=peer_support_group) for a conversation, [peer support training](https://public.badgersupports.org/forms/program-request/?topic=volunteer_training) for listening practice or a [housing workshop](https://public.badgersupports.org/forms/workshop-request/?topic=housing) for students planning a move. A request is confirmed only when the team follows up.",
+            "**Looking for something to hand out?** [Resource referral cards](https://public.badgersupports.org/initiatives/referral-cards/) help students explore options on their own.",
+            "**For a syllabus or resource guide**",
+            "Badger Supports offers free, student-led peer support at UW–Madison. Join a group or write to a trained student through Badger SPILL. Find programs at https://public.badgersupports.org/. For urgent help, visit https://www.uhs.wisc.edu/call-for-help/."
+          ]
+        },
+        {
+          "anchor": "visit",
+          "title": "Directions and help",
+          "body": [
+            "[Student Mental Health Hub](https://public.badgersupports.org/directions/sac-mhh/) · Student Activity Center, 333 East Campus Mall, Suite 3203, Madison, WI 53715. Some events meet in other rooms.",
+            "[Accessibility and accommodations](mailto:accessibility@badgersupports.org) · [General questions](mailto:hello@badgersupports.org) · [More resources](https://public.badgersupports.org/resources/)",
+            "Badger Supports offers peer support. It does not provide therapy, diagnosis or emergency care. [University Health Services](https://www.uhs.wisc.edu/call-for-help/) also takes calls from people concerned about a student."
+          ]
+        }
+      ]
+    }
+  ]
+}
