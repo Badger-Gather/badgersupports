@@ -841,7 +841,7 @@ function enhance(form, { started = false } = {}) {
     } catch {
       unanswered = submitted;
       sayStatus(t("form.status.network"), true);
-      sending = false; unlock(); if (!closed) submit.disabled = false;
+      sending = false; if (!closed) submit.disabled = false; unlock();
       return;
     } finally { limit.clear(); }
     sending = false;
