@@ -685,10 +685,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1406 keys. Keys are permanent. Required text cannot be published empty; a
+1407 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (60)
+### Every page (61)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -741,6 +741,7 @@ the site adds the markup.
 | `a11y.statusSession` | Choices are not being saved in this browser. | The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `popup.label` | Notice | A page pop-up's name, read by screen readers. |  |
+| `spill.noteLabel` | Crisis help | The Badger SPILL band's note fold, when the section carries no label of its own. |  |
 | `popup.close` | Close | A page pop-up: the button that closes it. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team’s real inbox. | Second sentence of the prototype strip. | optional |
