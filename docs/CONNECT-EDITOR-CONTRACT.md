@@ -685,7 +685,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1407 keys. Keys are permanent. Required text cannot be published empty; a
+1408 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (61)
@@ -911,7 +911,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (150)
+### Forms (151)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -946,7 +946,7 @@ the site adds the markup.
 | `form.done.ref` | Your reference is {{ref}} | After sending. {{ref}} is the submission's reference. | `{{ref}}` |
 | `form.done.saveCopy` | Save or print a copy | The button on the confirmation panel that prints or saves the reference and the answers sent. |  |
 | `form.done.yourAnswers` | What you sent | Heading above the person's own answers on the confirmation panel. |  |
-| `form.draft.note` | Answers are saved on this device as you type. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
+| `form.draft.note` | Drafts are saved in this browser as you type. A draft older than 7 days from when you first saved it is cleared when you return. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
 | `form.draft.clear` | Clear saved answers | The applications, the button beside the draft note: it removes the saved answers and empties the form. |  |
 | `form.draft.cleared` | Saved answers cleared. | The applications, the form's status line after Clear saved answers is pressed. |  |
 | `form.draft.clearFailed` | Your saved answers couldn't be removed from this device. | The applications, the form's status line when Clear saved answers could not remove the stored answers. |  |
@@ -1014,6 +1014,7 @@ the site adds the markup.
 | `form.upload.alternativeContact` | Contact the Team | Email action for an alternate PDF form submission route. |  |
 | `form.window.opensAt` | Opens: | Editable form settings and intake window information. |  |
 | `form.window.closesAt` | Closes: | Editable form settings and intake window information. |  |
+| `form.window.closedAt` | Closed: | The form page's intake window line, when the closing time has passed and the form is shown closed. |  |
 | `form.window.deadline` | Deadline: | Editable form settings and intake window information. |  |
 | `form.window.priority` | Priority Deadline: | Editable form settings and intake window information. |  |
 | `form.window.zone` | Central Time | Editable form settings and intake window information. |  |
