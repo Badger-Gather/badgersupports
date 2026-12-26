@@ -13,7 +13,7 @@ test("reduceMotion reads the a11y-motion class as well as the OS query", () => {
 });
 
 test("the OS query change still stops every staged logo", () => {
-  assert.match(src, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.addEventListener\("change", \(e\) => \{ if \(e\.matches\) stopAllStages\(\); \}\)/);
+  assert.match(src, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.addEventListener\("change", \(e\) => \{\s*if \(!e\.matches\) return;\s*stopAllStages\(\);\s*\}\)/);
   assert.match(src, /const stopAllStages = \(\) =>/);
 });
 
