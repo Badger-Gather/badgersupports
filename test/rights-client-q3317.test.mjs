@@ -16,7 +16,7 @@ test("Q-3317: the email shape is validated before the start call, with the serve
   assert.ok(literal, "the client carries the address shape");
   const re = eval(literal[1]);
   assert.equal(re.test("avery@example.org"), true);
-  assert.equal(re.test("avery.new+tag@mail.example.org"), true);
+  assert.equal(re.test("avery.new+tag@mail.wisc.edu"), true);
   assert.equal(re.test(""), false, "an empty address is unshaped");
   assert.equal(re.test("not-an-address"), false);
   assert.equal(re.test("avery@example"), false, "a domain with no dot is unshaped");
