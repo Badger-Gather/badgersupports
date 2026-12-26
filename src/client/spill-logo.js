@@ -64,7 +64,10 @@ const stopAllStages = () => {
     if (stage.getAnimations) for (const a of stage.getAnimations({ subtree: true })) a.cancel();
   }
 };
-matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => { if (e.matches) stopAllStages(); });
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
+  if (!e.matches) return;
+  stopAllStages();
+});
 /* The panel setting can change mid-move without any media-query event: watch the root's
    class for a11y-motion arriving and stop every staged logo the same way (Q-3353). */
 new MutationObserver(() => { if (document.documentElement.classList.contains("a11y-motion")) stopAllStages(); })
