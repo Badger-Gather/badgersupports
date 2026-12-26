@@ -104,6 +104,25 @@ test("an unavailable feed prints the error line, not an empty list", () => {
   assert.ok(!out.includes("guide-row"));
 });
 
+test("the evening question: today's public event is named, yesterday's and a cancelled one are not, and an empty feed says so", () => {
+  const out = String(renderBlock(guideBlock({ now: feedNow }), feedCtx({
+    dated: [
+      dated({ id: "ev-evening", title: "Zqx Evening Lantern Social", date: "2026-12-26", start: "18:00", end: "20:00" }),
+      dated({ id: "ev-yesterday", title: "Zqx Yesterday Lantern Social", date: "2026-12-25", start: "18:00", end: "20:00" }),
+      dated({ id: "ev-evening-cancelled", title: "Zqx Cancelled Evening Social", date: "2026-12-26", start: "19:00", end: "21:00", status: "cancelled" }),
+    ],
+  })));
+  const eventsAt = out.indexOf("Events and workshops");
+  assert.ok(out.indexOf("Zqx Evening Lantern Social") > eventsAt, "this evening's public event is named under Events and workshops");
+  assert.ok(out.includes("December 26, 2026"), "the row carries the full date");
+  assert.ok(out.includes("Caucus Room, Student Activity Center 333"), "the row carries the record's room");
+  assert.ok(!out.includes("Zqx Yesterday"), "a past event is not offered as upcoming");
+  assert.ok(!out.includes("Zqx Cancelled Evening"), "a cancelled evening event is not offered");
+  const empty = String(renderBlock(guideBlock({ now: feedNow }), feedCtx({ dated: [], recurring: [] })));
+  assert.ok(empty.includes("No upcoming public events are listed."), "a loaded feed with nothing upcoming prints the no-listings line, not the unavailable line");
+  assert.ok(!empty.includes("We couldn’t load the schedule."), "a loaded feed never prints the unavailable line");
+});
+
 test("recruiting statuses are independent and follow the forms' own windows", () => {
   const block = { id: "b-guide", type: "guide", title: "T", intro: ["x"], sections: [{ anchor: "leadership", title: "Student leadership, volunteering and jobs", insert: "recruiting" }] };
   const defs = { "volunteer-application": readJson("content/forms/volunteer-application.json"), "staff-application": readJson("content/forms/staff-application.json") };
