@@ -580,10 +580,10 @@ export function redirectsFile(routes, pages, built) {
   /* The two section roots build no page of their own: /join/ and /about/ land on the
    * landing page the navigation itself leads with for each section — Get Involved for
    * Join (also the header action's target) and What We Do for About, each the first
-   * child in its nav group. Both slash forms are written, as a typed address may
-   * carry either. */
-  if (built.has("/join/get-involved/")) lines.push("/join  /join/get-involved/  301", "/join/  /join/get-involved/  301");
-  if (built.has("/about/what-we-do/")) lines.push("/about  /about/what-we-do/  301", "/about/  /about/what-we-do/  301");
+   * child in its nav group. One line each: both matchers (Netlify's and the page
+   * function's) take a line's address with or without its final slash. */
+  if (built.has("/join/get-involved/")) lines.push("/join  /join/get-involved/  301");
+  if (built.has("/about/what-we-do/")) lines.push("/about  /about/what-we-do/  301");
   // Last, so a person's own old address (an alias above) wins over the catch-all for their group.
   if (built.has(TEAM_PATH)) lines.push(...teamRedirects());
   return { text: lines.join("\n") + "\n", waiting };
