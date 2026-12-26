@@ -57,12 +57,13 @@
 .ribbon-pink-blue { --ribbon-fill: var(--ribbon-pink); --ribbon-second: var(--ribbon-light-blue); }
 .ribbon-silver { --ribbon-fill: var(--ribbon-silver); }
 .ribbon-gray { --ribbon-fill: var(--ribbon-gray); }
-/* White artwork is white in both themes: the fill is a fixed white, never the
+/* White artwork is white in both themes: the fill is --cream, the fixed white
+   (tokens.css defines it once and html.a11y-dark never overrides it), never the
    surface token (--paper is a dark warm grey under html.a11y-dark), and the two
    light shade bands mix against that same fixed white instead of --paper. */
-.ribbon-white { --ribbon-fill: #FFFFFF; }
-.ribbon-white .ribbon-a3, .ribbon-white .ribbon-b3 { fill: color-mix(in srgb, var(--ribbon-fill) 88%, #FFFFFF); stroke: color-mix(in srgb, var(--ribbon-fill) 88%, #FFFFFF); }
-.ribbon-white .ribbon-a4, .ribbon-white .ribbon-b4 { fill: color-mix(in srgb, var(--ribbon-fill) 66%, #FFFFFF); stroke: color-mix(in srgb, var(--ribbon-fill) 66%, #FFFFFF); }
+.ribbon-white { --ribbon-fill: var(--cream); }
+.ribbon-white .ribbon-a3, .ribbon-white .ribbon-b3 { fill: color-mix(in srgb, var(--ribbon-fill) 88%, var(--cream)); stroke: color-mix(in srgb, var(--ribbon-fill) 88%, var(--cream)); }
+.ribbon-white .ribbon-a4, .ribbon-white .ribbon-b4 { fill: color-mix(in srgb, var(--ribbon-fill) 66%, var(--cream)); stroke: color-mix(in srgb, var(--ribbon-fill) 66%, var(--cream)); }
 .ribbon-black { --ribbon-fill: var(--ribbon-black-solid); }
 .ribbon-parkinsons { --ribbon-fill: var(--ribbon-blue); --ribbon-second: var(--paper); }
 .ribbon-pattern-ground { fill: var(--paper); }
