@@ -446,7 +446,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   position: absolute; top: var(--s2); right: var(--s2); z-index: 2;
   width: 44px; height: 44px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: none; color: #FFFFFF; cursor: pointer;
+  border: 0; border-radius: 50%; background: none; color: var(--cream); cursor: pointer;
 }
 .signin-pop-close-ic { width: 1.2rem; height: 1.2rem; }
 /* the wave's top margin matches the band's top padding, so the lockup sits centred in the
