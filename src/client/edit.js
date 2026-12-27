@@ -399,6 +399,10 @@ function open(entry, from) {
     const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
     keep.addEventListener("click", () => { d.status.textContent = ""; d.value.focus(); });
     drop.addEventListener("click", () => showEntry(entry, from));
+    /* The prompt stands in the field view: from Section Settings or Earlier
+       Versions every field part is hidden, so the field is restored first or
+       the prompt and its buttons stay hidden and the editor is trapped. */
+    showField();
     d.status.replaceChildren(t("edit.discard.ask"), " ", keep, " ", drop);
     keep.focus();
     return;
@@ -483,6 +487,13 @@ function showEntry(entry, from) {
   }
   historyAsked++;
   d.versions.replaceChildren();
+  /* The status line, the action row and the original line take their baseline
+     explicitly, as the other parts do above: a secondary view hides every
+     field part, and a hidden state carried into the baseline would open the
+     next field with its status and save controls hidden. */
+  d.status.hidden = false;
+  d.actions.hidden = false;
+  d.original.hidden = false;
   /* The box always opens on its field: the settings (Q-1434) and versions (Q-1435) views are put away, and
      each field part's own hidden state — set above, line by line — is remembered so
      showSettings/showField can hide and restore the parts without re-deciding them. */
@@ -960,6 +971,10 @@ async function noteClick(e) {
     pos,
     fingerprint: await fingerprintOf(elm),
   };
+  /* The mode is rechecked after the wait: if Notes were turned off or edit
+     mode left while the fingerprint was worked out, notesOff() has already
+     cleared the pins and the dialog, and this click must not add either back. */
+  if (!notesOn || !editing) return;
   const pin = el("button", { type: "button", className: "note-pin", textContent: String(prospectiveNumber(draft)) });
   pin.style.zIndex = String(prospectiveNumber(draft));
   pinLayer.append(pin);
@@ -1454,6 +1469,9 @@ function build() {
      keep editing, or discard. A save closes freely — save() sets okClose first. */
   const editDirty = () => !!opened && ui.dialog.value.value !== opened.initial;
   const askEditDiscard = () => {
+    /* The prompt stands in the field view, as in open()'s switch guard: from a
+       secondary view the status line is hidden with every other field part. */
+    showField();
     const keep = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.keep") });
     const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
     keep.addEventListener("click", () => { status.textContent = ""; ui.dialog.value.focus(); });
