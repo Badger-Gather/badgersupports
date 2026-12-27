@@ -98,11 +98,18 @@ export function ingestPayload(sub, def) {
 /* Take up to `limit` due rows of one kind for this worker: one statement, skipping rows another worker holds
    (FOR UPDATE SKIP LOCKED) or claimed in the last CLAIM_SECONDS. force takes failed rows before their wait is
    over, and stuck rows at all (Try again is a person deciding to try once more); forms limits it to those
-   form keys. Returns the rows with their submissions. */
+   form keys. Returns the rows with their submissions.
+   The claim itself counts the attempt (attempts = attempts + 1): a delivery is started the
+   moment a worker takes the row, not when its outcome is recorded, so a worker that stops
+   mid-send leaves a row whose attempts say a copy may have left — a rights deletion reads
+   exactly that as an unknown outcome. failed() therefore keeps the count its claim made,
+   and sent() clears it: attempts counts the starts since the last recorded outcome. A row
+   a run claimed but never started (its budget ran out first) is released at the end of
+   the run with its count put back, so only a start that was never resolved stays counted. */
 async function claim(kind, { limit, force = false, forms = null }) {
   const token = crypto.randomBytes(12).toString("base64url");
   const ids = await many(
-    `UPDATE outbox SET claim_until = now() + ($5::int * interval '1 second'), claim_token = $4
+    `UPDATE outbox SET claim_until = now() + ($5::int * interval '1 second'), claim_token = $4, attempts = attempts + 1
       WHERE id IN (
         SELECT o.id FROM outbox o JOIN submissions s ON s.id = o.submission_id
          WHERE o.kind = $1 AND (o.state IN ('pending', 'failed') OR ($2::boolean AND o.state = 'stuck')) AND ($2::boolean OR o.next_at <= now())
@@ -121,7 +128,7 @@ async function claim(kind, { limit, force = false, forms = null }) {
 /* A row done, or failed and waiting longer; only while this worker still holds it. */
 async function sent(row, token, detail, files = []) {
   return tx(async t => {
-    const held = await t.one("UPDATE outbox SET state = 'sent', sent_at = now(), last_error = NULL, claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2 RETURNING id", [row.outbox_id, token]);
+    const held = await t.one("UPDATE outbox SET state = 'sent', sent_at = now(), attempts = 0, last_error = NULL, claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2 RETURNING id", [row.outbox_id, token]);
     if (!held) return false;
     if (files.length) await t.query("UPDATE uploads SET delivered_at = coalesce(delivered_at, now()) WHERE submission_id = $1 AND file_id = ANY($2::text[])", [row.id, files]);
     await t.query("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'system', 'delivered', $2::jsonb)", [row.id, JSON.stringify(detail)]);
@@ -129,11 +136,13 @@ async function sent(row, token, detail, files = []) {
   });
 }
 /* A row failed: it waits longer and tries again — unless this failure reaches MAX_ATTEMPTS, when the
-   row parks in 'stuck' in the same statement that counts the attempt, and only a forced run claims
-   it again. The last error is kept either way, so the staff page can say why it stopped. */
+   row parks in 'stuck', and only a forced run claims it again. The attempt was already counted by
+   the claim that started it (claim, above), so this statement keeps the count and reads the
+   ceiling and the wait off it. The last error is kept either way, so the staff page can say why
+   it stopped. */
 async function failed(row, token, e) {
-  const wait = Math.min(2 ** (row.attempts + 1), MAX_WAIT_MINUTES);
-  await q(`UPDATE outbox SET state = CASE WHEN attempts + 1 >= $5 THEN 'stuck' ELSE 'failed' END, attempts = attempts + 1, last_error = $3, claim_until = NULL, claim_token = NULL,
+  const wait = Math.min(2 ** row.attempts, MAX_WAIT_MINUTES);
+  await q(`UPDATE outbox SET state = CASE WHEN attempts >= $5 THEN 'stuck' ELSE 'failed' END, last_error = $3, claim_until = NULL, claim_token = NULL,
            next_at = now() + ($4::int * interval '1 minute') WHERE id = $1 AND claim_token = $2`,
     [row.outbox_id, token, String(e?.code || "send.failed").slice(0, 60), wait, MAX_ATTEMPTS]);
 }
@@ -166,7 +175,7 @@ async function ingest(cfg, opts) {
   }
   // Work not started within this invocation's budget remains due for the next run. With no
   // rows claimed there is nothing to release, and the statement is not run at all.
-  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL, attempts = greatest(attempts - 1, 0) WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad };
 }
 
@@ -203,7 +212,7 @@ async function receipts(cfg, opts) {
      rows and makes them claimable by the next run at once, not after
      CLAIM_SECONDS. With no rows claimed there is nothing to release, and the
      statement is not run at all. */
-  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL, attempts = greatest(attempts - 1, 0) WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
@@ -227,7 +236,7 @@ async function notifies(cfg, opts) {
   }
   /* Rows the deadline cut off release this run's claims on the way out, as the
      ingest and receipt loops do, so the next run can claim them at once. */
-  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL, attempts = greatest(attempts - 1, 0) WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
