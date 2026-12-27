@@ -20,6 +20,16 @@ npm run check     # the gates in order, ending in a one-line verdict
 
 A gate's result is its printed line, not its exit code. Read the output.
 
+**Recreating a persisted local database (PGlite 0.6).** The dev server and the tests run on
+PGlite; a developer who sets `LOCAL_DB_DIR` keeps a database on disk between runs. PGlite 0.6
+bundles PostgreSQL 19, and it cannot open a directory written by the PostgreSQL 18 engine in
+0.5 — the server refuses to start and leaves the directory untouched. To recreate it: stop
+the dev server, move the `LOCAL_DB_DIR` folder aside (keep the moved copy — it is the only
+copy of that local data, and putting it back is the rollback), then start the dev server
+again. A fresh database is created at the same path and every migration runs on boot. Local
+data that must survive has to be exported with the old version before the upgrade and
+imported into the fresh database after it; nothing carries over by itself.
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/trail-dark.svg"><img alt="" src="assets/trail-light.svg" width="100%"></picture>
 
 ## What is in the repo

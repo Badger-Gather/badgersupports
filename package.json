@@ -30,7 +30,7 @@
     "scan:semgrep": "semgrep scan --config p/default --config .semgrep/rules.yml --metrics=off ."
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.8",
+    "@electric-sql/pglite": "0.6.3",
     "acorn": "8.19.2",
     "axe-core": "4.14.1",
     "clean-css": "5.3.3",
