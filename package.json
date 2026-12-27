@@ -42,8 +42,8 @@
     "terser": "5.51.3"
   },
   "dependencies": {
-    "@netlify/blobs": "11.1.4",
-    "@netlify/database": "2.0.1",
+    "@netlify/blobs": "11.1.13",
+    "@netlify/database": "2.0.4",
     "@netlify/functions": "6.0.2"
   }
 }
