@@ -38,6 +38,15 @@ test("Q-3349: the published document's words are indexed in place of the stored 
   assert.ok(!e.text.includes("zebrafish"), "the stored copy is not indexed beside the published document");
 });
 
+test("Q-3349: a published document with blank or missing words still stands in for the stored copy", () => {
+  for (const words of ["", "   ", undefined, 42]) {
+    const legal = { "privacy-policy": { id: "privacy-policy", version: 4, publishedAt: "2026-12-02", words } };
+    const out = searchIndex(content([legalPage()], legal), { today: "2026-12-27" });
+    const e = entryFor(out, "/operations/privacy-policy/");
+    assert.ok(!e.text.includes("zebrafish"), `with a published document (words: ${JSON.stringify(words)}), the stored copy is not indexed — the page does not display it`);
+  }
+});
+
 test("Q-3349: a legal block with nothing to draw adds no words", () => {
   const page = legalPage({ fallback: "" });
   const out = searchIndex(content([page], {}), { today: "2026-12-27" });
