@@ -564,6 +564,20 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | `title` | one line of text |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) | **required** |
 
+### Guide page — `guide`
+
+Reads: `events`, `forms` · analytics: `page` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `intro` | one or more paragraphs | **required** |
+| `links` | several links, in order |  |
+| `after` | one or more paragraphs |  |
+| `jump` | several links, in order |  |
+| `now` | the resolved state of each schedule category on the guide: feed (read the published projection), break with its restart date, or unavailable |  |
+| `sections` | the guide's sections, each with its anchor, its heading, its paragraphs and bullets in the copy's marks, and an optional insert (schedule or recruiting) drawn from current records | **required** |
+
 ## Icons
 
 Wherever a field takes an icon, it is one of these, each with its own small move when its link is pointed at or
