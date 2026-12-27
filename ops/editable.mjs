@@ -38,7 +38,7 @@ import { finish } from "./finish.mjs";
 const here = (() => { const p = url.fileURLToPath(import.meta.url); try { return fs.realpathSync(p); } catch { return p; } })();
 const ROOT = path.resolve(path.dirname(here), "..");
 const WORD = /[A-Za-z]{2,}/;
-const A11Y_ATTRS = /\b(aria-label|aria-description|alt|title|placeholder)="([^"]*)"/g;
+const A11Y_ATTRS = /\b(aria-label|aria-description|alt|title|placeholder)=(?:\"([^\"]*)\"|'([^']*)')/g;
 
 function walk(dir, ext) {
   const out = [];
@@ -109,8 +109,9 @@ function templateProblems(file, src) {
   const out = [];
   for (const tpl of htmlTemplates(src)) {
     for (const m of tpl.matchAll(A11Y_ATTRS)) {
-      const v = m[2].replace(/\u0001/g, "");
-      if (WORD.test(v)) out.push(`${file}: ${m[1]}="${m[2].replace(/\u0001/g, "${…}")}"`);
+      const raw = m[2] ?? m[3] ?? "";
+      const v = raw.replace(/\u0001/g, "");
+      if (WORD.test(v)) out.push(`${file}: ${m[1]}="${raw.replace(/\u0001/g, "${…}")}"`);
     }
     const text = tpl.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "\u0002");
     for (const seg of text.split("\u0002")) {

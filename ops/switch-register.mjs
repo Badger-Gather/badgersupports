@@ -46,7 +46,11 @@ export function switchRegisterProblems(root = ROOT) {
   if (!fs.existsSync(file)) return ["docs/FEATURE-SWITCHES.md does not exist"];
   const today = new Date().toISOString().slice(0, 10);
   const rows = [];
-  const lines = fs.readFileSync(file, "utf8").split("\n");
+  /* A path that exists but cannot be read (a directory, an unreadable file) is a
+     named problem, not a throw out of this report-only function. */
+  let lines;
+  try { lines = fs.readFileSync(file, "utf8").split("\n"); }
+  catch (e) { return [`docs/FEATURE-SWITCHES.md cannot be read (${e.message})`]; }
   for (const [i, line] of lines.entries()) {
     const t = line.trim();
     if (!t.startsWith("|")) continue;
