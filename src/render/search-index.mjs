@@ -59,8 +59,12 @@ export function searchIndex(content, { today } = {}) {
         if (p) rest.push(p.name || "", p.title || "", p.role || "", ...(p.bio || []));
       }
       if (b.type === "legal") {
+        /* The choice is the renderer's: a published document stands in for the stored
+           copy by existing, not by having words — a document published blank draws
+           blank, and the stored copy is not shown beside it, so it is not indexed
+           either. Only with no document at all does the stored copy stand in. */
         const doc = content.legal?.[b.doc];
-        const words = typeof doc?.words === "string" && doc.words.trim() ? doc.words : (typeof b.fallback === "string" ? b.fallback : "");
+        const words = doc ? (typeof doc.words === "string" ? doc.words : "") : (typeof b.fallback === "string" ? b.fallback : "");
         if (words.trim()) rest.push(words.replace(/^## /gm, ""));
       }
       /* One entry per question (WF89-63): addressed to the page plus the question's own
