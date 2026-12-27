@@ -98,18 +98,23 @@ if (form) {
       if (!kind) { fail([t("rights.error.kind")]); return; }
       const details = form.querySelector("#rights-details").value;
       const r = await send(fileButton, () => post("/api/rights/file", { kind, details })).catch(() => null);
-      /* The confirmation stands only with the reference the visitor is told to keep:
-         a 200 without one is not a filing anyone can point to. */
       if (r && r.status === 200 && r.body.ref) { showSent(r.body.ref); return; }
-      /* A filing whose answer was lost may still have landed: filing spent the
-         session in the same transaction that created the request, so a retry can
-         only be refused, and the visitor would never see the reference. Before
-         reporting failure, the session check is asked for the reference of the
-         request this session already filed, and the confirmation is recovered
-         from it. Only a session with no filing behind it reports the failure. */
-      const j = await checkSession().catch(() => ({}));
-      if (j.filedRef) { showSent(j.filedRef); return; }
-      fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]);
+      if (!r || r.status !== 200) {
+        /* A filing whose answer was lost may still have landed: filing spent the
+           session in the same transaction that created the request, so a retry can
+           only be refused, and the visitor would never see the reference. Before
+           reporting failure, the session check is asked for the reference of the
+           request this session already filed, and the confirmation is recovered
+           from it. Only a session with no filing behind it reports the failure. */
+        const j = await checkSession().catch(() => ({}));
+        if (j.filedRef) { showSent(j.filedRef); return; }
+        fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]);
+        return;
+      }
+      /* The confirmation stands only with the reference the visitor is told to keep:
+         a 200 without one is not a filing anyone can point to, so it fails like any
+         other failed filing instead of showing the sent state. */
+      if (!r.body.ref) { fail([t("rights.error.failed")]); return; }
     }
   });
   states.sent.querySelector("[data-rights-close]")?.addEventListener("click", () => window.close());
