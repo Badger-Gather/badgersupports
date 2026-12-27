@@ -425,6 +425,10 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     const file = input.files && input.files[0];
     onOk();
     id.value = "";
+    /* The name goes with the id: the review step reads the name from the
+       dataset, and a replaced or failed selection must not leave the
+       previous file's name standing for a file that will not be sent. */
+    delete box.dataset.fileName;
     /* A cleared selection settles as not-sent (Q-1404): a Send queued behind the
        upload this selection started is cancelled, not left armed for the next
        upload of any question to fire. */
@@ -470,6 +474,14 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
    takes this form's place and is enhanced the same way, keeping this form's key, so the next Send
    is still the same submission. An uploaded file that still has its question stays, and says so.
    The markup is the server's render of the text table (src/render/form.mjs), so it adds no word. */
+/* Seed the shown-error record from the errors the markup already shows, so
+   recheckField revisits those questions and their errors can clear as answers
+   are fixed. swapForm's replacement and a form's first enhancement share it. */
+function seedShownErrors(next) {
+  next._shownErrors = {};
+  for (const f of next.querySelectorAll(".field.has-error")) { if (f.dataset.q) next._shownErrors[f.dataset.q] = f.querySelector(".field-error")?.textContent || ""; }
+}
+
 function swapForm(form, markup) {
   const doc = new DOMParser().parseFromString(markup, "text/html");
   const next = doc.querySelector(`form[data-form="${form.dataset.form}"]`);
@@ -481,9 +493,7 @@ function swapForm(form, markup) {
     if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
   }
   form.replaceWith(next);
-  /* Seed the shown-error record from the errors the replacement markup already shows, so recheckField revisits those questions and their errors can clear as answers are fixed. */
-  next._shownErrors = {};
-  for (const f of next.querySelectorAll(".field.has-error")) { if (f.dataset.q) next._shownErrors[f.dataset.q] = f.querySelector(".field-error")?.textContent || ""; }
+  seedShownErrors(next);
   enhance(next, { started: true });
   next.querySelector("[data-error-summary]:not([hidden])")?.focus();
   return true;
@@ -562,6 +572,11 @@ function formDraft(form, def) {
   let held = false;
   let savedAt = null;
   let saveWarned = false;
+  /* The draft instance this tab holds: a token written with the record, so a
+     lifecycle drop (a successful send, a version mismatch) removes only the
+     draft this tab itself restored or wrote — never a newer draft another
+     tab saved in the same shared slot meanwhile. */
+  let instance = null;
   const show = () => { row.hidden = !held; };
 
   const controls = (name) => {
@@ -612,7 +627,8 @@ function formDraft(form, def) {
         const prev = store.read();
         savedAt = prev && !draftExpired(prev.savedAt) ? prev.savedAt : new Date().toISOString();
       }
-      held = store.write({ version: def.version, savedAt, answers });
+      if (!instance) instance = newKey();
+      held = store.write({ version: def.version, savedAt, answers, instance });
       if (!held && !saveWarned) {
         saveWarned = true;
         if (status) { status.textContent = t("form.draft.saveFailed"); status.classList.add("is-error"); }
@@ -627,9 +643,14 @@ function formDraft(form, def) {
   const restore = () => {
     const saved = store.read();
     if (!saved) return;
-    if (saved.version !== def.version) { store.drop(); return; }
+    /* A record carrying another tab's instance is that tab's draft: a version
+       mismatch against this tab's older questions leaves it in place for its
+       own tab, whose clear control can still reach it. An unowned record
+       (written before instances were kept) drops as it always has. */
+    if (saved.version !== def.version) { if (!saved.instance) store.drop(); return; }
     if (draftExpired(saved.savedAt)) { store.drop(); return; }
     if (!Object.keys(saved.answers).length) { store.drop(); return; }
+    if (saved.instance) instance = saved.instance;
     savedAt = saved.savedAt || null;
     eachName((name) => { if (Object.hasOwn(saved.answers, name)) put(name, saved.answers[name]); });
     held = true;
@@ -639,7 +660,10 @@ function formDraft(form, def) {
      removed, or — a store that refuses removal but accepts a write — replaced
      by an empty record a restore passes over. Anything else leaves the
      answers on the device, and the caller says so. */
-  const remove = () => {
+  const remove = (ownedOnly = false) => {
+    /* A lifecycle drop acts only on this tab's own instance: a record another
+       tab has written since is left standing, and the caller says so. */
+    if (ownedOnly) { const rec = store.read(); if (rec && rec.instance && rec.instance !== instance) return false; }
     if (store.drop()) { held = false; show(); return true; }
     if (store.write({ version: def.version, savedAt: savedAt || new Date().toISOString(), answers: {} })) { held = false; show(); return true; }
     return false;
@@ -659,7 +683,7 @@ function formDraft(form, def) {
       status.classList.toggle("is-error", !gone);
     }
   });
-  return { save, restore, drop: remove };
+  return { save, restore, drop: () => remove(true), forceDrop: () => remove(false) };
 }
 
 /* A rank already taken by one row is disabled in the question's other rows, so a duplicate
@@ -697,6 +721,7 @@ function enhance(form, { started = false } = {}) {
   }
   if (!idem.value) idem.value = newKey();
   form.noValidate = true;
+  seedShownErrors(form);
   /* A resource named by the address (?resource=<id>) is chosen on the page as it first loads, when
      the list holds it and nothing is chosen yet. A page redrawn after Send keeps what was sent. */
   if (!started) {
@@ -868,9 +893,25 @@ function enhance(form, { started = false } = {}) {
     sending = false;
     unlock();
     if (res.ok && body.ok) {
-      draft?.drop();
+      const draftGone = draft ? draft.drop() : true;
       announce("form_submit_success", { form: key });
+      /* The confirmation takes the form's place; its seat is noted first so
+         the draft warning below lands on the panel itself. */
+      const host = form.parentNode;
+      const seat = host ? [...host.children].indexOf(form) : -1;
       done(form, def, body.ref, submitted);
+      /* The send landed but the saved answers could not be removed from this
+         device: the confirmation says so and carries the draft's own clear
+         control, so the answers are never left behind without a warning and
+         a way to remove them. */
+      if (!draftGone && host && seat >= 0) {
+        const panel = host.children[seat];
+        const warn = Object.assign(document.createElement("p"), { className: "form-draft", textContent: t("form.draft.clearFailed") });
+        const clearBtn = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet", textContent: t("form.draft.clear") });
+        clearBtn.addEventListener("click", () => { if (draft.forceDrop()) warn.remove(); });
+        warn.append(" ", clearBtn);
+        panel?.append(warn);
+      }
       return;
     }
     /* A state check may have closed the form while this send was in flight: its
@@ -892,6 +933,10 @@ function enhance(form, { started = false } = {}) {
     if (body.error === "rate.limited") { sayStatus(t("form.status.rateLimited"), true); return; }
     sayStatus(t("form.status.serverError"), true);
   });
+  /* A preview's Send renders disabled so nothing can submit natively before
+     this point; with the submit handler installed it is enabled, and Enter-key
+     submission goes through the same handler. */
+  if (preview && submit) submit.disabled = false;
 }
 
 for (const form of document.querySelectorAll("form[data-form]")) enhance(form);

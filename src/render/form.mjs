@@ -199,9 +199,12 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   const stepNav = stepped ? html`<nav class="form-steps" data-step-nav hidden aria-label="${t("form.steps.label")}"><p class="step-now"><span class="step-now-count" data-step-now-count></span><span class="step-now-name" data-step-now-name></span></p><div class="step-progress" aria-hidden="true"><span data-step-progress></span></div><ol>${def.sections.map((s, i) => html`<li data-step-item="${s.id}"><button type="button" class="step-link" data-step-link="${s.id}"><span class="step-dot" aria-hidden="true">${i + 1}</span><span class="step-name sr-only">${s.title}</span></button></li>`)}<li data-step-item="__review"><button type="button" class="step-link" data-step-link="__review"><span class="step-dot" aria-hidden="true">${def.sections.length + 1}</span><span class="step-name sr-only">${t("form.review.title")}</span></button></li></ol></nav>` : "";
   const review = stepped ? html`<div class="form-review" data-review hidden>${inner === 3 ? html`<h3>${t("form.review.title")}</h3>` : html`<h2>${t("form.review.title")}</h2>`}<p>${t("form.review.intro")}</p><div data-review-list></div></div>` : "";
   // Server validation chooses applicable conditional questions with and without client scripting.
-  /* A preview form carries no method and no action (Q-3357): a native submission — no
-     JavaScript, or before the enhancement runs — then goes nowhere, instead of POSTing
-     answers to the real intake endpoint the render comment above promises it never reaches. */
+  /* A preview form carries no method and no action (Q-3357), and its Send control
+     starts disabled: a native submission — no JavaScript, or before the enhancement
+     runs — would otherwise be a GET to the page's own address and carry the typed
+     answers in its query string. enhance() enables Send once its submit handler is
+     installed, which also covers Enter-key submission, since implicit submission
+     goes through the same control. */
   return html`${alternate}<form${attrs({ class: needsUpload ? "bss-form has-uploads" : "bss-form", method: preview ? null : "post", novalidate: true, action: preview ? null : `/api/forms/${def.key}/submit`, "data-form": def.key, "data-version": def.version, "data-level": level > 1 ? String(level) : null, "data-preview": preview ? "" : null, "data-stepped": stepped ? "" : null })}>
   <input type="hidden" name="_form" value="${def.key}"><input type="hidden" name="_version" value="${def.version}"><input type="hidden" name="_key" value="${idemKey}" data-idem><input type="hidden" name="_nonce" value="${formNonce}">
   ${def.key === "recommendation-letter" && Object.hasOwn(submissionContext, "hiringCycleId") ? html`<input type="hidden" name="_cycle" value="${hiringContext(def.key, { _cycle: submissionContext.hiringCycleId }).hiringCycleId}">` : ""}
@@ -215,7 +218,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   ${stepNav}
   ${def.sections.map((s) => section(def, s, values, errors, t, ctx, inner))}
   ${review}
-  <div class="form-actions">${stepped ? html`<button type="button" class="btn btn--quiet" data-step-back hidden>${t("form.step.back")}</button><button type="button" class="btn" data-step-next hidden>${t("form.step.continue")}</button>` : ""}<p class="form-status" role="status" aria-live="polite" data-form-status></p><button type="submit" class="btn" data-submit>${def.submitLabel || t(SEND_KEYS[def.key] || "form.send")}</button></div>
+  <div class="form-actions">${stepped ? html`<button type="button" class="btn btn--quiet" data-step-back hidden>${t("form.step.back")}</button><button type="button" class="btn" data-step-next hidden>${t("form.step.continue")}</button>` : ""}<p class="form-status" role="status" aria-live="polite" data-form-status></p><button type="submit" class="btn" data-submit${preview ? " disabled" : ""}>${def.submitLabel || t(SEND_KEYS[def.key] || "form.send")}</button></div>
   ${def.after ? html`<div class="form-after">${prose(def.after, { level: inner, ctx })}</div>` : ""}
   ${jsonIsland(`form-def-${def.key}`, publicDefinition(def))}
 </form>`;
