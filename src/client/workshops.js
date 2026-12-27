@@ -39,12 +39,24 @@ for (const ws of document.querySelectorAll("[data-ws]")) {
     });
   });
   /* A hash naming a nested fragment target inside a panel (its heading or an activity)
-     opens that panel, not the first one (Q-3356). */
-  const hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
-  const target = hashId ? document.getElementById(hashId) : null;
-  const start = Math.max(0, panels.findIndex((p) => p.id === hashId || (target && p.contains(target))));
+     opens that panel, not the first one (Q-3356). A malformed fragment encoding
+     names nothing, as site.js reads it: the tabs still set up. */
+  const panelForHash = () => {
+    let hashId = "";
+    try { hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : ""; } catch { return -1; }
+    const target = hashId ? document.getElementById(hashId) : null;
+    return panels.findIndex((p) => p.id === hashId || (target && p.contains(target)));
+  };
   ws.classList.add("is-tabbed");
-  select(start, false);
+  select(Math.max(0, panelForHash()), false);
+  /* A fragment change after load selects the panel holding its target and
+     brings it into view, as the first load does. */
+  window.addEventListener("hashchange", () => {
+    const i = panelForHash();
+    if (i < 0) return;
+    select(i, false);
+    panels[i].scrollIntoView();
+  });
 }
 
 /* the network map: one circle open at a time */
