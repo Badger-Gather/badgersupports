@@ -397,7 +397,7 @@ test("Q-1395: the rights page script deadlines its calls, confirms only with a r
   assert.match(src, /body: JSON\.stringify\(body\), signal: limit\.signal/, "the posts run under the deadline");
   assert.match(src, /"\/api\/rights\/session", \{ headers: \{ accept: "application\/json" \}, signal: limit\.signal \}/, "the session read runs under the deadline");
   assert.match(src, /if \(!r\.body\.ref\) \{ fail\(\[t\("rights\.error\.failed"\)\]\); return; \}/, "no confirmation without a readable reference");
-  assert.match(src, /else if \(r && r\.status !== 0\) show\("expired"\)/, "an answered refusal is the expired state");
+  assert.match(src, /else if \(r && r\.status === 400 && r\.body\.error === "rights\.session"\) show\("expired"\)/, "only the exchange's own invalid-token refusal is the expired state; a temporary failure is retried, not called expired");
   assert.match(src, /const j = await r\.json\(\)\.catch\(\(\) => null\);\s*if \(j === null\) return \{ status: 0, body: \{\} \};/, "an unreadable body is a failed call, not an empty answer (P18-22)");
   assert.match(src, /state = "exchanging";\s*const r = await post\("\/api\/rights\/exchange"/, "the start controls cannot complete over a pending exchange (P18-52)");
   assert.match(src, /#t=\$\{match\[1\]\}/, "a network failure restores the token so a reload retries the exchange");
