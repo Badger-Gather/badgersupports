@@ -596,8 +596,23 @@ async function formSettings(req, [key], context, who) {
      them back. f.settings is the version this tab read, so a mismatch is the
      same conflict, found before anything is written anywhere. */
   if (body.version !== f.settings.version) throw new HttpError(409, "settings.conflict");
-  if (Object.keys(words).length) await saveStaffWords(key, words, who);
-  const saved = await saveFormSettings(key, body, who.sub);
+  const wordsSaved = Object.keys(words).length > 0;
+  if (wordsSaved) await saveStaffWords(key, words, who);
+  let saved;
+  try {
+    saved = await saveFormSettings(key, body, who.sub);
+  } catch (e) {
+    /* A conflict that lands only inside the settings save — a save by someone else
+     * during the awaited wording write above — arrives after the words have committed
+     * to Connect, where this save cannot take them back. The edit is partly landed:
+     * the form's cache tags are still cleared, so the cached pages stop serving the
+     * old words, and the reply names the conflict as words-saved, distinct from a
+     * conflict that refused everything, so the editor can say what actually happened. */
+    if (!wordsSaved || e?.code !== "settings.conflict") throw e;
+    let purgeError = null;
+    try { await clearTags(context, await formTags(key)); } catch (pe) { purgeError = pe.code || "purge.unavailable"; }
+    throw new HttpError(409, "settings.conflict", { wordsSaved: true, ...(purgeError ? { purgeError } : {}) });
+  }
   let purgeError = null;
   /* The delayed second clear, as in formSwitch (Q-3307). */
   try { await clearTags(context, await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }

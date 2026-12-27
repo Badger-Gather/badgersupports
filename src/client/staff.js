@@ -295,7 +295,7 @@ function formSettingsControl(f, connect, saved) {
       error.hidden = false;
       const code = r.body.error || "";
       const fieldKey = (FIELD_FOR[code] || []).find(k => inputs[k]);
-      error.textContent = t(code === "settings.conflict" ? "staff.formSettings.conflict" : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
+      error.textContent = t(code === "settings.conflict" ? (r.body.wordsSaved ? "staff.formSettings.conflictWordsSaved" : "staff.formSettings.conflict") : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
       reloadBox.hidden = code !== "settings.conflict";
       if (code === "settings.conflict") {
         const rb = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.formSettings.reload") });
