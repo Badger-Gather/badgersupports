@@ -224,7 +224,7 @@ export function definitionProblems(def) {
     "email-list": { email: ["email", true] },
   }[def.key];
   if (delivery) {
-    const qs = def.sections.filter((s) => s && typeof s === "object").flatMap((s) => (s.questions || []).filter((q) => q && typeof q === "object").map((q) => ({ q, section: s })));
+    const qs = def.sections.filter((s) => s && typeof s === "object").flatMap((s) => (Array.isArray(s.questions) ? s.questions : []).filter((q) => q && typeof q === "object").map((q) => ({ q, section: s })));
     for (const [id, [type, required]] of Object.entries(delivery)) {
       const row = qs.find(({ q }) => q.id === id);
       if (required && (!row || row.q.required !== true || row.q.showIf || row.section.showIf)) add("delivery-required", id);
@@ -296,12 +296,17 @@ function conditionProblems(cond, seen, at, add) {
 
 /* ------------------------------------------------------------------ branching */
 
+/* A condition's operand is compared in the cleaned answer's shape: clean() carries every
+   scalar answer as a string, so an operand written as a JSON number (equals: 2) is read as
+   its string form rather than never matching. The answer itself is read as an own property
+   only, so a question id that names an Object prototype member reads as unanswered. */
 export function conditionHolds(cond, answers) {
   if (!cond) return true;
-  const v = answers[cond.question];
-  if ("equals" in cond) return Array.isArray(v) ? v.includes(cond.equals) : v === cond.equals;
-  if ("in" in cond) return Array.isArray(v) ? v.some((x) => cond.in.includes(x)) : cond.in.includes(v);
-  if ("includes" in cond) return Array.isArray(v) && v.includes(cond.includes);
+  const v = Object.hasOwn(answers, cond.question) ? answers[cond.question] : undefined;
+  const operand = (x) => (typeof x === "string" ? x : String(x));
+  if ("equals" in cond) { const e = operand(cond.equals); return Array.isArray(v) ? v.includes(e) : v === e; }
+  if ("in" in cond) { const set = (Array.isArray(cond.in) ? cond.in : []).map(operand); return Array.isArray(v) ? v.some((x) => set.includes(x)) : set.includes(v); }
+  if ("includes" in cond) return Array.isArray(v) && v.includes(operand(cond.includes));
   return false;
 }
 
@@ -318,8 +323,8 @@ export function visibility(def, answers) {
     for (const q of section.questions || []) {
       if (!conditionHolds(q.showIf, live)) continue;
       questions.add(q.id);
-      /* A visible question with no answer in the map reads as blank, so a condition on the blank value reads the same whether the caller carried the blank or omitted it. */
-      live[q.id] = q.id in answers ? answers[q.id] : "";
+      /* A visible question with no answer in the map reads as blank, so a condition on the blank value reads the same whether the caller carried the blank or omitted it. Own properties only: an id like "constructor" is not an answer the caller gave. */
+      live[q.id] = Object.hasOwn(answers, q.id) ? answers[q.id] : "";
     }
   }
   return { sections, questions };
@@ -397,10 +402,16 @@ export function validateAnswers(def, raw) {
   const typed = {};
   const oversize = new Set();
   for (const { q } of allQuestions(def)) {
-    const rv = raw[q.id];
-    if (typeof rv === "string" && rv.length > RAW_ANSWER_MAX) {
+    /* Own properties only: a raw map that never carried an answer for an id like
+       "constructor" must read as unanswered, not as the prototype member. */
+    const rv = Object.hasOwn(raw, q.id) ? raw[q.id] : undefined;
+    /* A links answer is bounded by what the question itself allows — the renderer offers
+       one string of up to maxLinks links of LINK_MAX each — not by the single-value bound,
+       so a full supported links answer is never refused for its size alone. */
+    const bound = q.type === "links" ? Math.max(RAW_ANSWER_MAX, (q.maxLinks || QUESTION_TYPES.links.maxItems) * (LINK_MAX + 2)) : RAW_ANSWER_MAX;
+    if (typeof rv === "string" && rv.length > bound) {
       oversize.add(q.id);
-      typed[q.id] = clean(q, rv.slice(0, RAW_ANSWER_MAX));
+      typed[q.id] = clean(q, rv.slice(0, bound));
     } else typed[q.id] = clean(q, rv);
   }
   /* Visibility is read from the values as the answers will carry them (Q-1406):
@@ -433,7 +444,7 @@ export function validateAnswers(def, raw) {
     answers[q.id] = q.type === "rank" ? rankOrder(q, v) : v;
     if (q.allowOther) {
       const picked = Array.isArray(v) ? v.includes(OTHER) : v === OTHER;
-      const other = clean({ type: "short", maxLength: 200 }, raw[`${q.id}${OTHER}`]);
+      const other = clean({ type: "short", maxLength: 200 }, Object.hasOwn(raw, `${q.id}${OTHER}`) ? raw[`${q.id}${OTHER}`] : undefined);
       if (picked) {
         if (!other) errors[q.id] = "other-missing";
         else if (other.length > 200) errors[q.id] = "too-long";
@@ -450,9 +461,9 @@ export function validateAnswers(def, raw) {
     let changed = false;
     for (const { q } of allQuestions(def)) {
       if (settled.questions.has(q.id)) continue;
-      if (q.id in answers) { delete answers[q.id]; changed = true; }
-      if (q.id in errors) { delete errors[q.id]; changed = true; }
-      if (`${q.id}${OTHER}` in answers) { delete answers[`${q.id}${OTHER}`]; changed = true; }
+      if (Object.hasOwn(answers, q.id)) { delete answers[q.id]; changed = true; }
+      if (Object.hasOwn(errors, q.id)) { delete errors[q.id]; changed = true; }
+      if (Object.hasOwn(answers, `${q.id}${OTHER}`)) { delete answers[`${q.id}${OTHER}`]; changed = true; }
     }
     if (!changed) break;
   }

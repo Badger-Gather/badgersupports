@@ -137,7 +137,9 @@ function control(q, value, otherValue, aria, t) {
 }
 
 function field(def, q, values, errors, t, ctx) {
-  const code = errors[q.id];
+  /* Own properties only: a question id that names an Object prototype member is not a
+     value or an error the caller supplied. */
+  const code = Object.hasOwn(errors, q.id) ? errors[q.id] : undefined;
   const help = q.help ? html`<div class="field-help" id="${hid(q)}">${prose(q.help, { ctx })}</div>` : "";
   const err = code ? html`<p class="field-error" id="${eid(q)}">${errorText(code, q, t)}</p>` : "";
   const aria = { describedBy: [q.help ? hid(q) : null, code ? eid(q) : null].filter(Boolean).join(" ") || null, invalid: !!code };
@@ -145,7 +147,7 @@ function field(def, q, values, errors, t, ctx) {
   const label = html`${q.label}${q.required ? "" : html` <span class="optional">${t("form.optional")}</span>`}`;
   const cls = code ? "field has-error" : "field";
   const common = { class: cls, "data-q": q.id, "data-show-if": q.showIf ? JSON.stringify(q.showIf) : null };
-  const input = control(q, values[q.id], values[`${q.id}${OTHER}`], aria, t);
+  const input = control(q, Object.hasOwn(values, q.id) ? values[q.id] : undefined, Object.hasOwn(values, `${q.id}${OTHER}`) ? values[`${q.id}${OTHER}`] : undefined, aria, t);
   if (group) return html`<fieldset${attrs({ ...common, "aria-describedby": aria.describedBy })}><legend class="q-label">${label}</legend>${help}${err}${input}</fieldset>`;
   // A confirmation's label is its checkbox's words; a heading-like label above it says what it is about.
   if (q.type === "agree") return html`<div${attrs(common)}>${help}${err}${input}</div>`;
@@ -182,7 +184,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   const inner = level + 1;
   const anyErrors = Object.keys(errors).length > 0;
   const needsUpload = !preview && allQuestions(def).some(({ q }) => q.type === "file");
-  const ordered = allQuestions(def).filter(({ q }) => errors[q.id]);
+  const ordered = allQuestions(def).filter(({ q }) => Object.hasOwn(errors, q.id) && errors[q.id]);
   const shown = notice || (preview ? { title: t("form.preview.title"), text: t("form.preview.body") } : null);
   const alternate = needsUpload ? html`<noscript><div class="closed-panel upload-alternative" data-upload-alternative>
     ${inner === 3 ? html`<h3>${t("form.upload.alternativeTitle")}</h3>` : html`<h2>${t("form.upload.alternativeTitle")}</h2>`}<p>${t("form.upload.alternativeBody")}</p>
