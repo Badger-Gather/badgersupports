@@ -11,7 +11,10 @@
  *       stops: [{ stopId, seq, arrivalDelay, arrivalTime, departureDelay,
  *       departureTime, relationship }] }],
  *     vehicles: [{ tripId, routeId, dir, lat, lon, bearing, vehicleId, timestamp }],
- *     alerts: [{ routes, stops, header, description, url, effect }] }
+ *     alerts: [{ routes, stops, header, description, url, effect, periods }] }
+ * An alert's periods are its active_period ranges as { start, end } unix
+ * seconds; a bound the feed did not send stays null, and an alert with no
+ * periods is active at every time.
  * A relationship is the feed's own enum number (TripDescriptor: 3 is CANCELED;
  * StopTimeUpdate: 1 is SKIPPED). A delay is seconds, signed; a time is unix
  * seconds. A field the feed did not send stays null — never a guess.
@@ -154,6 +157,7 @@ export function decodeFeed(input) {
         header: at9 ?? at10, description: at11 ?? (at9 != null ? at10 : null),
         url: translated(first(fs, 8)),
         effect: num(fs, 7),
+        periods: all(fs, 1).map((range) => { const rf = fields(range); return { start: num(rf, 1), end: num(rf, 2) }; }),
       });
     }
   }
