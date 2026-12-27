@@ -6,7 +6,10 @@
  * nothing reads one back: there is no route, and so no address, that serves a file. Send claims
  * it for the submission in the transaction that saves the answers (intake.mjs); the answer then
  * holds the file's name, size and digest, never its bytes. Connect will collect the bytes through
- * the outbox; until it confirms, they stay here. An upload nobody claimed is deleted after a day.
+ * the outbox; until it confirms, they stay here. An upload nobody claimed is deleted after seven
+ * days, the form draft's own lifetime, as new ones arrive. Thirty days after Connect confirms a
+ * delivery, the byte copy here goes and the row keeps the file's name, size and digest
+ * (sweepDeliveredFileBytes below, run from the delivery path's wakes).
  */
 
 import crypto from "node:crypto";
@@ -46,7 +49,7 @@ export async function storeFile(form, qn, { name, bytes }) {
   if (bytes.subarray(0, PDF_MAGIC.length).toString("latin1") !== PDF_MAGIC) throw new HttpError(415, "file.notPdf");
   const fileId = crypto.randomBytes(24).toString("base64url");
   const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
-  await q("DELETE FROM uploads WHERE submission_id IS NULL AND created_at < now() - interval '1 day'");
+  await q("DELETE FROM uploads WHERE submission_id IS NULL AND created_at < now() - interval '7 days'");
   await q(`INSERT INTO uploads (file_id, form_key, question, name, type, bytes, sha256, data)
            VALUES ($1, $2, $3, $4, 'application/pdf', $5, $6, $7)`,
     [fileId, form.def.key, qn.id, name, bytes.length, sha256, bytes]);
@@ -56,8 +59,8 @@ export async function storeFile(form, qn, { name, bytes }) {
 /* Send's half, inside its transaction. Each file answer's id becomes the file's record — the
    answer a submission keeps — or, for an id that is unknown, expired, for another question or
    already sent, an error on that question. Expired is enforced here, at the claim: an upload
-   older than a day counts as missing whether or not a later upload has swept it (storeFile
-   sweeps only when one arrives). */
+   older than seven days counts as missing whether or not a later upload has swept it (storeFile
+   sweeps only when one arrives). The window is seven days, the form draft's lifetime. */
 export async function fileRecords(t, def, answers) {
   const out = { ...answers };
   const errors = {};
@@ -69,7 +72,7 @@ export async function fileRecords(t, def, answers) {
       const r = await t.one(
         `SELECT name, type, bytes, sha256 FROM uploads
           WHERE file_id = $1 AND form_key = $2 AND question = $3 AND submission_id IS NULL
-            AND created_at >= now() - interval '1 day' FOR UPDATE`,
+            AND created_at >= now() - interval '7 days' FOR UPDATE`,
         [fileId, def.key, id]);
       if (!r) { errors[id] = "file-missing"; break; }
       recs.push({ fileId, name: r.name, type: r.type, bytes: r.bytes, sha256: r.sha256 });
@@ -82,4 +85,20 @@ export async function fileRecords(t, def, answers) {
 
 export async function claimFiles(t, submissionId, ids) {
   if (ids.length) await t.query("UPDATE uploads SET submission_id = $1, claimed_at = now() WHERE file_id = ANY($2::text[])", [submissionId, ids]);
+}
+
+/* The byte copy of a delivered file is a duplicate from the moment Connect confirms it holds
+   the file; thirty days on, the bytes go and the row keeps the file's name, size, digest and
+   delivery stamp for the submission it belongs to. Only a confirmed delivery starts the
+   clock: a file still waiting, part-sent or failed keeps its bytes however old it is, because
+   a retry reads them from here (deliver.mjs) — clearing one would strand the submission it
+   belongs to. The guard is per submission, not per row: while any file of the same submission
+   is still undelivered, no file of that submission is cleared, because a retry of that
+   submission reads every one of its files' bytes before it sends (connect.mjs deliverForm).
+   Called from the delivery path's wakes (deliver.mjs run and runOutbox), never on a timer,
+   so an idle site runs nothing. */
+export async function sweepDeliveredFileBytes() {
+  await q(`UPDATE uploads SET data = NULL
+            WHERE delivered_at IS NOT NULL AND delivered_at < now() - interval '30 days' AND data IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM uploads u2 WHERE u2.submission_id = uploads.submission_id AND u2.delivered_at IS NULL)`);
 }

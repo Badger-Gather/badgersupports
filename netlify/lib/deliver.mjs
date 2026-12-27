@@ -37,6 +37,7 @@ import { noteGet, noteGetEntry, noteSetEntry, spoilOutboxNote } from "./publishe
 import { guardEpisode } from "./db-awake-guard.mjs";
 export { spoilOutboxNote };
 import { backupConfig, writeBackup } from "./backup.mjs";
+import { sweepDeliveredFileBytes } from "./files.mjs";
 import { processPendingRights, deliverRightsMail } from "./rights.mjs";
 import { answerColumns, answerWords, questionById, rankOrder, OTHER, QUESTION_TYPES } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
@@ -339,6 +340,9 @@ async function run({ limit, force, forms }) {
   /* Records requests filed since the last wake are handled on any delivery run (rights.mjs):
      the handling itself needs no Connect setup, so it runs before the early return below. */
   await processPendingRights().catch(() => {});
+  /* Delivered files' byte copies past their thirty days go on the same wakes (files.mjs):
+     a run is already awake, and an idle site never reaches here. */
+  await sweepDeliveredFileBytes().catch(() => {});
   const cfg = connectConfig();
   if (!cfg) {
     /* A forced run is the staff recovery path, and the backup kind needs no Connect
@@ -430,6 +434,7 @@ export async function runOutbox({ now = Date.now(), limit = 20, deadline } = {})
   const deferred = (configured) => ({ sent: 0, failed: 0, configured, deferred: true });
   try {
     await processPendingRights().catch(() => {});
+    await sweepDeliveredFileBytes().catch(() => {});
     const cfg = connectConfig();
     return {
       woke: true,

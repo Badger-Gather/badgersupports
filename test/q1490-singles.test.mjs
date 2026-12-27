@@ -135,10 +135,10 @@ const insertUpload = (fileId, age) => q(
    VALUES ($1, 'recommendation-letter', 'letter', 'letter.pdf', 'application/pdf', 4, 'x', now() - $2::interval)`,
   [fileId, age]);
 
-test("T14-16: a submission cannot claim an upload older than a day", async () => {
+test("T14-16: a submission cannot claim an upload older than seven days", async () => {
   await freshServer();
   await insertUpload("q1490-fresh", "1 hour");
-  await insertUpload("q1490-stale", "2 days");
+  await insertUpload("q1490-stale", "8 days");
   const fresh = await tx((t) => fileRecords(t, DEF, { letter: ["q1490-fresh"] }));
   assert.equal(fresh.answers.letter[0].fileId, "q1490-fresh", "a fresh upload claims as before");
   const stale = await tx((t) => fileRecords(t, DEF, { letter: ["q1490-stale"] }));

@@ -251,7 +251,7 @@ test("Send refuses a file it cannot match — unknown, already sent, or for anot
 
 test("a resume chosen again: Send claims the replacement, and the first file goes nowhere", async () => {
   // The browser stops the first upload when the second is chosen (ops/interact.mjs); if the
-  // first had already landed, it stays unclaimed and is cleared after a day (files.mjs).
+  // first had already landed, it stays unclaimed and is cleared after seven days (files.mjs).
   await freshServer();
   await openStaff();
   const first = await fileIdFor("resume", "old.pdf");
@@ -310,7 +310,7 @@ test("a file question retired after the upload: the send is accepted, that file 
   assert.equal(res.status, 200);
   const sub = await one("SELECT * FROM submissions");
   assert.equal("cover_letter" in sub.answers, false);
-  assert.equal((await one("SELECT submission_id FROM uploads WHERE file_id = $1", [letter])).submission_id, null, "cleared after a day, like any unclaimed upload");
+  assert.equal((await one("SELECT submission_id FROM uploads WHERE file_id = $1", [letter])).submission_id, null, "left unclaimed, like any upload nobody sends");
   const payload = ingestPayload(sub, await definitionFor(STAFF, sub.form_version));
   assert.deepEqual(payload.files.map((f) => f.question), ["resume"]);
   assert.doesNotMatch(JSON.stringify(payload), new RegExp(letter));
