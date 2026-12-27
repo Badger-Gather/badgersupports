@@ -76,6 +76,17 @@ test("a fill that started before a removal does not restore the portrait", async
   assert.equal(await cachedPhoto(ID), null, "and nothing was kept");
 });
 
+test("a removal landing during an unversioned read answers the photo as gone", async () => {
+  reset();
+  let release; gate = new Promise((res) => { release = res; });
+  const pending = ask(null);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(await dropTeamPhoto(ID), true, "the removal lands while the unversioned read is in flight");
+  release(); gate = null;
+  assert.equal((await pending).status, 404, "the post-read removal check runs for unversioned reads too, before serving");
+  assert.equal(await cachedPhoto(ID), null, "and nothing was kept");
+});
+
 test("Q-3293: the stale fallback re-checks removal — a removal landing during the failed read suppresses it", async () => {
   reset();
   await cachePhoto(ID, { version: VERSION, type: "image/png", body: PNG, at: Date.now() - PHOTO_CACHE_FRESH_MS - 60_000 });
