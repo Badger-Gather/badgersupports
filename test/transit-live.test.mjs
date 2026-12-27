@@ -306,14 +306,20 @@ test("Q-1397: lookups and the vehicle read run under deadlines, submissions keep
   assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 3, "a superseded submission stops after each wait, the failed-geocode path included (Q-2545/P18-34)");
 });
 
-test("Q-3282: service-day times convert by the wall clock on both DST transition days", () => {
-  /* 2026-03-08: clocks spring forward at 02:00 CST; 03:00 CDT is 08:00 UTC. */
-  assert.equal(new Date(serviceDayMs("2026-03-08", 3600)).toISOString(), "2026-03-08T07:00:00.000Z", "01:00 CST before the transition");
+test("Q-3282: service-day times are elapsed seconds from the GTFS origin on both DST transition days", () => {
+  /* The origin is the service day's local noon minus twelve elapsed hours,
+     and the seconds are elapsed from it — not wall-clock readings. */
+  /* 2026-03-08: clocks spring forward at 02:00 CST; the origin is 05:00 UTC
+     and 03:00 CDT is 08:00 UTC. */
+  assert.equal(new Date(serviceDayMs("2026-03-08", 3600)).toISOString(), "2026-03-08T06:00:00.000Z", "one elapsed hour after the spring day's origin");
   assert.equal(new Date(serviceDayMs("2026-03-08", 10800)).toISOString(), "2026-03-08T08:00:00.000Z", "03:00 CDT after the transition, not 09:00 UTC");
   assert.equal(new Date(serviceDayMs("2026-03-08", 90000)).toISOString(), "2026-03-09T06:00:00.000Z", "a 25:00 trip converts on the next civil day (01:00 CDT)");
-  /* 2026-11-01: clocks fall back at 02:00 CDT; 03:00 CST is 09:00 UTC. */
-  assert.equal(new Date(serviceDayMs("2026-11-01", 3600)).toISOString(), "2026-11-01T06:00:00.000Z", "01:00 reads as its first occurrence, CDT");
+  /* 2026-11-01: clocks fall back at 02:00 CDT; the origin is 06:00 UTC, so
+     a 01:30 elapsed time lands at 07:30 UTC, the second 01:30 (CST). */
+  assert.equal(new Date(serviceDayMs("2026-11-01", 3600)).toISOString(), "2026-11-01T07:00:00.000Z", "one elapsed hour after the fall day's origin");
+  assert.equal(new Date(serviceDayMs("2026-11-01", 5400)).toISOString(), "2026-11-01T07:30:00.000Z", "01:30 elapsed is the second occurrence, not an hour early");
   assert.equal(new Date(serviceDayMs("2026-11-01", 10800)).toISOString(), "2026-11-01T09:00:00.000Z", "03:00 CST after the transition, not 08:00 UTC");
+  assert.equal(new Date(serviceDayMs("2026-11-01", 90000)).toISOString(), "2026-11-02T07:00:00.000Z", "a 25:00 time stays elapsed on the same service day");
   /* An ordinary day is unchanged. */
   assert.equal(new Date(serviceDayMs("2026-11-23", 28800)).toISOString(), "2026-11-23T14:00:00.000Z");
 });
