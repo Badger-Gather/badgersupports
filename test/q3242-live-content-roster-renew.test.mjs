@@ -9,7 +9,7 @@ const SNAP = { shared: { source: "connect", exports: { team: true }, builtAt: ne
 let writes;
 const cfg = { url: "https://home.badgersupports.org", keyId: "fixture", secret: "x".repeat(40),
   fetch: async (url, init) => { const action = JSON.parse(init.body).action; return { json: async () => structuredClone({ publicTeam: { ok: true, schema: "bss.team/1", people: [PERSON("Avery A")] } }[action] || { ok: false }) }; } };
-test.beforeEach(() => { writes = []; const store = memoryStore(); useStore({ ...store, set: async (k, v) => { writes.push({ key: k, value: structuredClone(v) }); await store.set(k, v); } }); useConnect(cfg); forgetShared(); });
+test.beforeEach(() => { writes = []; const store = memoryStore(); useStore({ ...store, set: async (k, v) => { writes.push({ key: k, value: structuredClone(v) }); await store.set(k, v); }, setEntry: async (k, v, cond) => { writes.push({ key: k, value: structuredClone(v) }); return store.setEntry(k, v, cond); } }); useConnect(cfg); forgetShared(); });
 test.afterEach(() => { useConnect(null); forgetShared(); });
 
 test("Q-3242: an unchanged successful roster read renews the kept copy timestamp after half the fallback window", async () => {

@@ -47,7 +47,7 @@ test.before(async () => {
 test.beforeEach(() => {
   realNow = Date.now; clock = realNow(); Date.now = () => clock; resetReply(); writes = [];
   const store = memoryStore();
-  useContent(SERVER); useDist(OUT); useStore({ ...store, set: async (key, value) => { writes.push({ key, value: structuredClone(value) }); await store.set(key, value); } }); useConnect(cfg); usePhotoStore(memoryPhotoStore()); usePurger(async () => {}); forgetShared();
+  useContent(SERVER); useDist(OUT); useStore({ ...store, set: async (key, value) => { writes.push({ key, value: structuredClone(value) }); await store.set(key, value); }, setEntry: async (key, value, cond) => { writes.push({ key, value: structuredClone(value) }); return store.setEntry(key, value, cond); } }); useConnect(cfg); usePhotoStore(memoryPhotoStore()); usePurger(async () => {}); forgetShared();
 });
 test.afterEach(() => { Date.now = realNow; useConnect(null); forgetShared(); });
 const get = p => handlePage(new Request('https://site.test' + p), { today: '2026-11-03' });
