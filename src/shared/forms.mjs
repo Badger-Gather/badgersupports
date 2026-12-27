@@ -192,6 +192,8 @@ export function definitionProblems(def) {
       if (q.allowOther && !["choice", "checkboxes"].includes(q.type)) add("other-not-allowed", qat);
       if (q.type === "number" && q.min != null && q.max != null && q.min > q.max) add("number-range", qat);
       if (q.maxLength != null && !(Number.isInteger(q.maxLength) && q.maxLength > 0)) add("max-length-shape", qat);
+      /* An override may only tighten its type's own maximum, never raise it. */
+      if (q.maxLength != null && Number.isInteger(q.maxLength) && ["short", "long", "email", "tel"].includes(q.type) && type.max != null && q.maxLength > type.max) add("max-length-above-type-max", qat);
       if (proseProblem(q.help)) add("prose-shape", `${qat}.help`);
       if (q.confidential != null && typeof q.confidential !== "boolean") add("confidential-shape", qat);
       // A confirmation's checkbox words, when its label is a heading above it rather than the words.
