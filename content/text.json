@@ -3552,6 +3552,21 @@
       "text": "Someone saved an event since you opened this one, so the events above are as they now stand. What you typed is still here; Save Event again to save it over them.",
       "where": "Under an open event, when someone else saved an event after this page was opened."
     },
+    "staff.events.conflictMine": {
+      "group": "staff",
+      "text": "Someone saved this event since you opened it. The newer version is shown under your draft. What you typed is still here: use the newer version instead, or press Save Event again to save your draft over it.",
+      "where": "Under an open event, when the event that changed is the one being edited."
+    },
+    "staff.events.conflictNewer": {
+      "group": "staff",
+      "text": "The event as it now stands",
+      "where": "Staff page, Events, the heading over the newer version shown beside a draft after a conflict."
+    },
+    "staff.events.conflictUseNewer": {
+      "group": "staff",
+      "text": "Use the newer version instead",
+      "where": "Staff page, Events, the button that replaces a draft with the newer version after a conflict."
+    },
     "staff.events.error.title": {
       "group": "staff",
       "text": "The title takes up to {{max}} characters, with no markup or web address, and cannot be left empty.",
@@ -7064,6 +7079,11 @@
       "group": "staff",
       "text": "Copies that already left this site: {{refs}}",
       "where": "Staff page, Records Requests, the references of the copies a person must delete elsewhere."
+    },
+    "staff.rights.unknownLine": {
+      "group": "staff",
+      "text": "Copies that may have left this site — check these outside the site: {{refs}}",
+      "where": "Staff page, Records Requests, the references of the copies whose delivery was attempted but never confirmed, so a director checks them outside the site."
     },
     "staff.rights.customLabel": {
       "group": "staff",

@@ -813,6 +813,11 @@ function editSection(me) {
     }
     problem.hidden = true;
     update.textContent = updateLine(r.body);
+    /* The waiting count is refreshed with the update line: the reply carries
+       the count as it now stands, and the overview reads the same me.waiting
+       when it next draws. On failure both stand as they were. */
+    me.waiting = r.body.waiting;
+    line.textContent = me.waiting ? t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting }) : t("staff.edit.none");
     say(r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError ? t("staff.edit.updateFailed")
       : r.body.searchIndexError ? t("staff.edit.refreshedSearch")
       : t("staff.edit.refreshed"));
@@ -1134,6 +1139,36 @@ function pagesSection(me, onData) {
       if (!d.hidden && !(document.activeElement && d.contains(document.activeElement))) d.hidden = true;
     }
   }
+  /* Open drawers and what they hold, captured before a post-save redraw and
+     restored after it: a save on one page must not discard another page's
+     open drawer and its unsaved words (the 409 path already keeps them, via
+     refreshVersion). A drawer is named by the card it stands on and the
+     action that opened it; its fields are carried by position, as the
+     rebuilt drawer offers the same fields in the same order. */
+  const drawerFields = (drawer) => [...drawer.querySelectorAll("input, textarea, select")];
+  const snapshotDrawers = (exceptButton) => {
+    const except = exceptButton?.closest?.(".staff-drawer");
+    const snaps = [];
+    body.querySelectorAll("ul.staff-forms > li").forEach((cardEl, ci) => {
+      const drawer = cardEl.querySelector(".staff-drawer");
+      if (!drawer || drawer.hidden || drawer === except || !drawer.dataset.opener) return;
+      snaps.push({ ci, opener: drawer.dataset.opener, values: drawerFields(drawer).map((f) => (f.type === "checkbox" ? f.checked : f.value)) });
+    });
+    return snaps;
+  };
+  const restoreDrawers = (snaps) => {
+    const cards = body.querySelectorAll("ul.staff-forms > li");
+    for (const snap of snaps) {
+      const cardEl = cards[snap.ci];
+      const opener = cardEl && [...cardEl.querySelectorAll("button")].find((b) => b.textContent === snap.opener);
+      if (!opener) continue;
+      opener.click();
+      const drawer = cardEl.querySelector(".staff-drawer");
+      if (!drawer || drawer.hidden) continue;
+      drawerFields(drawer).forEach((f, i) => { if (i < snap.values.length) { if (f.type === "checkbox") f.checked = snap.values[i]; else f.value = snap.values[i]; } });
+    }
+  };
+
   /* Send one change; on success the list is drawn again from the server. Returns whether it saved. */
   async function send(button, change, done) {
     if (isBusy(button)) return false;
@@ -1142,10 +1177,12 @@ function pagesSection(me, onData) {
     undo();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
+    const snaps = snapshotDrawers(button);
     problem.hidden = true;
     say(publishNote(r.body, done));
     published();
     await load();
+    restoreDrawers(snaps);
     return true;
   }
 
@@ -1161,7 +1198,10 @@ function pagesSection(me, onData) {
 
   function card(p) {
     const drawer = el("div", { className: "staff-drawer", hidden: true });
-    const open = (...kids) => { drawer.replaceChildren(...kids); drawer.hidden = false; drawer.querySelector("input, select, button")?.focus(); };
+    /* The action that opened the drawer is remembered on it, so a post-save
+       redraw can reopen the same drawer on the rebuilt card (snapshotDrawers). */
+    let lastOpener = "";
+    const open = (...kids) => { drawer.replaceChildren(...kids); drawer.hidden = false; drawer.dataset.opener = lastOpener; drawer.querySelector("input, select, button")?.focus(); };
     const cancel = () => el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { drawer.hidden = true; } });
     const form = (fields, words, make, done) => {
       const go = el("button", { type: "submit", className: "btn", textContent: words });
@@ -1173,8 +1213,8 @@ function pagesSection(me, onData) {
     const groups = [["", t("staff.pages.menu.top")], ...now.menu.filter((x) => x.children).map((x) => [x.id, x.label])];
     const actions = [];
     const side = [];
-    const button = (words, onclick) => actions.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick }));
-    const sideButton = (words, onclick) => side.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick }));
+    const button = (words, onclick) => actions.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick: () => { lastOpener = words; onclick(); } }));
+    const sideButton = (words, onclick) => side.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick: () => { lastOpener = words; onclick(); } }));
     if (p.state !== "retired") button(t("staff.pages.preview"), () => preview.show(p));
     if (p.state !== "retired" && p.sections && me.canEdit) button(t("staff.sections.open"), () => sections.show(p));
     if (!p.fixed && me.canEdit) sideButton(t("staff.pages.copy"), () => {
@@ -1907,9 +1947,28 @@ function eventsSection() {
     let started = null, seenVersion = list.version, startedRecord = ev ? JSON.stringify(ev) : null;
     const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     started = read();
+    /* The newer record a same-event conflict showed beside this draft: while
+       it stands, pressing Save Event again is the publisher's explicit choice
+       to save this draft over it, so the send adopts the fresh version first.
+       Choosing the newer version instead replaces this draft with a form
+       opened on it. Until either choice, the draft is kept as it stands. */
+    let conflictFresh = null;
+    const showConflict = (fresh) => {
+      conflictFresh = fresh;
+      const newer = el("div", {},
+        el("p", {}, el("strong", { textContent: t("staff.events.conflictNewer") })),
+        el("p", { textContent: [fresh.title, fresh.label, fresh.path].filter(Boolean).join(" · ") }),
+        fresh.description ? el("p", { textContent: fresh.description }) : null);
+      const useNewer = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.events.conflictUseNewer") });
+      useNewer.addEventListener("click", () => { open = eventForm(fresh); draw(); open.first.focus(); });
+      box.replaceChildren(noteBox(t("staff.events.conflictMine")), newer, el("div", { className: "staff-actions" }, useNewer));
+      box.hidden = false;
+      say(t("staff.events.conflictMine"));
+    };
     async function send() {
       if (isBusy(save)) return;
       const editorAtSend = open;
+      if (conflictFresh) { seenVersion = list.version; conflictFresh = null; }
       const rec = read();
       if (sameAs(rec, started)) return say2(t("staff.events.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
@@ -1920,12 +1979,16 @@ function eventsSection() {
         /* The fresh version is adopted only when this event is not the one
            that changed (Q-2557): adopting it over a changed record would
            send this retained draft's stale fields under the new version
-           with no reconciliation. The conflict line stands either way, and
-           a draft whose own event changed is reconciled by reopening it. */
+           with no reconciliation. When this event is the one that changed,
+           the newer record stands beside the draft and the publisher chooses:
+           take the newer version, or press Save Event again to save this
+           draft over it (send() adopts the fresh version on that press). */
         const fresh = Array.isArray(r.body.events) ? r.body.events.find((x) => x.id === ev?.id) : null;
-        if (!ev?.id || (fresh && JSON.stringify(fresh) === startedRecord)) seenVersion = r.body.current;
+        const mineChanged = !!(ev?.id && fresh && JSON.stringify(fresh) !== startedRecord);
+        if (!mineChanged) seenVersion = r.body.current;
         if (Array.isArray(r.body.events)) { list = { ...list, version: r.body.current, events: r.body.events }; }
-        say2(t("staff.events.conflict"));
+        if (mineChanged) showConflict(fresh);
+        else say2(t("staff.events.conflict"));
         draw();
         return;
       }
@@ -2183,6 +2246,14 @@ function versionsSection(me) {
           const back = await call(`/api/staff/versions/${v.n}/restore`, { method: "POST", body: { expected } }).catch(offline);
           undo();
           if (!section.isConnected) return;
+          /* A restored version is announced only when every step it needed
+             reached the site: a publication failure in the reply stands in
+             the confirm box instead of the done line (as publishNote does). */
+          if (back.status === 200 && (back.body.publishError || back.body.purgeError || back.body.searchIndexError)) {
+            confirm.replaceChildren(noteBox(t("staff.edit.updateFailed")));
+            say(t("staff.edit.updateFailed"));
+            return;
+          }
           if (back.status === 200) return load(t("staff.versions.done", { n: v.n, m: back.body.published?.n ?? "—" }));
           const words2 = back.status === 409 ? t("staff.versions.conflict") : refused(back)[1];
           if (back.status === 409) return load(words2);
@@ -2363,6 +2434,10 @@ function rightsSection(me) {
     ];
     if (req.reason && REASON[req.reason]) kids.push(el("p", { textContent: t(REASON[req.reason]) }));
     if (req.outcome && req.outcome.deliveredRefs && req.outcome.deliveredRefs.length) kids.push(el("p", { textContent: t("staff.rights.deliveredLine", { refs: req.outcome.deliveredRefs.join(", ") }) }));
+    /* References whose delivery was attempted but never confirmed stand on
+       their own line, labelled as needing a check outside the site: they are
+       not read as delivered, and not dropped from the card. */
+    if (req.outcome && req.outcome.unknownRefs && req.outcome.unknownRefs.length) kids.push(el("p", { textContent: t("staff.rights.unknownLine", { refs: req.outcome.unknownRefs.join(", ") }) }));
     if (req.details) kids.push(el("div", {}, el("p", {}, el("strong", { textContent: t("staff.rights.detailsLabel") })), el("p", { textContent: req.details })));
     kids.push(field(t("staff.rights.customLabel"), custom, t("staff.rights.customHelp")), problem,
       el("div", { className: "staff-actions" }, finish));
