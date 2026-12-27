@@ -9,6 +9,7 @@ import { readFormSettings } from '../netlify/lib/form-settings.mjs';
 import { useConnect, canonicalJson, sha256Hex } from '../netlify/lib/connect.mjs';
 import { serverContent } from '../netlify/lib/content.mjs';
 import { wordingSlots } from '../src/shared/forms.mjs';
+import { purged } from '../netlify/lib/published.mjs';
 
 async function session(scopes) {
   const id=crypto.randomBytes(32).toString('base64url');
@@ -164,4 +165,35 @@ test('without Connect configured, a word change is refused and a settings-only s
   const ok = await sendSettings(key, { ...(await currentForm(key)).settings, opensAt: '2099-01-01T12:00' }, cookie);
   assert.equal(ok.status, 200);
   assert.equal((await one('SELECT count(*)::int AS n FROM form_settings_history')).n, 1);
+});
+
+test('a settings conflict arising after the words committed still clears the form tags and reports the words as saved', async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  /* A second director's save lands while this save's wording write is in flight: the
+     form_settings row appears under the wording save, so the settings save that
+     follows finds its version-0 insert already taken and conflicts — after the words
+     have committed to Connect. */
+  const baseFetch = fake.cfg.fetch;
+  const cfg = { ...fake.cfg, fetch: async (url, opts) => {
+    const out = await baseFetch(url, opts);
+    if (JSON.parse(opts.body).action === 'publicSaveFormWording') {
+      await q("INSERT INTO form_settings(form_key,version,settings,changed_by) VALUES('workshop-request',1,'{}'::jsonb,'someone-else') ON CONFLICT (form_key) DO NOTHING");
+    }
+    return out;
+  } };
+  useConnect(cfg);
+  try {
+    const key = 'workshop-request', cookie = await session([`forms.switch:${key}`]);
+    const f = await currentForm(key);
+    const purgesBefore = purged().length;
+    const r = await sendSettings(key, { ...f.settings, title: 'Fictional New Title', opensAt: '2099-01-01T12:00' }, cookie);
+    assert.equal(r.status, 409);
+    const body = await r.json();
+    assert.equal(body.error, 'settings.conflict');
+    assert.equal(body.wordsSaved, true, 'the reply reports the partial outcome distinctly: the words landed, the settings did not');
+    assert.equal(fake.store[key].slots.title, 'Fictional New Title', 'the wording change stands in Connect');
+    assert.equal((await readFormSettings(key)).opensAt, '', 'the settings change itself was not saved');
+    assert.ok(purged().slice(purgesBefore).some((tag) => tag.includes(key)), 'the form cache tags were still cleared, so cached pages stop serving the old words');
+  } finally { useConnect(null); }
 });
