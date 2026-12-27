@@ -15,8 +15,8 @@ const fn = src.slice(src.indexOf("async function notesWrite"), src.indexOf("/* O
 
 test("Q-3288: an existing-note save's 409 is returned, not retried", () => {
   assert.match(fn, /existingNoteSave = url === "\/api\/staff\/notes\/save" && body\.id != null/);
-  assert.match(fn, /if \(r\.status === 409 && existingNoteSave\) \{ await loadNotes\(\); return r; \}/,
-    "the conflict stands and only the local document is refreshed");
+  assert.match(fn, /const noRetry = existingNoteSave \|\| url === "\/api\/staff\/notes\/remove" \|\| url === "\/api\/staff\/notes\/clear";\n  if \(r\.status === 409 && noRetry\) \{ await loadNotes\(\); return r; \}/,
+    "the conflict stands and only the local document is refreshed (CR29/P30-11 extended the same rule to removals and clear-all)");
 });
 
 test("Q-3288: other notes writes keep the single rebase retry", () => {

@@ -528,11 +528,17 @@ async function save(value) {
   const mine = opened;
   const { entry } = mine;
   const d = ui.dialog;
+  /* The words control is disabled while the save is in flight: words typed against a
+     request already carrying the earlier value would be discarded when the box closes
+     on its answer. A switched entry replaces the control (showEntry), so the disable
+     never carries into another opening. */
   d.save.disabled = d.revert.disabled = true;
+  d.value.disabled = true;
   d.status.textContent = t("edit.saving");
   const r = await call("/api/staff/edit/save", { target: entry.target, expected: entry.current, value }).catch(() => ({ status: 0, body: {} }));
   const here = opened === mine && d.box.open;
   if (here) d.save.disabled = d.revert.disabled = false;
+  if (here) d.value.disabled = false;
   if (r.status === 200 && r.body.ok) {
     const next = r.body.entry || { ...entry, current: value.trim() };
     entries.set(entry.target, next);
@@ -809,12 +815,16 @@ async function loadNotes() {
    the second refusal is the editor's to see. Returns the call's answer. A save to an existing
    note is never retried that way: the server checks only the whole-document version, so
    rebasing the edit onto the reloaded document would silently overwrite a concurrent change
-   to that same note. Its 409 stands as a conflict for the editor to see; the local document
-   is still refreshed, so the pins and list show the document as it now stands. */
+   to that same note. A removal and a clear-all are never retried either: each acts on the
+   document as the editor saw it — one note's current words, or every note there is — so
+   resubmitting either against a reloaded document could remove words the editor never saw.
+   Their 409 stands as a conflict for the editor to see; the local document is still
+   refreshed, so the pins and list show the document as it now stands. */
 async function notesWrite(url, body) {
   let r = await call(url, { ...body, version: notesDoc.version }).catch(() => ({ status: 0, body: {} }));
   const existingNoteSave = url === "/api/staff/notes/save" && body.id != null;
-  if (r.status === 409 && existingNoteSave) { await loadNotes(); return r; }
+  const noRetry = existingNoteSave || url === "/api/staff/notes/remove" || url === "/api/staff/notes/clear";
+  if (r.status === 409 && noRetry) { await loadNotes(); return r; }
   if (r.status === 409 && await loadNotes()) r = await call(url, { ...body, version: notesDoc.version }).catch(() => ({ status: 0, body: {} }));
   if (r.status === 200 && r.body.ok) notesDoc = { version: r.body.version, notes: r.body.notes };
   return r;
@@ -984,6 +994,7 @@ function openNote(opening, from) {
   d.value.value = note ? note.text : "";
   d.status.textContent = "";
   d.save.disabled = false;
+  d.value.disabled = false;
   d.remove.hidden = !note;
   if (!d.box.open) d.box.showModal();
   d.value.focus();
@@ -995,7 +1006,11 @@ async function saveNote() {
   const d = ui.noteDialog;
   const text = d.value.value.trim();
   if (!text) { d.status.textContent = t("edit.error.empty"); return; }
+  /* The note's words are disabled while the save is in flight, as the words dialog's
+     are: text typed against a request already carrying the earlier words would be
+     discarded when the box closes on its answer. */
   d.save.disabled = true;
+  d.value.disabled = true;
   d.status.textContent = t("edit.saving");
   const body = mine.draft
     ? { page: mine.draft.page, anchor: mine.draft.anchor, selector: mine.draft.selector, pos: mine.draft.pos, fingerprint: mine.draft.fingerprint, text }
@@ -1022,6 +1037,7 @@ async function saveNote() {
     return;
   }
   d.save.disabled = false;
+  d.value.disabled = false;
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
   d.status.textContent = r.body?.ref ? `${t("edit.error.failed")} ${t("edit.error.reference", { ref: r.body.ref })}` : t("edit.error.failed");
 }
@@ -1092,6 +1108,9 @@ async function clearAllNotes() {
   if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = t("edit.notes.clearAll.armed"); return; }
   const r = await notesWrite("/api/staff/notes/clear", { scope: "all" });
   if (r.status === 200 && r.body.ok) { clearedUnseen = 0; notesList(); drawPins(); drawBar(); }
+  /* A conflict is not retried (notesWrite): the list is redrawn from the refreshed
+     document, so the editor sees the notes as they now stand and can choose again. */
+  else if (r.status === 409) { notesList(); drawPins(); drawBar(); }
 }
 
 /* What was pinned, in words an agent can act on without seeing the page. Off this page, or with
