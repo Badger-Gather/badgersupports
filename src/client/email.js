@@ -213,6 +213,9 @@ function build() {
   /* A press on the dialog itself is its backdrop, and closes it; a press anywhere inside is
      the reader engaging, and stops the self-dismiss clock for good. */
   pop.addEventListener("click", (e) => { if (e.target === pop) pop.close(); else clockEngage(); });
+  /* A non-modal dialog gets no Escape handling of its own: Escape closes it,
+     as it closed the modal form. */
+  pop.addEventListener("keydown", (e) => { if (e.key === "Escape") pop.close(); });
   /* The clock pauses while the pointer rests on the card and while focus is on anything
      inside the popup; the popup's own opening focus is the dialog itself, which is its
      resting state, not a pause. */
@@ -270,7 +273,12 @@ async function open(from, fullHref, addr) {
   mark.hidden = true;
   noteText.textContent = "";
   if (!pop.open) {
-    pop.showModal();
+    /* Shown without showModal: a modal dialog makes the page's Safety Exit
+       inert, and the exit must work in one press while this popup is open.
+       Nothing here traps focus — the popup is a notice beside its link, and
+       its own ways out (×, Escape, the backdrop press, scrolling away) are
+       wired in build(). */
+    pop.show();
     place(from);
     pop.focus({ preventScroll: true });
   }
