@@ -284,9 +284,25 @@ test("P29-9: an access completion leaves the tracking records alone", async () =
   useConnect(null);
   await seed();
   const acc = await file("access", "avery@example.org");
+  const before = await trackingRows("avery@example.org");
+  assert.ok(before.tokens >= 1 && before.sessions >= 1, "the filing token and session name the address before completion");
   const done = await processRequest(acc.id, { origin: ORIGIN });
   assert.equal(done.state, "done");
-  await startRequest("avery@example.org", { origin: ORIGIN });
-  const after = await trackingRows("avery@example.org");
-  assert.ok(after.tokens >= 1, "a token asked for after an access request completes is kept — only a deletion purges");
+  assert.deepEqual(await trackingRows("avery@example.org"), before,
+    "an access completion removes no token or session row — only a deletion purges");
+});
+
+test("P29-9: a correction a director finishes leaves the tracking records alone", async () => {
+  await freshServer();
+  useConnect(null);
+  await seed();
+  const cor = await file("correction", "avery@example.org");
+  const waiting = await processRequest(cor.id, { origin: ORIGIN });
+  assert.equal(waiting.state, "needs-person", "a correction naming no new address waits for a person");
+  const before = await trackingRows("avery@example.org");
+  assert.ok(before.tokens >= 1 && before.sessions >= 1, "the filing token and session name the address before completion");
+  const done = await completeRequest(cor.id, { sub: "u-test-0001" }, {});
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), before,
+    "finishing a correction removes no token or session row — the purge is for deletions only");
 });
