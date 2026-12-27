@@ -238,13 +238,20 @@ export async function teamPhoto(req, id) {
   const startedAt = Date.now();
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
-    gonePhotos.delete(id);
-    if (version) {
-      const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
-      /* A removal landed while this read was in flight (T14-MF8/DS-14): the fill was not
-         kept, and the photo is answered as gone rather than restored by this ask. */
-      if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return photoFailure(404); }
+    let keptFill = true;
+    if (version) keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
+    /* The removal state is checked after every successful read, versioned or not,
+       before the photo is served or the gone memory cleared: a removal that landed
+       while this read was in flight (T14-MF8/DS-14) answers the photo as gone rather
+       than restored by this ask. An unversioned read has no fill to refuse it, so the
+       check runs for it on the read's own evidence. Only a confirmed marker newer
+       than the read refuses the bytes: the read itself is Connect's current answer,
+       and an unreadable marker leaves that answer standing. */
+    if (!version || !keptFill) {
+      const removedAt = await photoRemovedAt(id);
+      if (removedAt !== undefined && removedAt > startedAt) { rememberGone(id); return photoFailure(404); }
     }
+    gonePhotos.delete(id);
     return servePhoto(req, id, version, width, got);
   }
   if (got.outcome === "gone") {
@@ -266,9 +273,14 @@ export async function teamPhoto(req, id) {
      the fallback serving the withdrawn photo. */
   if (usable && Date.now() - usable.at < PHOTO_CACHE_MAX_MS) {
     const removedAt = await photoRemovedAt(id);
-    if (removedAt && removedAt >= usable.at) { rememberGone(id); return photoFailure(404); }
-    console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`);
-    return servePhoto(req, id, version, width, usable, { stale: true });
+    /* An unreadable marker is unknown, not absent: the stale copy is refused while the
+       removal state cannot be confirmed, and the ask fails as the read did. */
+    if (removedAt === undefined) console.error("team photo: the removal state could not be read; the copy this site keeps was not served");
+    else if (removedAt && removedAt >= usable.at) { rememberGone(id); return photoFailure(404); }
+    else {
+      console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`);
+      return servePhoto(req, id, version, width, usable, { stale: true });
+    }
   }
   return photoFailure(got.outcome === "unavailable" ? 503 : 502);
 }
