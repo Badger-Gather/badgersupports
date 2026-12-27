@@ -37,7 +37,9 @@
  *
  * When a request is done and its notice has been sent, its address is replaced by a keyed
  * fingerprint: the finished record says what was done, and can no longer be read back to an
- * address.
+ * address. A completed deletion goes further at the moment it completes: the tokens and
+ * sessions that name the address (rights_tokens, rights_sessions) are deleted in the same
+ * transaction, so no tracking record keeps the address once the erasure it served is done.
  */
 
 import crypto from "node:crypto";
@@ -595,6 +597,13 @@ export async function processRequest(id, { origin } = {}) {
          JSON.stringify({ template: notice.template, to: notice.to, subject: notice.subject, text: notice.text, sender: sender || null, requestRef: notice.requestRef })]);
       await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
         [locked.id, JSON.stringify({ purged: liveIds.length })]);
+      /* A completed deletion takes the tracking records that name the address with it:
+       * the verify and swap tokens and the sessions exist only to work a request, so
+       * once the deletion is done nothing in them is kept — not even for the window a
+       * dead token would otherwise linger for duplicate detection. The deletes ride
+       * this transaction, so a request that does not commit as done purges nothing. */
+      await tr.query("DELETE FROM rights_tokens WHERE address = $1", [locked.address]);
+      await tr.query("DELETE FROM rights_sessions WHERE address = $1", [locked.address]);
       return { done: true };
     });
     if (result.done) {
@@ -834,6 +843,13 @@ export async function completeRequest(id, who, { customNotice } = {}) {
     await insertMail(noticeMail(locked, custom), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', handled_by = $2, handled_at = now(), acted_at = now(), notice_custom = $3, notice_state = 'queued' WHERE id = $1",
       [locked.id, who?.sub || "", custom]);
+    /* A deletion finished here takes the tracking records that name the address with
+     * it, the same cut the automatic completion makes: the tokens and sessions exist
+     * only to work a request, and a finished deletion keeps none of them. */
+    if (locked.kind === "deletion") {
+      await tr.query("DELETE FROM rights_tokens WHERE address = $1", [locked.address]);
+      await tr.query("DELETE FROM rights_sessions WHERE address = $1", [locked.address]);
+    }
   });
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});

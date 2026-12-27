@@ -12,7 +12,7 @@ import { freshServer, workshopAnswers, post, ORIGIN } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { many, one, q, useAdapter } from "../netlify/lib/db.mjs";
-import { startRequest, exchange, fileRequest, processRequest } from "../netlify/lib/rights.mjs";
+import { startRequest, exchange, fileRequest, processRequest, completeRequest } from "../netlify/lib/rights.mjs";
 
 const ip = (n = 1) => ({ ip: `198.51.100.${n}` });
 
@@ -236,4 +236,57 @@ test("T14-MF9 / DS-20: two processors running the same deletion at once land one
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0);
   const notices = await many("SELECT id FROM outbox WHERE kind = 'mail.rights' AND dedupe_key = $1", [`rights:${req.ref}:notice`]);
   assert.equal(notices.length, 1, "exactly one notice is queued");
+});
+
+const trackingRows = async (address) => ({
+  tokens: (await one("SELECT count(*)::int AS n FROM rights_tokens WHERE address = $1", [address])).n,
+  sessions: (await one("SELECT count(*)::int AS n FROM rights_sessions WHERE address = $1", [address])).n,
+});
+
+test("P29-9: a completed deletion removes the address from the token and session records, including an unspent token", async () => {
+  await freshServer();
+  useConnect(null);
+  await seed();
+  const del = await file("deletion", "avery@example.org");
+  /* A second verify link for the same address, asked for and never spent: its token row
+   * names the address and would otherwise outlive the erasure by days. */
+  await startRequest("avery@example.org", { origin: ORIGIN });
+  const before = await trackingRows("avery@example.org");
+  assert.ok(before.tokens >= 2, "the spent and unspent token rows both name the address before completion");
+  assert.ok(before.sessions >= 1, "the filing session names the address before completion");
+
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), { tokens: 0, sessions: 0 },
+    "no token or session row keeps the address once the deletion is done");
+});
+
+test("P29-9: a deletion a director finishes from needs-person removes the tracking records at completion, not before", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  await q("UPDATE outbox SET state = 'failed', attempts = 1 WHERE submission_id = $1 AND kind = 'connect.ingest'", [sub.id]);
+  const del = await file("deletion", "avery@example.org");
+  const waiting = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(waiting.state, "needs-person");
+  const whileWaiting = await trackingRows("avery@example.org");
+  assert.ok(whileWaiting.tokens >= 1 && whileWaiting.sessions >= 1,
+    "the tracking records stand while the request still waits — the person may need the link again");
+
+  const done = await completeRequest(del.id, { sub: "u-test-0001" }, {});
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), { tokens: 0, sessions: 0 },
+    "finishing the deletion removes the address from the token and session records");
+});
+
+test("P29-9: an access completion leaves the tracking records alone", async () => {
+  await freshServer();
+  useConnect(null);
+  await seed();
+  const acc = await file("access", "avery@example.org");
+  const done = await processRequest(acc.id, { origin: ORIGIN });
+  assert.equal(done.state, "done");
+  await startRequest("avery@example.org", { origin: ORIGIN });
+  const after = await trackingRows("avery@example.org");
+  assert.ok(after.tokens >= 1, "a token asked for after an access request completes is kept — only a deletion purges");
 });
