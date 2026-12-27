@@ -24,6 +24,9 @@ const HOME = "pg-home";
    so a change of name reaches every title. A title that already carries the build's name or the current one (stored
    before titles were kept without it) carries it once. An empty title draws the name alone. */
 export function pageTitle(page, site) {
+  /* A page may carry its exact browser title (titleExact): the guide's title
+     is finished copy, set by its brief, not composed from the site's name. */
+  if (page.titleExact) return page.titleExact;
   const first = page.id === HOME;
   const own = bareTitle(page.title, [...new Set([site.built?.name, site.name])], { first });
   if (!own) return site.name;
@@ -344,7 +347,10 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
      hash-named copy. Its script is the block script's to load, from the address the
      block itself stamps into the page. */
   const vendorCss = [...new Set(blocks.flatMap((b) => [].concat(BLOCKS[b.type].vendor || [])))].map((name) => a.vendor?.[name]?.css).filter(Boolean);
-  const canonical = ctx.site.origin + page.path;
+  /* A page may name its own canonical address (page.canonical): the guide's
+     approved production host is public.badgersupports.org, whatever host
+     the rest of the build defaults to. */
+  const canonical = page.canonical || ctx.site.origin + page.path;
   const title = pageTitle(page, ctx.site);
   const description = pageDescription(page, ctx.site);
   const shareImage = page.noindex ? null : ctx.site.origin + "/assets/brand/bss-lockup-red.png";

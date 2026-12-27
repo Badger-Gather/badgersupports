@@ -28,6 +28,8 @@ const FIELD_TYPES = {
   list: "a short list of words",
   link: "a label and an address (a page on this site, Connect, or another site), and an optional icon",
   "link[]": "several links, in order",
+  schedule: "the resolved state of each schedule category on the guide: feed (read the published projection), break with its restart date, or unavailable",
+  sections: "the guide's sections, each with its anchor, its heading, its paragraphs and bullets in the copy's marks, and an optional insert (schedule or recruiting) drawn from current records",
   "media[]": "photos, in order: each a library photo or a pasted link (see Photos)",
   "resource[]": "resource cards to show, in order: each a resource's `id` and the `topic` label the page's list gives it",
   termlist: "rows of a term and its text (and, for topics, an optional link)",

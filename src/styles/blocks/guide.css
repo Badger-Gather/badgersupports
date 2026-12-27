@@ -1,0 +1,44 @@
+/* The "For AI Agents" guide: the site's ordinary text measure and link
+   styling, with room between its addressed sections and schedule rows. */
+
+.guide h1 {
+  margin-bottom: 1rem;
+}
+
+.guide-toplinks {
+  margin-top: 1rem;
+}
+
+.guide-jump {
+  margin-top: 1.5rem;
+}
+
+.guide-sec h2 {
+  margin-bottom: 0.75rem;
+}
+
+.guide-sec h3 {
+  margin: 1.25rem 0 0.5rem;
+}
+
+.guide-list li {
+  margin: 0.4rem 0;
+}
+
+.guide-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.guide-row {
+  margin: 0.5rem 0;
+}
+
+.guide-row-line {
+  display: block;
+}
+
+.guide-row-facts {
+  display: block;
+}
