@@ -14,6 +14,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Staff pages gained a sidebar workspace with a dashboard: grouped navigation that returns when the window widens, plainer labels, and a line that names unsaved changes before you leave.
 
+- Site search now finds the words inside the site's legal documents — a legal page's own document text, not only its title and description. The words indexed are the document as published, or the stored copy the page shows until then.
+
 ### Changed
 
 - The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
@@ -30,6 +32,10 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Each housing-hub and referral-card photo now sits in one place on its page, and resource fallbacks keep their freshness information.
 
+- The staff note editor's white surface now stretches to the page's normal container width; the word editor keeps its narrower width.
+
+- The accessibility barrier-report process now states the published response aims apart from the team's internal targets, and defines the escalation route the statements offer a reporter whose concern is not resolved.
+
 ### Fixed
 
 - Campus events match every day an event spans, the calendar heading names the month on display, links from the events feed are used only when they are web addresses, and a failed events read replaces the empty state instead of leaving it blank.
@@ -39,6 +45,8 @@ Work checked into the repository and not yet published. A publication date will 
 - The mood check-in resets its pressed state after a failed send, and a retry after a lost response counts only once.
 
 - The editor's photo dialog is restored, and section settings and earlier versions each open in their own minimal view.
+
+- The local development rig now always uses a local Connect rig's own demo keys rather than credentials inherited from the caller's environment, and an oversized request body sent to the rig is refused without breaking the connection the refusal is sent on.
 
 - Form drafts end seven days after they are first saved: editing a draft does not extend it, an expired draft is not restored, and clearing saved answers or sending the form removes the draft.
 
