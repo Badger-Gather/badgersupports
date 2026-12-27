@@ -182,6 +182,10 @@
           "help": "Enrollment at UW-Madison is required with at least one remaining semester, including any study abroad or leave periods. Badger Supports has no minimum semester requirement beyond this.",
           "options": [
             {
+              "id": "s0",
+              "label": "0"
+            },
+            {
               "id": "s1",
               "label": "1"
             },
