@@ -98,25 +98,10 @@ function newRef() {
   return `RR-${body.slice(0, 4)}-${body.slice(4)}`;
 }
 
-/* The answer keys that key a submission to a person: the site's forms ask for an email address
- * with an email question (intake.mjs keys its receipts the same way), and every form's email
- * question is named here from the definitions themselves. An address typed as the whole of
- * some other answer — another person's address in a free-text box — does NOT make the
- * submission the typist's neighbour's record: matching it would hand one visitor another's
- * submissions to read, correct and delete (tier-2 review, finding M1). */
-const emailKeys = () => {
-  const ids = new Set(["email"]);
-  try {
-    for (const def of Object.values(serverContent().forms || {})) {
-      for (const { q: question } of allQuestions(def)) if (question.type === "email") ids.add(question.id);
-    }
-  } catch { /* the standing key stands on its own */ }
-  return [...ids];
-};
-
 /* The email-typed question ids of ONE form's definition. Identity matching is per form:
  * a question id that is an email question on one form may be a plain text question on
- * another, and an address typed into that text question is not the typist's address.
+ * another, and an address typed into that text question is not the typist's address —
+ * matching it would hand one visitor another's submissions to read, correct and delete.
  * With no definition to resolve, only the standing email key is trusted. */
 const emailKeysFor = (def) => {
   if (!def) return ["email"];
@@ -565,19 +550,27 @@ export async function processRequest(id, { origin } = {}) {
                 payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
           WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
             AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
-      /* The deletes re-check the address predicate at delete time: a record a correction
-       * has re-addressed since the selection no longer carries this address under an
-       * email key, so it is skipped here and left to its new address's own requests —
-       * the purge decides ownership again at the point of deletion, not only at the
-       * point of selection. (Corrections take this same address lock, so a swap cannot
-       * commit between the two reads; the predicate is what makes the delete itself
-       * conditional on the ownership it was selected under.) */
+      /* The deletes re-check ownership at delete time, per submission and under its
+       * own form's email keys — the same matching the selection made: a record a
+       * correction has re-addressed since the selection no longer carries this
+       * address under one of its own form's email questions, so it is skipped here
+       * and left to its new address's own requests, while a record selected under an
+       * archived form's email question is still recognised as this address's and
+       * purged. The answers are re-read here, inside the transaction, so the check
+       * decides on the record as it stands at the point of deletion, not as the
+       * selection read it. (Corrections take this same address lock, so a swap
+       * cannot commit between the two reads; the re-check is what makes the delete
+       * itself conditional on the ownership it was selected under.) */
       let liveIds = ids;
       if (ids.length) {
-        liveIds = (await tr.many(
-          `SELECT s.id FROM submissions s WHERE s.id = ANY($1::bigint[])
-             AND EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE e.key = ANY($2::text[]) AND lower(e.value) = $3)`,
-          [ids, emailKeys(), locked.address])).map((x) => x.id);
+        const current = await tr.many(
+          "SELECT id, form_key, form_version, answers FROM submissions WHERE id = ANY($1::bigint[])", [ids]);
+        liveIds = [];
+        for (const sub of current) {
+          const keys = emailKeysFor(await definitionForSubmission(sub, tr));
+          const answers = sub.answers || {};
+          if (keys.some((k) => typeof answers[k] === "string" && answers[k].toLowerCase() === locked.address)) liveIds.push(sub.id);
+        }
       }
       if (liveIds.length) {
         await tr.query("DELETE FROM uploads WHERE submission_id = ANY($1::bigint[])", [liveIds]);
