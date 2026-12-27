@@ -157,7 +157,7 @@ async function check(hinted, fresh) {
     if (s.status !== 200) { note(t("staff.loadError"), true); say(t("staff.loadError")); return; }
     if (!s.body.signedIn) {
       if (s.body.configured === false) { before("none"); note(t("staff.notConfigured")); }
-      else before("signIn");
+      else { before("signIn"); note(""); }
       return;
     }
     before("checking"); // signed in, though the hint has gone

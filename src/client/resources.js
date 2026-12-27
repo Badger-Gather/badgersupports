@@ -360,6 +360,11 @@ for (const box of document.querySelectorAll("[data-resources]")) {
         ? { tag: focusEl.tagName, cls: focusEl.className, href: focusEl.getAttribute?.("href") }
         : null;
       const openIds = new Set([...list.querySelectorAll("[data-res]")].filter((li) => li.querySelector("details")?.open).map((li) => li.dataset.res));
+      /* The dialog's opener is carried across the swap too: the resource it
+         named, so the dialog still closes focus back to that resource's new
+         summary — or, when the resource is gone, to a summary still on the
+         page rather than a detached element. */
+      const openerId = dialogOpener?.closest?.("[data-res]")?.dataset.res || null;
       list.replaceChildren(...[...doc.body.children]);
       for (const li of list.querySelectorAll("[data-res]")) {
         if (!openIds.has(li.dataset.res)) continue;
@@ -368,6 +373,10 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       }
       partial = false;
       buildItems();
+      if (openerId) {
+        const card = list.querySelector(`[data-res="${CSS.escape(openerId)}"]`);
+        dialogOpener = card?.querySelector(".res-more > summary") || list.querySelector(".res-more > summary") || null;
+      }
       apply();
       if (focusId && focusMark && !list.contains(document.activeElement)) {
         const card = list.querySelector(`[data-res="${CSS.escape(focusId)}"]`);
