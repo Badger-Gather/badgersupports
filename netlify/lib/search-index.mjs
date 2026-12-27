@@ -76,7 +76,7 @@ export async function refreshSearchIndex({ revision } = {}) {
     const site = await siteNow();
     if (!site) return false;
     const pages = dropWithdrawnProfiles(searchIndex(
-      { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site },
+      { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site, legal: site.data?.legal || {} },
       { today: chicagoDate() },
     ), site.data?.team);
     /* The revision check and the replacement are one conditional write (P19-30):
