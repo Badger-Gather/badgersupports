@@ -3358,3 +3358,8 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-restore { border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-tint); color: var(--accent-deep); padding: var(--s1) var(--s4); font-weight: 600 }
 .edit-versions-actions { justify-content: flex-end }
 .edit-versions-actions .btn { border-radius: 999px; padding-inline: var(--s5) }
+
+/* The note editor dialog spans the normal content-container width (the --page width every
+   .wrap uses); the word editor dialog keeps its narrower width. This rule stands after the
+   base .edit-dialog width rule so it wins the cascade at desktop and mobile widths alike. */
+.edit-dialog--note { width: min(var(--page), calc(100vw - 2 * var(--s4))); }
