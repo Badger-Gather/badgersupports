@@ -19,21 +19,45 @@
 import { serverContent } from "./content.mjs";
 import { searchIndexGet, searchIndexGetEntry, searchIndexSetIf, purgeTags, currentRevision } from "./published.mjs";
 import { siteNow } from "./pages.mjs";
+import { sharedNow } from "./live-content.mjs";
 import { searchIndex } from "../../src/render/search-index.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
 import { publicPeople, TEAM_PATH } from "../../src/render/team.mjs";
 
 export const SEARCH_INDEX_SCHEMA = "bss.search-index/1";
 
-/* The index to serve now: the publish-time rebuild when one is stored, else the build's. */
+/* The roster an index is judged against at serve time, resolved the way the site
+   itself resolves it: the team catalogue's current answer when the catalogue is
+   live, else the build's roster. A catalogue that cannot answer hands back its
+   empty roster, which is a judgement — no profile is in it — while a catalogue
+   that is not part of this site leaves the build's roster standing. Null when
+   there is no roster to judge against at all. */
+async function rosterNow() {
+  const snap = serverContent().render;
+  if (!snap) return null;
+  const shared = await sharedNow(snap, { kinds: ["team"] }).catch(() => null);
+  return shared?.team?.value || snap.team || null;
+}
+
+/* The index to serve now: the publish-time rebuild when one is stored, else the build's.
+   Whichever stands is judged against the current roster before it is served, so a
+   profile withdrawn in Connect leaves the served index on the next answer — not at
+   the next publish, which is the only moment a rebuild runs. */
 export async function searchIndexAnswer() {
+  let doc = null;
   try {
     const stored = await searchIndexGet();
-    if (stored?.schema === SEARCH_INDEX_SCHEMA && Array.isArray(stored.pages)) return stored;
+    if (stored?.schema === SEARCH_INDEX_SCHEMA && Array.isArray(stored.pages)) doc = stored;
   } catch { /* a store that cannot be read leaves the build's index standing */ }
-  const snap = serverContent().render;
-  if (Array.isArray(snap?.data?.searchIndex)) return { schema: SEARCH_INDEX_SCHEMA, pages: snap.data.searchIndex };
-  return null;
+  if (!doc) {
+    const snap = serverContent().render;
+    if (Array.isArray(snap?.data?.searchIndex)) doc = { schema: SEARCH_INDEX_SCHEMA, pages: snap.data.searchIndex };
+  }
+  if (!doc) return null;
+  const team = await rosterNow().catch(() => null);
+  if (!team) return doc;
+  const pages = dropWithdrawnProfiles(doc.pages, team);
+  return pages.length === doc.pages.length ? doc : { ...doc, pages };
 }
 
 /* The person-page entries of a rebuilt index, judged against the current published roster
@@ -75,24 +99,28 @@ export async function refreshSearchIndex({ revision } = {}) {
     }
     const site = await siteNow();
     if (!site) return false;
+    /* A rebuild is never made from the roster's kept copy. That copy is the last
+       roster Connect answered with, so it can still name a profile withdrawn
+       since — and judging the rebuild against it would keep the withdrawn
+       profile in the stored index past the copy's own bound. The rebuild waits
+       for a roster Connect has actually answered; the stored index stands
+       meanwhile, and the serve-time judgement above keeps it honest. A kept
+       copy is the one answer that carries its fallback expiry. */
+    if (site.data?.teamState?.expiresAt != null) {
+      console.error(`search index: revision ${rev}'s rebuild was skipped — the roster is the kept copy, not a current read`);
+      return false;
+    }
     const pages = dropWithdrawnProfiles(searchIndex(
       { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site, legal: site.data?.legal || {} },
       { today: chicagoDate() },
     ), site.data?.team);
-    /* The revision check and the replacement are one conditional write (P19-30):
-       the entry read here is the one the write must still find in the store, so a
-       newer index landing between the check and the write refuses this write
-       instead of being overwritten by it. A refused write is re-decided once
-       against the entry that landed: a newer revision's index stands (false,
-       as before); anything else is this rebuild's to retry no further. */
-    const entry = await searchIndexGetEntry().catch(() => undefined);
-    if (entry === undefined) return false;
-    const stored = entry?.value || null;
-    if (stored && Number(stored.revision || 0) > rev) {
-      console.error(`search index: revision ${rev}'s rebuild was not written over the newer index from revision ${stored.revision}`);
-      return false;
-    }
-    if (!(await searchIndexSetIf({ schema: SEARCH_INDEX_SCHEMA, pages, revision: rev }, entry))) {
+    /* The revision check and the replacement are one conditional write (P19-30),
+       and the write is conditioned on the entry read before the build, not one
+       re-read after it: a same-revision rebuild with fresher catalogue data can
+       land during this build, and a post-build re-read would adopt that entry as
+       the condition and let this older build replace it. Conditioned on the
+       pre-build entry, the write is refused when anything landed meanwhile. */
+    if (!(await searchIndexSetIf({ schema: SEARCH_INDEX_SCHEMA, pages, revision: rev }, early))) {
       const landed = await searchIndexGet().catch(() => null);
       console.error(`search index: revision ${rev}'s rebuild was not written over the index from revision ${landed?.revision ?? "unknown"} that landed during the rebuild`);
       return false;
