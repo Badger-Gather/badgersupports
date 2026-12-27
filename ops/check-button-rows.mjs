@@ -77,7 +77,9 @@ function maskSource(src) {
   const strings = [];
   let out = "";
   let i = 0;
-  const push = (value) => { strings.push(value); return `\u0001${strings.length - 1}\u0002`; };
+  /* The placeholder carries the literal's own newlines, so lineOf() counting "\n"
+     in the masked source reports the original line for everything after it. */
+  const push = (value) => { strings.push(value); return `\u0001${strings.length - 1}\u0002${"\n".repeat((value.match(/\n/g) || []).length)}`; };
   while (i < src.length) {
     const c = src[i], next = src[i + 1];
     if (c === "/" && next === "/") { const end = src.indexOf("\n", i); const stop = end < 0 ? src.length : end; out += " ".repeat(stop - i); i = stop; continue; }
