@@ -171,7 +171,10 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
 
   function renderCalendar(events) {
     cal.replaceChildren();
-    const base = state.month ? new Date(`${state.month}-15T12:00:00Z`) : new Date();
+    /* With no month chosen, the calendar opens on Chicago's current month —
+       the month data.today names — not the UTC month, which runs ahead of
+       Chicago near a month boundary. */
+    const base = state.month ? new Date(`${state.month}-15T12:00:00Z`) : new Date(`${dayKey.format(new Date())}T12:00:00Z`);
     const first = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), 1));
     const head = el("div", "cecal-head");
     /* The heading names the month the grid shows: it is read from the grid's own
@@ -210,7 +213,7 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
       for (const e of todays.slice(0, 3)) {
         const b = el("button", "cecal-ev", e.title); b.type = "button";
         b.setAttribute("aria-label", `${e.title}, ${dayLong.format(new Date(e.start))}`);
-        b.addEventListener("click", () => { from.value = key; to.value = key; setWindow(null); setView("list"); render(); });
+        b.addEventListener("click", () => { from.value = key; to.value = key; setWindow(null); setView("list"); render(); count.focus({ preventScroll: true }); });
         cell.append(b);
       }
       if (todays.length > 3) cell.append(el("span", "cecal-more", t("explore.events.more", { n: todays.length - 3 })));
