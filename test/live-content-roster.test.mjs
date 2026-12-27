@@ -33,15 +33,19 @@ function reset() {
   };
   teamCalls = 0; delayMs = 0; offline = false; failResourcesSet = false; failTeamSet = false; gateTeamSet = null; writes = [];
   const store = memoryStore();
+  /* Both write paths are intercepted the same way: a catalogue's kept copy is
+     replaced through the store's conditional entry write, so a fixture that
+     watched only the plain set would see no writes at all. */
+  const intercept = async (key, value) => {
+    writes.push({ key, value: structuredClone(value) });
+    if (failResourcesSet && key.includes('resources')) throw new Error('store refused');
+    if (failTeamSet && key.endsWith('-team')) throw new Error('store refused');
+    if (gateTeamSet && key.endsWith('-team')) await gateTeamSet;
+  };
   useStore({
     ...store,
-    set: async (key, value) => {
-      writes.push({ key, value: structuredClone(value) });
-      if (failResourcesSet && key.includes('resources')) throw new Error('store refused');
-      if (failTeamSet && key.endsWith('-team')) throw new Error('store refused');
-      if (gateTeamSet && key.endsWith('-team')) await gateTeamSet;
-      await store.set(key, value);
-    },
+    set: async (key, value) => { await intercept(key, value); await store.set(key, value); },
+    setEntry: async (key, value, cond) => { await intercept(key, value); return store.setEntry(key, value, cond); },
   });
   useConnect(cfg);
   forgetShared();
