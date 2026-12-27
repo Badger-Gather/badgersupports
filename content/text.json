@@ -6185,6 +6185,11 @@
       "text": "Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving.",
       "where": "Editable form settings and intake window information."
     },
+    "staff.formSettings.conflictWordsSaved": {
+      "group": "staff",
+      "text": "Your wording changes were saved. Someone changed the other settings first, so those were not saved. Reload Current Settings to review their changes before saving again.",
+      "where": "Staff page, Form Settings, when a conflict is found only after the save's wording changes have already been saved."
+    },
     "staff.formSettings.error.date": {
       "group": "staff",
       "text": "Check the dates: each date must exist in Central Time.",
