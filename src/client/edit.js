@@ -688,11 +688,13 @@ function xIcon() {
  * note to what was clicked, and the notes live server-side (netlify/lib/notes.mjs) where every
  * editor sees them. They are never part of a page: the pin layer is this tool's own, drawn only
  * for someone who may edit, and leaving edit mode turns the mode off. A note carries a
- * fingerprint of what it was pinned to; when the editor comes back and that fingerprint no
- * longer matches, the note is marked cleared — it leaves the page and the copied list, and is
- * counted here until the list is opened or the notes are copied. It is not deleted. A note whose
- * pinned words are not on the page any more is not cleared: nothing about a missing element
- * proves the fix was made, so it waits in the list to be removed by hand. */
+ * fingerprint of what it was pinned to. A note is cleared only when an editor marks it
+ * cleared in its box: a change to what it was pinned to never clears it, because a change
+ * is not proof the note was acted on. The one exception is a note whose pinned item is not
+ * on its page any more: the item it was about is gone, so the note closes itself when its
+ * page is checked, and stands in the cleared list like any other cleared note, counted here
+ * until the list is opened or the notes are copied. A cleared note is not deleted: it stays
+ * in the document as the record that it was there. */
 
 let notesOn = false;
 let notesDoc = null;          // { version, notes } as the server last answered, or null
@@ -784,8 +786,9 @@ function selectorOf(elm) {
    photo's source and alt text, in order; and its own styling — its class and inline style, and
    the computed style a stylesheet change would move. A fix that changes only the styling, a
  * link's destination or a photo therefore changes the fingerprint, as one that changes the
-   words does. Without a digest to take (no crypto.subtle), the fingerprint is empty and the
-   note is never cleared by a check: a note is not cleared on a guess. */
+   words does. Without a digest to take (no crypto.subtle), the fingerprint is empty. The
+   fingerprint is kept as the note's record of what it was pinned to; clearing a note is an
+   editor's act, never a fingerprint's. */
 /* The computed styles a fingerprint reads. Padding and margins are not among
    them (Q-1411): they move with the viewport, so a resize would change the
    fingerprint of a note whose element never changed, and the check would mark
@@ -841,20 +844,20 @@ async function notesWrite(url, body) {
   return r;
 }
 
-/* On entering the mode: every open note on this page is checked against what it was pinned to.
-   One whose fingerprint no longer matches is marked cleared on the server; one whose element is
-   gone is left open, for the list. */
+/* On entering the mode: every open note on this page is checked for the item it was pinned
+   to. One whose item is not on the page any more — the item was deleted — is marked cleared
+   on the server: it closes itself, and stands in the cleared list as the record that it was
+   there. Every other note is left exactly as it stands, however much its item has changed:
+   only an editor marking it cleared in its box clears it. The staff page is never checked:
+   its notes' candidates are unresolvable by design (DS-32), so a check there would close
+   every one of them on no evidence. */
 async function checkNotes() {
+  if (onStaffPage()) return;
   const ids = openNotes().filter((n) => n.page.route === here()).map((n) => n.id);
   for (const id of ids) {
     const note = notesDoc.notes.find((n) => n.id === id && n.state === "open");
-    if (!note || !note.fingerprint) continue;
-    const cands = candidatesOf(note);
-    if (!cands.length) continue;
-    let same = false, uncalculable = false;
-    for (const c of cands) { const fp = await fingerprintOf(c); if (!fp) { uncalculable = true; break; } if (fp === note.fingerprint) { same = true; break; } }
-    /* An uncalculable fingerprint (no crypto.subtle) proves nothing: skip this note's check instead of marking it cleared. */
-    if (same || uncalculable) continue;
+    if (!note) continue;
+    if (candidatesOf(note).length) continue;
     const r = await notesWrite("/api/staff/notes/save", { id: note.id, state: "cleared" });
     if (r.status === 200) clearedUnseen++;
   }
@@ -1011,6 +1014,8 @@ function openNote(opening, from) {
   d.save.disabled = false;
   d.value.disabled = false;
   d.remove.hidden = !note;
+  d.resolve.hidden = !note || note.state !== "open";
+  d.resolve.disabled = false;
   if (!d.box.open) d.box.showModal();
   d.value.focus();
 }
@@ -1079,6 +1084,35 @@ async function removeNote() {
     return;
   }
   d.save.disabled = false;
+  d.status.textContent = r.status === 401 ? t("edit.error.ended") : t("edit.error.failed");
+}
+
+/* The deliberate resolution: an editor who has made the fix a note asked for marks the
+   note cleared. This is the only way a note whose item still stands is cleared — no
+   check clears it, however much the item has changed. The note stays in the document
+   as a cleared note: the record that it was there and was acted on. */
+async function resolveNote() {
+  const mine = noteOpened;
+  if (!mine?.note) return;
+  const d = ui.noteDialog;
+  d.resolve.disabled = true;
+  const r = await notesWrite("/api/staff/notes/save", { id: mine.note.id, state: "cleared" });
+  if (noteOpened !== mine) {
+    /* The resolve still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
+  if (r.status === 200 && r.body.ok) {
+    noteOpened = null;
+    d.okClose = true;
+    d.box.close();
+    drawPins();
+    drawBar();
+    return;
+  }
+  d.resolve.disabled = false;
   d.status.textContent = r.status === 401 ? t("edit.error.ended") : t("edit.error.failed");
 }
 
@@ -1324,12 +1358,14 @@ function build() {
   noteStatus.setAttribute("role", "status");
   const noteSave = el("button", { type: "submit", className: "btn", textContent: t("edit.save") });
   const noteRemove = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.remove") });
+  const noteResolve = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.resolve") });
   const noteDone = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.done") });
   const noteForm = el("form", { className: "edit-form" },
     noteHeading, noteWhere, noteValue, noteStatus,
-    el("div", { className: "edit-actions" }, noteRemove, noteDone, noteSave));
+    el("div", { className: "edit-actions" }, noteRemove, noteResolve, noteDone, noteSave));
   noteForm.addEventListener("submit", (e) => { e.preventDefault(); saveNote(); });
   noteRemove.addEventListener("click", removeNote);
+  noteResolve.addEventListener("click", resolveNote);
   /* Closing with typed words that were never saved asks once — keep editing or discard
      (WF89-23). Escape asks the same way, through the dialog's cancel event. A save or a
      remove closes freely: it sets okClose first. No draft is stored; this is only a guard. */
@@ -1492,7 +1528,7 @@ function build() {
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, historyBtn, versionsView, nowWords, versionsDone, versionsOpen: false, versions: versionList, link, linkTo: null, sectionBtn, settingsView, settingsRows, settingsDone, fieldParts: [], fieldHidden: new Map(), okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, resolve: noteResolve, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, historyBtn, versionsView, nowWords, versionsDone, versionsOpen: false, versions: versionList, link, linkTo: null, sectionBtn, settingsView, settingsRows, settingsDone, fieldParts: [], fieldHidden: new Map(), okClose: false } };
   drawBar();
 }
 

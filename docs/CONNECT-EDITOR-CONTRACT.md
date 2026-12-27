@@ -686,7 +686,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1412 keys. Keys are permanent. Required text cannot be published empty; a
+1414 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (61)
@@ -1104,7 +1104,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (796)
+### Staff page and edit button (798)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1717,14 +1717,15 @@ the site adds the markup.
 | `edit.notes.on` | On: | Note box, before the words the note is pinned to. |  |
 | `edit.notes.done` | Done | Note box, the button that closes it; with nothing typed it keeps no note. |  |
 | `edit.notes.remove` | Remove | Note box, the button that takes the note off the list. |  |
+| `edit.notes.resolve` | Mark cleared | Note box, the button that marks the note cleared once the fix it asked for has been made. |  |
 | `edit.notes.clearAll` | Clear all | Notes list, the button that takes every note off the list; it is pressed twice. |  |
 | `edit.notes.clearAll.armed` | Clear all? | Notes list, the Clear all button once pressed, asking for the second press. |  |
-| `edit.notes.cleared` | {{n}} cleared | Edit bar and the notes list: notes whose pinned words have changed, counted until the list is opened or the notes are copied. | `{{n}}` |
+| `edit.notes.cleared` | {{n}} cleared | Edit bar and the notes list: notes an editor has marked cleared, and notes whose pinned item is no longer on its page, counted until the list is opened or the notes are copied. | `{{n}}` |
 | `edit.notes.notOnPage` | Not on this page | Notes list, the group of notes whose pinned words are not on the page any more. |  |
 | `edit.notes.notFound` | Location: not found on the page any more | The copied notes, under a note whose pinned words are not on its page any more. |  |
 | `edit.notes.copyHead` | NOTES — Badger Supports (public site) — {{n}} open notes | First line of the copied notes. | `{{n}}` |
 | `edit.notes.copiedBy` | Copied {{when}} by {{name}} | Second line of the copied notes. | `{{when}}` `{{name}}` |
-| `edit.notes.copyIntro` | Fix each note at the location given, then the note clears itself. | Third line of the copied notes. |  |
+| `edit.notes.copyIntro` | Fix each note at the location given, then mark it cleared in the editor. A note whose item is no longer on its page clears itself. | Third line of the copied notes. |  |
 | `edit.notes.pageLine` | {{n}}. Page: {{name}} — {{url}} | The copied notes, the line that opens each note: its number, its page and that page's address. | `{{n}}` `{{name}}` `{{url}}` |
 | `edit.notes.whereLine` | Where: {{snippet}} [{{kind}}: {{id}}] | The copied notes, under the page line: the pinned words and the edit target they belong to. | `{{snippet}}` `{{kind}}` `{{id}}` |
 | `edit.notes.whereSelector` | Where: {{snippet}} [selector: {{selector}}] | The copied notes, under the page line of a note pinned to words with no edit target: the pinned words and the way to find them. | `{{snippet}}` `{{selector}}` |
@@ -1815,6 +1816,7 @@ the site adds the markup.
 | `staff.formSettings.saved` | Form settings saved. | Editable form settings and intake window information. |  |
 | `staff.formSettings.drawStale` | The page may still show the previous settings. | Staff page, after the form settings saved line, when the form's page could not be drawn again. |  |
 | `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving. | Editable form settings and intake window information. |  |
+| `staff.formSettings.conflictWordsSaved` | Your wording changes were saved. Someone changed the other settings first, so those were not saved. Reload Current Settings to review their changes before saving again. | Staff page, Form Settings, when a conflict is found only after the save's wording changes have already been saved. |  |
 | `staff.formSettings.error.date` | Check the dates: each date must exist in Central Time. | Staff page, Form Settings, when a date cannot be read. |  |
 | `staff.formSettings.error.order` | Check the dates: the stop time must follow the start time. | Staff page, Form Settings, when the stop time is not after the start time. |  |
 | `staff.formSettings.error.url` | Check the Google Form link: it must be a full web address. | Staff page, Form Settings, when the Google Form link cannot be used. |  |

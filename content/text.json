@@ -4577,6 +4577,11 @@
       "text": "Remove",
       "where": "Note box, the button that takes the note off the list."
     },
+    "edit.notes.resolve": {
+      "group": "staff",
+      "text": "Mark cleared",
+      "where": "Note box, the button that marks the note cleared once the fix it asked for has been made."
+    },
     "edit.notes.clearAll": {
       "group": "staff",
       "text": "Clear all",
@@ -4590,7 +4595,7 @@
     "edit.notes.cleared": {
       "group": "staff",
       "text": "{{n}} cleared",
-      "where": "Edit bar and the notes list: notes whose pinned words have changed, counted until the list is opened or the notes are copied."
+      "where": "Edit bar and the notes list: notes an editor has marked cleared, and notes whose pinned item is no longer on its page, counted until the list is opened or the notes are copied."
     },
     "edit.notes.notOnPage": {
       "group": "staff",
@@ -4614,7 +4619,7 @@
     },
     "edit.notes.copyIntro": {
       "group": "staff",
-      "text": "Fix each note at the location given, then the note clears itself.",
+      "text": "Fix each note at the location given, then mark it cleared in the editor. A note whose item is no longer on its page clears itself.",
       "where": "Third line of the copied notes."
     },
     "edit.notes.pageLine": {
