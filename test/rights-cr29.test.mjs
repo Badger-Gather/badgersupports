@@ -233,6 +233,41 @@ test("a deletion's deletes skip a record re-addressed after the selection, at th
   assert.equal(kept.answers.email, "avery.new@example.org");
 });
 
+test("a deletion purges a record selected under an archived form's own email question, at the point of deletion too", async () => {
+  await freshServer();
+  useConnect(null);
+  /* The form exists only as an archived definition, and its email question
+   * (contact_email) appears in no shipped form: the selection matches the record
+   * under its own form's key, and the point-of-deletion re-check must recognise
+   * the same ownership — a site-wide key set would exclude the record there and
+   * leave it behind a completed deletion. startRequest needs a shipped-form
+   * record under the address to mail the link, so one stands beside it. */
+  const keeper = await seed();
+  const def = {
+    key: "other-form", version: 1, title: "Other Form",
+    sections: [{ id: "s1", title: "About", questions: [
+      { id: "email", type: "short", label: "Anything" },
+      { id: "contact_email", type: "email", label: "Your email" },
+    ] }],
+  };
+  await q("INSERT INTO form_versions (form_key, version, definition, published_by) VALUES ('other-form', 1, $1::jsonb, 'test')", [JSON.stringify(def)]);
+  const archived = await one(
+    `INSERT INTO submissions (ref, form_key, form_version, idem_key, answers, anonymous)
+     VALUES ('OTH-DEL-1', 'other-form', 1, 'idem-oth-del-1', $1::jsonb, false) RETURNING id`,
+    [JSON.stringify({ contact_email: "avery@example.org", email: "words in a text box" })]);
+  await q("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'system', 'received', '{}'::jsonb)", [archived.id]);
+
+  const del = await fileRequest(await sessionFor("avery@example.org"), { kind: "deletion", details: "" });
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "done");
+  assert.equal(done.outcome.purged, 2, "both records under the address are purged, the archived-form one included");
+  assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [archived.id])).n, 0,
+    "the archived-form record is deleted, not left behind the completion notice");
+  assert.equal((await one("SELECT count(*)::int AS n FROM submission_events WHERE submission_id = $1", [archived.id])).n, 0,
+    "its history is deleted with it");
+  assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [keeper.id])).n, 0);
+});
+
 test("the reference of a filed request is recoverable from its spent session, through the session route", async () => {
   await freshServer();
   useConnect(null);
