@@ -206,6 +206,7 @@ export function contract() {
     ["maxLength, min, max, maxSelected", "tighter limits than the type's own"],
     ["maxLinks", "`links` only: 1 to 10"],
     ["confirmText", "`confirm` only: the checkbox's words, when the label is a heading above them"],
+    ["doc", "`agree` only, and required there: the legal document's identifier (lowercase letters, digits and hyphens, 1 to 60 characters), named once per form — two agreements in one form never name the same document. An agreement is always required and never conditional: neither the question nor its section may carry `showIf`, and no condition may target an agreement"],
     ["confidential", "true: the answer goes to Connect only; the site's staff page, logs and analytics leave it out, and backups leave it out too unless `BACKUP_CONFIDENTIAL` is set to `include`"],
   ]) w(`| \`${f}\` | ${cell(d)} |`);
   w();
