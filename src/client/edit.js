@@ -1281,7 +1281,7 @@ function build() {
   });
   listClose.addEventListener("click", () => { noteList.hidden = true; drawBar(); notesListButton.focus(); });
 
-  const noteBox = el("dialog", { className: "edit-dialog" });
+  const noteBox = el("dialog", { className: "edit-dialog edit-dialog--note" });
   noteBox.setAttribute("aria-labelledby", "note-d-h");
   const noteHeading = el("h2", { id: "note-d-h" });
   const noteWhere = el("p", { className: "edit-where" });
