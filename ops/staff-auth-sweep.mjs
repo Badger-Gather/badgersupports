@@ -33,14 +33,16 @@ const DEFAULT_BASE = "https://badgersupports-public.netlify.app";
 const base = (process.argv[2] || DEFAULT_BASE).replace(/\/$/, "");
 
 /* The route table's /api/staff/* entries, read out of the router's own source. The inventory is
- * built independently of the extraction: every source line that declares a staff route in any
- * shape is counted first, and the extraction must account for every one of them. A declaration
- * the extractor cannot parse — a `new RegExp(...)` pattern, a string pattern, any other shape —
- * is an error the caller turns into exit 2, never a smaller sweep. */
+ * built independently of the extraction, line by line, and the extraction must account for
+ * every declaration the inventory counts:
+ *   - a staff-API literal in any escaping (api followed by any run of "\" or "/" then staff)
+ *     on a line that is not an extracted literal-pattern entry — a `new RegExp(...)` pattern
+ *     in either escaping, or a pattern defined on its own line for use by name;
+ *   - a route entry whose pattern is not a regex literal at all (a variable, a
+ *     `new RegExp(...)`, a string), staff or not: the extractor cannot tell where it points,
+ *     so it cannot be waved through as a public route either.
+ * Any of those is an error the caller turns into exit 2, never a smaller sweep. */
 export function staffRoutesFrom(src) {
-  const declared = src.split("\n").filter((line) => (/pattern:/.test(line) || /new\s+RegExp/.test(line)) && /api(?:\\\/|\/)staff/.test(line));
-  const unparseable = declared.filter((line) => !/pattern:\s*\/\^\\\/api\\\/staff/.test(line));
-  const inSource = (src.match(/pattern:\s*\/\^\\\/api\\\/staff/g) || []).length;
   const found = [];
   const entry = /\{\s*name:\s*"([^"]+)",\s*method:\s*"([^"]+)",\s*pattern:\s*\/((?:\\.|[^\\/])+)\/,\s*tier:\s*"([^"]+)"/g;
   for (const m of src.matchAll(entry)) {
@@ -48,9 +50,20 @@ export function staffRoutesFrom(src) {
     if (!pattern.startsWith("^\\/api\\/staff")) continue;
     found.push({ name, method, pattern, tier });
   }
-  if (unparseable.length) throw new Error(`${unparseable.length} staff route declaration(s) use a shape the sweep cannot parse`);
-  if (!found.length || found.length !== inSource || found.length !== declared.length) {
-    throw new Error(`the router names ${inSource} staff pattern(s) and the sweep extracted ${found.length}; the table's shape has changed and a person must look.`);
+  const staffLiteral = /api[\\/]+staff/;
+  const literalStaffEntry = /\{\s*name:\s*"[^"]+",\s*method:\s*"[^"]+",\s*pattern:\s*\/\^\\\/api\\\/staff/;
+  const routeEntry = /\{\s*name:\s*"[^"]+",\s*method:\s*"[^"]+",\s*pattern:\s*(\S)/;
+  let accounted = 0;
+  const unparseable = [];
+  for (const line of src.split("\n")) {
+    if (literalStaffEntry.test(line)) { accounted++; continue; }
+    if (staffLiteral.test(line)) { unparseable.push(line.trim()); continue; }
+    const e = routeEntry.exec(line);
+    if (e && e[1] !== "/") unparseable.push(line.trim());
+  }
+  if (unparseable.length) throw new Error(`${unparseable.length} route declaration(s) use a shape the sweep cannot parse: ${unparseable[0].slice(0, 80)}`);
+  if (!found.length || found.length !== accounted) {
+    throw new Error(`the router names ${accounted} staff pattern(s) and the sweep extracted ${found.length}; the table's shape has changed and a person must look.`);
   }
   for (const r of found) if (r.tier !== "director") {
     throw new Error(`route ${r.name} is tier "${r.tier}", not "director"; the sweep's premise is gone and a person must look.`);
