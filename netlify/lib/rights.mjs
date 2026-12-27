@@ -114,15 +114,50 @@ const emailKeys = () => {
   return [...ids];
 };
 
-/* Every submission this site holds under an address: its email answer is the address. A form's
- * context never holds an address (intake.mjs), and nothing else in the database keys a visitor
- * by one. */
+/* The email-typed question ids of ONE form's definition. Identity matching is per form:
+ * a question id that is an email question on one form may be a plain text question on
+ * another, and an address typed into that text question is not the typist's address.
+ * With no definition to resolve, only the standing email key is trusted. */
+const emailKeysFor = (def) => {
+  if (!def) return ["email"];
+  try {
+    const ids = [];
+    for (const { q: question } of allQuestions(def)) if (question.type === "email") ids.push(question.id);
+    return ids;
+  } catch { return ["email"]; }
+};
+
+/* A submission's own definition, resolved the way composeCopy resolves it: the archived
+ * version it names, or the shipped file when that is the same version. The lookup runs on
+ * the caller's runner, so a read inside a transaction reads under that transaction's locks. */
+async function definitionForSubmission(sub, run) {
+  const defRow = (await run.many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [sub.form_key, sub.form_version]).catch(() => []))[0];
+  if (defRow) return defRow.definition;
+  const shippedDef = serverContent().forms?.[sub.form_key];
+  return shippedDef?.version === Number(sub.form_version) ? shippedDef : null;
+}
+
+/* Every submission this site holds under an address: its email answer — under a question
+ * that is email-typed in ITS OWN form's definition — is the address. The site-wide key set
+ * only narrows the candidates; each candidate is then matched against its own form's email
+ * questions alone. A form's context never holds an address (intake.mjs), and nothing else
+ * in the database keys a visitor by one. */
 export async function submissionsForAddress(address, run = { many }) {
-  return run.many(
+  const candidates = await run.many(
     `SELECT s.id, s.ref, s.form_key, s.form_version, s.answers, s.received_at
        FROM submissions s
       WHERE EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE e.key = ANY($2::text[]) AND lower(e.value) = $1)
       ORDER BY s.received_at, s.id`, [address, emailKeys()]);
+  const defs = new Map();
+  const matched = [];
+  for (const sub of candidates) {
+    const cacheKey = `${sub.form_key}:${sub.form_version}`;
+    if (!defs.has(cacheKey)) defs.set(cacheKey, await definitionForSubmission(sub, run));
+    const keys = emailKeysFor(defs.get(cacheKey));
+    const answers = sub.answers || {};
+    if (keys.some((k) => typeof answers[k] === "string" && answers[k].toLowerCase() === address)) matched.push(sub);
+  }
+  return matched;
 }
 
 /* ------------------------------------------------------------------ the mail
@@ -371,27 +406,49 @@ export async function fileRequest(cookieValue, { kind, details } = {}) {
   return { id, ref };
 }
 
+/* The reference of the request a session has already filed, or null. Filing spends the
+ * session, so sessionFor cannot answer this: a visitor whose filing response was lost
+ * holds only the spent session cookie, and this is how the page recovers the reference
+ * they were told to keep instead of meeting a dead retry. The cookie is the proof — the
+ * reference goes only to the session that filed it. */
+export async function filedRefForSession(cookieValue) {
+  if (!cookieValue) return null;
+  const s = await one("SELECT filed_request_id FROM rights_sessions WHERE id_hash = $1", [sha256(cookieValue)]);
+  if (!s?.filed_request_id) return null;
+  const r = await one("SELECT ref FROM rights_requests WHERE id = $1", [s.filed_request_id]);
+  return r?.ref || null;
+}
+
 /* ------------------------------------------------------------------ the actions */
 
 /* The copy for an access request: every submission under the address, read against the
  * questions it answered, as label and value rows (intake.mjs's answersForPerson — the same
  * rows a form page gives back), with the names of any files sent with it. Plain text: it is
  * emailed, and only ever to the verified address. */
+/* An answer with no definition to read it against, as plain copy text: strings as they
+ * stand, arrays joined, booleans and numbers stringified — the presentations
+ * answersForPerson gives when a definition exists. Anything else (objects, null) has no
+ * faithful plain form and is left out rather than printed as a placeholder. */
+const fallbackAnswerText = (v) => {
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.map((x) => (x == null || typeof x === "object" ? "" : String(x))).filter(Boolean).join(", ");
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return "";
+};
+
 export async function composeCopy(address, run = { many }) {
   const words = t();
   const subs = await submissionsForAddress(address, run);
   const lines = [words("rights.mail.copy.heading"), "", words("rights.mail.copy.intro"), ""];
   for (const sub of subs) {
-    /* definitionFor's lookup, run on this copy's own runner: the assembly runs inside the
-     * access transaction (P19-3), and a read on any other connection would wait on that
+    /* The definition lookup runs on this copy's own runner: the assembly runs inside the
+     * access transaction, and a read on any other connection would wait on that
      * transaction's locks instead of reading under them. */
-    const defRow = (await run.many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [sub.form_key, sub.form_version]).catch(() => []))[0];
-    const shippedDef = serverContent().forms?.[sub.form_key];
-    const def = defRow ? defRow.definition : (shippedDef?.version === Number(sub.form_version) ? shippedDef : null);
+    const def = await definitionForSubmission(sub, run);
     const when = new Date(sub.received_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "medium" });
     lines.push(words("rights.mail.copy.formLine", { form: def?.title || sub.form_key, when, ref: sub.ref }), "");
     if (def) for (const row of answersForPerson(def, sub.answers || {})) lines.push(`${row.label}: ${row.value}`);
-    else for (const [k, v] of Object.entries(sub.answers || {})) if (typeof v === "string" && v) lines.push(`${k}: ${v}`);
+    else for (const [k, v] of Object.entries(sub.answers || {})) { const text = fallbackAnswerText(v); if (text) lines.push(`${k}: ${text}`); }
     const files = await run.many("SELECT name FROM uploads WHERE submission_id = $1 ORDER BY created_at", [sub.id]);
     for (const f of files) lines.push(words("rights.mail.copy.file", { name: f.name }));
     lines.push("");
@@ -493,26 +550,42 @@ export async function processRequest(id, { origin } = {}) {
        * after Connect accepted records the same 'failed' as a refusal — so a row with
        * attempts behind it and no 'sent' state names an unknown outcome, and the request
        * waits for a person to check the other side, exactly as a delivered copy does.
-       * A row never attempted (attempts = 0) is still only here, and the purge below
-       * takes it with the submissions. */
+       * A claim token still standing on an unsent row is the same started marker for a
+       * row claimed before claims counted attempts. A row never attempted (attempts = 0,
+       * no claim token) is still only here, and the purge below takes it with the
+       * submissions. */
       const unknownRefs = ids.length ? (await tr.many(
         `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
           WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup')
-            AND o.state IN ('pending', 'failed', 'stuck') AND o.attempts > 0`, [ids])).map((x) => x.ref) : [];
+            AND o.state IN ('pending', 'failed', 'stuck') AND (o.attempts > 0 OR o.claim_token IS NOT NULL)`, [ids])).map((x) => x.ref) : [];
       await tr.query(
         `UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL,
                 payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
           WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
             AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
+      /* The deletes re-check the address predicate at delete time: a record a correction
+       * has re-addressed since the selection no longer carries this address under an
+       * email key, so it is skipped here and left to its new address's own requests —
+       * the purge decides ownership again at the point of deletion, not only at the
+       * point of selection. (Corrections take this same address lock, so a swap cannot
+       * commit between the two reads; the predicate is what makes the delete itself
+       * conditional on the ownership it was selected under.) */
+      let liveIds = ids;
       if (ids.length) {
-        await tr.query("DELETE FROM uploads WHERE submission_id = ANY($1::bigint[])", [ids]);
-        await tr.query("DELETE FROM outbox WHERE submission_id = ANY($1::bigint[])", [ids]);
-        await tr.query("DELETE FROM submission_events WHERE submission_id = ANY($1::bigint[])", [ids]);
-        await tr.query("DELETE FROM submissions WHERE id = ANY($1::bigint[])", [ids]);
+        liveIds = (await tr.many(
+          `SELECT s.id FROM submissions s WHERE s.id = ANY($1::bigint[])
+             AND EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE e.key = ANY($2::text[]) AND lower(e.value) = $3)`,
+          [ids, emailKeys(), locked.address])).map((x) => x.id);
+      }
+      if (liveIds.length) {
+        await tr.query("DELETE FROM uploads WHERE submission_id = ANY($1::bigint[])", [liveIds]);
+        await tr.query("DELETE FROM outbox WHERE submission_id = ANY($1::bigint[])", [liveIds]);
+        await tr.query("DELETE FROM submission_events WHERE submission_id = ANY($1::bigint[])", [liveIds]);
+        await tr.query("DELETE FROM submissions WHERE id = ANY($1::bigint[])", [liveIds]);
       }
       if (deliveredRefs.length || unknownRefs.length) {
         await tr.query("UPDATE rights_requests SET state = 'needs-person', reason = 'delivered', outcome = $2::jsonb WHERE id = $1",
-          [locked.id, JSON.stringify({ purged: ids.length, deliveredRefs, ...(unknownRefs.length ? { unknownRefs } : {}) })]);
+          [locked.id, JSON.stringify({ purged: liveIds.length, deliveredRefs, ...(unknownRefs.length ? { unknownRefs } : {}) })]);
         return { needsPerson: true };
       }
       /* The notice row is queued in this same transaction (its dedupe key makes the insert
@@ -526,7 +599,7 @@ export async function processRequest(id, { origin } = {}) {
         [notice.dedupe, held ? "held" : "pending", held ? "sender-unverified" : null,
          JSON.stringify({ template: notice.template, to: notice.to, subject: notice.subject, text: notice.text, sender: sender || null, requestRef: notice.requestRef })]);
       await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
-        [locked.id, JSON.stringify({ purged: ids.length })]);
+        [locked.id, JSON.stringify({ purged: liveIds.length })]);
       return { done: true };
     });
     if (result.done) {
@@ -536,11 +609,14 @@ export async function processRequest(id, { origin } = {}) {
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
   }
 
-  /* correction */
+  /* correction — every transition below is guarded on the request still being in
+   * 'processing': this branch works from a read taken outside any lock, and a transition
+   * another path committed in between (a spent swap link completing the request, a
+   * director finishing it) must not be overwritten by this pass's stale outcome. */
   if (r.outcome?.swap === "awaiting") {
     const alive = await one("SELECT id FROM rights_tokens WHERE request_id = $1 AND purpose = 'swap' AND used_at IS NULL AND expires_at > now()", [r.id]);
     if (alive) return r;
-    await q("UPDATE rights_requests SET state = 'needs-person', reason = 'swapExpired', outcome = $2::jsonb WHERE id = $1",
+    await q("UPDATE rights_requests SET state = 'needs-person', reason = 'swapExpired', outcome = $2::jsonb WHERE id = $1 AND state = 'processing'",
       [r.id, JSON.stringify({ ...r.outcome, swap: "expired" })]);
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
   }
@@ -552,12 +628,12 @@ export async function processRequest(id, { origin } = {}) {
       [sha256(raw), candidates[0], r.id, TOKEN_HOURS]);
     const mail = swapMail(candidates[0], raw, origin || serverContent().site.origin || "");
     await queueMail({ ...mail, dedupe: `rights:${r.ref}:swap` });
-    await q("UPDATE rights_requests SET outcome = $2::jsonb WHERE id = $1",
+    await q("UPDATE rights_requests SET outcome = $2::jsonb WHERE id = $1 AND state = 'processing'",
       [r.id, JSON.stringify({ swap: "awaiting", newAddress: candidates[0] })]);
     await deliverRightsMail().catch(() => {});
     return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
   }
-  await q("UPDATE rights_requests SET state = 'needs-person', reason = 'correction', outcome = $2::jsonb WHERE id = $1",
+  await q("UPDATE rights_requests SET state = 'needs-person', reason = 'correction', outcome = $2::jsonb WHERE id = $1 AND state = 'processing'",
     [r.id, JSON.stringify({ candidates: candidates.length })]);
   return one("SELECT * FROM rights_requests WHERE id = $1", [r.id]);
 }
@@ -575,7 +651,11 @@ async function applySwap(tokenRow) {
    * runner, so the count the outcome records is the count this transaction changed. The
    * notice/completion pairing is PR #14, T14-39: no mail run can record the notice as
    * sent against a request that does not yet show it queued. */
-  const blockedByClaimedCopy = await tx(async (tr) => {
+  const blockedByClaim = await tx(async (tr) => {
+    /* The address lock comes first, the order the access and deletion branches take it
+     * in: while this swap holds it, no access copy can be assembled for the old address
+     * and no deletion can purge under it, so neither can race the re-addressing below. */
+    await lockAddress(tr, r.address);
     /* The request is locked and re-read inside the transaction, the same way the access
      * and deletion branches re-read theirs (Q-3281): the row read above stood outside any
      * lock, so a transition another path committed in between — a finish on the staff
@@ -593,8 +673,8 @@ async function applySwap(tokenRow) {
      * 'processing' and the swap link's spend leaves it to the swapExpired path,
      * rather than scrubbing a payload out from under its sender); an unclaimed
      * unsent copy is cancelled and scrubbed below, with the swap itself. The other
-     * kinds carry no snapshot — their sends read the submissions' answers when
-     * they are claimed — so the swap's own re-addressing reconciles them. */
+     * kinds carry no payload snapshot, but a worker that has claimed one holds the
+     * answers in memory — a live claim on any of them blocks the swap below. */
     await tr.many(
       `SELECT id FROM outbox
         WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
@@ -605,12 +685,35 @@ async function applySwap(tokenRow) {
           AND claim_until > now() AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
     if (claimedCopy.n) return true;
     const subs = await submissionsForAddress(from, tr);
+    /* A delivery of any kind under a live claim blocks the swap the same way the claimed
+     * copy does: claim() snapshots the submission's answers into the worker's memory, so
+     * a claimed receipt, ingest or backup could still carry the pre-correction answers
+     * to the old address after the re-addressing. Unclaimed rows are reconciled by the
+     * swap itself — their sends read the answers when they are claimed, and claiming
+     * serialises on the row locks this transaction's updates hold. The request stays
+     * 'processing'; the swap link's spend leaves it to the swapExpired path, as with a
+     * claimed copy. */
+    const subIds = subs.map((s) => s.id);
+    if (subIds.length) {
+      const claimedDelivery = await tr.one(
+        `SELECT count(*)::int AS n FROM outbox
+          WHERE submission_id = ANY($1::bigint[])
+            AND kind IN ('connect.ingest', 'sheets.backup', 'mail.receipt', 'mail.notify')
+            AND claim_until > now() AND state NOT IN ('sent', 'cancelled')`, [subIds]);
+      if (claimedDelivery.n) return true;
+    }
     let changed = 0;
     for (const sub of subs) {
+      /* Only the submission's own email-typed fields are rewritten: an address repeated
+       * in a free-text or historical-address answer is the person's words, not the
+       * record's address, and is left for staff review. The keys are the submission's
+       * own form's, resolved the way submissionsForAddress resolves them. */
+      const keys = emailKeysFor(await definitionForSubmission(sub, tr));
+      const keySet = new Set(keys);
       const answers = { ...(sub.answers || {}) };
       let swap = false;
       for (const [k, v] of Object.entries(answers)) {
-        if (typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; swap = true; }
+        if (keySet.has(k) && typeof v === "string" && v.toLowerCase() === from) { answers[k] = to; swap = true; }
       }
       if (!swap) continue;
       /* The update re-checks ownership as it commits (PR #19, P19-52): the record must
@@ -622,7 +725,7 @@ async function applySwap(tokenRow) {
       const updated = await tr.one(
         `UPDATE submissions SET answers = $2::jsonb WHERE id = $1
            AND EXISTS (SELECT 1 FROM jsonb_each_text(answers) e WHERE e.key = ANY($3::text[]) AND lower(e.value) = $4)
-         RETURNING id`, [sub.id, JSON.stringify(answers), emailKeys(), from]);
+         RETURNING id`, [sub.id, JSON.stringify(answers), keys, from]);
       if (updated) changed++;
     }
     /* The unclaimed unsent copy for the old address is cancelled and its payload cut
@@ -638,7 +741,7 @@ async function applySwap(tokenRow) {
       [locked.id, JSON.stringify({ ...(locked.outcome || {}), swap: "done", changed })]);
     return false;
   });
-  if (blockedByClaimedCopy) return;
+  if (blockedByClaim) return;
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
 }
