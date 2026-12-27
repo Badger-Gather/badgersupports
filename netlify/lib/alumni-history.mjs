@@ -5,7 +5,7 @@
    failed or invalid read serves that kept record as the history, marked stale; only when no copy has
    ever been kept does a failed read show the unavailable state. Without Connect (the local rig, the tests), the kept
    record in the publication store is read directly. Its reply passes the same publicHistory check a local record does. */
-import { noteGet, noteSet } from "./published.mjs";
+import { noteGet, noteSet, noteGetEntry, noteSetEntry } from "./published.mjs";
 import { call, serviceConfigNow } from "./connect.mjs";
 import { publicHistory, emptyHistory, ALUMNI_SCHEMA } from "../../src/shared/alumni-history.mjs";
 
@@ -31,11 +31,6 @@ const settled = record => {
    the record changed. */
 const FRESH_MS = 5 * 60_000;
 let held = null;
-/* What the publication store is known to hold, as JSON. This is tracked apart from
-   the held copy: a record is marked persisted only when its store write actually
-   lands, so a failed write is retried by a later read instead of being suppressed
-   by the held copy's change check. */
-let persistedJson = null;
 /* One Connect read in flight, shared by every draw that arrives while it runs (the
    oneCatalogue shape in live-content.mjs): concurrent draws after the window expires
    start a single read, and its result lands once, in read order. */
@@ -56,6 +51,14 @@ export function forgetAlumni() { held = null; inFlight = null; heldResult = null
 async function readNow(cfg) {
   const gen = readGen;
   try {
+    /* The kept record's store entry is read before the upstream read: the skip
+       decision below is judged against the copy the shared store actually
+       holds — never against what this instance remembers writing, which
+       another instance's write or removal would silently falsify — and the
+       replacement is conditioned on that same entry. A read error leaves the
+       entry unknown, and the write then falls back to the plain set. */
+    let entry = null, entryOk = true;
+    if (cfg) { try { entry = await noteGetEntry("public-alumni-history"); } catch { entryOk = false; } }
     const record = cfg ? await fromConnect(cfg) : await noteGet("public-alumni-history");
     if (!record) {
       const result = { value: emptyHistory(), state: "empty", stale: false, unavailable: false };
@@ -68,11 +71,18 @@ async function readNow(cfg) {
     const result = settled(record);
     if (gen !== readGen) return result; // superseded by a refresh while reading: serve this draw, keep nothing
     // Storage failure must not turn a successful public read into an unavailable service.
-    // The kept copy is rewritten only when it changed.
+    // The kept copy is rewritten only when the copy in the shared store differs from
+    // this record; a write the store refuses — including a conditional write refused
+    // because another copy landed during the read — is retried by a later read, whose
+    // own entry read sees the copy that now stands.
     if (cfg) {
       const json = JSON.stringify(record);
-      if (json !== persistedJson) {
-        try { await noteSet("public-alumni-history", record); persistedJson = json; } catch { /* not persisted: a later read retries the write */ }
+      const keptJson = entryOk && entry ? JSON.stringify(entry.value) : null;
+      if (!entryOk || json !== keptJson) {
+        try {
+          if (!entryOk) await noteSet("public-alumni-history", record);
+          else await noteSetEntry("public-alumni-history", record, entry ? { onlyIfMatch: entry.etag, expected: entry.value } : { onlyIfNew: true });
+        } catch { /* not persisted: a later read retries the write */ }
       }
       if (gen !== readGen) return result;
       held = { record, at: Date.now() };

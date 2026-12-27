@@ -13,7 +13,7 @@
    (team-photo-cache.mjs). Prototype pages never contact Connect. */
 import crypto from 'node:crypto';
 import { call, serviceConfigNow, hmacB64u, signatureBase } from './connect.mjs';
-import { noteGet, noteSet, purgeTags } from './published.mjs';
+import { noteGet, noteSet, noteGetEntry, noteSetEntry, purgeTags } from './published.mjs';
 import { mapResources, mapWall, WALL_EXPORT } from '../../ops/connect-feed.mjs';
 import { wallWithDefaults } from '../../ops/wall-defaults.mjs';
 import { serverContent } from './content.mjs';
@@ -41,12 +41,6 @@ export const RESOURCES_FALLBACK_MS = 3 * 24 * 60 * 60_000;
    before any roster had been received. */
 export const TEAM_FALLBACK_MS = 24 * 60 * 60_000;
 const held = new Map();
-/* What this instance last wrote as each catalogue's kept copy, and when: the copy is
-   rewritten only when the catalogue changed, or when its stamp is half the fallback
-   span old so the fallback's expiry still measures from a recent successful read
-   (burn hunt round 2, 11 December 2026 — every five-minute refresh used to rewrite
-   the whole note, unchanged or not). */
-const persisted = new Map();
 const FORGET = 'public-content-forgotten';
 const hash = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const SPECS = {
@@ -54,7 +48,7 @@ const SPECS = {
   wall: { action: 'publicWallNotes', schema: WALL_EXPORT, field: 'notes', map: r => mapWall(r).wall },
 };
 
-export function forgetShared() { held.clear(); teamHeld = null; teamFlight = null; teamPersistedJson = null; teamPersistedAt = null; teamGen++; forgetAlumni(); forgetLegal(); }
+export function forgetShared() { held.clear(); teamHeld = null; teamFlight = null; teamGen++; forgetAlumni(); forgetLegal(); }
 export async function forgetSharedEverywhere() {
   forgetShared();
   await noteSet(FORGET, { token: crypto.randomUUID() });
@@ -82,6 +76,14 @@ async function oneCatalogue(snap, kind, now, token) {
   const promise = (async () => {
     try {
       if (!cfg) throw Object.assign(new Error('Connect is not configured'), { code: 'connect.missing' });
+      /* The kept copy's store entry is read before the upstream read: the skip
+         decision below is judged against the copy the shared store actually
+         holds — never against what this instance remembers writing, which
+         another instance's write or removal would silently falsify — and the
+         replacement is conditioned on that same entry. A read error leaves the
+         entry unknown, and the write then falls back to the plain set. */
+      let entry = null, entryOk = true;
+      try { entry = await noteGetEntry(storeKey); } catch { entryOk = false; }
       const reply = await call(cfg, { action: spec.action });
       if (reply.schema !== spec.schema || !Array.isArray(reply[spec.field])) throw Object.assign(new Error('Unexpected public catalogue'), { code: 'connect.bad-reply' });
       /* The wall is settled through the same defaults fill the build applies: a short approved
@@ -90,13 +92,21 @@ async function oneCatalogue(snap, kind, now, token) {
       const value = kind === 'wall' ? wallWithDefaults(mapped) : mapped;
       const record = { source, at: now, value };
       const span = kind === 'resources' ? RESOURCES_FALLBACK_MS : WALL_FALLBACK_MS;
-      const was = persisted.get(storeKey);
+      /* The kept copy is rewritten only when the catalogue changed, or when its
+         stamp is half the fallback span old so the fallback's expiry still
+         measures from a recent successful read. */
+      const kept = entryOk ? entry?.value : null;
       const json = JSON.stringify(value);
-      if (!was || was.json !== json || now - was.at > span / 2) {
-        // Storage failure must not turn a successful public read into an unavailable service,
-        // and must not be recorded as persisted (T14-30): only a write the store accepts marks
-        // the copy persisted, so a later read retries a write the store refused.
-        try { await noteSet(storeKey, record); persisted.set(storeKey, { json, at: now }); } catch { /* the read itself already succeeded */ }
+      const keptJson = kept && kept.source === source ? JSON.stringify(kept.value) : null;
+      if (!entryOk || keptJson !== json || !(Number.isFinite(kept?.at) && now - kept.at <= span / 2)) {
+        // Storage failure must not turn a successful public read into an unavailable service:
+        // the value is served either way, and a write the store refuses — including a
+        // conditional write refused because a newer copy landed during the read — is
+        // retried by a later read, whose own entry read sees the copy that now stands.
+        try {
+          if (!entryOk) await noteSet(storeKey, record);
+          else await noteSetEntry(storeKey, record, entry ? { onlyIfMatch: entry.etag, expected: entry.value } : { onlyIfNew: true });
+        } catch { /* the read itself already succeeded */ }
       }
       return { value, stale: false, unavailable: false };
     } catch (e) {
@@ -156,12 +166,6 @@ let teamHeld = null;
 let teamFlight = null;
 let teamSeq = 0;
 let teamCommittedSeq = 0;
-/* What the publication store is known to hold for the roster, as JSON, tracked apart
-   from the held roster (P19-21): a copy is marked persisted only when its store write
-   actually lands, so a failed write is retried by a later read instead of being
-   suppressed by the held roster's change check. */
-let teamPersistedJson = null;
-let teamPersistedAt = null;
 /* A roster read's generation: forgetShared (the Refresh path) bumps it, so a read
    that was in flight across a refresh does not put back what the refresh cleared
    when its persistence lands (P19-20). */
@@ -173,7 +177,7 @@ async function teamCatalogue(now, token) {
      forgetShared() clears teamHeld, so a refresh still reaches this instance at once.
      What does not repeat either is the kept copy's write: it is rewritten only when
      the roster changed. */
-  if (teamHeld && teamHeld.until > now && (token === undefined || teamHeld.token === token)) return teamHeld.expiresAt != null && now >= teamHeld.expiresAt ? { value: empty('team'), stale: true, unavailable: true } : { value: teamHeld.value, stale: teamHeld.stale, unavailable: teamHeld.unavailable };
+  if (teamHeld && teamHeld.until > now && (token === undefined || teamHeld.token === token)) return teamHeld.expiresAt != null && now >= teamHeld.expiresAt ? { value: empty('team'), stale: true, unavailable: true } : { value: teamHeld.value, stale: teamHeld.stale, unavailable: teamHeld.unavailable, ...(teamHeld.expiresAt != null ? { expiresAt: teamHeld.expiresAt } : {}) };
   if (teamFlight && (token === undefined || teamFlight.token === token)) return teamFlight.promise;
   const cfg = serviceConfigNow();
   const source = cfg?.url || '';
@@ -181,19 +185,39 @@ async function teamCatalogue(now, token) {
   const seq = ++teamSeq;
   const gen = teamGen;
   const flight = { seq, token, promise: null };
+  /* The kept copy's store entry, read before the upstream read starts: the skip
+     decision in persist is judged against the copy the shared store actually
+     holds — never against what this instance remembers writing, which another
+     instance's write or removal would silently falsify — and the replacement is
+     conditioned on that same entry. A read error leaves the entry unknown, and
+     the write then falls back to the plain set. */
+  const entryPromise = noteGetEntry(storeKey).catch(() => undefined);
+  let entrySeen;
   /* A store failure never turns a successful read into an unavailable section. The
      write's outcome is reported back (P19-21): only a write the store accepts marks
      the roster persisted, so a later read retries a write the store refused. */
   const persist = async value => {
     const json = JSON.stringify(value);
-    if (json === teamPersistedJson && !(teamPersistedAt != null && now - teamPersistedAt > TEAM_FALLBACK_MS / 2)) return true;
     /* The write itself refuses a superseded read (Q-3026): ownership is judged at
        the moment of the write, so a refresh or newer read landing between a
        caller's own re-check and this write still keeps the stale roster out of
        the kept store copy. A refused write reports not-persisted, like a store
        failure, so no held copy claims it landed. */
     if (gen !== teamGen || seq !== teamSeq || seq <= teamCommittedSeq) return false;
-    try { await noteSet(storeKey, { source, at: now, value }); teamPersistedJson = json; teamPersistedAt = now; return true; }
+    if (entrySeen === undefined) entrySeen = await entryPromise;
+    const kept = entrySeen?.value;
+    if (entrySeen !== undefined && kept && kept.source === source && JSON.stringify(kept.value) === json
+        && Number.isFinite(kept.at) && now - kept.at <= TEAM_FALLBACK_MS / 2) return true;
+    const record = { source, at: now, value };
+    try {
+      if (entrySeen === undefined) await noteSet(storeKey, record);
+      else {
+        const res = await noteSetEntry(storeKey, record, entrySeen ? { onlyIfMatch: entrySeen.etag, expected: entrySeen.value } : { onlyIfNew: true });
+        if (!res.modified) return false;
+        entrySeen = { value: record, etag: entrySeen?.etag };
+      }
+      return true;
+    }
     catch { return false; }
   };
   flight.promise = (async () => {
