@@ -138,16 +138,18 @@ async function definitionForSubmission(sub, run) {
 }
 
 /* Every submission this site holds under an address: its email answer — under a question
- * that is email-typed in ITS OWN form's definition — is the address. The site-wide key set
- * only narrows the candidates; each candidate is then matched against its own form's email
- * questions alone. A form's context never holds an address (intake.mjs), and nothing else
- * in the database keys a visitor by one. */
+ * that is email-typed in ITS OWN form's definition — is the address. Any answer equal to
+ * the address narrows the candidates (an archived form version's email question may not
+ * appear in any shipped definition's key set); each candidate is then matched against its
+ * own form's email questions alone, and only those matches are returned. A form's context
+ * never holds an address (intake.mjs), and nothing else in the database keys a visitor
+ * by one. */
 export async function submissionsForAddress(address, run = { many }) {
   const candidates = await run.many(
     `SELECT s.id, s.ref, s.form_key, s.form_version, s.answers, s.received_at
        FROM submissions s
-      WHERE EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE e.key = ANY($2::text[]) AND lower(e.value) = $1)
-      ORDER BY s.received_at, s.id`, [address, emailKeys()]);
+      WHERE EXISTS (SELECT 1 FROM jsonb_each_text(s.answers) e WHERE lower(e.value) = $1)
+      ORDER BY s.received_at, s.id`, [address]);
   const defs = new Map();
   const matched = [];
   for (const sub of candidates) {
