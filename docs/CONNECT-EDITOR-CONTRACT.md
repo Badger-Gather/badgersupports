@@ -622,11 +622,11 @@ A profile that is not public gets no card and no page. The old addresses under e
 | `id` | Connect's opaque id for the profile; never shown |
 | `slug` | permanent; a–z, 0–9 and single hyphens; the page address |
 | `published` | on: the member chose a public profile |
-| `name` | **required** — as the member wants it shown |
+| `name` | optional — as the member wants it shown; with none, the profile still stands |
 | `pronouns` | optional |
-| `classYear, credentials` | optional; a student's class year, or an advisor's credentials |
-| `title` | **required** — the full title, on the card and the page |
-| `role` | **required** — Connect's role word |
+| `classYear` | optional; a student's class year |
+| `title` | optional — the full title, on the card and the page |
+| `role` | optional — Connect's role word |
 | `group` | **required** — one of `directors`, `associate-directors`, `staff`, `volunteers`, `advisors` |
 | `order` | the order within the group |
 | `bio` | paragraphs the member wrote |
