@@ -16,13 +16,13 @@
  * happens here and at the edge — never in a database, which neither answer
  * touches.
  *
- * Times: the timetable's seconds run from a service day's Chicago midnight and
- * may pass 24:00 (a 25:10 trip is 1:10 AM on the next civil day, on the same
- * service day), so departures are gathered for yesterday's, today's and
- * tomorrow's service days — tomorrow's, because a departure in the first
- * hours of the next service day can sit inside the look-ahead window before
- * that day begins (Q-3297) — and placed by the Chicago-midnight instant of
- * each. */
+ * Times: the timetable's seconds are elapsed seconds from the service day's
+ * GTFS origin and may pass 24:00 (a 25:10 trip is 1:10 AM on the next civil
+ * day, on the same service day), so departures are gathered for yesterday's,
+ * today's and tomorrow's service days — tomorrow's, because a departure in
+ * the first hours of the next service day can sit inside the look-ahead
+ * window before that day begins (Q-3297) — and placed by the origin instant
+ * of each. */
 
 import { serverContent } from "./content.mjs";
 import { decodeFeed } from "./gtfsrt.mjs";
@@ -57,30 +57,30 @@ export function chicagoMidnightMs(dateStr) {
   return guess - (localAsUtc - guess);
 }
 
-/* The UTC instant of a GTFS service-day time (Q-3282): the timetable's seconds
- * are wall-clock seconds from the service day's Chicago midnight, not elapsed
- * seconds, so on a DST transition day the civil day has 23 or 25 elapsed hours
- * and adding the seconds to the midnight instant lands an hour off after the
- * transition. The day's elapsed length, read from its two midnights, gives the
- * correction: on the spring day, wall times at or after 03:00 sit one hour
- * earlier in elapsed time (wall times inside the skipped 02:00 hour read as
- * the hour after it); on the fall day, wall times at or after 02:00 sit one
- * hour later, and the repeated 01:00 hour reads as its first occurrence.
- * Times past 24:00 belong to the next civil day and convert there. */
+/* The UTC instant of a Chicago wall-clock time on one date: read the zone's
+ * offset at the day's UTC reading of that time and step back by it. */
+function chicagoWallMs(dateStr, hour) {
+  const guess = Date.parse(`${dateStr}T${String(hour).padStart(2, "0")}:00:00Z`);
+  const as = {};
+  for (const p of partsFmt.formatToParts(new Date(guess))) as[p.type] = p.value;
+  const localAsUtc = Date.UTC(+as.year, +as.month - 1, +as.day, (+as.hour) % 24, +as.minute, +as.second);
+  return guess - (localAsUtc - guess);
+}
+
+/* The UTC instant of a GTFS service-day time: the timetable's seconds are
+ * elapsed seconds from the service day's origin, and the origin is the day's
+ * local noon minus twelve elapsed hours. Measuring from noon keeps the
+ * origin clear of the DST transitions, which happen in the small hours, and
+ * elapsed seconds past 24:00 stay on the same service day. */
 const dayOriginCache = new Map();
 export function serviceDayMs(dateStr, sec) {
-  if (sec >= 86400) return serviceDayMs(addDays(dateStr, 1), sec - 86400);
   let origin = dayOriginCache.get(dateStr);
-  if (!origin) {
-    const start = chicagoMidnightMs(dateStr);
-    origin = { start, len: chicagoMidnightMs(addDays(dateStr, 1)) - start };
+  if (origin == null) {
+    origin = chicagoWallMs(dateStr, 12) - 12 * 3_600_000;
     if (dayOriginCache.size > 64) dayOriginCache.clear();
     dayOriginCache.set(dateStr, origin);
   }
-  let adjust = 0;
-  if (origin.len < 86_400_000) adjust = sec < 10_800 ? 0 : -3_600_000;
-  else if (origin.len > 86_400_000) adjust = sec < 7_200 ? 0 : 3_600_000;
-  return origin.start + sec * 1000 + adjust;
+  return origin + sec * 1000;
 }
 
 /* A pattern's stops and offsets ride in the schedule file as slash-joined
@@ -139,28 +139,63 @@ export function activeServices(schedule, dateStr) {
   return on;
 }
 
-/* How many times the trip's pattern visits stop index `si` before the visit
- * numbered `seq`: the pairing key for sequence-less updates at a repeated
- * stop (Q-3297). Patterns are read once per trip and held for the merge. */
-const patternVisits = new Map();
-let patternVisitsFor = null;
-function visitOccurrence(index, trip, si, seq) {
-  if (patternVisitsFor !== index.schedule) { patternVisits.clear(); patternVisitsFor = index.schedule; }
-  let visits = patternVisits.get(trip.pattern);
-  if (!visits) {
-    const p = index.schedule.patterns[trip.pattern] || {};
-    const stops = nums(p.stops);
-    const seqs = p.seqs != null ? nums(p.seqs) : [];
-    visits = stops.map((stopIdx, i) => ({ stopIdx, seq: seqs[i] ?? i + 1 }));
-    if (patternVisits.size > 512) patternVisits.clear();
-    patternVisits.set(trip.pattern, visits);
-  }
-  let n = 0;
-  for (const v of visits) {
-    if (v.seq === seq) return v.stopIdx === si ? n : 0;
-    if (v.stopIdx === si) n++;
-  }
-  return 0;
+/* The merged outcome of every visit of one trip on one service day, keyed
+ * by stop index, scheduled second and sequence. Visits are walked in
+ * pattern order because the feed's stop updates pair and propagate in that
+ * order:
+ * - an update is paired with one visit only — first by its stop sequence,
+ *   otherwise by stop id in visit order — and is never reused for another
+ *   visit; a visit whose own update is absent stays unmatched;
+ * - a stop update's delay carries to the visits after it until a later
+ *   update changes it or a NO_DATA update ends it, and only then does the
+ *   trip-level delay apply;
+ * - a NO_DATA update keeps its visit on the scheduled time, not live, and
+ *   ends delay propagation there. */
+function tripOutcomes(index, trip, date, tu) {
+  const p = index.schedule.patterns[trip.pattern] || {};
+  const stops = nums(p.stops);
+  const offsets = nums(p.offsets);
+  const seqs = p.seqs != null ? nums(p.seqs) : [];
+  const updates = tu?.stops || [];
+  const used = new Set();
+  const out = new Map();
+  let carriedDelay = null;
+  let ended = false;
+  stops.forEach((si, i) => {
+    const sec = trip.start + (offsets[i] ?? 0);
+    const seq = seqs[i] ?? i + 1;
+    const schedMs = serviceDayMs(date, sec);
+    let ms = schedMs, live = false, delaySec = null, cancelled = false;
+    if (tu) {
+      if (tu.relationship === 3) cancelled = true;
+      let stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.seq != null && s.seq === seq);
+      if (stuIdx < 0) {
+        const stopId = index.schedule.stops[si];
+        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.stopId === stopId);
+      }
+      const stu = stuIdx >= 0 ? updates[stuIdx] : null;
+      if (stu) used.add(stuIdx);
+      if (stu && stu.relationship === 2) {
+        carriedDelay = null;
+        ended = true;
+      } else if (stu && stu.relationship === 1) {
+        cancelled = true;
+        const abs = stu.departureTime ?? stu.arrivalTime;
+        const delay = stu.departureDelay ?? stu.arrivalDelay;
+        if (abs != null) { carriedDelay = Math.round((abs * 1000 - schedMs) / 1000); ended = false; }
+        else if (delay != null) { carriedDelay = delay; ended = false; }
+      } else {
+        const abs = stu ? stu.departureTime ?? stu.arrivalTime : null;
+        const delay = stu ? stu.departureDelay ?? stu.arrivalDelay : null;
+        if (abs != null) { ms = abs * 1000; delaySec = Math.round((ms - schedMs) / 1000); live = true; carriedDelay = delaySec; ended = false; }
+        else if (delay != null) { ms = schedMs + delay * 1000; delaySec = delay; live = true; carriedDelay = delay; ended = false; }
+        else if (!ended && carriedDelay != null) { ms = schedMs + carriedDelay * 1000; delaySec = carriedDelay; live = true; }
+        else if (!stu && !ended && tu.delay != null) { ms = schedMs + tu.delay * 1000; delaySec = tu.delay; live = true; }
+      }
+    }
+    out.set(`${si}|${sec}|${seq}`, { ms, schedMs, live, delaySec, cancelled });
+  });
+  return out;
 }
 
 /* Departures at the given stop indices, merged. `rt` is a decoded Trip Updates
@@ -174,6 +209,7 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
   const today = chicagoDayOf(now);
   const out = new Map(stopIdxs.map((si) => [si, []]));
   const seen = new Set();
+  const outcomeCache = new Map();
   for (const dayOffset of [-1, 0, 1]) {
     const date = addDays(today, dayOffset);
     const active = activeServices(index.schedule, date);
@@ -186,39 +222,18 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
         const route = index.schedule.routes[trip.route];
         if (!route) continue;
         if (routeName && route.name !== routeName && route.id !== routeName) continue;
-        const schedMs = serviceDayMs(date, e.sec);
-        let ms = schedMs, live = false, delaySec = null, cancelled = false;
-        /* The update that belongs to this service day (P19-31): an update naming a
-           start date applies only to that day's run of the trip; one naming none
-           applies as before. */
+        /* The update that belongs to this service day: an update naming a
+           start date applies only to that day's run of the trip; one naming
+           none applies as before. The trip's visits are merged once, in
+           pattern order, and every stop this trip serves reads its own
+           visit's outcome from that merge. */
         const serviceDay = date.replaceAll("-", "");
-        const tu = (byTrip.get(trip.id) || []).find((u) => !u.startDate || u.startDate === serviceDay);
-        if (tu) {
-          if (tu.relationship === 3) cancelled = true;
-          /* The stop update for this visit (P19-32): matched first by the stop's
-             sequence in the trip — a trip visiting one stop twice has two updates
-             for it — and otherwise by stop id (Q-3025): the fallback is not limited
-             to updates carrying no sequence, because a live feed whose numbering
-             differs from the static pattern's must still land its update on the
-             stop it names rather than lose it. */
-          /* The by-stop fallback takes the update for this visit, not the first
-             visit's (Q-3297): when a trip visits one stop more than once and the
-             updates carry no usable sequence, the visits and the updates are
-             paired in order — the second visit takes the second update naming
-             its stop. */
-          const byStop = (tu.stops || []).filter((s) => s.stopId === gtfsStopId);
-          const stu = (tu.stops || []).find((s) => s.seq != null && s.seq === e.seq)
-            || byStop[Math.min(visitOccurrence(index, trip, si, e.seq), Math.max(0, byStop.length - 1))];
-          if (stu) {
-            if (stu.relationship === 1) cancelled = true;
-            const abs = stu.departureTime ?? stu.arrivalTime;
-            const delay = stu.departureDelay ?? stu.arrivalDelay ?? tu.delay;
-            if (abs != null) { ms = abs * 1000; delaySec = Math.round((ms - schedMs) / 1000); live = true; }
-            else if (delay != null) { ms = schedMs + delay * 1000; delaySec = delay; live = true; }
-          } else if (tu.delay != null) {
-            ms = schedMs + tu.delay * 1000; delaySec = tu.delay; live = true;
-          }
+        const cacheKey = `${date}|${e.trip}`;
+        if (!outcomeCache.has(cacheKey)) {
+          const tu = (byTrip.get(trip.id) || []).find((u) => !u.startDate || u.startDate === serviceDay) || null;
+          outcomeCache.set(cacheKey, tripOutcomes(index, trip, date, tu));
         }
+        const { ms, schedMs, live, delaySec, cancelled } = outcomeCache.get(cacheKey).get(`${si}|${e.sec}|${e.seq}`) || { ms: serviceDayMs(date, e.sec), schedMs: serviceDayMs(date, e.sec), live: false, delaySec: null, cancelled: false };
         /* The window is judged on the time the bus is now expected, not the
          * scheduled time: a prediction has no upper bound, so a bus more than
          * BEHIND_MS late is still upcoming once its delay is laid over the
@@ -246,13 +261,20 @@ export function mergedDepartures(index, stopIdxs, { now = Date.now(), rt = null,
 }
 
 /* The alerts that belong with a set of departures: ones naming one of its
- * routes or stops, and ones naming nothing (they are for everyone). */
-export function alertsFor(alerts, { routes = new Set(), stops = new Set() } = {}) {
+ * routes or stops, and ones naming nothing (they are for everyone). An
+ * alert carrying active periods stands only while one of them covers the
+ * request time (`now`, in milliseconds); an alert with no periods is
+ * unrestricted. A period bound the feed did not send is open on that side. */
+export function alertsFor(alerts, { routes = new Set(), stops = new Set(), now = null } = {}) {
   return (alerts || []).filter((a) => {
+    if (now != null && a.periods?.length) {
+      const active = a.periods.some((p) => (p.start == null || p.start * 1000 <= now) && (p.end == null || now <= p.end * 1000));
+      if (!active) return false;
+    }
     const named = (a.routes?.length || 0) + (a.stops?.length || 0) > 0;
     if (!named) return true;
     return (a.routes || []).some((r) => routes.has(r)) || (a.stops || []).some((s) => stops.has(s));
-  }).map((a) => ({ header: a.header, description: a.description, url: a.url, routes: a.routes || [] }));
+  }).map((a) => ({ header: a.header, description: a.description, url: a.url, routes: a.routes || [], periods: a.periods || [] }));
 }
 
 /* One feed, read at most once per freshness window; a failed read serves the
@@ -355,7 +377,7 @@ export async function transitDepartures(searchParams, { fetchImpl = fetch, now =
     ok: true, live: !!tu, generatedAt: new Date(now).toISOString(), feed: schedule.feed,
     lapsed: timetableLapsed(schedule, now), feedEnd, updated: schedule.downloaded || null,
     stops,
-    alerts: alertsFor(al?.alerts, { routes: routeSet, stops: new Set(wanted) }),
+    alerts: alertsFor(al?.alerts, { routes: routeSet, stops: new Set(wanted), now }),
   };
 }
 

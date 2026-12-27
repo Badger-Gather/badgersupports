@@ -49,10 +49,13 @@ export function haversineM(a, b) {
  * carry commas, doubled quotes ("") and line breaks, none of which may shift
  * the columns after it. The scan below reads those per RFC 4180 basics; an
  * unquoted file parses exactly as a plain comma split did. */
-export function parseCsv(text) {
-  const rows = [];
+/* One CSV row at a time, as a cell array: the header row and every data row
+ * read the same way, and a large file's reader holds one row, not the whole
+ * file as objects. A leading UTF-8 byte order mark is not part of the first
+ * header's name, so it is stripped before the scan. */
+export function* scanCsvRows(text) {
   let row = [], field = "", inQuotes = false, dirty = false;
-  const src = String(text || "");
+  const src = String(text || "").replace(/^\uFEFF/, "");
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (inQuotes) {
@@ -65,12 +68,16 @@ export function parseCsv(text) {
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
       row.push(field); field = "";
-      if (dirty || row.length > 1 || row[0] !== "") rows.push(row);
+      if (dirty || row.length > 1 || row[0] !== "") yield row;
       row = []; dirty = false;
     } else { field += c; dirty = true; }
   }
   row.push(field);
-  if (dirty || row.length > 1 || row[0] !== "") rows.push(row);
+  if (dirty || row.length > 1 || row[0] !== "") yield row;
+}
+
+export function parseCsv(text) {
+  const rows = [...scanCsvRows(text)];
   if (!rows.length) return [];
   const head = rows[0];
   return rows.slice(1).map((cells) => {
@@ -186,16 +193,15 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     });
   }
   /* GTFS names its columns in the header row (T13-M8): read the fields by
-   * header name, never by fixed position, so a reordered file still reads. */
+   * header name, never by fixed position, so a reordered file still reads.
+   * The rows read as CSV like every other file's, one row at a time, so a
+   * quoted field keeps its value instead of shifting the columns after it. */
   let stCols = null;
-  for (const line of String(stopTimesTxt || "").split(/\r?\n/)) {
-    if (!line) continue;
+  for (const cells of scanCsvRows(stopTimesTxt)) {
     if (!stCols) {
-      const head = line.split(",");
-      stCols = { trip: head.indexOf("trip_id"), dep: head.indexOf("departure_time"), stop: head.indexOf("stop_id"), seq: head.indexOf("stop_sequence"), pickup: head.indexOf("pickup_type"), dropOff: head.indexOf("drop_off_type") };
+      stCols = { trip: cells.indexOf("trip_id"), dep: cells.indexOf("departure_time"), stop: cells.indexOf("stop_id"), seq: cells.indexOf("stop_sequence"), pickup: cells.indexOf("pickup_type"), dropOff: cells.indexOf("drop_off_type") };
       continue;
     }
-    const cells = line.split(",");
     const trip = cells[stCols.trip], dep = cells[stCols.dep], stop = cells[stCols.stop], seq = cells[stCols.seq];
     const t = trips.get(trip);
     if (!t || !stopIdx.has(stop)) continue;
