@@ -63,7 +63,9 @@ export function dangerousOps(sqlRaw) {
   const waived = new Set();
   /* A waiver counts only in its documented form — "waive <op> — <reason>": a bare
      "waive <op>" with no reason after the dash waives nothing. */
-  for (const m of sqlRaw.matchAll(/--\s*migration-safety:\s*waive\s+([a-z][a-z-]*)\s+—\s*\S/gi)) waived.add(m[1].toLowerCase());
+  /* Whitespace in a waiver is same-line only ([ \t], never \s): a reason must
+     start with a non-space character on the waiver's own line, before line end. */
+  for (const m of sqlRaw.matchAll(/--[ \t]*migration-safety:[ \t]*waive[ \t]+([a-z][a-z-]*)[ \t]+—[ \t]*\S/gi)) waived.add(m[1].toLowerCase());
   const sql = sqlRaw.replace(/--[^\n]*/g, "");
   const found = [];
   const add = (op, label) => { if (!waived.has(op)) found.push({ op, label }); };
@@ -71,6 +73,9 @@ export function dangerousOps(sqlRaw) {
   if (/\bDROP\s+COLUMN\b/i.test(sql) || /\bDROP\s+(?!TABLE\b|INDEX\b|CONSTRAINT\b|COLUMN\b)["`]?\w+/i.test(sql)) add("drop-column", "removes a column (DROP COLUMN)");
   if (/\bALTER\s+TABLE\b[^;]*?\bRENAME\s+TO\b/i.test(sql)) add("rename-table", "renames a table (RENAME TO)");
   if (/\bRENAME\s+COLUMN\b/i.test(sql)) add("rename-column", "renames a column (RENAME COLUMN)");
+  /* ALTER TABLE … RENAME <col> TO … (COLUMN keyword omitted) is a column rename;
+     RENAME TO (table) and RENAME CONSTRAINT are not. */
+  if (/\bALTER\s+TABLE\b[^;]*?\bRENAME\s+(?!TO\b|CONSTRAINT\b)["`]?\w+["`]?\s+TO\b/i.test(sql) && !found.some((f) => f.op === "rename-column")) add("rename-column", "renames a column (RENAME <column> TO)");
   if (/\bSET\s+NOT\s+NULL\b/i.test(sql)) add("set-not-null", "sets NOT NULL on an existing column");
   for (const m of sql.matchAll(/\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?/gi)) {
     if (!m[1]) add("index-not-concurrent", "creates an index without CONCURRENTLY");
