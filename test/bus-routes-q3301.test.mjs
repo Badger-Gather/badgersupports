@@ -17,7 +17,7 @@ test("Q-3301 (1): markStale restores the scheduled time, not only the live flag"
 
 test("Q-3301 (2): a failed address refresh marks the held answer stale before re-rendering", () => {
   const fn = slice("async function loadAddressDeps", "form.addEventListener");
-  assert.match(fn, /markStale\(addrState\.body\); renderAddressResults\(\);/, "the address rows go back to Scheduled like the panels and the route view");
+  assert.match(fn, /markStale\(mine\.body\); renderAddressResults\(\);/, "the address rows go back to Scheduled like the panels and the route view");
 });
 
 test("Q-3301 (3): a held scheduled departure whose time has passed expires from the groups", () => {
