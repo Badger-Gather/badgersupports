@@ -72,6 +72,13 @@ if (form) {
     } finally { limit.clear(); }
   };
 
+  /* The filed state, with the reference the visitor is told to keep. */
+  const showSent = (ref) => {
+    const node = states.sent.querySelector("[data-rights-ref]");
+    if (node) node.textContent = t("rights.form.ref", { ref });
+    show("sent");
+  };
+
   const startButton = states.start.querySelector("[data-rights-send]");
   const fileButton = states.form.querySelector("[data-rights-send]");
   form.addEventListener("submit", async (e) => {
@@ -91,14 +98,18 @@ if (form) {
       if (!kind) { fail([t("rights.error.kind")]); return; }
       const details = form.querySelector("#rights-details").value;
       const r = await send(fileButton, () => post("/api/rights/file", { kind, details })).catch(() => null);
-      if (!r || r.status !== 200) { fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]); return; }
       /* The confirmation stands only with the reference the visitor is told to keep:
-         a 200 without one is not a filing anyone can point to, so it fails like any
-         other failed filing instead of showing the sent state. */
-      if (!r.body.ref) { fail([t("rights.error.failed")]); return; }
-      const ref = states.sent.querySelector("[data-rights-ref]");
-      if (ref) ref.textContent = t("rights.form.ref", { ref: r.body.ref });
-      show("sent");
+         a 200 without one is not a filing anyone can point to. */
+      if (r && r.status === 200 && r.body.ref) { showSent(r.body.ref); return; }
+      /* A filing whose answer was lost may still have landed: filing spent the
+         session in the same transaction that created the request, so a retry can
+         only be refused, and the visitor would never see the reference. Before
+         reporting failure, the session check is asked for the reference of the
+         request this session already filed, and the confirmation is recovered
+         from it. Only a session with no filing behind it reports the failure. */
+      const j = await checkSession().catch(() => ({}));
+      if (j.filedRef) { showSent(j.filedRef); return; }
+      fail([t(r?.status === 401 ? "rights.error.session" : "rights.error.failed")]);
     }
   });
   states.sent.querySelector("[data-rights-close]")?.addEventListener("click", () => window.close());
@@ -114,10 +125,13 @@ if (form) {
     const r = await post("/api/rights/exchange", { token: match[1] }).catch(() => null);
     if (r && r.status === 200 && r.body.state === "form") show("form");
     else if (r && r.status === 200 && r.body.state === "swapped") show("swapped");
-    else if (r && r.status !== 0) show("expired");
+    /* Only the exchange's own refusal — the 400 that names the session error — says
+       the link itself is dead. Every other failure (no answer at all, a 429 from the
+       rate limit that runs before the exchange, a server failure) is temporary: the
+       link is not called expired for it, and the retry path below applies. */
+    else if (r && r.status === 400 && r.body.error === "rights.session") show("expired");
     else {
-      /* No answer at all: the network failed, not necessarily the link — and the
-         trade may already have landed on the server, spending the token and
+      /* The trade may already have landed on the server, spending the token and
          setting the session cookie, before its answer was lost. The session is
          checked first (Q-3317): a live session recovers the verified state
          here, instead of restoring a spent token whose retry could only be

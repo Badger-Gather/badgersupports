@@ -25,7 +25,7 @@ import { recordMood, moodCounts } from "./mood.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
-import { startRequest, exchange, sessionFor, fileRequest, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
+import { startRequest, exchange, sessionFor, fileRequest, filedRefForSession, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
 import { startSignIn, finishSignIn, refuseJunkCallback, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
@@ -404,8 +404,13 @@ async function rightsExchange(req, _m, context) {
   return json(200, { ok: true, state: "form" }, { "set-cookie": `${RIGHTS_COOKIE}=${encodeURIComponent(out.session)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${RIGHTS_SESSION_SECONDS}` });
 }
 async function rightsSession(req) {
-  const session = await sessionFor(rightsCookieValue(req));
-  return json(200, { ok: true, verified: !!session });
+  const cookie = rightsCookieValue(req);
+  const session = await sessionFor(cookie);
+  /* A session that has filed is spent for filing, but its holder may never have seen
+   * the filing's answer: the filed request's reference rides this answer so the page
+   * can recover the confirmation instead of leaving a dead retry. */
+  const filedRef = session ? null : await filedRefForSession(cookie);
+  return json(200, { ok: true, verified: !!session, ...(filedRef ? { filedRef } : {}) });
 }
 async function rightsFile(req, _m, context) {
   const body = await readBody(req);
