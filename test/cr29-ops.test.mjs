@@ -90,6 +90,22 @@ test("P27-62: a staff route declared with new RegExp is rejected, not swept past
   assert.equal(staffRoutesFrom(router).length, 34, "the real router's staff routes all parse");
 });
 
+test("P27-62: an escaped-slash RegExp string staff route is rejected, not invisible", () => {
+  const literal = String.raw`{ name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },`;
+  assert.equal(staffRoutesFrom(literal).length, 1);
+  // As it appears in source text, the string carries double backslashes.
+  const escaped = String.raw`{ name: "staffX", method: "GET", pattern: new RegExp("^\\/api\\/staff\\/x$"), tier: "director", run: staffX },`;
+  assert.throws(() => staffRoutesFrom(`${literal}\n${escaped}`), /cannot parse/, "the double-backslash form is counted as a declaration the extractor cannot parse");
+});
+
+test("P27-62: a staff route held in a variable is rejected, not invisible", () => {
+  const literal = String.raw`{ name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },`;
+  const defined = String.raw`const P = /^\/api\/staff\/x$/;`;
+  const used = `{ name: "staffY", method: "GET", pattern: P, tier: "director", run: staffY },`;
+  assert.throws(() => staffRoutesFrom(`${literal}\n${defined}\n${used}`), /cannot parse/, "the definition line carries the staff literal in a shape the extractor cannot parse");
+  assert.throws(() => staffRoutesFrom(`${literal}\n${used}`), /cannot parse/, "a pattern entry naming a variable is unaccountable even with no literal in sight");
+});
+
 test("P29-23: a maxLength override above the type maximum is a definition problem", () => {
   const base = (q) => ({
     schema: "bss.form/1", key: "test-form", version: 1, title: "Test", state: "closed", closedMessage: "Closed.",
