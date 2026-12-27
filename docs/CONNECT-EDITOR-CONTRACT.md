@@ -686,7 +686,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1408 keys. Keys are permanent. Required text cannot be published empty; a
+1412 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (61)
@@ -1104,7 +1104,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (792)
+### Staff page and edit button (796)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1512,6 +1512,9 @@ the site adds the markup.
 | `staff.events.done` | Event saved. | Read out once an event is saved and published. |  |
 | `staff.events.unchanged` | Nothing has changed since you opened this event. | Under an open event when Save Event is pressed with nothing changed. |  |
 | `staff.events.conflict` | Someone saved an event since you opened this one, so the events above are as they now stand. What you typed is still here; Save Event again to save it over them. | Under an open event, when someone else saved an event after this page was opened. |  |
+| `staff.events.conflictMine` | Someone saved this event since you opened it. The newer version is shown under your draft. What you typed is still here: use the newer version instead, or press Save Event again to save your draft over it. | Under an open event, when the event that changed is the one being edited. |  |
+| `staff.events.conflictNewer` | The event as it now stands | Staff page, Events, the heading over the newer version shown beside a draft after a conflict. |  |
+| `staff.events.conflictUseNewer` | Use the newer version instead | Staff page, Events, the button that replaces a draft with the newer version after a conflict. |  |
 | `staff.events.error.title` | The title takes up to {{max}} characters, with no markup or web address, and cannot be left empty. | Under an open event when its title is refused. | `{{max}}` |
 | `staff.events.error.words` | {{field}} takes up to {{max}} characters, with no markup or web address. | Under an open event when one of its words is refused, naming the field and its limit. | `{{field}}` `{{max}}` |
 | `staff.events.error.photo` | Choose a photo from the library, or No Photo. | Under an open event when a photo is refused. |  |
@@ -1891,6 +1894,7 @@ the site adds the markup.
 | `staff.rights.detailsLabel` | What they wrote | Staff page, Records Requests, the label above a request's own words. |  |
 | `staff.rights.filedLabel` | Filed | Staff page, Records Requests, the label before when a request was filed. |  |
 | `staff.rights.deliveredLine` | Copies that already left this site: {{refs}} | Staff page, Records Requests, the references of the copies a person must delete elsewhere. | `{{refs}}` |
+| `staff.rights.unknownLine` | Copies that may have left this site — check these outside the site: {{refs}} | Staff page, Records Requests, the references of the copies whose delivery was attempted but never confirmed, so a director checks them outside the site. | `{{refs}}` |
 | `staff.rights.customLabel` | Your words for the notice (optional) | Staff page, Records Requests, the label of the box a director can write the notice in. |  |
 | `staff.rights.customHelp` | Leave it empty to send the standard notice. Anything you write is sent instead, in full. | Staff page, Records Requests, under the notice box. |  |
 | `staff.rights.finish` | Finish and send the notice | Staff page, Records Requests, the button that finishes a request. |  |
