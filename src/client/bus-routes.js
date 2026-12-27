@@ -350,12 +350,12 @@ if (root) {
     vs.forEach((v, i) => { if (v.trips > (vs[state.variant]?.trips || 0)) state.variant = i; });
     state.stop = null;
     chips.forEach((c) => { const on = c === chip; c.classList.toggle("is-on", on); c.setAttribute("aria-pressed", String(on)); });
-    renderRouteHead(); renderStrip(); renderFrom(); routeBody = null; renderRouteRows(); loadRouteDeps(); drawRoute();
+    renderRouteHead(); renderStrip(); renderFrom(); routeBody = null; if (routeAlerts) renderAlerts([], routeAlerts); renderRouteRows(); loadRouteDeps(); drawRoute();
   }));
   variantSel.addEventListener("change", () => {
     state.variant = Number(variantSel.value);
     state.stop = null;
-    renderStrip(); renderFrom(); routeBody = null; renderRouteRows(); loadRouteDeps(); drawRoute();
+    renderStrip(); renderFrom(); routeBody = null; if (routeAlerts) renderAlerts([], routeAlerts); renderRouteRows(); loadRouteDeps(); drawRoute();
   });
 
   /* — the map: Leaflet, loaded on first draw; the route's shape and stops,
@@ -410,11 +410,17 @@ if (root) {
     if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.05));
     loadBuses();
   }
-  let busesInFlight = null;
+  /* One vehicle read in flight per route: a read still travelling for one
+     route never stands in for another route's read, so a route change
+     starts its own read instead of waiting for a later poll. */
+  const busesInFlight = new Map();
   function loadBuses() {
     if (!map) return Promise.resolve("buses-no-map");
-    if (!busesInFlight) busesInFlight = readBuses().finally(() => { busesInFlight = null; });
-    return busesInFlight;
+    const routeName = data.routes[state.route].name;
+    if (!busesInFlight.has(routeName)) {
+      busesInFlight.set(routeName, readBuses().finally(() => { busesInFlight.delete(routeName); }));
+    }
+    return busesInFlight.get(routeName);
   }
   async function readBuses() {
     /* The map note says which empty map this is: no buses reporting on the
@@ -560,8 +566,12 @@ if (root) {
   /* The skeleton state belongs to the submission that armed it (Q-1397): two
      submissions in flight at once — a second press while the first still works —
      must not clear each other's timer or mistake each other's cards for their own. */
-  function armSkeleton(run, inputs) {
+  function armSkeleton(run, inputs, token) {
     run.timer = setTimeout(() => {
+      /* A superseded submission draws nothing: its timer can fire after a
+         newer submission has already finished, and its cards would stand
+         over the newer answer. */
+      if (!submitSeq.isCurrent(token)) return;
       run.timer = null; run.shown = true;
       /* The cards this run drew are recorded on the run itself (P18-53):
          cleanup removes only its own, never a newer submission's. */
@@ -617,17 +627,23 @@ if (root) {
   }
   async function loadAddressDeps() {
     if (!addrState) return "addr-none";
-    const allIds = [...new Set(addrState.near.flatMap((list) => list.map((x) => data.stops[x.si].id)))];
+    /* The state this refresh started for: a new submission replaces
+       addrState while the read travels, and the completion then belongs to
+       the replaced state — it writes nothing and renders nothing. */
+    const mine = addrState;
+    const allIds = [...new Set(mine.near.flatMap((list) => list.map((x) => data.stops[x.si].id)))];
     if (!allIds.length) return "addr-none";
     try {
-      addrState.body = await fetchDeps(allIds);
+      mine.body = await fetchDeps(allIds);
+      if (addrState !== mine) return "addr-superseded";
       renderAddressResults();
-      return fingerprint(addrState.body);
+      return fingerprint(mine.body);
     } catch {
+      if (addrState !== mine) return "addr-superseded";
       /* The address rows are re-labelled like every other list's (Q-3301):
          without markStale they kept counting down stale predictions while
          the panels and the route view had already gone back to Scheduled. */
-      if (addrState.body) { markStale(addrState.body); renderAddressResults(); return "addr-standing"; }
+      if (mine.body) { markStale(mine.body); renderAddressResults(); return "addr-standing"; }
       return "addr-down";
     }
   }
@@ -647,7 +663,7 @@ if (root) {
        the cleared box. */
     addrState = null;
     if (!inputs.length) { addrStatus.textContent = t("explore.bus.needAddress"); return; }
-    armSkeleton(run, inputs);
+    armSkeleton(run, inputs, mySeq);
     /* Each address keeps its own outcome (WF89-50): one that cannot be
        placed gets its own error card, and the ones that placed still get
        their results. */
