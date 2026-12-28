@@ -272,6 +272,14 @@ if (report) {
   const problems = await deliveredProblems(dist);
   const n = fs.readdirSync(dist, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
   gate("delivered files are clean", problems, `${n} files, each on the list, no comment, map or source note`);
+  /* 6c. The publication gate (permanent directive, 28 Dec 2026): the same
+     assembled artifact examined control by control — allowlist, internal
+     artifacts, suspected credentials, customer documents, development
+     isolation, source protection, deployment configuration. Fail closed: a
+     missing artifact or a check that cannot run blocks like a finding. */
+  const { publicationGateProblems } = await import("./publication-gate.mjs");
+  gate("publication gate: the assembled artifact may publish", await publicationGateProblems(dist, { root: ROOT }),
+    "dist examined as the exact tree that would be uploaded; netlify.toml publish directory verified");
 }
 
 /* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are
