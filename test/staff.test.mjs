@@ -1509,6 +1509,14 @@ test("item 17: a form serves its shipped state until the switch decides; then th
 test("a shipped intake window closes a form with no saved dates on its own date; saved dates replace it", async () => {
   await freshServer();
   const before = Date.parse("2026-12-19T05:58:00Z"), after = Date.parse("2026-12-19T05:59:00Z");
+  /* Load the content as a build at the controlled instant `before` would have
+     served it: ops/build.mjs pre-applies the shipped window at load time
+     (servedForms with the real clock), so a build made after the shipped close
+     hands currentForm a definition already closed and the window logic under
+     test never speaks. servedForms only ever flips an open form to closed, so
+     restoring the shipped "open" state reproduces exactly the definition a
+     build at `before` would have served. Assertions below are unchanged. */
+  useContent({ ...serverContent(), forms: { ...serverContent().forms, "staff-application": { ...serverContent().forms["staff-application"], state: "open" } } });
   const open = await currentForm("staff-application", { now: before });
   assert.deepEqual([open.state, open.settings.closesAt, open.settings.version], ["open", "2026-12-18T23:59", 0]);
   const ended = await currentForm("staff-application", { now: after });

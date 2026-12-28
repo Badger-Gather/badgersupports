@@ -23,7 +23,7 @@ test("Q-3263: a draft write counts only when it reads back as written", () => {
   assert.match(form, /localStorage\.setItem\(name, text\);\s*return localStorage\.getItem\(name\) === text;/,
     "draftStore.write verifies by read-back");
   assert.match(form, /return read\(\) === null;/, "draftStore.drop verifies the record is gone");
-  assert.match(form, /held = store\.write\(\{ version: def\.version, savedAt, answers \}\);/,
+  assert.match(form, /held = store\.write\(\{ version: def\.version, savedAt, answers, instance \}\);/,
     "the saved note follows the verified write, not the attempt");
 });
 

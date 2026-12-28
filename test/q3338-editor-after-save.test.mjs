@@ -7,5 +7,5 @@ test("Q-3338: a completed save does not replace another event's active editor", 
   const send = src.slice(src.indexOf("started = read();"), src.indexOf("form.addEventListener(\"submit\"", src.indexOf("started = read();")));
   assert.match(send, /const editorAtSend = open;/, "send captures the editor open at send time");
   assert.match(send, /if \(open !== editorAtSend\) return;/, "after load, a different open editor is left alone");
-  assert.ok(send.indexOf("if (open !== editorAtSend) return;") < send.indexOf("open = eventForm(fresh)"), "guard precedes reopening");
+  assert.ok(send.indexOf("if (open !== editorAtSend) return;") < send.indexOf("if (fresh) { open = eventForm(fresh); draw(); }"), "guard precedes the save-completion reopening (the earlier eventForm call is the conflict box's deliberate use-the-newer-version choice, not the save path)");
 });
