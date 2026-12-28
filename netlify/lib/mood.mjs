@@ -34,15 +34,26 @@ export function afterParts(cfg) {
    ignored, so a tap without a usable token counts exactly as before. */
 const TAP_TOKEN = /^[A-Za-z0-9_-]{16,80}$/;
 
+/* A token's claim is kept for seven days (Q-3737): long past any visit that
+   could still present it, and no longer. A claim whose created_at is seven
+   days old or older is expired. */
+const TAP_TOKEN_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
 export async function recordMood(id, now = new Date(), cfg = serverContent().mood, token = null) {
   const mood = cfg.moods.find((m) => m.id === id);
   if (!mood) throw new HttpError(400, "mood.unknown");
   const day = chicagoDate(now);
   if (typeof token === "string" && TAP_TOKEN.test(token)) {
     /* The token claim and the count are one transaction: a retry carrying the
-       same token finds its claim already there and adds nothing. */
+       same token finds its claim already there and adds nothing. The same
+       transaction first removes expired claims, so the cleanup rides the tap
+       itself — no timer, nothing runs while the site is idle — and a retry
+       arriving after its claim expired is claimed afresh and counts as new.
+       Only the claim rows are removed; the daily totals in mood_daily are
+       never touched. */
     await tx(async (t) => {
-      const claimed = await t.query("INSERT INTO mood_tap_tokens (token, day, mood) VALUES ($1, $2, $3) ON CONFLICT (token) DO NOTHING", [token, day, id]);
+      await t.query("DELETE FROM mood_tap_tokens WHERE created_at <= $1", [new Date(now.getTime() - TAP_TOKEN_KEEP_MS).toISOString()]);
+      const claimed = await t.query("INSERT INTO mood_tap_tokens (token, day, mood, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (token) DO NOTHING", [token, day, id, now.toISOString()]);
       if (!claimed.rowCount) return;
       await t.query(`INSERT INTO mood_daily (day, mood, n) VALUES ($1, $2, 1)
            ON CONFLICT (day, mood) DO UPDATE SET n = mood_daily.n + 1`, [day, id]);
