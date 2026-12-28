@@ -14,7 +14,7 @@ import { useConnect } from "../netlify/lib/connect.mjs";
 import { useBackup } from "../netlify/lib/backup.mjs";
 import { noteSet } from "../netlify/lib/published.mjs";
 import { runOutbox } from "../netlify/lib/deliver.mjs";
-import { DB_AWAKE_GUARD, useDbAwakeGuard, guardEpisode, guardState, isGuardedCaller } from "../netlify/lib/db-awake-guard.mjs";
+import { DB_AWAKE_GUARD, useDbAwakeGuard, guardEpisode, guardState, guardAggregateState, isGuardedCaller } from "../netlify/lib/db-awake-guard.mjs";
 import { useCallerLog, callerRows } from "../netlify/lib/caller-log.mjs";
 
 function memoryStore() {
@@ -50,6 +50,7 @@ afterEach(() => { useDbAwakeGuard(); useCallerLog(); useConnect(null); useBackup
 
 test("the budget and caller list live in the one named config", () => {
   assert.equal(DB_AWAKE_GUARD.maxEpisodesPerHour, 6);
+  assert.equal(DB_AWAKE_GUARD.maxEpisodesPerHourAllCallers, 8, "the aggregate ceiling across all guarded callers (28 Dec 2026)");
   assert.equal(DB_AWAKE_GUARD.windowMs, 60 * 60 * 1000);
   assert.equal(DB_AWAKE_GUARD.episodeGapMs, 5 * 60 * 1000);
   assert.equal(DB_AWAKE_GUARD.maxEpisodeMs, 5 * 60 * 1000, "an episode has a maximum duration (T14-M11)");
@@ -192,4 +193,35 @@ test("both service doors consult the guard before their work", () => {
   assert.ok(refreshBody.indexOf("guardEpisode") > -1 && refreshBody.indexOf("guardEpisode") < refreshBody.indexOf("refreshTeamPhoto(body.id"), "the refresh door asks the guard before refreshing");
   const sigAt = refreshBody.indexOf("if (!signed) return refreshRefused();");
   assert.ok(sigAt > -1 && sigAt < refreshBody.indexOf("guardEpisode"), "the guard is asked only after the signature check, so junk cannot spend the budget");
+});
+
+test("(g) staggered callers are refused by the aggregate ceiling even inside their own budgets", async () => {
+  const store = memoryStore();
+  seamOn(store);
+  clock = T0;
+  /* Alternate the two guarded callers, six minutes apart so every call starts
+   * a new episode: four episodes each is inside either caller's own budget of
+   * six, but the eight starts together reach the aggregate ceiling. */
+  const callers = [["netlify-outbox", "outbox.tick"], ["connect", "team-photo-refresh"]];
+  for (let i = 0; i < 8; i++) {
+    clock = T0 + i * 6 * 60 * 1000;
+    const [callerId, action] = callers[i % 2];
+    const r = await guardEpisode({ callerId, action });
+    assert.equal(r.allowed, true, `episode ${i + 1} is allowed`);
+  }
+  assert.equal((await guardAggregateState()).episodes.length, 8, "all eight starts are in the shared list");
+  clock = T0 + 48 * 60 * 1000;
+  const refused = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick" });
+  assert.equal(refused.allowed, false, "the ninth start is refused by the aggregate ceiling, though this caller has spent only four of its six");
+  assert.equal((await guardState("netlify-outbox")).episodes.length, 4, "the refusal opened no episode for the caller");
+  /* Calls inside an open episode spend nothing from either budget: the connect
+   * caller's episode from minute 42 is still open at minute 44. */
+  clock = T0 + 44 * 60 * 1000;
+  const inside = await guardEpisode({ callerId: "connect", action: "team-photo-refresh" });
+  assert.equal(inside.allowed, true, "a call inside an open episode is not refused by the ceiling");
+  assert.equal((await guardAggregateState()).episodes.length, 8, "and spends nothing from the aggregate");
+  /* The rolling window frees the ceiling after the hour. */
+  clock = T0 + 61 * 60 * 1000;
+  const freed = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick" });
+  assert.equal(freed.allowed, true, "after the window the ceiling frees");
 });
