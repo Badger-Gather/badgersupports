@@ -40,7 +40,12 @@ function staffAnswers(over = {}) {
 }
 
 const setState = (key, state) => q("INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, $2, 'test') ON CONFLICT (form_key) DO UPDATE SET state = EXCLUDED.state", [key, state]);
-const openStaff = () => setState(STAFF, "open");
+/* Opening a form takes both halves of its switch: the state row, and a saved settings row
+   carrying no dates. Without the row the definition's shipped intake window governs, and the
+   hiring forms' shipped window has closed (D1-D2), so the state row alone opens nothing. */
+const noWindow = (key) => q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ($1, 1, $2::jsonb, 'test') ON CONFLICT (form_key) DO UPDATE SET version = 1, settings = EXCLUDED.settings", [key, JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
+const openForm = async (key) => { await noWindow(key); await setState(key, "open"); };
+const openStaff = () => openForm(STAFF);
 
 const upload = (question, bytes, { key = STAFF, type = "application/pdf", name = "resume.pdf", n = 1 } = {}) => handle(new Request(`${ORIGIN}/api/forms/${key}/files?q=${question}`, {
   method: "POST",
@@ -378,7 +383,7 @@ test("the letter form is the one recommend.badgersupports.org opens, shipped ope
 
 test("a letter goes up as a PDF and Send claims it; Connect is told to collect it from the question 'letter'", async () => {
   await freshServer();
-  await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, 'open', 'test')", [LETTER]);
+  await openForm(LETTER);
   const up = await upload("letter", PDF, { key: LETTER, name: "letter.pdf" });
   assert.equal(up.status, 200);
   const fileId = (await up.json()).fileId;
