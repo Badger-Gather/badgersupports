@@ -700,7 +700,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1414 keys. Keys are permanent. Required text cannot be published empty; a
+1436 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (61)
@@ -2191,6 +2191,33 @@ the site adds the markup.
 | `hubevent.ctaUpdates` | Request Email Updates | A button of the last section of every Hub event page; it goes to the email updates form. |  |
 | `hubevent.peopleTitle` | Featuring | Heading over the people an event features, on a Hub event page whose event does not name its own heading for them. |  |
 | `hubevent.galleryLabel` | More photos from this event | The name screen readers give the row of extra photos on a Hub event page, when the event gives the row no heading of its own. |  |
+
+### For AI Agents guide (22)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `guide.onThisPage` | On this page | Guide page, the label read by screen readers for the jump list under the introduction. |  |
+| `guide.row.central` | Central | Guide page, schedule rows: after a row's time, naming the time zone the time is given in. |  |
+| `guide.break.resume` | Peer support groups are on break. Groups resume {{date}}. | Guide page, schedule section: shown while peer support groups are on a break with a known restart day. | `{{date}}` |
+| `guide.break.pending` | Groups are on break. We’ll post dates here when the next schedule is ready. | Guide page, schedule section: shown while groups are on a break with no restart day yet. |  |
+| `guide.schedule.unavailable` | We couldn’t load the schedule. Check the program page before you travel. | Guide page, schedule section: shown when the schedule state cannot be read. |  |
+| `guide.schedule.peerHeading` | Peer Support Groups | Guide page, schedule section: the heading over the peer support group rows. |  |
+| `guide.schedule.eventsHeading` | Events and workshops | Guide page, schedule section: the heading over the event and workshop rows. |  |
+| `guide.schedule.trainingHeading` | Public training | Guide page, schedule section: the heading over the public training rows. |  |
+| `guide.schedule.peerEmpty` | No upcoming peer support groups are listed. | Guide page, schedule section: shown when no peer support group is coming up. |  |
+| `guide.schedule.eventsEmpty` | No upcoming public events are listed. | Guide page, schedule section: shown when no public event is coming up. |  |
+| `guide.schedule.trainingEmpty` | No public training sessions are listed. You can request training for your group. | Guide page, schedule section: shown when no public training session is coming up. |  |
+| `guide.apps.unavailable` | We couldn’t check applications. Email hiring@badgersupports.org before applying. | Guide page, leadership section: shown when a form's state cannot be read. |  |
+| `guide.apps.volunteerHeading` | Volunteer applications | Guide page, leadership section: the heading over the volunteer application status. |  |
+| `guide.apps.staffHeading` | Student staff applications | Guide page, leadership section: the heading over the student staff application status. |  |
+| `guide.apps.volunteerOpen` | Volunteer applications are open | Guide page, leadership section: the start of the volunteer status sentence while the form is open. |  |
+| `guide.apps.volunteerClosed` | Volunteer applications are closed. | Guide page, leadership section: the volunteer status sentence while the form is closed. |  |
+| `guide.apps.volunteerApply` | Apply to volunteer | Guide page, leadership section: the link to the volunteer application form, shown while it is open. |  |
+| `guide.apps.staffOpen` | Staff applications are open | Guide page, leadership section: the start of the student staff status sentence while the form is open. |  |
+| `guide.apps.staffClosed` | Staff applications are closed. | Guide page, leadership section: the student staff status sentence while the form is closed. |  |
+| `guide.apps.staffApply` | Apply for a staff position | Guide page, leadership section: the link to the student staff application form, shown while it is open. |  |
+| `guide.apps.openThrough` | {{open}} through {{deadline}} Central. | Guide page, leadership section: an open application's status sentence when the form has a closing date. | `{{open}}` `{{deadline}}` |
+| `guide.apps.openPlain` | {{open}}. | Guide page, leadership section: an open application's status sentence when the form has no closing date. | `{{open}}` |
 
 ## Also edited in Connect
 

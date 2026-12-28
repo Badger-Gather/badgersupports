@@ -15,7 +15,11 @@
  *     student staff application statuses independently, from the same
  *     served form definitions the application pages use, so a closed form
  *     and a closed guide status cannot disagree. An application is linked
- *     only while its form is open. */
+ *     only while its form is open.
+ *
+ * The block's own fixed words — headings, statuses, the break and
+ * unavailable lines — come from the text store (the guide.* keys), never
+ * from literals here, so they stay editable like every other renderer's. */
 
 import { html } from "../html.mjs";
 import { link } from "../context.mjs";
@@ -61,46 +65,45 @@ function rowHtml(ctx, r) {
   const place = r.place ? [r.place.name, r.place.detail].filter(Boolean).join(", ") : null;
   const facts = [r.audienceText, r.cost, r.registration].filter(Boolean);
   const title = r.href ? link(ctx, r.href, r.title) : r.title;
-  return html`<li class="guide-row"><span class="guide-row-line">${title} · <time datetime="${r.date}">${p.dowLong}, ${p.monLong} ${p.dom}, ${p.year}</time> · ${when} Central${place ? ` · ${place}` : ""}</span>${facts.length ? html`<span class="guide-row-facts">${facts.join(" · ")}</span>` : ""}</li>`;
+  return html`<li class="guide-row"><span class="guide-row-line">${title} · <time datetime="${r.date}">${p.dowLong}, ${p.monLong} ${p.dom}, ${p.year}</time> · ${when} ${ctx.t("guide.row.central")}${place ? ` · ${place}` : ""}</span>${facts.length ? html`<span class="guide-row-facts">${facts.join(" · ")}</span>` : ""}</li>`;
 }
-
-const UNAVAILABLE = "We couldn’t load the schedule. Check the program page before you travel.";
 
 function scheduleHtml(b, ctx) {
   const now = b.now || { peer: { mode: "feed" }, events: { mode: "feed" }, training: { mode: "feed" } };
   const feed = now.peer?.mode === "feed" || now.events?.mode === "feed" || now.training?.mode === "feed" ? guideSchedule(ctx.data.events, ctx.today) : null;
-  const cat = (name, heading, emptyText) => {
+  const cat = (name, headingKey, emptyKey) => {
     const c = now[name] || { mode: "feed" };
     let body;
-    if (c.mode === "unavailable") body = html`<p>${UNAVAILABLE}</p>`;
-    else if (c.mode === "break") body = html`<p>Peer support groups are on break. Groups resume ${longDate(ctx, c.resume)}.</p>`;
+    if (c.mode === "unavailable") body = html`<p>${ctx.t("guide.schedule.unavailable")}</p>`;
+    else if (c.mode === "break") body = html`<p>${ctx.t("guide.break.resume", { date: longDate(ctx, c.resume) })}</p>`;
     else {
       const got = feed[name];
       if (name === "peer" && got.break) body = got.break.back
-        ? html`<p>Peer support groups are on break. Groups resume ${longDate(ctx, got.break.back)}.</p>`
-        : html`<p>Groups are on break. We’ll post dates here when the next schedule is ready.</p>`;
+        ? html`<p>${ctx.t("guide.break.resume", { date: longDate(ctx, got.break.back) })}</p>`
+        : html`<p>${ctx.t("guide.break.pending")}</p>`;
       else if (got.rows.length) body = html`<ul class="guide-rows">${got.rows.map((r) => rowHtml(ctx, r))}</ul>`;
-      else body = html`<p>${emptyText}</p>`;
+      else body = html`<p>${ctx.t(emptyKey)}</p>`;
     }
-    return html`<h3>${heading}</h3>${body}`;
+    return html`<h3>${ctx.t(headingKey)}</h3>${body}`;
   };
-  return html`${cat("peer", "Peer Support Groups", "No upcoming peer support groups are listed.")}${cat("events", "Events and workshops", "No upcoming public events are listed.")}${cat("training", "Public training", "No public training sessions are listed. You can request training for your group.")}`;
+  return html`${cat("peer", "guide.schedule.peerHeading", "guide.schedule.peerEmpty")}${cat("events", "guide.schedule.eventsHeading", "guide.schedule.eventsEmpty")}${cat("training", "guide.schedule.trainingHeading", "guide.schedule.trainingEmpty")}`;
 }
 
 /* One application's status, from its served form definition: open only
    while the form itself is open (the build serves a form closed once its
    intake window has passed), with its verified deadline when it has one. */
-function statusHtml(ctx, form, words) {
-  if (!form) return html`<p>We couldn’t check applications. Email hiring@badgersupports.org before applying.</p>`;
-  if (form.state !== "open") return html`<p>${words.closed}</p>`;
+function statusHtml(ctx, form, keys) {
+  if (!form) return html`<p>${ctx.t("guide.apps.unavailable")}</p>`;
+  if (form.state !== "open") return html`<p>${ctx.t(keys.closed)}</p>`;
   const closes = form.intakeWindow?.closesAt;
   const deadline = closes ? (() => { const p = dateParts(closes.slice(0, 10), ctx.t); return `${p.monLong} ${p.dom}, ${p.year} at ${timeRange(closes.slice(11), null, ctx.t)}`; })() : null;
-  return html`<p>${deadline ? `${words.open} through ${deadline} Central.` : `${words.open}.`}</p><p>${link(ctx, `/forms/${form.key}/`, words.apply)}</p>`;
+  const open = ctx.t(keys.open);
+  return html`<p>${deadline ? ctx.t("guide.apps.openThrough", { open, deadline }) : ctx.t("guide.apps.openPlain", { open })}</p><p>${link(ctx, `/forms/${form.key}/`, ctx.t(keys.apply))}</p>`;
 }
 
 function recruitingHtml(ctx) {
   const forms = ctx.data.forms || {};
-  return html`<h3>Volunteer applications</h3>${statusHtml(ctx, forms["volunteer-application"], { open: "Volunteer applications are open", closed: "Volunteer applications are closed.", apply: "Apply to volunteer" })}<h3>Student staff applications</h3>${statusHtml(ctx, forms["staff-application"], { open: "Staff applications are open", closed: "Staff applications are closed.", apply: "Apply for a staff position" })}`;
+  return html`<h3>${ctx.t("guide.apps.volunteerHeading")}</h3>${statusHtml(ctx, forms["volunteer-application"], { open: "guide.apps.volunteerOpen", closed: "guide.apps.volunteerClosed", apply: "guide.apps.volunteerApply" })}<h3>${ctx.t("guide.apps.staffHeading")}</h3>${statusHtml(ctx, forms["staff-application"], { open: "guide.apps.staffOpen", closed: "guide.apps.staffClosed", apply: "guide.apps.staffApply" })}`;
 }
 
 export default {
@@ -117,7 +120,7 @@ export default {
   ${paras(ctx, b.intro)}
   ${b.links?.length ? html`<p class="guide-toplinks">${b.links.map((l, i) => html`${i ? " · " : ""}${link(ctx, l.href, l.label)}`)}</p>` : ""}
   ${paras(ctx, b.after)}
-  ${b.jump?.length ? html`<nav class="guide-jump" aria-label="On this page"><ul class="more-links">${b.jump.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></nav>` : ""}
+  ${b.jump?.length ? html`<nav class="guide-jump" aria-label="${ctx.t("guide.onThisPage")}"><ul class="more-links">${b.jump.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul></nav>` : ""}
 </div></section>
 ${(b.sections || []).map((s) => html`<section class="guide-sec band" id="${s.anchor}" aria-labelledby="${b.id}-${s.anchor}-h" data-block="${b.id}-${s.anchor}"><div class="wrap">
   <h2 id="${b.id}-${s.anchor}-h">${s.title}</h2>

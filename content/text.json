@@ -61,6 +61,10 @@
     {
       "id": "hubevent",
       "label": "Hub event pages"
+    },
+    {
+      "id": "guide",
+      "label": "For AI Agents guide"
     }
   ],
   "text": {
@@ -7139,6 +7143,116 @@
       "group": "staff",
       "text": "Done",
       "where": "Staff page, Records Requests, a finished request."
+    },
+    "guide.onThisPage": {
+      "group": "guide",
+      "text": "On this page",
+      "where": "Guide page, the label read by screen readers for the jump list under the introduction."
+    },
+    "guide.row.central": {
+      "group": "guide",
+      "text": "Central",
+      "where": "Guide page, schedule rows: after a row's time, naming the time zone the time is given in."
+    },
+    "guide.break.resume": {
+      "group": "guide",
+      "text": "Peer support groups are on break. Groups resume {{date}}.",
+      "where": "Guide page, schedule section: shown while peer support groups are on a break with a known restart day."
+    },
+    "guide.break.pending": {
+      "group": "guide",
+      "text": "Groups are on break. We’ll post dates here when the next schedule is ready.",
+      "where": "Guide page, schedule section: shown while groups are on a break with no restart day yet."
+    },
+    "guide.schedule.unavailable": {
+      "group": "guide",
+      "text": "We couldn’t load the schedule. Check the program page before you travel.",
+      "where": "Guide page, schedule section: shown when the schedule state cannot be read."
+    },
+    "guide.schedule.peerHeading": {
+      "group": "guide",
+      "text": "Peer Support Groups",
+      "where": "Guide page, schedule section: the heading over the peer support group rows."
+    },
+    "guide.schedule.eventsHeading": {
+      "group": "guide",
+      "text": "Events and workshops",
+      "where": "Guide page, schedule section: the heading over the event and workshop rows."
+    },
+    "guide.schedule.trainingHeading": {
+      "group": "guide",
+      "text": "Public training",
+      "where": "Guide page, schedule section: the heading over the public training rows."
+    },
+    "guide.schedule.peerEmpty": {
+      "group": "guide",
+      "text": "No upcoming peer support groups are listed.",
+      "where": "Guide page, schedule section: shown when no peer support group is coming up."
+    },
+    "guide.schedule.eventsEmpty": {
+      "group": "guide",
+      "text": "No upcoming public events are listed.",
+      "where": "Guide page, schedule section: shown when no public event is coming up."
+    },
+    "guide.schedule.trainingEmpty": {
+      "group": "guide",
+      "text": "No public training sessions are listed. You can request training for your group.",
+      "where": "Guide page, schedule section: shown when no public training session is coming up."
+    },
+    "guide.apps.unavailable": {
+      "group": "guide",
+      "text": "We couldn’t check applications. Email hiring@badgersupports.org before applying.",
+      "where": "Guide page, leadership section: shown when a form's state cannot be read."
+    },
+    "guide.apps.volunteerHeading": {
+      "group": "guide",
+      "text": "Volunteer applications",
+      "where": "Guide page, leadership section: the heading over the volunteer application status."
+    },
+    "guide.apps.staffHeading": {
+      "group": "guide",
+      "text": "Student staff applications",
+      "where": "Guide page, leadership section: the heading over the student staff application status."
+    },
+    "guide.apps.volunteerOpen": {
+      "group": "guide",
+      "text": "Volunteer applications are open",
+      "where": "Guide page, leadership section: the start of the volunteer status sentence while the form is open."
+    },
+    "guide.apps.volunteerClosed": {
+      "group": "guide",
+      "text": "Volunteer applications are closed.",
+      "where": "Guide page, leadership section: the volunteer status sentence while the form is closed."
+    },
+    "guide.apps.volunteerApply": {
+      "group": "guide",
+      "text": "Apply to volunteer",
+      "where": "Guide page, leadership section: the link to the volunteer application form, shown while it is open."
+    },
+    "guide.apps.staffOpen": {
+      "group": "guide",
+      "text": "Staff applications are open",
+      "where": "Guide page, leadership section: the start of the student staff status sentence while the form is open."
+    },
+    "guide.apps.staffClosed": {
+      "group": "guide",
+      "text": "Staff applications are closed.",
+      "where": "Guide page, leadership section: the student staff status sentence while the form is closed."
+    },
+    "guide.apps.staffApply": {
+      "group": "guide",
+      "text": "Apply for a staff position",
+      "where": "Guide page, leadership section: the link to the student staff application form, shown while it is open."
+    },
+    "guide.apps.openThrough": {
+      "group": "guide",
+      "text": "{{open}} through {{deadline}} Central.",
+      "where": "Guide page, leadership section: an open application's status sentence when the form has a closing date."
+    },
+    "guide.apps.openPlain": {
+      "group": "guide",
+      "text": "{{open}}.",
+      "where": "Guide page, leadership section: an open application's status sentence when the form has no closing date."
     }
   }
 }
