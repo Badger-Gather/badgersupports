@@ -354,7 +354,17 @@ export async function exchange(rawToken, { origin } = {}) {
    rights cookie cost a SELECT on every ask. Bounded, hashes only, ten minutes; a cold
    instance still pays the one SELECT. */
 const deadRightsSessions = new Map();
-export function forgetDeadRightsSessions() { deadRightsSessions.clear(); }
+/* Hashes a lookup has already answered for: no session row, or a row with no
+   filed request. The filed-reference lookup (filedRefForSession) consults this
+   memory before paying its own SELECT, so a cookie with nothing to recover
+   costs one statement on its first ask and none on repeats. A hash is never
+   recorded here once a filed reference has been found for it. */
+const unfiledRightsSessions = new Map();
+export function forgetDeadRightsSessions() { deadRightsSessions.clear(); unfiledRightsSessions.clear(); }
+const rememberUnfiled = (hash) => {
+  if (unfiledRightsSessions.size >= 512) unfiledRightsSessions.clear();
+  unfiledRightsSessions.set(hash, Date.now() + 10 * 60_000);
+};
 
 export async function sessionFor(cookieValue) {
   if (!cookieValue) return null;
@@ -364,6 +374,7 @@ export async function sessionFor(cookieValue) {
   if (!s || s.filed_request_id || new Date(s.expires_at) <= new Date()) {
     if (deadRightsSessions.size >= 512) deadRightsSessions.clear();
     deadRightsSessions.set(hash, Date.now() + 10 * 60_000);
+    if (!s) rememberUnfiled(hash);
     return null;
   }
   return s;
@@ -402,8 +413,10 @@ export async function fileRequest(cookieValue, { kind, details } = {}) {
  * reference goes only to the session that filed it. */
 export async function filedRefForSession(cookieValue) {
   if (!cookieValue) return null;
-  const s = await one("SELECT filed_request_id FROM rights_sessions WHERE id_hash = $1", [sha256(cookieValue)]);
-  if (!s?.filed_request_id) return null;
+  const hash = sha256(cookieValue);
+  if ((unfiledRightsSessions.get(hash) || 0) > Date.now()) return null;
+  const s = await one("SELECT filed_request_id FROM rights_sessions WHERE id_hash = $1", [hash]);
+  if (!s?.filed_request_id) { rememberUnfiled(hash); return null; }
   const r = await one("SELECT ref FROM rights_requests WHERE id = $1", [s.filed_request_id]);
   return r?.ref || null;
 }
