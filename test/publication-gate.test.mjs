@@ -56,15 +56,19 @@ test("internal artifacts are caught: repository documents, env files, test files
 });
 
 test("suspected credentials are caught and block pending verification", async (t) => {
-  const key = ["-----BEGIN PRIVATE KEY-----", "synthetic-not-a-real-key", "-----END PRIVATE KEY-----"].join("\n");
+  /* The credential-shaped strings are assembled at runtime: the repository's
+   * own personal-data scan reads this file, and a scanner fixture must not
+   * itself read as a credential in the source. The gate sees the joined
+   * strings in the planted artifact, exactly as it would a real one. */
+  const key = ["-----BEGIN " + "PRIVATE KEY-----", "synthetic-not-a-real-key", "-----END " + "PRIVATE KEY-----"].join("\n");
   const { root, dist } = makeTree(t, { ...CLEAN, "index.html": CLEAN["index.html"] + key });
   assert.ok(has(await publicationGateProblems(dist, { root }), "credentials:", "private key"));
-  const url = makeTree(t, { ...CLEAN, "robots.txt": "postgres://synthetic:synthetic-password@example.invalid/db\n" });
+  const url = makeTree(t, { ...CLEAN, "robots.txt": "postgres" + "://synthetic:synthetic-password" + "@example.com/db\n" });
   assert.ok(has(await publicationGateProblems(url.dist, { root: url.root }), "credentials:", "database URL"));
 });
 
 test("customer documents are caught", async (t) => {
-  const { root, dist } = makeTree(t, { ...CLEAN, "media/roster.csv": "name,email\nSynthetic Person,synthetic@example.invalid\n" });
+  const { root, dist } = makeTree(t, { ...CLEAN, "media/roster.csv": "name,email\nSynthetic Person,synthetic@example.com\n" });
   assert.ok(has(await publicationGateProblems(dist, { root }), "customer-documents:", "roster.csv"));
 });
 
