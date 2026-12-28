@@ -1985,7 +1985,7 @@ function eventsSection() {
            draft over it (send() adopts the fresh version on that press). */
         const fresh = Array.isArray(r.body.events) ? r.body.events.find((x) => x.id === ev?.id) : null;
         const mineChanged = !!(ev?.id && fresh && JSON.stringify(fresh) !== startedRecord);
-        if (!mineChanged) seenVersion = r.body.current;
+        if (!ev?.id || (fresh && JSON.stringify(fresh) === startedRecord)) seenVersion = r.body.current;
         if (Array.isArray(r.body.events)) { list = { ...list, version: r.body.current, events: r.body.events }; }
         if (mineChanged) showConflict(fresh);
         else say2(t("staff.events.conflict"));
