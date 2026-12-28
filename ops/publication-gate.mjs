@@ -33,6 +33,9 @@ const CREDENTIALS = [
   [/\bsk-(?:live|proj)-[A-Za-z0-9_-]{16,}\b/, "a secret API key"],
   [/\bpostgres(?:ql)?:\/\/[^:\s/]+:[^@\s/]{4,}@/, "a database URL carrying a password"],
   [/\b(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{20,}["']/i, "a credential assignment"],
+  [/\b(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*[A-Za-z0-9+/=_-]{24,}\b/i, "an unquoted credential assignment"],
+  [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/, "a JSON Web Token"],
+  [/\bxox[bpa]-[A-Za-z0-9-]{10,}\b/, "a Slack token"],
 ];
 
 /* Customer documents: records-shaped files that are never public assets. */
@@ -52,10 +55,23 @@ function walk(dir, base = dir) {
   const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) out.push(...walk(p, base));
-    else if (e.isFile()) out.push(path.relative(base, p).split(path.sep).join("/"));
+    if (e.isDirectory() && !e.isSymbolicLink()) out.push(...walk(p, base));
+    else out.push(path.relative(base, p).split(path.sep).join("/"));
   }
   return out;
+}
+
+/* Anything in the artifact that is not a regular file — a symlink above all —
+ * is named here: the build writes regular files only, and a link could serve
+ * content the gate never read. */
+function nonFileProblems(artifactDir, files) {
+  const problems = [];
+  for (const f of files) {
+    const st = fs.lstatSync(path.join(artifactDir, f));
+    if (st.isSymbolicLink()) problems.push(`allowlist: ${f}: a symbolic link — only regular files ship, and a link's target is content the gate has not examined`);
+    else if (!st.isFile()) problems.push(`allowlist: ${f}: not a regular file — the gate cannot verify it, so it blocks`);
+  }
+  return problems;
 }
 
 /* The deployment configuration control: the publish directory must be the
@@ -74,7 +90,7 @@ export function deploymentConfigProblems(root, files, readText) {
     const text = readText(f);
     if (text == null) continue;
     for (const line of text.split("\n")) {
-      if (/\/(?:\.env|netlify\/|ops\/|docs\/|test\/|migrations\/)/i.test(line)) problems.push(`deployment: ${f} exposes an internal path: ${line.trim().slice(0, 60)}`);
+      if (/\/(?:\.env|\.git\/|netlify\/|ops\/|docs\/|test\/|migrations\/)/i.test(line) || /(?:AGENTS|CLAUDE|README|CONTRIBUTING|WORK|PUBLISHES)\.(?:md|txt)\b/i.test(line)) problems.push(`deployment: ${f} exposes an internal path: ${line.trim().slice(0, 60)}`);
     }
   }
   return problems;
@@ -98,6 +114,8 @@ export async function publicationGateProblems(artifactDir, { root = path.resolve
 
   /* Control 1 — the allowlist itself, plus the delivered-files cleanliness
    * checks (comments, source-map references) that already guard the artifact. */
+  try { problems.push(...nonFileProblems(artifactDir, files)); }
+  catch (e) { problems.push(`allowlist: an artifact entry cannot be examined (${e.message}) — the gate cannot run, so publication is blocked`); }
   for (const f of files) if (!SHIPS.some((re) => re.test(f))) problems.push(`allowlist: ${f}: not on the list of what ships`);
   try { for (const p of await deliveredProblems(artifactDir)) problems.push(`source: ${p}`); }
   catch (e) { problems.push(`source: the delivered-files check could not run (${e.message}) — a malfunctioning check blocks publication`); }
@@ -109,7 +127,7 @@ export async function publicationGateProblems(artifactDir, { root = path.resolve
      * the records-shaped filename pattern applies only to data/text files — a
      * public photo whose name mentions a signup is a photo, not a record. */
     if (CUSTOMER_DOC[0][0].test(f)) problems.push(`customer-documents: ${f}: ${CUSTOMER_DOC[0][1]}`);
-    else if (/\.(?:json|txt|xml|html)$/i.test(f) && CUSTOMER_DOC[1][0].test(f)) problems.push(`customer-documents: ${f}: ${CUSTOMER_DOC[1][1]}`);
+    else if (/\.(?:json|txt|xml|html|js|mjs|ics|svg)$/i.test(f) && CUSTOMER_DOC[1][0].test(f)) problems.push(`customer-documents: ${f}: ${CUSTOMER_DOC[1][1]}`);
     /* Control 6a — source protection: no source-map files ship at all. */
     if (/\.map$/i.test(f)) { problems.push(`source: ${f}: a source map file`); continue; }
     if (!TEXT_EXT.test(f)) continue;
@@ -125,6 +143,7 @@ export async function publicationGateProblems(artifactDir, { root = path.resolve
   /* Control 5 (paths) — fixture/development directories in the tree. */
   for (const f of files) if (DEV[0][0].test(f)) problems.push(`development: ${f}: ${DEV[0][1]}`);
   /* Control 7 — deployment configuration. */
-  problems.push(...deploymentConfigProblems(root, files, readText));
+  try { problems.push(...deploymentConfigProblems(root, files, readText)); }
+  catch (e) { problems.push(`deployment: the deployment-configuration check could not run (${e.message}) — a malfunctioning check blocks publication`); }
   return problems;
 }

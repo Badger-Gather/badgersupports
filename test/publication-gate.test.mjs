@@ -104,6 +104,13 @@ test("precision: public assets whose names merely mention records or work are no
   assert.deepEqual(problems.filter((p) => p.startsWith("customer-documents:") || p.startsWith("internal:")), [], JSON.stringify(problems));
 });
 
+test("an empty artifact blocks, and a records-shaped data file is caught by its own pattern", async (t) => {
+  const empty = makeTree(t, {});
+  assert.ok(has(await publicationGateProblems(empty.dist, { root: empty.root }), "allowlist:", "empty"));
+  const data = makeTree(t, { ...CLEAN, "roster.json": "[]" });
+  assert.ok(has(await publicationGateProblems(data.dist, { root: data.root }), "customer-documents:", "roster.json"));
+});
+
 test("an unreadable deployment configuration blocks", async (t) => {
   const { root, dist } = makeTree(t, CLEAN);
   fs.rmSync(path.join(root, "netlify.toml"));
