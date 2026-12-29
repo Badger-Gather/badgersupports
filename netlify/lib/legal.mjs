@@ -51,6 +51,21 @@ export function legalNow(opts = {}) {
   return flight;
 }
 
+/* True when the kept copy carries a document this read does not carry, a
+   newer version of one it does, or different words at the same version:
+   in each case the kept copy is not this read's to replace. */
+function storeCarriesNewer(keptValue, value) {
+  const keptDocs = keptValue?.documents;
+  if (!keptDocs || typeof keptDocs !== "object") return false;
+  for (const [id, kept] of Object.entries(keptDocs)) {
+    const mine = value?.[id];
+    if (!mine) return true;
+    if (Number(kept.version || 0) > Number(mine.version || 0)) return true;
+    if (Number(kept.version || 0) === Number(mine.version || 0) && kept.sha256 !== mine.sha256) return true;
+  }
+  return false;
+}
+
 async function readLegal({ now = Date.now() } = {}) {
   const gen = legalGen;
   const cfg = serviceConfigNow();
@@ -86,8 +101,10 @@ async function readLegal({ now = Date.now() } = {}) {
           if (res.modified) storedJson = json;
           else if (gen === legalGen) {
             const fresh = await noteGetEntry(STORE).catch(() => null);
-            const res2 = await noteSetEntry(STORE, doc, fresh ? { onlyIfMatch: fresh.etag, expected: fresh.value } : { onlyIfNew: true });
-            if (res2.modified) storedJson = json;
+            if (!storeCarriesNewer(fresh?.value, value)) {
+              const res2 = await noteSetEntry(STORE, doc, fresh ? { onlyIfMatch: fresh.etag, expected: fresh.value } : { onlyIfNew: true });
+              if (res2.modified) storedJson = json;
+            }
           }
         }
       }
