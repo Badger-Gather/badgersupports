@@ -52,6 +52,20 @@ function busy(button, words) {
 }
 const isBusy = (button) => button.getAttribute("aria-busy") === "true";
 
+/* A form at work: inert for its save's flight, the lock the public form takes
+   (form.js) while its send is in flight. Words typed during the flight could
+   not be in the body already sent and the redraw on success would discard
+   them without a word. Inert leaves every control in the form's data, so a
+   read of the form during the flight still sees the answers as they stand.
+   The returned undo restores editing, and every send below calls it when its
+   request settles, on success and failure alike, before any redraw. */
+function lockFlight(container) {
+  if (!container) return () => {};
+  container.inert = true;
+  container.setAttribute("aria-busy", "true");
+  return () => { container.inert = false; container.removeAttribute("aria-busy"); };
+}
+
 async function call(url, { method = "GET", body } = {}) {
   const res = await fetch(url, {
     method, credentials: "same-origin",
@@ -288,7 +302,8 @@ function formSettingsControl(f, connect, saved) {
     const body = { ...f.settings };
     for (const [k,input] of Object.entries(inputs)) if (input.value !== initial[k]) body[k] = input.value;
     const done = busy(button, t("staff.formSettings.saving"));
-    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/settings`, { method: "POST", body }).catch(offline); done();
+    const unlock = lockFlight(form);
+    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/settings`, { method: "POST", body }).catch(offline); done(); unlock();
     if (!form.isConnected) return;
     if (r.status !== 200) {
       error.hidden = false;
@@ -989,8 +1004,9 @@ function sectionsBox(me, changed) {
   async function send(button, change, done, focus) {
     if (isBusy(button)) return false;
     const undo = busy(button, t("staff.pages.saving"));
+    const unlock = lockFlight(box);
     const r = await call("/api/staff/pages", { method: "POST", body: { ...change, page: page.id, expected: now.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!box.isConnected) return false;
     if (r.status !== 200) {
       if (r.status === 409) { show(t("staff.pages.conflict")); await load(null, captureDraft()); return false; }
@@ -1170,8 +1186,9 @@ function pagesSection(me, onData) {
   async function send(button, change, done) {
     if (isBusy(button)) return false;
     const undo = busy(button, t("staff.pages.saving"));
+    const unlock = lockFlight(section);
     const r = await call("/api/staff/pages", { method: "POST", body: { ...change, expected: now.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
     const snaps = snapshotDrawers(button);
@@ -1410,8 +1427,9 @@ function settingsSection(me) {
     if (isBusy(settingsSave)) return;
     const settings = Object.fromEntries(SETTINGS.map(([k, input]) => [k, input.value]));
     const undo = busy(settingsSave, t("staff.pages.saving"));
+    const unlock = lockFlight(settingsForm);
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings, expected: seen.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return;
     if (r.status === 409 && r.body.site && r.body.current) {
       const theirs = valuesOf(r.body.site);
@@ -1538,8 +1556,9 @@ function settingsSection(me) {
   async function sendMood() {
     if (isBusy(moodSave)) return false;
     const undo = busy(moodSave, t("staff.pages.saving"));
+    const unlock = lockFlight(moodForm);
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: moodSeen ? moodSeen.version : seen.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); if (now) moodSeen = { version: now.version, values: JSON.stringify(now.moodCheckin?.moods || []) }; } return false; }
     moodProblem.hidden = true;
@@ -1667,8 +1686,9 @@ function roomsSection() {
       const fieldsNow = changed();
       if (!Object.keys(fieldsNow).length) return say2(t("staff.rooms.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
+      const unlock = lockFlight(form);
       const r = await call("/api/staff/pages", { method: "POST", body: { action: "room", room: room.id, fields: fieldsNow, expected: seen.version } }).catch(offline);
-      undo();
+      undo(); unlock();
       if (!section.isConnected) return;
       if (r.status === 409 && r.body.room && r.body.current) {
         const theirs = valuesOf(r.body.room);
@@ -1969,8 +1989,9 @@ function eventsSection() {
       const rec = read();
       if (sameAs(rec, started)) return say2(t("staff.events.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
+      const unlock = lockFlight(form);
       const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events: [rec], expected: seenVersion } }).catch(offline);
-      undo();
+      undo(); unlock();
       if (!section.isConnected) return;
       if (r.status === 409 && r.body.current) {
         /* The fresh version is adopted only when this event is not the one
@@ -2174,8 +2195,9 @@ function ribbonsSection() {
     e.preventDefault();
     if (isBusy(saveBtn)) return;
     const undo = busy(saveBtn, t("staff.pages.saving"));
+    const unlock = lockFlight(form);
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "ribbons", ribbons: collect(), expected: list.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return;
     if (r.status === 409 && r.body.current) {
       list = { ...list, version: r.body.current, ribbons: Array.isArray(r.body.ribbons) ? r.body.ribbons : list.ribbons };
