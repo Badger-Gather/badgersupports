@@ -832,6 +832,21 @@ function selectorOf(elm) {
    nobody changed. */
 const FP_STYLES = ["font-family", "font-weight", "font-style", "text-decoration-line", "text-align", "display", "visibility", "opacity",
   "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style"];
+/* The fingerprint format's version (Q-3110): every fingerprint a note is
+   pinned with carries it as an "fp<n>:" marker, so the format a stored
+   fingerprint was written under is known from the fingerprint itself. Any
+   change to what a fingerprint reads — FP_STYLES above, or the parts
+   fingerprintOf joins — bumps this version in the same change. A stored
+   fingerprint whose marker names an older version (or a bare hash written
+   before the marker existed, which reads as version 0) was computed under
+   different inputs, so it can never be compared against a fingerprint
+   computed now: such a note is not checkable by fingerprint and stays open
+   until it can be checked safely — an FP_STYLES change alone therefore
+   never clears a note pinned to an element that did not change. */
+const FP_VERSION = 1;
+const versionedFingerprint = (hash) => (hash ? `fp${FP_VERSION}:${hash}` : "");
+const fingerprintVersion = (fp) => { const m = /^fp(\d+):/.exec(typeof fp === "string" ? fp : ""); return m ? Number(m[1]) : 0; };
+const fingerprintCheckable = (fp) => fingerprintVersion(fp) === FP_VERSION;
 async function fingerprintOf(elm) {
   if (!crypto?.subtle) return "";
   const links = [...(elm.matches?.("a[href]") ? [elm] : []), ...elm.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") || "");
@@ -846,7 +861,7 @@ async function fingerprintOf(elm) {
     `computed:${FP_STYLES.map((p) => cs.getPropertyValue(p)).join("|")}`,
   ].join("\n");
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  return versionedFingerprint([...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16));
 }
 
 async function loadNotes() {
