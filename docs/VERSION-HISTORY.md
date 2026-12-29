@@ -64,6 +64,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The editor's photo dialog is restored, and section settings and earlier versions each open in their own minimal view.
 
+- The photo library picker no longer shows two Done buttons: while the picker stands, the edit box's own action row is shelved, so the picker's Done is the only one showing, and closing the picker brings the row back.
+
 - The local development rig now always uses a local Connect rig's own demo keys rather than credentials inherited from the caller's environment, and an oversized request body sent to the rig is refused without breaking the connection the refusal is sent on.
 
 - Form drafts end seven days after they are first saved: editing a draft does not extend it, an expired draft is not restored, and clearing saved answers or sending the form removes the draft.
