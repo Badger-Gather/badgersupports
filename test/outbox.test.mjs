@@ -495,3 +495,45 @@ test("P19-16: the next-due note is written conditionally on the copy read", asyn
     assert.ok(note && note.at !== 0 && Array.isArray(note.kinds), "the spoiled note was not overwritten by the stale computation; the recomputation landed instead");
   } finally { useStore(memoryStore()); }
 });
+
+/* Q-3112: the value comparison in noteNextDue could not see a spoil that
+   rewrote the note with the identical { at: 0, kinds: null } value while the
+   database was being asked — only the entry's etag changed — so the stale
+   computation's conditional write, keyed to that newer etag, landed over the
+   spoil and erased the notification. Entry versions are now compared across
+   the query as well as values, so the computation restarts and the note it
+   leaves is computed from state that includes the interleaved work. */
+test("Q-3112: an interleaved spoil with the identical value is not overwritten by the stale note", async () => {
+  const { useStore, memoryStore } = await import("../netlify/lib/published.mjs");
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await deliverOnce();
+  const inner = memoryStore();
+  await inner.set("notes/outbox-next", { at: 0, kinds: null });
+  let reads = 0;
+  useStore({
+    ...inner,
+    getEntry: async (k) => {
+      if (k !== "notes/outbox-next") return inner.getEntry(k);
+      reads++;
+      if (reads === 2) {
+        /* The spoil lands after the query, before the confirming read: the
+           note is rewritten with the identical value (a new etag only), and
+           the work it announces is now pending and due. The bare row is
+           never claimed — claim() joins submissions — so it stays due. */
+        await q("INSERT INTO outbox (kind, dedupe_key, state, next_at) VALUES ('connect.ingest', 'q3112-interleaved', 'pending', now() - interval '1 minute')");
+        await inner.set(k, { at: 0, kinds: null });
+      }
+      return inner.getEntry(k);
+    },
+  });
+  try {
+    await deliverOnce();
+    assert.ok(reads >= 2, "the interleaved spoil was staged during the note computation");
+    const note = await inner.get("notes/outbox-next");
+    assert.ok(note && Array.isArray(note.kinds) && note.kinds.includes("connect.ingest"),
+      "the note left behind is a computed next-due note, not the stale one");
+    assert.ok(note.at && Date.parse(note.at) <= Date.now() + 5000,
+      "the note says the interleaved work is due now; the spoil was not erased by a stale 'nothing due'");
+  } finally { useStore(memoryStore()); }
+});
