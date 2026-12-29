@@ -298,6 +298,11 @@
       "text": "Back to the defaults.",
       "where": "The Accessibility settings panel: the status line after Reset to defaults is pressed."
     },
+    "a11y.statusResetFailed": {
+      "group": "page",
+      "text": "The saved choices could not be removed from this device.",
+      "where": "The Accessibility settings panel: the status line after Reset to defaults is pressed and the stored choices are still there when read back."
+    },
     "a11y.statusSession": {
       "group": "page",
       "text": "Choices are not being saved in this browser.",
