@@ -30,6 +30,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { finish } from "./finish.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -99,10 +100,12 @@ export function gitleaksLines(root) {
 if (process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
   const r = gitleaksReport(root);
-  if (!r.available) { console.log(`gitleaks: ${r.note}`); process.exit(2); }
-  if (r.failed) { console.log(`gitleaks ${r.version}: ${r.note}`); process.exit(2); }
-  console.log(`gitleaks ${r.version}: ${r.note}`);
-  for (const f of r.findings.slice(0, 50)) console.log(`gitleaks: ${f.file}:${f.line} \u2014 ${f.rule} (commit ${f.commit})`);
-  if (r.findings.length > 50) console.log(`gitleaks: \u2026and ${r.findings.length - 50} more finding(s)`);
-  process.exit(r.findings.length ? 1 : 0);
+  if (!r.available) { console.log(`gitleaks: ${r.note}`); finish(2); }
+  else if (r.failed) { console.log(`gitleaks ${r.version}: ${r.note}`); finish(2); }
+  else {
+    console.log(`gitleaks ${r.version}: ${r.note}`);
+    for (const f of r.findings.slice(0, 50)) console.log(`gitleaks: ${f.file}:${f.line} \u2014 ${f.rule} (commit ${f.commit})`);
+    if (r.findings.length > 50) console.log(`gitleaks: \u2026and ${r.findings.length - 50} more finding(s)`);
+    finish(r.findings.length ? 1 : 0);
+  }
 }
