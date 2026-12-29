@@ -157,6 +157,10 @@ function tripOutcomes(index, trip, date, tu) {
   const offsets = nums(p.offsets);
   const seqs = p.seqs != null ? nums(p.seqs) : [];
   const updates = tu?.stops || [];
+  /* Every visit's sequence in this trip, so the stop-id fallback can tell an
+     update recorded for another visit of this trip from one whose sequence
+     names no visit here (Q-3116). */
+  const tripSeqs = new Set(stops.map((_, j) => seqs[j] ?? j + 1));
   const used = new Set();
   const out = new Map();
   let carriedDelay = null;
@@ -171,7 +175,14 @@ function tripOutcomes(index, trip, date, tu) {
       let stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.seq != null && s.seq === seq);
       if (stuIdx < 0) {
         const stopId = index.schedule.stops[si];
-        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.stopId === stopId);
+        /* The stop-id fallback never takes an update recorded for a
+           different visit of this trip (Q-3116): on a loop route — one stop
+           at sequences 10 and 30 — the sequence-30 update is not applied to
+           the sequence-10 visit. An update whose sequence names no visit of
+           this trip (or none at all) still falls back by stop, as Q-3025
+           settled: its sequence matches nothing, so the stop it names is
+           the only pairing it can make. */
+        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.stopId === stopId && (s.seq == null || s.seq === seq || !tripSeqs.has(s.seq)));
       }
       const stu = stuIdx >= 0 ? updates[stuIdx] : null;
       if (stu) used.add(stuIdx);
