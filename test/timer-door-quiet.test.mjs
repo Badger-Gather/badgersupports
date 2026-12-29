@@ -47,7 +47,10 @@ test.afterEach(() => { useConnect(null); useBackup(null); forgetDrawState(); });
 
 test("the scheduled outbox run with nothing due runs zero statements, cold", async () => {
   const seen = await counting();
-  await noteSet("outbox-next", { at: null, kinds: [] });
+  /* The note carries its writtenAt: a "nothing due" note is trusted only inside its lifetime,
+     and the writer (deliver.mjs noteNextDue) always stamps it — a fixture without one is a
+     stale note by the product's own rule and the run rightly checks the database. */
+  await noteSet("outbox-next", { at: null, kinds: [], writtenAt: new Date().toISOString() });
   seen.length = 0;
   const out = await runOutbox();
   assert.equal(out.woke, false);
@@ -65,7 +68,7 @@ test("caller identification records the quiet outbox and health doors at zero st
     async delete(k) { docs.delete(k); },
   } });
   try {
-    await noteSet("outbox-next", { at: null, kinds: [] });
+    await noteSet("outbox-next", { at: null, kinds: [], writtenAt: new Date().toISOString() });
     seen.length = 0;
     const { default: runScheduledOutbox } = await import("../netlify/functions/outbox.mjs");
     assert.equal((await runScheduledOutbox()).status, 200);
