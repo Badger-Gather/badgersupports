@@ -20,6 +20,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 ### Changed
 
+- The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
+
 - The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
 
 - Pages share one 1160-pixel container system, one spacing scale and a neutral palette in place of cream, with a hairline frame where each page starts.
