@@ -264,6 +264,13 @@ function photoControl(entry) {
     if (d) {
       d.box.classList.toggle("edit-dialog--picker", on);
       d.heading.textContent = on ? t("edit.photo.choose") : t("edit.dialog.title");
+      /* The picker is a view of the box, as Settings and Earlier Versions are:
+         it shelves the box's own action row while it stands, so the picker's
+         Done is the only Done showing, and closing restores the row from the
+         field baseline showEntry recorded. The Choose a Photo button lives in
+         that row; nothing needs it while the picker stands, and focus returns
+         to it below only once the row is back. */
+      d.actions.hidden = on ? true : d.fieldHidden.get(d.actions);
     }
     (on ? (tiles.find(([, tile]) => tile.classList.contains("is-chosen"))?.[1] || pickerDone) : toggle).focus();
   };
@@ -415,6 +422,11 @@ function showField() {
   d.settingsView.hidden = true;
   d.versionsView.hidden = true;
   for (const n of d.fieldParts) n.hidden = d.fieldHidden.get(n);
+  /* The picker view stands inside the field itself, so putting the field back
+     does not close it: while it stands, its shelving of the action row stands
+     too (the discard prompt's own buttons live in the status line, not the
+     row, so the prompt is unaffected). */
+  if (d.box.classList.contains("edit-dialog--picker")) d.actions.hidden = true;
 }
 
 function open(entry, from) {
