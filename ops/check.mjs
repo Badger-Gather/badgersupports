@@ -27,6 +27,8 @@ import { deliveredProblems, build } from "./build.mjs";
 import { editableReport } from "./editable.mjs";
 import { SUITES, runSuite, judgeSuite } from "./suites.mjs";
 import { finish } from "./finish.mjs";
+import { createGateRun, missingVerdicts } from "./gate-env.mjs";
+import { listTestFiles } from "./test-files.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 
@@ -57,6 +59,23 @@ if (process.argv.includes("--set-report")) {
 }
 const media = !process.argv.includes("--no-media");
 const fast = process.argv.includes("--fast");
+
+/* GATE-ENV: the pinned environment (ops/gate-env.json) is verified and printed
+   before anything runs, and the run's verdict is recorded against the tree
+   manifest, the suite version and the pin (ops/gate-env.mjs). --reuse prints
+   the recorded verdict for the current key and stops — it never starts a
+   silent run; with no reusable record it says why and exits 2. */
+const gateRun = createGateRun(ROOT, {
+  mode: fast ? "fast" : (process.argv.includes("--browser") ? "browser" : "full"),
+  record: true,
+});
+gateRun.printPreflight();
+const gateMissing = [];
+if (process.argv.includes("--reuse")) {
+  gateRun.reuseOrExit((code) => finish(code));
+  await new Promise(() => {});
+}
+
 const results = [];
 const gate = (name, problems, note = "") => {
   results.push({ name, ok: problems.length === 0, problems, note });
@@ -332,6 +351,17 @@ if (!fast) {
       const t = spawnSync(process.execPath, [path.join(ROOT, "ops", "known-failure-triage.mjs"), logFile], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
       process.stdout.write(((t.stdout || "") + (t.stderr || "")).replace(/\s+$/, "") + "\n");
     }
+    /* GATE-ENV completeness: every enumerated test file must appear in the
+       runner's summary, gating and quarantine lanes alike. A file with no
+       entry returned no verdict, and the run names it instead of letting the
+       counts average it away. */
+    const expectedFiles = listTestFiles(ROOT);
+    const verdictedFiles = new Set([...g.files, ...q.files].map((f) => f.file));
+    const noVerdictFiles = missingVerdicts(expectedFiles, verdictedFiles);
+    if (noVerdictFiles.length) {
+      gateMissing.push(...noVerdictFiles);
+      gate("verdict completeness — tests", noVerdictFiles.map((f) => `${f} returned no verdict`), `${expectedFiles.length} test files enumerated; this run is INCOMPLETE, not partial`);
+    }
   } else {
     const failedFiles = [...out.matchAll(/^(?:FAIL|TIMED OUT) (test\/\S+) —/gm)].map((m) => m[1]);
     gate("tests", [r.error ? `the test step could not run (${r.error.message})` : `the test runner did not complete (exit ${r.status}); the files it failed are named in its output above`, ...failedFiles],
@@ -358,6 +388,14 @@ if (!fast) {
     const { problems, note } = judgeSuite(suite, await runSuite(suite.script, { cwd: ROOT, env }));
     gate(suite.name, problems, note);
   }
+  /* GATE-ENV completeness: every selected suite must have reported through
+     gate() above. judgeSuite always returns a verdict for a suite that ran;
+     this diff is what catches a suite that never ran at all. */
+  const noVerdictSuites = missingVerdicts(suites.map((s) => s.name), new Set(results.map((r) => r.name)));
+  if (noVerdictSuites.length) {
+    gateMissing.push(...noVerdictSuites);
+    gate("verdict completeness — browser suites", noVerdictSuites.map((n) => `${n} returned no verdict`), "this run is INCOMPLETE, not partial");
+  }
   server.close();
 }
 
@@ -383,4 +421,8 @@ console.log(failed.length
   : !media
     ? `verdict: everything passed without the photos (--no-media)${process.argv.includes("--browser") ? ", in the browser too" : ", accessibility gate included"}. A publish runs these gates with them, on the laptop. Nothing was deployed.`
     : `verdict: everything passed${process.argv.includes("--browser") ? ", in the browser too" : " (accessibility gate included; the other browser checks were not run: add --browser)"} — ready for Nicholas to review. Nothing was deployed; publishing stays the owner's decision.`);
+/* GATE-ENV: record the verdict (a tree changed mid-run invalidates the record,
+   never this run's printed result; a completeness shortfall records the run
+   INCOMPLETE and it is not reusable). */
+gateRun.finish({ pass: failed.length === 0, missing: gateMissing, summary: `${results.length - failed.length} of ${results.length} gates ok` });
 finish(failed.length ? 1 : 0);

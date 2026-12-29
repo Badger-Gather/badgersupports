@@ -8,3 +8,7 @@ previews/raw/
 .netlify/
 .build/
 .DS_Store
+
+# The gate verdict record (ops/gate-env.mjs): per-machine scratch — a verdict names
+# the tree, suites, pin and machine it ran on, and is cited, never committed.
+ops/_gate-verdicts.json
