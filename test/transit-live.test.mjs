@@ -279,7 +279,7 @@ test("Q-2545: bus-routes minor findings — service time zone, stale labels, mar
   assert.match(src, /if \(panelBody\) \{ markStale\(panelBody\);/, "P18-32: the panels' retained answer is re-labelled");
   assert.match(src, /if \(routeBody\) \{ markStale\(routeBody\);/, "P18-32: the route view's retained answer is re-labelled");
   assert.match(src, /if \(busLayer\) busLayer\.clearLayers\(\);/, "P18-33: changing routes clears the previous route's vehicle markers");
-  assert.match(src, /catch \{ if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \} outcomes\.push/, "P18-34: a failed geocode checks supersession before recording its outcome");
+  assert.match(src, /catch \{ if \(!submitSeq\.isCurrent\(mySeq\)\) \{ endLoad\(run\); return; \} outcomes\.push/, "P18-34: a failed geocode checks supersession before recording its outcome");
   assert.match(src, /if \(body\.lapsed\) \{ card\.append\(el\("p", "bus-none", endedText\(body\)\)\)/, "P18-35: address results render the ended text for an expired timetable");
   assert.doesNotMatch(src, /addrResults\.querySelectorAll\("\.bus-skel-card"\)/, "P18-53: skeleton cleanup never selects every submission's cards");
   assert.match(src, /\(run\.cards \|\| \[\]\)\.forEach\(\(n\) => n\.remove\(\)\)/, "P18-53: skeleton cleanup removes only the owning run's cards");
@@ -301,9 +301,9 @@ test("Q-1397: lookups and the vehicle read run under deadlines, submissions keep
   assert.match(readBuses, /finally \{ limit\.clear\(\); \}/, "and clears it when it settles");
   assert.match(src, /const rowTemplate = rows\(\)\[0\]\?\.cloneNode\(true\) \|\| null;/, "a template row is kept");
   assert.match(src, /const first = rows\(\)\[0\] \|\| rowTemplate;/, "Add clones the template when no row stands");
-  assert.match(src, /function armSkeleton\(run, inputs\)/, "the skeleton state is per-submission");
-  assert.match(src, /const mySeq = \+\+submitSeq;/, "each submission takes its own number");
-  assert.equal((src.match(/if \(mySeq !== submitSeq\) \{ endLoad\(run\); return; \}/g) || []).length, 3, "a superseded submission stops after each wait, the failed-geocode path included (Q-2545/P18-34)");
+  assert.match(src, /function armSkeleton\(run, inputs, token\)/, "the skeleton state is per-submission");
+  assert.match(src, /const mySeq = submitSeq\.begin\(\);/, "each submission takes its own number");
+  assert.equal((src.match(/if \(!submitSeq\.isCurrent\(mySeq\)\) \{ endLoad\(run\); return; \}/g) || []).length, 3, "a superseded submission stops after each wait, the failed-geocode path included (Q-2545/P18-34)");
 });
 
 test("Q-3282: service-day times are elapsed seconds from the GTFS origin on both DST transition days", () => {
