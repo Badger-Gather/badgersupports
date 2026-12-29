@@ -790,7 +790,7 @@ function enhance(form, { started = false } = {}) {
     // to the tab asks at once, and a person actively typing never idles. A form
     // the server swapped in replaces this one, and the old rhythm removes itself.
     // The watch starts at the visitor's first keystroke, not as the form loads
-    // (WORK #23 tail; the owner's yes, 14 Dec 2026): the state answer wakes the
+    // (WORK #23 tail): the state answer wakes the
     // database, so a page view alone never asks for it. A person who only reads
     // the page costs no wake; a person who starts answering is asked at once,
     // on that first input, and the rhythm then runs as it always has. A form

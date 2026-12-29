@@ -94,8 +94,7 @@ export const formsOn = (page) => [...new Set((page.blocks || []).flatMap((b) => 
   ...(b.type === "involve" ? (b.items || []).map((it) => it.form) : []),
 ]).filter(Boolean))];
 
-/* A composed site with the switched-off programs' own pages taken out of it (owner, 23 Nov 2026;
-   shared/programs.mjs names the pages). A hidden page is treated the way a retired page is: it
+/* A composed site with the switched-off programs' own pages taken out of it (shared/programs.mjs names the pages). A hidden page is treated the way a retired page is: it
    leaves the list visitors get, its address answers through `moves` with nowhere to go — which
    the pages function answers with the site's 404 page — it leaves the menu and the built paths,
    so links to it elsewhere on the site render as not yet live, the way links to a retired page

@@ -1,5 +1,4 @@
-/* The one rhythm every polling page asks on (11 December 2026, Nicholas: "Can we
- * further reduce this? To guarantee low credit usage."). Three pages poll — the bus
+/* The one rhythm every polling page asks on, kept small to guarantee low credit usage. Three pages poll — the bus
  * page every thirty seconds, a form's state every minute, the events blocks every
  * five minutes — and round 2 stopped each after ten untouched minutes. This is the
  * stronger form, shared so the guarantee is one mechanism, not three copies:

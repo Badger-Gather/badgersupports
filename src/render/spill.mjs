@@ -1,5 +1,5 @@
 /* The Badger SPILL logo, as one picture. Badger SPILL is a Badger Supports program (its logo says
- * so), and the owner asked on 20 Oct 2026 for it to show on this site — in the homepage hero and
+ * so), and it shows on this site — in the homepage hero and
  * elsewhere — as its own logo, moving the way it moves on badgerspill.org. src/client/spill-logo.js
  * finds this picture by its address and sets it moving; without that file it is a still picture.
  *

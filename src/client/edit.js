@@ -645,7 +645,7 @@ function moreList() {
 }
 
 /* The pencil the render side draws (src/render/icons.mjs), built here as nodes: the edit
-   button is a circle carrying this alone, as Connect's is (owner, 13 Nov 2026). */
+   button is a circle carrying this alone, as Connect's is. */
 function pencil() {
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -1303,7 +1303,7 @@ function signInAgain(newTab) {
 }
 
 function drawBar() {
-  /* The button's face is the pencil alone (owner, 13 Nov 2026): its words ride as its label and
+  /* The button's face is the pencil alone: its words ride as its label and
      its tooltip instead, the same words in the same states as when they were printed on it. */
   const label = editing ? t("edit.done") : me.waiting ? t("edit.buttonWaiting", { n: me.waiting }) : t("edit.button");
   ui.toggle.title = label;
@@ -1348,7 +1348,7 @@ function build() {
      box is the word box's. The pins live on the page itself, in a layer of this tool's own. */
   const notesPill = el("button", { type: "button", className: "btn btn--quiet edit-notes-pill", hidden: true });
   notesPill.addEventListener("click", toggleNotes);
-  /* Copy notes is the icon alone wherever it sits (owner, 15 Nov 2026): its words ride as its
+  /* Copy notes is the icon alone wherever it sits: its words ride as its
      label and its tooltip, the way the edit button's do. In the bar it shares the pill's line;
      in the list it shares the heading's. */
   const copyButton = (props = {}) => {
@@ -1469,8 +1469,7 @@ function build() {
 
   const bar = el("div", { className: "edit-bar" }, liveLine, moreButton, notesPill, notesCopy, notesListButton, refresh, toggle);
   /* The Safety Exit keeps the corner: the bar takes the pill in as its last seat, so the edit
-     button rests at its left with their bottoms on one line and neither covers the other
-     (owner, 13 Nov 2026). The pill's own words, link and destination are untouched, and the
+     button rests at its left with their bottoms on one line and neither covers the other. The pill's own words, link and destination are untouched, and the
      press site.js bound to the element itself moves with it. */
   const exit = document.querySelector("[data-safety-exit]");
   if (exit) bar.append(exit);

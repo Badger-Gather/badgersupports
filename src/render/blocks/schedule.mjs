@@ -47,8 +47,7 @@ function dateBlock(ctx, date, today) {
 
 /* An event anyone can walk into gets a Drop in button: to the program's own page when the block
    names one (peer support groups: what a group is, then the way to the Hub), otherwise to the
-   room's directions. With neither, the cell stays blank: needing no sign-up needs no words
-   (owner, 12 Nov 2026). An event that needs a sign-up on Connect gets the same pill in its
+   room's directions. With neither, the cell stays blank: needing no sign-up needs no words. An event that needs a sign-up on Connect gets the same pill in its
    own words, so the cell's one action is the same shape either way. */
 function signup(ctx, r, dropIn) {
   if (r.cancelled) return "";

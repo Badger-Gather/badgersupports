@@ -4,7 +4,7 @@ import { timeContact, eventClass, eventTags, unavailableEvents } from "../event-
  *   gallery  — the next dates, and a swipeable strip of photos (craft nights)
  *   topics   — a numbered list of what can be requested, and one request button (workshops)
  * Each wears its program's colour (data-program; src/styles/tokens.css): peer support groups green,
- * craft nights purple, workshops the brand red (owner, 23 Oct 2026). A gallery listing the next dates
+ * craft nights purple, workshops the brand red. A gallery listing the next dates
  * has them in a part of their own (data-live), which schedule.js swaps alone between publishes, so the
  * photo strip beside it is left as it is.
  */

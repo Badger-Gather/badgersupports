@@ -54,7 +54,7 @@
 }
 /* A label's words wrap at their spaces, never inside a word: the framed panels narrowed
    the measure at 1024px and the Get Involved doors' "Application" split mid-word by a
-   fraction of a pixel (owner ruling 30 Nov 2026: fix the break). A label that is an
+   fraction of a pixel (fix the break). A label that is an
    address (an email, a web page) still breaks where it must rather than push the page
    sideways — the address span an email label carries (the .addr span) keeps break-anywhere; a label inside a web link is words, not an address. */
 .go-label { min-width: 0; overflow-wrap: normal; }

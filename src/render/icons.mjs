@@ -3,7 +3,7 @@
  * opens, the scissors snip, the calendar's page flips. The moves are in src/styles/motion.css;
  * src/client/site.js plays an icon's move only from that icon — when it first comes into view,
  * when the icon itself is pointed at, when the keyboard reaches its control, or when its own
- * button is pressed (owner, 12 Nov 2026) — and nothing moves for anyone who asks for less
+ * button is pressed — and nothing moves for anyone who asks for less
  * motion.
  *
  * The hand is the organisation's own mark, not a drawing: the brand file itself, heart and all.
@@ -33,8 +33,7 @@ const PARTS = {
   question: `<circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.4v.5"/><path d="M12 16.9v.1"/>`,
   info: `<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.3v.1"/>`,
   face: `<path d="M5.75 10.55A1.45 0.95 0 0 1 8.65 10.55"/><path d="M15.35 10.55A1.45 0.95 0 0 1 18.25 10.55"/><path d="M6.6 14.2c2 1.3 3.6 2.2 5.4 2.2s3.4-.9 5.4-2.2"/>`,
-  /* Smile options 2-5: variants of "face" drawn for the owner to choose between (hero
-   * experiment, 12 Nov 2026). Every variant spans the same 5.75-18.25 of the grid, stroke
+  /* Smile options 2-5: variants of "face" drawn as options to choose between. Every variant spans the same 5.75-18.25 of the grid, stroke
    * included 14.6 units, so each lands at the centre word's width in the same .you-face box. */
   face2: `<path d="M6.8 9.9v.1"/><path d="M17.2 9.9v.1"/><path d="M7.6 14.4c1.6 1 2.9 1.5 4.4 1.5s2.8-.5 4.4-1.5"/>`,
   face3: `<path d="M5.75 10.55A1.45 0.95 0 0 1 8.65 10.55"/><path d="M15.35 10.55A1.45 0.95 0 0 1 18.25 10.55"/><path d="M6.2 13.9c2.2 1.7 3.9 2.6 5.8 2.6s3.6-.9 5.8-2.6"/>`,

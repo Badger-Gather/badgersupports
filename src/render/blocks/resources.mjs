@@ -198,7 +198,7 @@ export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } 
      keeps its card (and its phone link below), without a button that would open a
      non-web link. */
   const rawHref = r.source?.url || r.action?.url || r.url;
-  const href = typeof rawHref === "string" && /^https:\/\//i.test(rawHref) ? rawHref : null;
+  const href = typeof rawHref === "string" && /^https:\/\//i.test(rawHref) ? rawHref: null;
   const phone = r.contact?.phone;
   const topic = topicOf.get(r.primaryCategory);
   const where = WHERE[r.location?.campus];
@@ -239,7 +239,7 @@ export default {
       <p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("resources.contact"))}</p>
     </div></section>`;
     const topics = (b.topics || []).filter((tp) => all.some((r) => (r.categories || []).includes(tp.category)));
-    /* Q-1271 chunking (approved by Nicholas 12 Dec 2026): the 16 topics in
+    /* Q-1271 chunking (): the 16 topics in
        four labelled groups; labels are editor text keys. Any topic not in a
        group renders ungrouped after the groups, so a future topic stays
        visible. */

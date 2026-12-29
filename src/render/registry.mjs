@@ -75,7 +75,7 @@ export const BLOCKS = Object.fromEntries([announcement, popup, hero, schedule, p
 /* What every block may carry besides its declared fields. */
 export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn", "frame"];
 
-/* The container treatments a section can sit in (owner's rule, 28 Nov 2026: everything in a
+/* The container treatments a section can sit in (everything in a
    container, nothing flat on the page ground). A block names one in its `frame` field;
    renderBlock puts `frame frame--<name>` on the section it renders, and blocks.css
    gives each treatment its shape. Four survive, tiered by the section's job (third

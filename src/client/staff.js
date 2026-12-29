@@ -173,8 +173,7 @@ function switchControl(f, chip) {
     box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
-  /* A first opening is asked in a pop-up (Nicholas, 3 December 2026: "Have this be in a
-     pop up"): the same question, the same review of the seven fields as they will stand, and
+  /* A first opening is asked in a pop-up: the same question, the same review of the seven fields as they will stand, and
      the same two answers, in the site's dialog pattern — a native dialog shown modal, as the
      edit box and the delivery pop-up are — so the card keeps its size instead of stretching
      around the review. The card underneath is not touched while the pop-up stands: Keep It
@@ -339,8 +338,7 @@ function receiptsTable(r) {
 
 /* ---------- the delivery pop-up ---------- */
 
-/* Why a form's answers stopped, in a pop-up on this page (Nicholas, 3 December 2026: "working
-   in Connect doesn't make sense, have Public talk to Connect"). View fetches the detail live:
+/* Why a form's answers stopped, in a pop-up on this page. View fetches the detail live:
    this site's own held, failed and stuck rows for the form, and what Connect holds for the same
    answers — its state there, its files, and the mail Connect queued for it, with the failure
    reason Connect's mailer recorded, word for word. No answer content is in either read. Where
@@ -507,8 +505,7 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
   // A form someone may switch but not read shows its title and switch only: no counts.
   const read = f.canRead !== false;
   /* View, when any delivery on this form has stopped: the pop-up above, which asks Connect
-     itself. There is no Work in Connect button on this card any more (Nicholas, 3 December
-     2026); the section's own link at the foot stays for the whole queue. */
+     itself. There is no Work in Connect button on this card any more; the section's own link at the foot stays for the whole queue. */
   const d = f.delivery || {};
   const stopped = (d.failed || 0) + (d.stuck || 0) + (d.held || 0) + (d.heldMail || 0) + (d.mailFailed || 0) + (d.mailStuck || 0) + (d.backupFailed || 0) + (d.backupStuck || 0);
   const view = read && stopped > 0 ? el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.delivery.view") }) : null;
@@ -525,7 +522,7 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
     : null;
   /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
   const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
-  /* One action row for the card (the owner's ruling, 3 December 2026: action buttons that
+  /* One action row for the card (action buttons that
      belong to one row sit on ONE line): the answers toggle, the delivery view button and
      the switch stand together. The switch used to stand in its own row under the Connect
      link, so the two read as one stacked pair. The saved dates keep their own line under

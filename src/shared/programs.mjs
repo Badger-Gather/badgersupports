@@ -1,5 +1,5 @@
 /* The programs a visitor can ask for, and the switch that turns asking off for one of them
- * (owner, 23 Nov 2026). One row per program: the pages that are the program's own, the line its
+ *. One row per program: the pages that are the program's own, the line its
  * empty schedule shows, where its "request" link goes, and which choices on the shared request
  * forms belong to it. The staff page holds one toggle per program (netlify/lib/programs.mjs reads
  * the saved rows); a program with no saved row takes requests, as every program did before the

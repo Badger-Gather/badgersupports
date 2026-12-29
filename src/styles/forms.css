@@ -182,7 +182,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .error-summary { margin: var(--s4) 0; padding: var(--s4); background: var(--danger-tint); border: 2px solid var(--danger); border-radius: var(--r-card); }
 /* The summary takes focus only so a screen reader lands on it (form.js focuses it after a failed
    send, most often a mouse click on Send) — it is not a control, so it wears no ring: the drawn
-   box is off by default for every visitor (owner, 30 November 2026), the same ruling the staff
+   box is off by default for every visitor, the same ruling the staff
    headings and the result count already carry. Keyboard focus on real controls keeps the
    :focus-visible ring in base.css and below. */
 .error-summary:focus { outline: none; }
@@ -250,7 +250,7 @@ html.a11y-dark .done-panel .ref { color: var(--ink-fixed); }
 .kept-answers dt { font-weight: 700; }
 .kept-answers dd { margin: 0 0 var(--s2); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* A dropdown's arrow sits in from the right edge (owner, 12 Nov 2026): the browser's own arrow hugs
+/* A dropdown's arrow sits in from the right edge: the browser's own arrow hugs
    the field's border, so a select draws the site's chevron instead, with a clear space inside the
    field's right edge, and the words stop short of it. The error rule above restates the whole
    background at a higher specificity, so the errored select is handed the whole treatment again

@@ -5,7 +5,7 @@
  *   site:<path>                      a word in content/site.json, e.g. site:footer/address
  *   page:<pageId>:<blockId>/<path>   a word in a block of a page, e.g. page:pg-home:b-home-hero/title
  * Paths are keys and list positions joined by "/". Words a visitor reads are targets, and so are the
- * values that shape a page but are not words (owner, 24 Oct 2026: "everything should be editable"), each
+ * values that shape a page but are not words (everything should be editable), each
  * by its kind (KINDS, below): a link, a photo from the library, an icon, a layout choice, a number, a
  * section switched on or off, the dates a section shows. Ids and references (a form, a room, a person, a
  * series, a source) are permanent keys and stay with the files.

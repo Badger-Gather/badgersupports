@@ -158,7 +158,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* Icons: every kind in MOVING has a move (motion.css) and keeps it — no icon loses its move.
-   When a move may start is the owner's rule, restated 12 Nov 2026 (21:07): never on scroll
+   When a move may start is fixed: never on scroll
    into view, never on hover, never on focus — only on a click, and a click plays only the
    single icon closest to the click point (the listener below). The class comes off when
    every part has finished, so the next click can play it again. The plus is not in MOVING:

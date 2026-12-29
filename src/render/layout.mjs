@@ -85,7 +85,7 @@ function navLink(ctx, item, currentPath) {
   const standing = navStanding(ctx, item, currentPath);
   const current = standing === "page";
   const section = standing === "section";
-  /* Search stands in the header as its magnifier, not its word (owner, 16 Nov 2026): the
+  /* Search stands in the header as its magnifier, not its word: the
      word stays in the link, where the phone menu's list shows it and the icon steps aside
      (layout.css), and the link's name carries the word at every width. */
   if (item.id === "nav-search") {
@@ -105,7 +105,7 @@ function header(ctx, path) {
 }
 
 /* The Safety Exit floats at the bottom right of the screen on every page (moved out of the
-   header at the owner's direction, 12 Nov 2026, to sit where SPILL and Connect put theirs):
+   header to sit where SPILL and Connect put theirs):
    the same pill, the same destination, the same plain link for anyone without JavaScript.
    site.js gives a press its quick-leave behaviour. */
 function safetyExit(ctx) {
@@ -113,7 +113,7 @@ function safetyExit(ctx) {
   return html`<a class="safety-exit" href="${safetyExitHref(s)}" data-safety-exit>${icon("out", "safety-exit-ic")}<span>${ctx.t("header.safetyExit")}</span></a>`;
 }
 
-/* The Accessibility settings panel (owner's direction, 30 Nov 2026): a dialog opened by the
+/* The Accessibility settings panel: a dialog opened by the
    footer's Accessibility link and by the floating button at the bottom left of every page
    (the Safety Exit holds the bottom right). Choices apply at once, with no Save: the head
    script above lays the saved ones on before first paint, and src/client/accessibility.js
@@ -221,7 +221,7 @@ function footer(ctx) {
     <div class="footer-brand">
       <div class="footer-brand-mark">
       <img class="footer-lockup" src="/assets/brand/bss-lockup-white-redheart.png" width="700" height="415" alt="${ctx.site.name}">
-      ${/* Scheme A (owner, 7 Dec 2026): the social circles stand under the lockup, in the
+      ${/* Scheme A: the social circles stand under the lockup, in the
            brand column they belong to; their "Badger Supports elsewhere" heading is
            dropped — the circles keep their own titles and screen-reader labels, and
            the heading's text key (footer.socialLabel) is retained in the registry. */
@@ -233,20 +233,19 @@ function footer(ctx) {
       <p class="footer-funding">${fundingLine(ctx)}</p>
       </div>
     </div>
-    ${f.columns.map((c) => html`<div><p class="footer-col-title">${c.title}</p><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A (owner, 7 Dec 2026): the Contact column is the one Contact group — the
+    ${f.columns.map((c) => html`<div><p class="footer-col-title">${c.title}</p><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A: the Contact column is the one Contact group — the
            accessibility line and the SPILL chip stand in it, under its links, so the
            footer's two Contact headings merge into this column's one heading. The
-           chip's words, link and styling are unchanged (owner, 28 Nov 2026). */
+           chip's words, link and styling are unchanged. */
       f.spill ? link(ctx, f.spill.href, html`${spillLogo("footer-spill-logo", "4.5rem")}<span>${f.spill.label}</span>`, { class: "footer-spill" }) : ""}` : ""}</div>`)}
   </div>
-  ${/* Scheme A (owner, 7 Dec 2026): one slim bar beneath the columns carries the legal
+  ${/* Scheme A: one slim bar beneath the columns carries the legal
        list, the Staff sign-in, and the closing block — the Legal and Staff box and its
        heading are gone (the footer.legalLabel key is retained in the registry). The
-       closing block keeps its one-line form (owner, 7 Dec 2026): the version stands
+       closing block keeps its one-line form: the version stands
        first as a <details> disclosure on the site's native pattern (versioning
        convention, 28 Nov 2026; the commit shows only inside it), and the copyright
-       line stands beside it on the same line, in Badger Gather's name (owner,
-       4 Dec 2026). The words are the footer.version, footer.commit and
+       line stands beside it on the same line, in Badger Gather's name. The words are the footer.version, footer.commit and
        footer.copyright text keys; the build fills their values from its stamp
        (ops/build-info.mjs). A render with no build behind it, or no version to
        show, draws no version line. */
@@ -257,16 +256,14 @@ function footer(ctx) {
 </div></footer>`;
 }
 
-/* The Director Sign-In pop-up (owner's pick, 14 Nov 2026): Badger SPILL's solo sign-in card
+/* The Director Sign-In pop-up: Badger SPILL's solo sign-in card
    translated — a narrow centred card, a brand band with soft bubbles holding the lockup, a
    wave at the band's foot, a centred body, and a hard offset shadow. The band is the brand's
    red and the lockup on it is the white one with the brand red heart in the palm
-   (bss-lockup-white-redheart.png; the all-white asset loses the heart - owner, 14 Nov 2026),
-   as the variant was mocked (owner redo, 14 Nov
-   2026: an earlier cut inverted the pair — red lockup on a cream band — and is superseded);
+   (bss-lockup-white-redheart.png; the all-white asset loses the heart),
+   as the variant was mocked (an earlier cut inverted the pair — red lockup on a cream band — and is superseded);
    the wave at the band's foot is the pop-up's own: one smooth curve drawn twice — the body's
-   paper in front, the band's lighter red as a fringe on the same line just above it (owner fix,
-   14 Nov 2026: the borrowed SPILL wave's two mismatched curves left the fringe showing as
+   paper in front, the band's lighter red as a fringe on the same line just above it (the borrowed SPILL wave's two mismatched curves left the fringe showing as
    separate flat lens shapes, and is superseded).
    Opening the pop-up starts the move to Connect on its own (site.js): the pop-up is the
    signing-in state, not another button — its one link is there if that move stalls: it points
@@ -294,7 +291,7 @@ function alumniPop(ctx) {
 /* The Associated Students of Madison pop-up: pressing the Students' name in the footer's
    funding line opens this small card over the page (site.js) — the Students' logo, at a
    readable size on the cream it needs for its black letters, and the logo itself links on
-   to the Students' own site (owner, 4 Dec 2026: the logo stands in this pop-up, never in
+   to the Students' own site (the logo stands in this pop-up, never in
    the footer itself). Without JavaScript the funding line's link goes to that site
    directly, as it should. */
 function asmPop(ctx) {

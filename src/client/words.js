@@ -1,5 +1,4 @@
-/* The word cloud (src/render/blocks/words.mjs): two moves, both asked for by the owner
- * (23 Nov 2026) for this section alone — the site's icons still move only when pressed.
+/* The word cloud (src/render/blocks/words.mjs): two moves for this section alone — the site's icons still move only when pressed.
  *
  * The entrance: when the section first scrolls into view, its words rise and fade in, one
  * after another, once. The pre-animation state is only ever set from here, and never for a

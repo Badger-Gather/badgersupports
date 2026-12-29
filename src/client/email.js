@@ -40,7 +40,7 @@ export async function copyText(text, { clipboard, doc } = {}) {
   } catch { return false; } finally { area.remove(); }
 }
 
-/* The two actions are icons, not words (owner, 12 Nov 2026): the copy glyph and the envelope,
+/* The two actions are icons, not words: the copy glyph and the envelope,
    drawn exactly as src/render/icons.mjs draws them (same parts, same wrapper), each button
    named by the words it replaced, as its label and its tooltip. */
 const ICON_PARTS = {
@@ -70,7 +70,7 @@ let opener = null, address = "";
    only by the opening that asked for it. */
 let openSeq = 0;
 
-/* Self-dismiss (owner, 12 Nov 2026), on toast practice: left alone, the popup closes itself
+/* Self-dismiss, on toast practice: left alone, the popup closes itself
    after six seconds — the toast standard is five, and this one carries an address to read and
    two actions. Hovering it, or keyboard focus on anything inside it, pauses the clock where
    it stands, as does a hidden tab; a press inside stops the clock for good, so the popup then

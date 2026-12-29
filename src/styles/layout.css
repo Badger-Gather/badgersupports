@@ -46,7 +46,7 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    width, whichever state it is in */
 .nav-word { display: inline-block; }
 .nav-word::after { content: attr(data-text); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
-/* the page you are on: a soft bubble behind the word, not a red underline (owner, 12 Nov 2026).
+/* the page you are on: a soft bubble behind the word, not a red underline.
    The bubble is the brand's light red; the word stays ink, stepped up a weight, so the mark is
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
 .site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
@@ -76,7 +76,7 @@ html.a11y-dark .site-header .nav a[aria-current="page"]:hover { color: var(--ink
    the outer radius minus that padding (4px), not another flat 12px */
 .nav .sub { --radius-outer: var(--r-card); --radius-pad: var(--s1); }
 .nav .sub a, .site-header .nav .sub a[aria-current="page"] { border-radius: var(--radius-inner); }
-/* Search in the header is its magnifier, not its word (owner, 16 Nov 2026): a square target
+/* Search in the header is its magnifier, not its word: a square target
    at the nav links' height, the icon in the link's own colour, so it reads as one of the
    menu's own. The word stands in the link still: the phone menu below is a list of words,
    and there the word shows and the icon steps aside. */
@@ -90,8 +90,7 @@ html.a11y-dark .site-header .nav a[aria-current="page"]:hover { color: var(--ink
 .menu-toggle { display: none; }
 
 /* ---------- safety exit ---------- */
-/* The pill floats at the bottom right of the screen, on every page (moved out of the header at
-   the owner's direction, 12 Nov 2026, to sit where SPILL and Connect put theirs): the brand
+/* The pill floats at the bottom right of the screen, on every page (moved out of the header to sit where SPILL and Connect put theirs): the brand
    red, flat like every button here, always in reach, floating over the page's foot. */
 .safety-exit {
   position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
@@ -105,7 +104,7 @@ html.a11y-dark .site-header .nav a[aria-current="page"]:hover { color: var(--ink
 .safety-exit:focus-visible { outline-color: var(--focus-ring); }
 
 /* ---------- accessibility settings: the floating button and the panel ---------- */
-/* The button floats at the bottom left of every page (owner, 30 Nov 2026), the mirror of
+/* The button floats at the bottom left of every page, the mirror of
    the Safety Exit at the bottom right: nothing else stands fixed at the bottom left. A red
    circle with a cream edge and the person-in-a-circle mark, at a full tap size. */
 .a11y-fab {
@@ -304,25 +303,24 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-brand-mark, .footer-brand-text { min-width: 0; }
 .footer-brand-text { display: flex; flex-direction: column; gap: var(--s2); flex: 1 1 11rem; }
 .footer-brand-mark { display: flex; flex-direction: column; gap: var(--s2); }
-/* Scheme A (owner, 7 Dec 2026): the funding line stands smaller and quieter in place. */
+/* Scheme A: the funding line stands smaller and quieter in place. */
 .footer-brand .footer-funding { font-size: .875rem; opacity: .85; }
 /* The brand column carries the full cream lockup — hand, name and tagline in one image — and
    the lockup is the variant whose heart is the brand red (bss-lockup-white-redheart.png, the
-   same asset the sign-in pop-up's band holds; owner's direction with the footer pick,
-   28 Nov 2026). It stands beside the brand lines at a footer size (height fix, 29 Nov 2026:
+   same asset the sign-in pop-up's band holds; the footer pick). It stands beside the brand lines at a footer size (height fix, 29 Nov 2026:
    at 15rem the image alone set the top band's height; a footer's mark stays modest, the
    USWDS medium footer's proportion). */
 .footer-brand .footer-lockup { width: 10rem; max-width: 100%; height: auto; }
 .footer-brand p { margin: 0; line-height: 1.5; }
 /* Badger SPILL, a Badger Supports program: its logo on a cream chip, so its own colours read on
    the red. The chip stands in the top band's Contact column, under the accessibility line
-   (owner, 28 Nov 2026; Scheme A merge, owner, 7 Dec 2026). */
+   (Scheme A merge). */
 .footer-top .footer-spill { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--s2); margin-top: var(--s2); padding: .3rem 1rem .3rem .5rem;
   background: var(--spill-panel); color: var(--spill-ink); border: 2px solid var(--spill-ink); border-radius: var(--r-card); font-weight: 700; text-decoration: none;
   transition: translate var(--t-fast) var(--ease-out); }
 .footer-top .footer-spill:hover { color: var(--spill-ink); text-decoration: none; translate: 0 -2px; }
 .footer-top .footer-spill-logo { width: 4.5rem; height: auto; }
-/* Scheme A (owner, 7 Dec 2026): the column headings stand quiet — small capitals at
+/* Scheme A: the column headings stand quiet — small capitals at
    reduced weight and opacity, so the columns read as one calm row. (Their size stays
    at the footer's 14px floor: the check gate allows no text under 14px.) */
 /* the headings stand quiet in form (small caps, a lighter weight) but not in
@@ -332,8 +330,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .site-footer .footer-col-title { font: 700 .875rem/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; margin-bottom: var(--s2); color: var(--cream); }
 .site-footer ul { list-style: none; display: grid; gap: var(--s1); }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
-/* The top band's three link columns stand tighter than the band's other lists (owner,
-   7 Dec 2026): their links take a 32px target with the list's own gap — a 40px row pitch
+/* The top band's three link columns stand tighter than the band's other lists: their links take a 32px target with the list's own gap — a 40px row pitch
    against the 52px the shared 44px target made — while the legal row and the social
    circles keep the 44px targets they share with the band's other controls. */
 .footer-top ul a { min-height: 32px; }
@@ -348,7 +345,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-brand .social-ic { width: 1.4rem; height: 1.4rem; }
 .footer-brand .social a:hover { background: var(--cream); color: var(--red); }
 /* Director Sign-In: the word Staff beside a circled person icon drawn with the same circle the
-   social icons use (owner, 28 Nov 2026), at the end of the legal group. Its class is its own on
+   social icons use, at the end of the legal group. Its class is its own on
    purpose: the staff page's sign-in block (.staff-signin in blocks.css) must not reach it. */
 .footer-bar .staff-in { gap: var(--s2); }
 .footer-bar .staff-circle { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; flex: none; }
@@ -356,20 +353,20 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-bar .staff-in:hover .staff-circle { background: var(--cream); color: var(--red); }
 /* The bar's legal links run in a wrapping row, not a stack: the GOV.UK footer's meta
    pattern, where legal links sit as one row of links (height fix, 29 Nov 2026). Its
-   rows stand tight (owner, 7 Dec 2026): no gap between them, so their 44px targets
+   rows stand tight: no gap between them, so their 44px targets
    stand directly on each other — a 44px row pitch, the closest the bar's 44px
    target floor allows to the 40px pitch the top band's columns take. */
 .footer-bar .legal-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
-/* The lower band of three headed groups (owner's pick, 28 Nov 2026, footer Option 1)
-   is superseded by Scheme A's four quiet columns and slim bar (owner, 7 Dec 2026):
+/* The lower band of three headed groups (footer Option 1)
+   is superseded by Scheme A's four quiet columns and slim bar:
    Contact merged into the top band's Contact column, the social circles under the
    brand lockup, and the legal list in the bar beneath. */
-/* Spacing pass (owner, 28 Nov 2026): the bands sit closer and the brand column is wider so
+/* Spacing pass: the bands sit closer and the brand column is wider so
    its lines run shorter. Its three-row stretch — a short group's items centred or bottomed
-   on the band's line — is superseded (owner, 29 Nov 2026): it split each group from its
+   on the band's line — is superseded: it split each group from its
    heading, so a group now stacks naturally, heading and items together, and the band is as
    tall as its tallest group and no taller. */
-/* Scheme A (owner, 7 Dec 2026): beneath the columns stands one slim bar — the legal
+/* Scheme A: beneath the columns stands one slim bar — the legal
    list (with the Staff sign-in at its end) and the closing block on one row, the
    closing block at the row's far end; the bar wraps as a whole at narrow widths and
    the closing block keeps its one line. The Legal and Staff box is gone. */
@@ -382,20 +379,18 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    the band's --s2 step, the chip's own set-off. */
 .footer-top .footer-access { margin: var(--s2) 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 .footer-brand .social { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-/* The bar's closing block (owner, 7 Dec 2026): the build's own line and the copyright
+/* The bar's closing block: the build's own line and the copyright
    line stand together at the bar's far end, on the bar's one row — they stood in the
-   Legal and Staff group, under its list, until Scheme A moved them into the bar
-   (owner, 7 Dec 2026). The version is a disclosure on the site's native <details>
+   Legal and Staff group, under its list, until Scheme A moved them into the bar. The version is a disclosure on the site's native <details>
    pattern: its summary is the click target at the band's control height, its plus turns
    as it opens, and the commit it was built from (src/render/layout.mjs, from
    ops/build-info.mjs) shows under it. Build data, not wording. The copyright line
-   closes the block, in Badger Gather's name (owner, 4 Dec 2026). The two stand on
+   closes the block, in Badger Gather's name. The two stand on
    one line, side by side — the version first, the copyright beside it, centred on
-   each other — not stacked (owner, 7 Dec 2026), and the block never wraps: at
+   each other — not stacked, and the block never wraps: at
    narrow widths the bar wraps around it, the line itself stays whole. The version summary also keeps
    the site's 8px icon inset (var(--s1)) on its right, so its plus stands off the
-   row's right edge like every other details row's round icon (owner ruling,
-   8 Dec 2026). */
+   row's right edge like every other details row's round icon. */
 .footer-bar .footer-close { display: flex; flex-direction: row; align-items: center; gap: var(--s3); flex-wrap: nowrap; }
 .footer-copy-group { display: inline-flex; align-items: center; gap: .75rem; }
 .footer-gather-mark { display: block; width: auto; height: 2.25rem; flex: none; }
@@ -410,10 +405,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 /* Badger SPILL's solo sign-in card, translated: a narrow centred card, a brand band, the wave
    at the band's foot, a centred body, and SPILL's hard offset shadow in this site's ink. The
    band is the brand's red and the lockup on it is the white one, as the picked variant was
-   mocked (owner redo, 14 Nov 2026: an earlier cut inverted the pair — red lockup on the cream
+   mocked (an earlier cut inverted the pair — red lockup on the cream
    paper — and a grid stood where the variant's soft bubbles were; both are superseded). The
    wave is the body's paper in front, rising in one smooth curve, with the band's lighter red
-   as a fringe on the same line just above it (owner fix, 14 Nov 2026). */
+   as a fringe on the same line just above it. */
 .signin-pop {
   width: min(26rem, calc(100vw - 2 * var(--s4)));
   max-height: calc(100dvh - 2 * var(--s4));
@@ -430,11 +425,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   text-align: center;
 }
 /* centred with margin-inline: the base sheet makes images block-level, so the band's
-   text-align alone left the lockup sitting at the band's left edge (owner fix, 14 Nov 2026). */
+   text-align alone left the lockup sitting at the band's left edge. */
 .signin-pop-lockup { position: relative; z-index: 1; width: min(13.5rem, 72%); height: auto; margin-inline: auto; }
 /* the bubbles: a handful of soft pale circles of differing sizes, scattered over the red as
-   the picked variant was mocked — sparse, translucent, none touching the lockup (owner redo,
-   14 Nov 2026; the even dot grid that briefly stood here is superseded). */
+   the picked variant was mocked — sparse, translucent, none touching the lockup (the even dot grid that briefly stood here is superseded). */
 .signin-pop-dots { position: absolute; inset: 0; }
 .signin-pop-dots i { position: absolute; border-radius: 50%; background: var(--paper); }
 .signin-pop-dots i:nth-child(1) { width: 1.6rem; height: 1.6rem; left: 9%; top: 33%; opacity: .55; }
@@ -450,10 +444,9 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 }
 .signin-pop-close-ic { width: 1.2rem; height: 1.2rem; }
 /* the wave's top margin matches the band's top padding, so the lockup sits centred in the
-   red above the wave instead of riding high over it (owner fix, 14 Nov 2026). One curve,
+   red above the wave instead of riding high over it. One curve,
    drawn twice: the fringe path is the front path shifted up, so the lighter red follows the
-   wave as an even fringe instead of breaking into separate lens shapes (owner fix, 14 Nov
-   2026). The single path stretches with the band, so the edge stays unbroken at any width. */
+   wave as an even fringe instead of breaking into separate lens shapes. The single path stretches with the band, so the edge stays unbroken at any width. */
 .signin-pop-band .signin-pop-wave { display: block; width: calc(100% + 2 * var(--s5)); height: 34px; margin: var(--s5) calc(-1 * var(--s5)) 0; }
 .signin-pop-wave-back { fill: var(--red-light); }
 .signin-pop-wave-fill { fill: var(--paper); }

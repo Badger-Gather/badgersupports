@@ -2,7 +2,7 @@
    graphic shows it, redrawn in brand red and the neutrals. Each word is a chip at one size — the cloud
    reads as one tidy set — in one of three treatments taken in turn (filled red, red outline,
    red tint), so no two neighbours look alike. (Words once carried a size each; the mixed sizes
-   read as a fault, not a design, so the renderer no longer sizes a word by it — owner, 7 Dec 2026.)
+   read as a fault, not a design, so the renderer no longer sizes a word by it.)
    A word may carry a `quote`: an example of how a student might put that topic, in the student's
    words. Words with quotes form a tab set (the WAI-ARIA tabs pattern): the words are the tabs, and
    one panel under the cloud shows the picked word's quote, in place — nothing opens over the page,
