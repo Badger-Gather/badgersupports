@@ -278,6 +278,9 @@ const MEANING = /aria-current|aria-selected|:focus|:checked|aria-invalid/;
 const NOT_A_BAR = new Map([
   // a phone tab closes its own outline in its own fill colour, so the edge cannot be seen apart from the tab
   [".ws-tab: border-bottom: 3px solid var(--ws-tint)", "closes the tab's own same-colour outline"],
+  // the minimal edit dialog's textarea underline is a field's own edge in --line, the subtle border
+  // colour --hairline itself is made of; it parts the field from the dialog, it decorates nothing
+  [".edit-dialog--minimal .edit-form textarea: border-bottom: 2px solid var(--line)", "a field underline in the neutral border colour"],
 ]);
 
 test("no coloured bar on any edge of anything: an edge is the neutral rule, a route's dotted line, or none", () => {
