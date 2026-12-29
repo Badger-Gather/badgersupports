@@ -271,8 +271,11 @@ for (const box of document.querySelectorAll("[data-search]")) {
      a crisis query shows the crisis guidance immediately, without waiting for —
      or depending on — the index load (Q-1403). */
   apply();
-  /* The page's one job is the search: with no results being shown for a shared query,
-     the box takes focus on arrival so the visitor can type at once (WF89-64). */
-  if (!input.value) input.focus();
+  /* The Search page's one job is the search: with no results being shown for a shared
+     query, its box takes focus on arrival so the visitor can type at once (WF89-64).
+     A search box embedded on another page (the 404 page's, say) never takes focus on
+     arrival: loading a page moves nothing, and the focus scroll would leave that
+     page's own links half under the sticky header. */
+  if (!input.value && document.body.dataset.page === "pg-search") input.focus();
   load();
 }
