@@ -16,6 +16,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Site search now finds the words inside the site's legal documents — a legal page's own document text, not only its title and description. The words indexed are the document as published, or the stored copy the page shows until then.
 
+- A “For AI Agents” guide page explains the organisation, its programmes and its safety limits to visiting AI tools, in words held in the site's text store like every other page's.
+
 ### Changed
 
 - The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
@@ -35,6 +37,20 @@ Work checked into the repository and not yet published. A publication date will 
 - The staff note editor's white surface now stretches to the page's normal container width; the word editor keeps its narrower width.
 
 - The accessibility barrier-report process now states the published response aims apart from the team's internal targets, and defines the escalation route the statements offer a reporter whose concern is not resolved.
+
+- The privacy policy corrects who reads form answers: a director who signs in to this site sees only counts and receipts for a form, never the answers themselves; answers are read only in Connect, where access follows Connect's permissions.
+
+- The privacy policy states that analytics on this site are Google Analytics only.
+
+- Service callers that can wake the site's database now share one hourly ceiling on episode starts across all callers, so staggered callers cannot keep the database awake between them; work inside an open episode is unaffected.
+
+- A mood check-in's tap token expires seven days after it is first claimed; an older link stops working instead of staying valid indefinitely.
+
+- An uploaded file nobody claims is deleted after seven days, and the site's copy of a delivered file's bytes is cleared thirty days after Connect confirms delivery; the file's name, size and digest stay on the record.
+
+- Development and build dependencies were updated, including the local database engine (PGlite 0.6, on PostgreSQL 19), the browser test tools and the Netlify libraries; a local database directory written by the older engine must be recreated, as the README describes.
+
+- The release checks report more truly: the staff sweep counts every route declaration shape and refuses one it cannot parse, migration waivers stay on their own line, and the register, row and accessibility scans name what they actually found.
 
 ### Fixed
 
@@ -70,11 +86,29 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Staff delivery tools show a recommendation letter's stored cycle link, and the Ribbons gallery has one staff-page setting for the whole set, including a fix for saving without changes.
 
+- Rights requests are matched to the person form by form, a filed reference can be recovered instead of reading as expired, a deletion re-checks ownership on each form at the moment it runs, and a finished deletion clears its own tracking records.
+
+- Form drafts belong to the browser instance that made them, a failed file drop warns instead of going quiet, claiming a delivery counts the delivery as started, and a late settings conflict says the words were saved while its tags are cleared.
+
+- Staff editing keeps in-flight typing through a refresh, a note is cleared only by an editor or when its item is gone, and an events save that meets a newer copy adopts it under the conflict rule instead of overwriting it.
+
+- Bus Routes reads vehicles and alerts under the shared deadline, a superseded read no longer overwrites the newer answer, and alert periods and the GTFS service-day origin are figured on Chicago time.
+
+- The Safety Exit stays live over the email popup, calendar months and workshop dates are figured on Chicago time, and a link written into a text era is spliced in once, where it was written.
+
+- A withdrawn photo's marker is never read as no marker, the served search index is judged against the current roster, a kept copy replaces the read entry instead of shadowing it, and the Resources Filters control shares the search row again.
+
+- A search box embedded on another page — the 404 page's — no longer takes focus or scrolls the page on arrival; the Search page's own box still takes focus, as before.
+
+- A rights request from a browser the site does not recognise now costs one database statement, then none while nothing changes.
+
 ### Security
 
 - Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
 
 - Server reads are bounded: an undeclared body is bounded while it is read, a realtime field past the buffer end is rejected, and the database-awake guard refuses an unsettled breach.
+
+- A publication gate now examines the assembled site itself before a release: a file outside the named publish list, internal or development material, credential-shaped text, or a changed publish configuration each stop the release, and planted examples of each are refused in the gate's own tests.
 
 ## [1.0.0] — The next publish, declared 28 November 2026
 
