@@ -140,19 +140,25 @@ export async function waitingCount() {
    change what visitors can reach are the publish scope's, not the edit scope's
    (docs/DECISIONS.md: site.publish holds "anything that changes what visitors can
    reach"):
-     - every site: target — the menu, the header action, the support line and the footer
-       are on every page, their links and the support line's switch included;
+     - a site: target whose last step is a link (href) or a switch (enabled) — the menu,
+       the header action, the support line and the footer are on every page, and their
+       destinations and the support line's switch decide what a visitor can reach;
      - a block's own switch and showing dates (enabled / startsOn / endsOn at the block's
        top level) — what puts a live block on or takes it off;
      - every target in a ribbons block — the structured ribbons change is already the
        publish scope's (structure.mjs, scopeFor), and the same fields saved word by word
        are the same change.
-   Words on a page and a block's inner values stay the edit scope's. A target the map does
-   not hold is the edit scope's answer: saveEdit refuses it on its own ground. */
+   Words stay the edit scope's, on a page and in the site furniture alike: a menu
+   entry's name or the footer's own text changes what a page says, not what a visitor
+   can reach. A target the map does not hold is the edit scope's answer: saveEdit
+   refuses it on its own ground. */
 export function editScopeFor(target, doc) {
   const t = parseTarget(target);
   if (!t) return "site.edit";
-  if (t.kind === "site") return "site.publish";
+  if (t.kind === "site") {
+    const last = target.split("/").pop();
+    return last === "href" || last === "enabled" ? "site.publish" : "site.edit";
+  }
   if (t.kind !== "page") return "site.edit";
   const { page: pageId, block: blockId, path } = t;
   if (path.length === 1 && ["enabled", "startsOn", "endsOn"].includes(path[0])) return "site.publish";

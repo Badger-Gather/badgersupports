@@ -885,6 +885,9 @@ test("a save that changes what visitors can reach takes publishing, not just edi
   const banner = source.entries.find((x) => x.target === "site:supportLine/enabled");
   assert.ok(banner, "and the support line's switch");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, e.cookie), ip())).status, 200, "an editor's ordinary words still save");
+  const navLabel = serverContent().editable["site:nav/0/label"];
+  assert.equal((await handle(staffPost("/api/staff/edit/save", { target: "site:nav/0/label", expected: navLabel.shown, value: "Who We Are" }, e.cookie), ip())).status, 200,
+    "and a menu entry's name: a word, not a destination, so the edit scope's");
   /* The ribbons case reads the block's kind from the shipped pages, which the server
      content carries as its floor (ops/build.mjs); this harness's content carries none,
      so the one shipped page under test is put in, in the build's own shape, for the
