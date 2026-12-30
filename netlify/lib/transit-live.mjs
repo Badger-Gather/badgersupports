@@ -157,10 +157,6 @@ function tripOutcomes(index, trip, date, tu) {
   const offsets = nums(p.offsets);
   const seqs = p.seqs != null ? nums(p.seqs) : [];
   const updates = tu?.stops || [];
-  /* Every visit's sequence in this trip, so the stop-id fallback can tell an
-     update recorded for another visit of this trip from one whose sequence
-     names no visit here (Q-3116). */
-  const tripSeqs = new Set(stops.map((_, j) => seqs[j] ?? j + 1));
   const used = new Set();
   const out = new Map();
   let carriedDelay = null;
@@ -185,9 +181,8 @@ function tripOutcomes(index, trip, date, tu) {
            same rule — refuse any update whose sequence names a visit of this
            trip — differs only for an update carrying this visit's own
            sequence, which the sequence match above has already claimed or
-           consumed, so the two agree on every reachable state; this one is
-           kept because it states the rule directly.) */
-        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.stopId === stopId && (s.seq == null || s.seq === seq || !tripSeqs.has(s.seq)));
+           consumed, so the two agree on every reachable state.) */
+        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.stopId === stopId && (s.seq == null || s.seq === seq || !stops.some((_, j) => (seqs[j] ?? j + 1) === s.seq)));
       }
       const stu = stuIdx >= 0 ? updates[stuIdx] : null;
       if (stu) used.add(stuIdx);
