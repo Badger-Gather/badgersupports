@@ -206,17 +206,14 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     const t = trips.get(trip);
     if (!t || !stopIdx.has(stop)) continue;
     /* Boarding and alighting restrictions (Q-3279): a visit where no boarding
-       is available (pickup_type 1) is not a departure — it stays in the trip's
-       pattern marked not boardable, so the live merge still pairs its stop
-       update and carries its delay onward, while no departure is ever listed
-       from it; a visit where no alighting is available (drop_off_type 1)
-       still boards, so its departure stands — the restriction is on getting
-       off, not on leaving. A feed that omits either column reads as
-       unrestricted. */
+       is available (pickup_type 1) is not a departure, so it never enters a
+       pattern; a visit where no alighting is available (drop_off_type 1) still
+       boards, so its departure stands — the restriction is on getting off,
+       not on leaving. A feed that omits either column reads as unrestricted. */
+    if (stCols.pickup >= 0 && cells[stCols.pickup] === "1") continue;
     const sec = gtfsSeconds(dep);
     if (sec == null) continue;
-    const board = !(stCols.pickup >= 0 && cells[stCols.pickup] === "1");
-    t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec, seq: Number(seq) || 0, board };
+    t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec, seq: Number(seq) || 0 };
   }
   for (const t of trips.values()) t.times = t.times.filter(Boolean);
 
@@ -228,22 +225,19 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
   const patternIdx = new Map();
   const tripRows = [];
   for (const t of trips.values()) {
-    /* A trip stands while it has one boardable departure: a short working
-       whose later visits are all drop-off only still departs from its first
-       stop, and dropping it would take that departure off the board. */
-    if (!t.times.some((x) => x.board)) continue;
+    if (t.times.length < 2) continue;
     const start = t.times[0].sec;
     const offsets = t.times.map((x) => x.sec - start);
     /* The pattern key and the pattern itself carry the feed's real stop_sequence
        values (Q-3025): two trips whose stops and offsets agree but whose sequence
        numbering differs are different patterns, and the live merge matches Trip
        Updates by those sequences, so inventing them at merge time loses updates. */
-    const key = [t.route, t.dir, t.headsign, t.times.map((x) => x.stop).join("."), offsets.join("."), t.times.map((x) => x.seq).join("."), t.times.map((x) => (x.board ? 1 : 0)).join(".")].join("|");
+    const key = [t.route, t.dir, t.headsign, t.times.map((x) => x.stop).join("."), offsets.join("."), t.times.map((x) => x.seq).join(".")].join("|");
     let pi = patternIdx.get(key);
     if (pi == null) {
       pi = patterns.length;
       patternIdx.set(key, pi);
-      patterns.push({ route: t.route, dir: t.dir, headsign: headsignIdx(t.headsign), stops: t.times.map((x) => x.stop), offsets, seqs: t.times.map((x) => x.seq), boards: t.times.map((x) => (x.board ? 1 : 0)), shape: t.shape });
+      patterns.push({ route: t.route, dir: t.dir, headsign: headsignIdx(t.headsign), stops: t.times.map((x) => x.stop), offsets, seqs: t.times.map((x) => x.seq), shape: t.shape });
     }
     tripRows.push({ id: t.id, pattern: pi, service: t.service, start });
   }
@@ -345,7 +339,7 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
        repository's privacy scan reads three bare number runs in a row as a phone
        number, and a timetable's stop indexes and offsets are exactly that. The
        function's index splits them back (netlify/lib/transit-live.mjs). */
-    patterns: patterns.map((p) => ({ route: p.route, dir: p.dir, headsign: p.headsign, stops: p.stops.join("/"), offsets: p.offsets.join("/"), seqs: p.seqs.join("/"), boards: p.boards.join("/") })),
+    patterns: patterns.map((p) => ({ route: p.route, dir: p.dir, headsign: p.headsign, stops: p.stops.join("/"), offsets: p.offsets.join("/"), seqs: p.seqs.join("/") })),
     trips: tripRows.filter((t) => t.service >= 0),
   };
   /* Patterns name their route by id in the schedule; the function's index turns

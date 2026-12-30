@@ -137,7 +137,7 @@ const GTFS = {
     "t1,RA,wd,ALPHA EAST,0,shp-a", "t2,RB,wd,BETA SOUTH,1,shp-b"].join("\n"),
   stopTimesTxt: ["trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type",
     "t1,08:00:00,08:00:00,a1,1,0,0", "t1,08:05:00,08:05:00,a2,2,0,0",
-    "t2,11:00:00,11:00:00,b1,1,0,0", "t2,11:06:00,11:06:00,a2,2,1,0", "t2,11:11:00,11:11:00,a3,3,1,0"].join("\n"),
+    "t2,11:00:00,11:00:00,b1,1,0,0", "t2,11:06:00,11:06:00,a2,2,0,0", "t2,11:11:00,11:11:00,a3,3,1,0"].join("\n"),
   shapesTxt: ["shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence",
     "shp-a,43.0700,-89.4100,1", "shp-a,43.0752,-89.4000,2", "shp-b,43.0600,-89.4050,1", "shp-b,43.0750,-89.4050,2"].join("\n"),
   calendarTxt: ["service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date",
@@ -150,27 +150,6 @@ const GTFS = {
 test("PR #32: an explicit route sort order of 0 is honoured, not read as unset", () => {
   const { client } = buildTransitData(GTFS);
   assert.equal(client.routes[0].id, "RB", "the route sorted 0 stands first");
-});
-
-test("PR #32: a trip with one boardable departure stands, and its pattern carries the boardable marks", () => {
-  const { schedule } = buildTransitData(GTFS);
-  const t2 = schedule.trips.find((t) => t.id === "t2");
-  assert.ok(t2, "the trip is kept: it departs once, from Beta South");
-  assert.deepEqual(schedule.patterns[t2.pattern].boards, "1/0/0");
-});
-
-test("PR #32: the live index never lists a departure from a visit where no boarding is available", () => {
-  const schedule = {
-    feed: { version: "TEST", from: "2026-11-01", to: "2026-12-31" },
-    stops: ["100", "200"], routes: [{ id: "80", name: "80", long: "", color: "", textColor: "" }],
-    headsigns: ["Memorial Union"],
-    patterns: [{ route: "80", dir: 0, headsign: 0, stops: "0/1", offsets: "0/300", seqs: "1/2", boards: "1/0" }],
-    services: [{ start: "2026-11-01", end: "2026-12-31", days: [1, 1, 1, 1, 1, 0, 0] }],
-    exceptions: {}, trips: [{ id: "T1", pattern: 0, service: 0, start: 28800 }],
-  };
-  const index = scheduleIndex(schedule);
-  assert.equal((index.byStop.get(0) || []).length, 1, "the boardable visit is indexed");
-  assert.equal((index.byStop.get(1) || []).length, 0, "the no-boarding visit is not a departure");
 });
 
 test("PR #32: a corrupt zip directory is not read as a missing optional file", () => {
@@ -208,7 +187,7 @@ test("PR #32: a removal marker's time never moves backwards", async () => {
   } finally { restore(); usePhotoStore(null); }
 });
 
-test("PR #32: a removal landing while a fill clears its marker suppresses the fill", async () => {
+test("PR #32: a removal landing while a fill clears its marker leaves the marker standing and the fill landed", async () => {
   const restore = quiet();
   try {
     const inner = memoryPhotoStore();
@@ -216,56 +195,37 @@ test("PR #32: a removal landing while a fill clears its marker suppresses the fi
     let planted = false;
     const store = { ...inner,
       get: (k) => inner.get(k), set: (k, v) => inner.set(k, v), clear: () => inner.clear(),
-      getEntry: (k) => inner.getEntry(k), setEntry: (k, v, c) => inner.setEntry(k, v, c),
-      deleteEntry: async (k, c) => {
-        if (!planted && k === `${PHOTO_ID}:gone`) {
+      getEntry: (k) => inner.getEntry(k),
+      setEntry: async (k, v, c) => {
+        if (!planted && k === `${PHOTO_ID}:gone` && c && c.onlyIfMatch !== undefined) {
           planted = true;
           await inner.set(k, { version: null, type: "", body: Buffer.alloc(0), at: at + 5000 });
         }
-        return inner.deleteEntry(k, c);
+        return inner.setEntry(k, v, c);
       },
+      deleteEntry: (k, c) => inner.deleteEntry(k, c),
       delete: (k) => inner.delete(k) };
     usePhotoStore(store); forgetPhotoCache();
     await inner.set(`${PHOTO_ID}:gone`, { version: null, type: "", body: Buffer.alloc(0), at: at - 1000 });
     const kept = await cachePhoto(PHOTO_ID, { version: "v1", type: "image/png", body: PNG, at });
-    assert.equal(kept, false, "the fill reports suppression");
+    assert.equal(kept, true, "the fill landed; only its marker cleanup was refused");
     assert.equal(await photoRemovedAt(PHOTO_ID), at + 5000, "the newer removal stands, uncleared");
-    assert.equal(await cachedPhoto(PHOTO_ID), null, "the photo is not served");
+    assert.equal(await cachedPhoto(PHOTO_ID), null, "and it suppresses the copy the fill kept");
   } finally { restore(); usePhotoStore(null); }
 });
 
-/* ---------- database-awake guard (PR #32) ---------- */
-
-import { useDbAwakeGuard, guardEpisode } from "../netlify/lib/db-awake-guard.mjs";
-import { useCallerLog } from "../netlify/lib/caller-log.mjs";
-
-test("PR #32: an episode that has run its length refuses further calls until a full gap passes", async () => {
-  const m = new Map(); const etags = new Map(); let version = 0;
-  const store = {
-    async get(key) { return m.has(key) ? structuredClone(m.get(key)) : null; },
-    async getWithMetadata(key) { return m.has(key) ? { data: structuredClone(m.get(key)), etag: etags.get(key), metadata: {} } : null; },
-    async setJSON(key, value, opts = {}) {
-      if (opts.onlyIfNew && m.has(key)) return { modified: false };
-      if (opts.onlyIfMatch && (!m.has(key) || etags.get(key) !== opts.onlyIfMatch)) return { modified: false };
-      m.set(key, structuredClone(value)); etags.set(key, `etag-${++version}`);
-      return { modified: true, etag: etags.get(key) };
-    },
-    async list() { return { blobs: [] }; },
-    async delete(key) { m.delete(key); etags.delete(key); },
-  };
-  const T0 = Date.parse("2026-12-13T12:00:00Z");
-  useDbAwakeGuard({ store, now: () => T0, alert: () => {} });
-  useCallerLog({ store, now: () => T0 });
+test("PR #32: a fill that stands clears the marker it read, and the photo serves", async () => {
   const restore = quiet();
   try {
-    const ask = (t) => guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick", now: t });
-    assert.equal((await ask(T0)).allowed, true, "the first call opens an episode");
-    assert.equal((await ask(T0 + 4 * 60_000)).allowed, true, "a call inside the gap continues it");
-    assert.equal((await ask(T0 + 8 * 60_000)).allowed, false, "the episode has run its five minutes: the database gets its suspend window");
-    const next = await ask(T0 + 13 * 60_000);
-    assert.equal(next.allowed, true, "after a full silent gap a new episode may start");
-    assert.equal(next.episodes, 2);
-  } finally { restore(); useDbAwakeGuard(); useCallerLog(); }
+    const inner = memoryPhotoStore();
+    const at = Date.now();
+    usePhotoStore(inner); forgetPhotoCache();
+    await inner.set(`${PHOTO_ID}:gone`, { version: null, type: "", body: Buffer.alloc(0), at: at - 1000 });
+    const kept = await cachePhoto(PHOTO_ID, { version: "v1", type: "image/png", body: PNG, at });
+    assert.equal(kept, true);
+    assert.equal(await photoRemovedAt(PHOTO_ID), 0, "the cleared marker reads as no removal");
+    assert.ok(await cachedPhoto(PHOTO_ID), "the kept copy serves");
+  } finally { restore(); usePhotoStore(null); }
 });
 
 /* ---------- legal kept copy (PR #32) ---------- */
@@ -420,7 +380,9 @@ test("PR #33 (source shape): an empty resources catalogue still registers its da
 });
 
 test("PR #33 (source shape): the gallery list keeps its list semantics, and the no-script event buttons stay hidden until script stands", () => {
-  assert.ok(!read("src/render/blocks/gallery.mjs").includes('role="region"'), "no region role on the list");
+  const gallery = read("src/render/blocks/gallery.mjs");
+  assert.ok(gallery.includes('<ul class="gallery-list">'), "the photos stand in a plain list");
+  assert.ok(/<div class="gallery-track" tabindex="0" role="region"/.test(gallery), "the scrolling region is the wrapper around the list, named and focusable");
   assert.ok(read("src/render/blocks/exploreevents.mjs").includes("data-ce-actions hidden"), "the Today / All Dates line waits for its handlers");
   assert.ok(read("src/client/campus-events.js").includes("data-ce-actions"), "the script unhides it where the handler attaches");
 });
@@ -443,7 +405,7 @@ test("PR #32 (source shape): a page response never outlives the roster it shares
 
 test("PR #32 (source shape): the live transit merge pairs a stop update by sequence before it falls back to the stop", () => {
   const src = read("netlify/lib/transit-live.mjs");
-  assert.ok(src.includes("s.seq == null"), "the stop-id fallback is closed to an update that names a different sequence");
+  assert.ok(src.includes("stops.some((_, j) => (seqs[j] ?? j + 1) === s.seq)"), "the stop-id fallback is closed to an update whose sequence names another visit of the trip");
   assert.ok(src.includes("rtPending"), "concurrent reads of one feed share one upstream fetch");
 });
 

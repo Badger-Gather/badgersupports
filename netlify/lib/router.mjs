@@ -48,7 +48,7 @@ import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
 import { html } from "../../src/render/html.mjs";
-import { readRaw, allQuestions, QUESTION_TYPES, proseText, questionById, introIsPlainText } from "../../src/shared/forms.mjs";
+import { readRaw, allQuestions, QUESTION_TYPES, proseText, questionById } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
 import { staffClientFile } from "./staff-client.mjs";
 import { clientTable } from "../../src/shared/text.mjs";
@@ -590,10 +590,6 @@ function pullWordFields(body, f) {
     if (!(k in body)) continue;
     const v = body[k]; delete body[k];
     if (v === null || v === undefined) continue;
-    /* A structured introduction is not a word change: the staff editor is not
-       offered it, and a body that names it anyway leaves it untouched rather
-       than failing the whole save on a field that cannot be written. */
-    if (k === "introduction" && !introIsPlainText(f.def)) continue;
     if (typeof v === "string" && v.trim() === (current[k] || "").trim()) continue;
     fields[k] = v;
   }

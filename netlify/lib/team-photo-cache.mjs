@@ -275,35 +275,14 @@ async function cachePhotoNow(id, entry) {
       console.error("team photo cache: a fill that started before a removal was not kept");
       return false;
     }
-    /* The marker this fill read is cleared, conditionally on it still being
-       that marker, and the clear is verified: the store offers no conditional
-       delete, so the entry is re-read immediately before the delete and read
-       again after it. A removal that lands during the clear leaves a marker
-       this fill must not clear — one newer than the fill suppresses it: the
-       copy just kept is dropped again and the fill reports suppression, the
-       same end as a removal read before the write. A marker no newer than
-       the fill that replaces the cleared one is cleared in its turn. */
-    if (markerEntry) {
-      try {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const fresh = await removalMarkerEntry(id);
-          if (!fresh) break;
-          if (Number(fresh.value.at) > Number(entry.at)) {
-            if (keptEntry) { try { await photoDeleteEntry(id, keptEntry); } catch { /* the marker still suppresses the copy on every read */ } }
-            console.error("team photo cache: a fill that started before a removal was not kept");
-            return false;
-          }
-          if (!(await photoDeleteEntry(goneKey(id), fresh))) continue;
-          const after = await removalMarkerEntry(id);
-          if (!after) break;
-          if (Number(after.value.at) > Number(entry.at)) {
-            if (keptEntry) { try { await photoDeleteEntry(id, keptEntry); } catch { /* the marker still suppresses the copy on every read */ } }
-            console.error("team photo cache: a fill that started before a removal was not kept");
-            return false;
-          }
-        }
-      } catch { /* the marker check runs on every read */ }
-    }
+    /* The marker this fill read is cleared by a conditional write, not a
+       delete: the write lands only while the store still holds the marker
+       that was read, so a removal recorded since the read keeps its marker —
+       the store offers no conditional delete, and a delete's own re-read
+       cannot promise that. A cleared marker reads as no removal (its time
+       is 0), and its copy is suppressed on every read until that removal's
+       own delete lands. */
+    if (markerEntry) { try { await photoSetEntry(goneKey(id), { version: null, type: "", body: Buffer.alloc(0), at: 0 }, markerEntry); } catch { /* the marker check runs on every read */ } }
     return true;
   } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || "error"})`); return false; }
 }

@@ -111,14 +111,7 @@ export function scheduleIndex(schedule) {
        matches nothing in its Trip Updates. Schedules built before the sequence was
        carried have no seqs and fall back to index + 1, as before. */
     const seqs = p.seqs != null ? nums(p.seqs) : [];
-    /* The pattern's boardable visits, when the schedule carries them: a visit
-       where no boarding is available is never a departure, so it is not
-       indexed under its stop — the live merge still walks it in the trip's
-       own outcome pass, where its delay propagates. Schedules built before
-       the marks were carried index every visit, as before. */
-    const boards = p.boards != null ? nums(p.boards) : [];
     stops.forEach((stopIdx, i) => {
-      if (boards.length && boards[i] === 0) return;
       const list = byStop.get(stopIdx) || [];
       /* The stop's sequence in its trip, as the feed numbers it: a trip that
          visits one stop twice is told apart by sequence, not by stop alone (P19-32). */
@@ -177,12 +170,12 @@ function tripOutcomes(index, trip, date, tu) {
       if (tu.relationship === 3) cancelled = true;
       let stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.seq != null && s.seq === seq);
       if (stuIdx < 0) {
-        /* The stop-id fallback pairs only updates that carry no sequence: an
-           update naming a different visit of this same stop by sequence
-           belongs to that visit, and consuming it here would both apply the
-           wrong time and take it from the visit it names. */
+        /* The stop-id fallback pairs an update whose sequence names no visit
+           of this trip (Q-3025): one whose sequence belongs to another visit
+           is that visit's, and consuming it here would both apply the wrong
+           time and take it from the visit it names. */
         const stopId = index.schedule.stops[si];
-        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.seq == null && s.stopId === stopId);
+        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && !(s.seq != null && stops.some((_, j) => (seqs[j] ?? j + 1) === s.seq)) && s.stopId === stopId);
       }
       const stu = stuIdx >= 0 ? updates[stuIdx] : null;
       if (stu) used.add(stuIdx);
