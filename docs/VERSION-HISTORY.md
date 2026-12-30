@@ -106,6 +106,28 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A rights request from a browser the site does not recognise now costs one database statement, then none while nothing changes.
 
+- A visitor who confirms a correction to their email address is no longer told it changed when it did not: a correction blocked by work already in progress leaves the confirmation link usable and unspent, and the request is not treated as though the visitor had confirmed.
+
+- The form definition kept for an accepted submission is the definition as published, not the copy reshaped while the answer was being sent, so deliveries and backups label the answers against the form as it shipped.
+
+- When both programmes behind the workshop-request form are switched off, the form closes instead of standing open with nothing to choose, and a link to a switched-off programme's page no longer sends visitors to the old site.
+
+- The staff console's Ribbons editor is listed in the sidebar and the overview again, and a new ribbon can be saved with the sources its own rule requires.
+
+- An event the staff have hidden can no longer become public again when its saved record stops passing the site's checks: the record that stands in for it keeps the hidden flag. An event's address and page id are also reserved, so a new page cannot be given either.
+
+- Completing a privacy erasure now clears the requester's address and details from the cancelled access copy's own record and from the request's held mail, instead of leaving them in storage after the erasure reported done.
+
+- A withdrawn team photo can no longer reappear while the photo cache is fresh, and an older removal can no longer replace a newer one.
+
+- Dark-mode contrast corrections landed together: the call-to-action, event and directory headings keep their deep ground, current-page links keep a readable hover, workshop focus rings sit on the ground they were drawn for, and the edit dialog's close buttons are readable in both modes.
+
+- A ribbon draft survives a change to the ribbons underneath it instead of being discarded, and a note whose save met a conflict no longer lets the next save overwrite the newer words silently.
+
+- Corrections from the same review landed across the site: menu entries keep their build order and a hidden page leaves the menu even when it is linked with a fragment; form conditions accept the Other answer they allow, and an over-long answer is refused on every path; the bus-routes page clears stale departures and failure notes; the events list's no-script state no longer offers buttons only a script can work; the photo gallery keeps its list meaning while its strip scrolls; search results carry the same titles the pages show; and a corrupt transit feed file no longer breaks the routes build.
+
+- A test failure the project has already quarantined no longer rejects a contributor's pull request as though it were new.
+
 ### Security
 
 - Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
@@ -113,6 +135,12 @@ Work checked into the repository and not yet published. A publication date will 
 - Server reads are bounded: an undeclared body is bounded while it is read, a realtime field past the buffer end is rejected, and the database-awake guard refuses an unsettled breach.
 
 - A publication gate now examines the assembled site itself before a release: a file outside the named publish list, internal or development material, credential-shaped text, or a changed publish configuration each stop the release, and planted examples of each are refused in the gate's own tests.
+
+- Changing what visitors can reach — the site-wide support line and its switch, the menu, header and footer destinations, whether a page block shows, and the ribbons — now takes the publisher grant with its fresh sign-in check. Editing words, including a menu entry's name, still takes only the editor grant.
+
+- The staff screens that list and complete privacy requests now take the same fresh sign-in check as the site's other publisher screens, and the publish check asks the sign-in system about a revocation in time for the answer to matter: a publisher whose access was revoked shortly after signing in can no longer publish on the strength of the earlier check.
+
+- Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
 ## [1.0.0] — The next publish, declared 28 November 2026
 
