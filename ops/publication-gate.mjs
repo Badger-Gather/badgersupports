@@ -44,6 +44,26 @@ const CUSTOMER_DOC = [
   [/(?:roster|applicants?|applications?|submissions?|signups?|member[-_ ]?list|records?)[^/]*\.[a-z0-9]+$/i, "a records-shaped filename"],
 ];
 
+/* Internal material in shipped data files: the record's own working
+ * material, read from the CONTENTS of an allowlisted data file. The other
+ * controls ask what a file is or catch a named shape; this one reads what a
+ * data file says — a note key, an internal document's name, a path on the
+ * build machine, a review record's prose. A data file is fetchable with no
+ * session, so none of it may stand in one. (The Gather escape: allowlisted
+ * configuration files shipped carrying exactly this class, because every
+ * gate checked membership and shape and none read the contents.) Calibrated
+ * against production 804f841's shipped data files: no marker matches any of
+ * them. A bare finding number is deliberately not a marker — shipped
+ * content carries legitimate ones; the identifier is internal only in its
+ * record-prose shape, beside its tier. */
+const INTERNAL_MATERIAL = [
+  [/"_(?:comment|note|why|todo|about)"/, "a documentation key"],
+  [/\b(?:BACKEND\.md|RUN-RECORD\.md|BUILD-STATE\.md|WORK\.md)\b/, "a reference to an internal working document"],
+  [/\/home\/hatch\/|~\/workspace\/|\/Users\/nicholassinn\//, "a path on the machine that built the site"],
+  [/\bRECORD CORRECTION\b/, "an internal review record's correction prose"],
+  [/\bTier\s?\d+\s*(?:,|\()\s*F-\d+\b/, "an internal review record's finding identifier"],
+];
+
 /* Development isolation: fixtures, mocks and local endpoints stay out. */
 const DEV = [
   [/(^|\/)(?:fixtures?|mocks?|__mocks__|dev|demo|sample|seed)(?:\/|[-_.])/i, "a fixture or development path"],
@@ -139,6 +159,9 @@ export async function publicationGateProblems(artifactDir, { root = path.resolve
     for (const [re, what] of DEV.slice(1)) if (re.test(text)) problems.push(`development: ${f}: contains ${what}`);
     /* Control 6b — source protection: no source-map references in shipped text. */
     if (/sourceMappingURL=/.test(text)) problems.push(`source: ${f}: a source map reference`);
+    /* Control 8 — internal material in shipped data files (contents, not
+     * shape: see INTERNAL_MATERIAL above). */
+    if (/\.(?:json|txt)$/i.test(f)) for (const [re, what] of INTERNAL_MATERIAL) if (re.test(text)) problems.push(`internal-material: ${f}: contains ${what} — the record's working material stands in the record, not in a file a browser may fetch`);
   }
   /* Control 5 (paths) — fixture/development directories in the tree. */
   for (const f of files) if (DEV[0][0].test(f)) problems.push(`development: ${f}: ${DEV[0][1]}`);
