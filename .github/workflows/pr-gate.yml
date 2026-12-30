@@ -44,5 +44,8 @@ jobs:
       - name: install
         run: npm install --ignore-scripts
 
+      - name: browser
+        run: npx playwright install --with-deps chromium
+
       - name: run the contributor gate
         run: node ops/pr-gate.mjs

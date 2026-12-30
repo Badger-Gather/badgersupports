@@ -53,6 +53,9 @@ jobs:
       - name: install
         run: npm install --ignore-scripts
 
+      - name: browser
+        run: npx playwright install --with-deps chromium
+
       - name: run the check
         run: |
           set +e
