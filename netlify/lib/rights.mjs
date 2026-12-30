@@ -114,14 +114,17 @@ const emailKeysFor = (def) => {
   } catch { return ["email"]; }
 };
 
-/* A submission's own definition, resolved the way composeCopy resolves it: the archived
- * version it names, or the shipped file when that is the same version. The lookup runs on
- * the caller's runner, so a read inside a transaction reads under that transaction's locks. */
+/* A submission's own definition, resolved the way deliver.mjs's definitionFor resolves
+ * it: the shipped file when it is the version named — the archive holds the shipped
+ * definition of each version (intake.mjs), so the two agree, and the file is the one
+ * source — or the archived version when the shipped file has moved past it. The lookup
+ * runs on the caller's runner, so a read inside a transaction reads under that
+ * transaction's locks. */
 async function definitionForSubmission(sub, run) {
-  const defRow = (await run.many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [sub.form_key, sub.form_version]).catch(() => []))[0];
-  if (defRow) return defRow.definition;
   const shippedDef = serverContent().forms?.[sub.form_key];
-  return shippedDef?.version === Number(sub.form_version) ? shippedDef : null;
+  if (shippedDef?.version === Number(sub.form_version)) return shippedDef;
+  const defRow = (await run.many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [sub.form_key, sub.form_version]).catch(() => []))[0];
+  return defRow ? defRow.definition : null;
 }
 
 /* Every submission this site holds under an address: its email answer — under a question
@@ -331,7 +334,14 @@ export async function exchange(rawToken, { origin } = {}) {
    * loser of a verify race removes the session it just created, and the loser of a swap
    * race is refused the same way a spent link is. */
   if (row.purpose === "swap") {
-    await applySwap(row);
+    /* The spend below is only for a swap that applied. One that did not — a delivery or
+       an access copy under a live claim, or a request that has moved out of 'processing'
+       since the link was sent — changed nothing, so the link is not spent and the answer
+       names the block: the visitor is told to try again, not that the address changed,
+       and the request is not left to be escalated as though the visitor never confirmed
+       (it escalates only when the link itself expires, as an unconfirmed one does). */
+    const applied = await applySwap(row);
+    if (!applied) return { kind: "blocked" };
     const spent = await one("UPDATE rights_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id", [row.id]);
     if (!spent) return null;
     return { kind: "swap" };
@@ -656,10 +666,13 @@ export async function processRequest(id, { origin } = {}) {
 }
 
 /* A spent swap link: the address on every record under the old address becomes the new one,
- * and the request completes with its notice to the address that filed it. */
+ * and the request completes with its notice to the address that filed it. Returns whether
+ * the swap applied: a swap that did not — a live claim over the records it would move, or
+ * a request that has moved out of 'processing' — changes nothing, and its caller leaves
+ * the link unspent (exchange). */
 async function applySwap(tokenRow) {
   const r = await one("SELECT * FROM rights_requests WHERE id = $1", [tokenRow.request_id]);
-  if (!r || r.state !== "processing") return;
+  if (!r || r.state !== "processing") return false;
   const from = r.address, to = tokenRow.address;
   /* The address change, the notice's queueing and the request's completion commit in ONE
    * transaction (PR #19, P19-25): as two, an interruption between them left the records
@@ -668,7 +681,7 @@ async function applySwap(tokenRow) {
    * runner, so the count the outcome records is the count this transaction changed. The
    * notice/completion pairing is PR #14, T14-39: no mail run can record the notice as
    * sent against a request that does not yet show it queued. */
-  const blockedByClaim = await tx(async (tr) => {
+  const applied = await tx(async (tr) => {
     /* The address lock comes first, the order the access and deletion branches take it
      * in: while this swap holds it, no access copy can be assembled for the old address
      * and no deletion can purge under it, so neither can race the re-addressing below. */
@@ -687,8 +700,8 @@ async function applySwap(tokenRow) {
      * addressed to the old address, and would still send them there after the swap.
      * The copy rows are locked here, the same order the deletion branch locks them:
      * a copy a sender holds a live claim on blocks the swap (the request stays
-     * 'processing' and the swap link's spend leaves it to the swapExpired path,
-     * rather than scrubbing a payload out from under its sender); an unclaimed
+     * 'processing' and its link unspent, so the visitor can retry it, rather
+     * than scrubbing a payload out from under its sender); an unclaimed
      * unsent copy is cancelled and scrubbed below, with the swap itself. The other
      * kinds carry no payload snapshot, but a worker that has claimed one holds the
      * answers in memory — a live claim on any of them blocks the swap below. */
@@ -700,7 +713,7 @@ async function applySwap(tokenRow) {
       `SELECT count(*)::int AS n FROM outbox
         WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
           AND claim_until > now() AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
-    if (claimedCopy.n) return true;
+    if (claimedCopy.n) return false;
     const subs = await submissionsForAddress(from, tr);
     /* A delivery of any kind under a live claim blocks the swap the same way the claimed
      * copy does: claim() snapshots the submission's answers into the worker's memory, so
@@ -708,8 +721,7 @@ async function applySwap(tokenRow) {
      * to the old address after the re-addressing. Unclaimed rows are reconciled by the
      * swap itself — their sends read the answers when they are claimed, and claiming
      * serialises on the row locks this transaction's updates hold. The request stays
-     * 'processing'; the swap link's spend leaves it to the swapExpired path, as with a
-     * claimed copy. */
+     * 'processing' and its link unspent, as with a claimed copy. */
     const subIds = subs.map((s) => s.id);
     if (subIds.length) {
       const claimedDelivery = await tr.one(
@@ -717,7 +729,7 @@ async function applySwap(tokenRow) {
           WHERE submission_id = ANY($1::bigint[])
             AND kind IN ('connect.ingest', 'sheets.backup', 'mail.receipt', 'mail.notify')
             AND claim_until > now() AND state NOT IN ('sent', 'cancelled')`, [subIds]);
-      if (claimedDelivery.n) return true;
+      if (claimedDelivery.n) return false;
     }
     let changed = 0;
     for (const sub of subs) {
@@ -756,11 +768,12 @@ async function applySwap(tokenRow) {
     await insertMail(noticeMail(locked, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
       [locked.id, JSON.stringify({ ...(locked.outcome || {}), swap: "done", changed })]);
-    return false;
+    return true;
   });
-  if (blockedByClaim) return;
+  if (!applied) return false;
   await spoilOutboxNote();
   await deliverRightsMail().catch(() => {});
+  return true;
 }
 
 /* The backstop pass: every request still in 'processing' gets its next step, and dead sessions
