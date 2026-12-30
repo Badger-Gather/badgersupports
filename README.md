@@ -79,7 +79,11 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
    (owner ruling, 28 November 2026): failures are named so they can be fixed, and no failure
    stops a landing or a publish. A contributor's pull request is the one exception — it merges
    only when the contributor gate reports no new failures (see
-   [CONTRIBUTING.md](CONTRIBUTING.md)). The test step's standing
+   [CONTRIBUTING.md](CONTRIBUTING.md)). The pull-request workflows
+   (`.github/workflows/pr-gate.yml` and `checks.yml`) and the nightly workflow
+   install the Playwright Chromium browser before running the check, because
+   the accessibility gate launches Chromium; `test/ci-browser-install.test.mjs`
+   pins that step in each of them. The test step's standing
    failures are registered and triaged rather than re-proved at each publish, and a publish
    set branch runs the same gate sharded in CI, reporting only — the machinery is written up
    in [docs/VERIFICATION-RHYTHM.md](docs/VERIFICATION-RHYTHM.md). The outside review tools
