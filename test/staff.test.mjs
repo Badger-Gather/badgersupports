@@ -572,6 +572,15 @@ test("a director reads only the forms Connect lets them read, edits only with si
 /* Moves every session's sign-in, and its last word from Connect, this many minutes into the past. */
 const age = (minutes) => q(`UPDATE staff_sessions SET created_at = created_at - $1::int * interval '1 minute',
                                    checked_at = coalesce(checked_at, created_at) - $1::int * interval '1 minute'`, [minutes]);
+/* Moves a session's authentication into the past with its sign-in and its last word from
+   Connect — the state a real session is actually in some minutes after signing in, since
+   the authentication never comes after the session it opened (auth_at <= created_at <=
+   checked_at in every row finishSignIn writes). age() alone leaves auth_at at the moment
+   of the test, a state no session can be in; a test of the publish gate's timing uses
+   this, so the state it proves against is one production can hold. */
+const ageAll = (minutes) => q(`UPDATE staff_sessions SET created_at = created_at - $1::int * interval '1 minute',
+                                   checked_at = coalesce(checked_at, created_at) - $1::int * interval '1 minute',
+                                   auth_at = coalesce(auth_at, created_at) - $1::int * interval '1 minute'`, [minutes]);
 const meFor = async (cookie) => {
   const r = await handle(get("/api/staff/me", { cookie }), ip());
   return r.status === 200 ? r.json() : r.status;
@@ -604,12 +613,17 @@ test("with no status check from Connect, reading answers needs a sign-in within 
   assert.ok(wordingOnly.length === 14 && wordingOnly.every(f => !f.canRead && f.canEdit && f.total === 0 && f.latest === null), "wording settings remain available without answer access");
   assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, cookie), ip())).status, 200, "changing words still works");
   assert.equal(fake.statusCalls, 0, "nothing asked Connect — reading and changing words never do");
-  assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "and so does the publish file");
-  assert.equal(fake.statusCalls, 1, "a publish-level act asks Connect once, even with the standing check off (PF-5)");
 
   const again = await signIn(fake);
   assert.equal((await meFor(again.cookie)).canRead, true, "signing in again gives reading back");
   assert.equal((await readOf(again.cookie)).canRead, true, "and the forms list reads again too");
+
+  /* Five minutes into that session — its sign-in, its last word from Connect and the
+     authentication behind it all five minutes old together, a state a real session can
+     be in — the publish file is given, and giving it asks Connect once first (PF-5). */
+  await ageAll(5);
+  assert.equal((await handle(get("/api/staff/edits?download=1", { cookie: again.cookie }), ip())).status, 200, "and so does the publish file");
+  assert.equal(fake.statusCalls, 1, "a publish-level act asks Connect once, even with the standing check off (PF-5)");
 
   // A reader of one form is told to sign in again for that form, and never for another.
   const reader = fakeConnect({ scopes: ["forms.read:workshop-request"] });
@@ -824,8 +838,13 @@ test("a publish-level act asks Connect even with the standing check off (PF-5)",
   assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200);
   assert.equal(fake.statusCalls, 0, "a new note is not checked again at once");
 
+  /* Five minutes on — the session, its last word from Connect and its authentication all
+     five minutes old together (ageAll), a state a real session can be in and one a
+     publish can still succeed from — the publish asks Connect first, and Connect's word
+     governs. The ask has to be reachable from here: an ask set at the freshness window's
+     own length could only fire on a publish the freshness rule had already refused. */
   fake.scopes = ["site.edit"]; // Connect takes publishing away
-  await age(11);
+  await ageAll(5);
   assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie }), ip())), [403, "staff.forbidden"], "the publish-time word governs, not the hours-old note");
   assert.equal(fake.statusCalls, 1);
 
@@ -834,7 +853,7 @@ test("a publish-level act asks Connect even with the standing check off (PF-5)",
   fake.scopes = ["forms.read:*", "site.edit", "site.publish"];
   const fresh = await signIn(fake);
   fake.active = false; // and switched off in Connect after signing in
-  await age(11);
+  await ageAll(5);
   assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie: fresh.cookie }), ip())), [401, "auth.again"], "switched off: the session ends at the publish, not at the end of its twelve hours");
   assert.equal(await meFor(fresh.cookie), 401);
 });
@@ -845,10 +864,113 @@ test("when Connect cannot answer at publish time, a recent authentication carrie
   useConnect(fake.cfg);
   const { cookie } = await signIn(fake);
   fake.status = "down";
-  await age(11); // Connect's last word is eleven minutes old, so the publish asks — and hears nothing
+  await ageAll(5); // five minutes since Connect's last word, so the publish asks — and hears nothing
   assert.equal((await handle(get("/api/staff/edits?download=1", { cookie }), ip())).status, 200, "the authentication behind the session is still fresh, so the publish goes ahead");
   await q("UPDATE staff_sessions SET auth_at = auth_at - interval '11 minutes'");
   assert.deepEqual(await refusal(await handle(get("/api/staff/edits?download=1", { cookie }), ip())), [403, "auth.fresh"], "with the authentication old too, the publish waits for a fresh sign-in");
+});
+
+/* A save publishes at once, so the targets that change what visitors can reach — the
+   site's shared parts, a live block's switch, a ribbons block's fields — are the publish
+   scope's (docs/DECISIONS.md), and an account holding only site.edit is refused them,
+   while its ordinary words still save and a publisher's saves go through. */
+test("a save that changes what visitors can reach takes publishing, not just editing", async () => {
+  await freshServer();
+  const editor = fakeConnect({ scopes: ["site.edit"] });
+  useConnect(editor.cfg);
+  const e = await signIn(editor);
+  const source = await (await handle(get("/api/staff/edit/source?page=pg-ribbons", { cookie: e.cookie }), ip())).json();
+  const ribbonWord = source.entries.find((x) => x.target === "page:pg-ribbons:b-rb-causes/meanings/teal_purple/causes/0");
+  assert.ok(ribbonWord, "the ribbons page's source carries a ribbon's own words");
+  const banner = source.entries.find((x) => x.target === "site:supportLine/enabled");
+  assert.ok(banner, "and the support line's switch");
+  assert.equal((await handle(staffPost("/api/staff/edit/save", SKIP, e.cookie), ip())).status, 200, "an editor's ordinary words still save");
+  /* The ribbons case reads the block's kind from the shipped pages, which the server
+     content carries as its floor (ops/build.mjs); this harness's content carries none,
+     so the one shipped page under test is put in, in the build's own shape, for the
+     refusals — a refusal publishes nothing — and taken out again after. */
+  const kept = serverContent();
+  const ribbonsPage = JSON.parse(fs.readFileSync(path.join(ROOT, "content/pages/ribbons.json"), "utf8"));
+  useContent({ ...kept, render: { floor: { site: kept.site, pages: [ribbonsPage] } } });
+  const reach = [
+    ["the support line's switch", { target: "site:supportLine/enabled", expected: banner.current, value: banner.current === "true" ? "false" : "true" }],
+    ["a menu link's address", { target: "site:nav/0/href", expected: "https://example.org/before", value: "https://example.org/after" }],
+    ["a live block's switch", { target: "page:pg-home:b-home-announce/enabled", expected: "true", value: "false" }],
+    ["a ribbon's own words", { target: ribbonWord.target, expected: ribbonWord.current, value: "Words an editor may not publish" }],
+  ];
+  try {
+    for (const [what, body] of reach) {
+      assert.deepEqual(await refusal(await handle(staffPost("/api/staff/edit/save", body, e.cookie), ip())), [403, "staff.forbidden"], `an editor alone is refused ${what}`);
+    }
+  } finally { useContent(kept); }
+
+  const publisher = fakeConnect({ scopes: ["site.edit", "site.publish"] });
+  useConnect(publisher.cfg);
+  const p = await signIn(publisher);
+  assert.equal((await handle(staffPost("/api/staff/edit/save", { target: "site:supportLine/enabled", expected: banner.current, value: banner.current }, p.cookie), ip())).status, 200,
+    "a publisher saves the support line's switch (here, unchanged)");
+  useContent({ ...serverContent(), render: { floor: { site: serverContent().site, pages: [ribbonsPage] } } });
+  try {
+    assert.equal((await handle(staffPost("/api/staff/edit/save", { target: ribbonWord.target, expected: ribbonWord.current, value: ribbonWord.current }, p.cookie), ip())).status, 200,
+      "and a ribbon's words (here, unchanged)");
+  } finally { useContent(kept); }
+});
+
+/* The rights pair are publish-level acts like the other five publish routes: the list
+   hands over visitors' addresses and words, and completing a request sends a notice
+   from the site's verified sender. Both pass the publish gate, and the completion
+   takes JSON only, as the other staff mutations do. */
+test("the rights list and its completion pass the publish gate, and the completion takes JSON only", async () => {
+  await freshServer();
+  const fake = fakeConnect();
+  useConnect(fake.cfg);
+  const { cookie } = await signIn(fake);
+  assert.equal((await handle(get("/api/staff/rights", { cookie }), ip())).status, 200, "a fresh publisher reads the rights list");
+  await ageAll(11); // the authentication behind the session is eleven minutes old
+  assert.deepEqual(await refusal(await handle(get("/api/staff/rights", { cookie }), ip())), [403, "auth.fresh"],
+    "eleven minutes on, the rights list waits for a fresh sign-in, like every other publish-level read of personal records");
+  const fresh = await signIn(fake);
+  assert.deepEqual(await refusal(await handle(staffPost("/api/staff/rights/complete", { id: "1" }, fresh.cookie, { json: false }), ip())), [415, "body.type"],
+    "a form-encoded completion is refused, as the other staff mutations refuse it");
+});
+
+/* The step-up's basis: a note carrying auth_time rests on it; a note carrying only the
+   handoff's moment is recorded as exactly that, in the session and in the staff page's
+   answer — never as a fresh proof of credentials. */
+test("the session records what its authentication time rests on, and the staff page's answer names it", async () => {
+  await freshServer();
+  const withTime = fakeConnect();
+  withTime.authTime = -120; // Connect's note carries the proof, two minutes before the handoff
+  useConnect(withTime.cfg);
+  const a = await signIn(withTime);
+  assert.equal((await meFor(a.cookie)).authBasis, "auth_time", "a note with auth_time: the step-up rests on the proof itself");
+  assert.equal((await one("SELECT auth_basis FROM staff_sessions ORDER BY created_at DESC LIMIT 1")).auth_basis, "auth_time");
+
+  const handoffOnly = fakeConnect(); // no auth_time, as Connect sends until its H-C5 work lands
+  useConnect(handoffOnly.cfg);
+  const b = await signIn(handoffOnly);
+  assert.equal((await meFor(b.cookie)).authBasis, "iat", "a note with only iat: the answer says the step-up rests on the handoff");
+  assert.equal((await one("SELECT auth_basis FROM staff_sessions ORDER BY created_at DESC LIMIT 1")).auth_basis, "iat");
+});
+
+test("a note's auth_time is used only when it can be the proof it claims to be", async () => {
+  const { verifyAssertion } = await import("../netlify/lib/connect.mjs");
+  const cfg = { ssoSecret: "test-sso-secret-made-up-for-this-file-only-too" };
+  const nowS = Math.floor(Date.now() / 1000);
+  const note = (extra) => {
+    const assertion = { v: 1, iss: CONNECT, aud: "badgersupports-public", iat: nowS, exp: nowS + 120, nonce: "",
+      sub: "u-test-0001", name: "Robin Example", active: true, scopes: ["site.publish"], ...extra };
+    return [assertion, hmac(cfg.ssoSecret, sortedJson(assertion))];
+  };
+  const [a1, s1] = note({ auth_time: nowS - 300 });
+  assert.deepEqual([verifyAssertion(cfg, a1, s1, {}).authTime, verifyAssertion(cfg, a1, s1, {}).authBasis], [nowS - 300, "auth_time"],
+    "a proof five minutes before the handoff is the step-up's clock");
+  const [a2, s2] = note({});
+  assert.deepEqual([verifyAssertion(cfg, a2, s2, {}).authTime, verifyAssertion(cfg, a2, s2, {}).authBasis], [nowS, "iat"],
+    "no auth_time: the handoff's own moment, named as such");
+  const [a3, s3] = note({ auth_time: nowS + 90 });
+  assert.deepEqual([verifyAssertion(cfg, a3, s3, {}).authTime, verifyAssertion(cfg, a3, s3, {}).authBasis], [nowS, "iat"],
+    "an auth_time after the note was minted is not evidence: the handoff's moment stands instead");
 });
 
 /* ------------------------------------------------------------------ forms into Connect */
@@ -1143,7 +1265,11 @@ test("every saved version is kept, newest first, and Restore saves an earlier on
 
 test("values that are not words: each kind is checked on the server, saved with history, and published like words", async () => {
   await freshServer();
-  const fake = fakeConnect({ scopes: ["site.edit"] });
+  /* The session holds publishing as well as editing: three of the cases below are
+     publish-level saves (a block's switch and its dates, a menu link's address), which
+     an editor alone is now refused before any value is looked at — that refusal is the
+     "changes what visitors can reach" test's ground; this one is about the values. */
+  const fake = fakeConnect({ scopes: ["site.edit", "site.publish"] });
   useConnect(fake.cfg);
   const { cookie } = await signIn(fake);
   const shipped = serverContent().editable;
