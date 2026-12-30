@@ -3,7 +3,7 @@
    the same words show as its tooltip. Without this file the circles pop in once and rest, and the
    button stays hidden. Nobody who asks for less motion sees the drift or the button.
 
-   The middle circle is a button too (owner, 12 Nov 2026): it rests on its word, turns over once to
+   The middle circle is a button too: it rests on its word, turns over once to
    the smiley face the first time it comes into view, and pressing it turns it back and forth. The
    turn itself is the flip in blocks.css; this file only chooses which side shows, and keeps the
    button's name and pressed state with the side showing. Nobody who asks for less motion gets the

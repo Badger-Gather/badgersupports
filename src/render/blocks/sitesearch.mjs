@@ -1,4 +1,4 @@
-/* Site-wide search (queue item 39, slice 39-A; the owner approved the slice on 11 Nov 2026):
+/* Site-wide search (queue item 39, slice 39-A):
    a box that searches the words on this site's public pages, in the visitor's browser, against
    the index the build writes (ops/build.mjs, searchIndex, delivered as /search-index.json).
    Nothing typed is sent anywhere: the script reads the index from this site and matches on the

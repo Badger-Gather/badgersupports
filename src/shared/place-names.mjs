@@ -1,6 +1,6 @@
 /* Place names have one full form on this site. A place entered anywhere by a short name is
    shown by its full name: the Student Mental Health Hub is also saved — in Connect's rooms and
-   in campus listings — as "S-MHH", and the two are the same place (owner, 12 Nov 2026: merge
+   in campus listings — as "S-MHH", and the two are the same place (merge
    them, and wherever the short name is typed or entered it becomes the full name on its own).
    Every feed that brings place text in passes it through canonicalPlaceName at its one door:
    ops/connect-feed.mjs for a room Connect names that matches no known place (a room that does

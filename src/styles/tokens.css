@@ -1,6 +1,5 @@
-/* Every design value, declared once. Sources, read 23 Oct 2026:
- *   brand   style.badgersupports.org v1.0 (owner, 23 Oct 2026: "be careful not to deviate from the
- *           badger supports brand"). Primaries red #B60000, cream #F2EBE1, charcoal #393737; accents
+/* Every design value, declared once. Sources:
+ *   brand   style.badgersupports.org v1.0 (do not deviate from the Badger Supports brand). Primaries red #B60000, cream #F2EBE1, charcoal #393737; accents
  *           khaki #A99A6F and blue #0479A8 (links); the light and dark rainbow, where each topic has a
  *           light shade for fills and a dark one for text and small details: peer support green,
  *           workshops blue, craft night lilac. Montserrat for every word on the web: the headline face,
@@ -15,7 +14,7 @@
  *   guide   the style guide page's own CSS: white cards on the cream with a 1px line #E2D8C6 and the
  *           softest lift, an uppercase 800 eyebrow over a heading.
  *   rule    the header, footer and announcements are brand red. Each program wears its own colour
- *           (owner, 23 Oct 2026: "peer support groups should be green, craft nights should be purple"),
+ *           (peer support groups are green, craft nights are purple),
  *           which on the brand's own rainbow is the peer green and the craft lilac; workshops wear the
  *           workshops blue. A section takes its colour from data-program on itself or an ancestor;
  *           everything inside draws in --accent, --accent-deep, --accent-tint and --accent-wash, so
@@ -285,7 +284,7 @@
   --measure: 62ch;
   --header-h: 4.5rem;
 
-  /* shape, the scale as the owner tightened it (12 Nov 2026: one smaller standard for boxes,
+  /* shape, the scale tightened (one smaller standard for boxes,
      less rounding the better): --r-card is the brand default (12), --r-panel matches it (12)
      for info panels and photo cards, --r-input the small mark (8). Pills and circles keep
      their shape (--r-chip, 50%). Bands, header and footer stay square: they run edge to edge. */
@@ -448,7 +447,7 @@
 [data-program="workshops"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep); }
 [data-program="other"] { --accent: var(--red); --accent-deep: var(--red-deep); --accent-light: var(--red-light); --accent-tint: var(--red-tint); --accent-wash: var(--red-wash); --accent-fill: var(--red); --accent-fill-deep: var(--red-deep); }
 
-/* The Accessibility panel's themes (owner, 30 November 2026; src/render/layout.mjs draws the
+/* The Accessibility panel's themes (src/render/layout.mjs draws the
    panel, src/client/accessibility.js and the head script lay the choice on as a class on
    <html>). Dark: the grounds go to the ink end of the brand palette and the words to the
    cream, the program colours to their light shades over darkened tints, and the red to a
@@ -565,7 +564,7 @@ html.a11y-dark [data-program="other"] { --accent: #E28D8D; --accent-deep: #E9A5A
    salmon. The hero keeps the brand red itself in dark mode, like the footer and the
    announcement band (layout.css): the accent is scoped back to the red pair on the
    hero, and the paper is declared again here so it resolves against those values
-   (owner ruling, 2 December 2026: "just do solid red"). Light mode is untouched. */
+   (solid red). Light mode is untouched. */
 html.a11y-dark .hero {
   --accent: var(--red); --accent-deep: var(--red-deep);
   --tex-block:

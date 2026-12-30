@@ -1,8 +1,7 @@
 /* Badger SPILL's form, offered to other websites: the spill band's card carrying the
  * copy-paste code that puts the "Submit a SPILL" form on a site of their own. The
  * code offered first is the whole thing as one block — the framed form and the
- * script that sizes the frame to what it shows (the owner's ruling of 28 Nov 2026:
- * the full script is the default). The framed form alone, the smaller code, folds
+ * script that sizes the frame to what it shows (the full script is the default). The framed form alone, the smaller code, folds
  * away under it on the site's native <details> pattern, and a plain linked button
  * stands last for a page with no room for the form. The pieces of code are this
  * module's own constants, not editor fields: they are exact, and a changed letter

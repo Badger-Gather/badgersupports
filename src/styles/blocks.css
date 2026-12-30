@@ -26,8 +26,7 @@
 .network { position: relative; width: 100%; max-width: 38rem; aspect-ratio: 100 / 95; justify-self: end; }
 .network-list { list-style: none; }
 /* The circles arrive with a small bounce, then drift a few pixels, slowly and out of step, so the
-   picture feels alive without pulling the eye from the words (owner, 20 Oct 2026: "floating or some
-   sort of movement, but don't make it too distracting"). The drift and the bubbles' float wait,
+   picture feels alive without pulling the eye from the words (a gentle movement, not a distracting one). The drift and the bubbles' float wait,
    paused, until src/client/hero.js adds .is-moving, so nothing loops without the script; its pause
    control takes the class off and they stop where they are (WCAG 2.2.2). Off for anyone who asks
    for less motion. Each circle follows its own slow loop, a few pixels each way, so they breathe
@@ -79,7 +78,7 @@
    drawing lands at the word's width at any size. The translate lifts it one grid unit — the
    features are drawn centred at y 13, not y 12 — so the face itself sits mid-circle. */
 .hub-you .you-face { width: 3.725em; height: 3.725em; translate: 0 -4.1667%; stroke-width: 2.1; }
-/* The circle turns over (owner, 12 Nov 2026): the word rests on the front and the face on the
+/* The circle turns over: the word rests on the front and the face on the
    back, and the whole inner card turns edge-on and back — at the halfway point it has no width,
    so the swap itself is never seen. Six hundred milliseconds, ease-in-out: quickest exactly at
    the edge-on moment, gentle setting off and settling in, one plain turn with no bounce or spin
@@ -272,7 +271,7 @@
    one 2px line (the house card's edge) runs around the pair, rounded at the very
    top and the very bottom only. At the seam both halves are square and neither
    carries a border, so the pale card flows into the photo with no bump. The
-   controls lie on the photo itself (owner, 23 Nov 2026). */
+   controls lie on the photo itself. */
 .place:has(+ .week-photos) {
   border: 2px solid var(--line); border-bottom: 0;
   border-radius: var(--r-card) var(--r-card) 0 0;
@@ -370,7 +369,7 @@
    scrolls sideways by touch, and the controls (shown with the script) walk it a photo
    at a time. The controls sit on the photo — the arrows at its left and right edges,
    centred on its height, the dots along its foot, centred — not in a row under the
-   frame, where they read as out of place (owner, 23 Nov 2026). */
+   frame, where they read as out of place. */
 .week-photos { margin-top: 0; min-width: 0; position: relative; }
 .carousel-track {
   display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
@@ -454,8 +453,7 @@
 .visit-event .visit-label { font-weight: 700; color: var(--accent); }
 .visit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
 .visit-event.is-past .visit-action { display: none; }
-/* The peer card filled (owner, 7 Dec 2026: "call this out more — a different background,
-   not cream or white"): the next group stands on its program's deep green, the fill the
+/* The peer card filled (a different background, not cream or white): the next group stands on its program's deep green, the fill the
    family's filled chips and buttons already wear. The words stand in cream (5.28:1 on the
    green), and the pieces on it take the site's on-the-colour dress — the hero's button
    and the light go pill: cream grounds with deep words (7.09:1), white when pointed at.
@@ -596,7 +594,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* the homepage's short doors */
 .involve.is-compact .door-link { padding: var(--s5); }
 /* The homepage's doors leave the cream shelf for the same workshops blue as the
-   workshop previews above them (owner, 7 Dec 2026): the coloured block frame
+   workshop previews above them: the coloured block frame
    (frame "block" in home.json), its paper declared against the workshops fill —
    the fill because it is the one shade of the family that is the same in both
    themes, so the ground stays blue in the dark theme too, with no second
@@ -636,8 +634,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .involve.has-photos .involve-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s4) var(--s6); align-items: end; margin-bottom: var(--s5); }
 .involve.has-photos .involve-head h1, .involve.has-photos .involve-head h2 { margin: 0; }
 /* Get Involved's own page: the heading sits centred in the left column against the photos,
-   so the empty band splits evenly above and below it (Nicholas approved preview round 4
-   Treatment R1, 23 Nov 2026; supersedes the rise-to-the-top of hero audit Proposal 6). */
+   so the empty band splits evenly above and below it (Treatment R1; supersedes the rise-to-the-top of hero audit Proposal 6). */
 @media (min-width: 861px) {
   [data-page="pg-get-involved"] .involve.has-photos .involve-head { align-items: center; }
 }
@@ -690,8 +687,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .card-steps span { display: block; margin-top: .2rem; line-height: 1.5; }
 @media (max-width: 760px) { .card-steps { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } }
 /* The week sits in one panel on the band — the heading, the steps and every day inside a single
-   card, as the site's other grouped panels sit (owner, 12 Nov 2026: nothing floating on the
-   page background). The card edge and lift are the design system's own (--hairline edges a card;
+   card, as the site's other grouped panels sit (nothing floating on the page background). The card edge and lift are the design system's own (--hairline edges a card;
    --lift is a card's shadow; --r-panel is the panel radius). */
 .cards--days .days-panel, .cards.is-boxed .cards-panel { background: var(--paper); border: var(--hairline); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s5); }
 @media (max-width: 760px) { .cards--days .days-panel, .cards.is-boxed .cards-panel { padding: var(--s3); } }
@@ -722,8 +718,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
     mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent); }
   .cards--craft-row .card { flex: 0 0 62%; scroll-snap-align: start; }
 }
-/* The Craft Nights page's own gallery in its grid setting (owner, 7 Dec 2026: the photos were
-   too large and the section not engaging): the "whole" drawing above stands each picture at its
+/* The Craft Nights page's own gallery in its grid setting (the photos were too large and the section not engaging): the "whole" drawing above stands each picture at its
    own shape, two to a row, so a tall portrait towers over its row and the panel sits mostly
    empty around two big pictures. Here the grid packs smaller: three to a row, every photo the
    same 4/3 shape the gallery's row setting already uses, cropped the standard way, and each
@@ -1073,8 +1068,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 /* Peer Support Groups on a phone: the sections stand in the page's own order — the hero's words,
    then its reel, then the week's schedule — the same order a screen reader and the tab key meet
    them. An earlier block ordered the week between the words and the reel on screen alone
-   (UX placement audit finding 6, 16 Nov 2026); the two orders disagreed, and the owner's ruling
-   of 30 November 2026 settled it for the page's own order at every width. The desktop layout
+   (UX placement audit finding 6, 16 Nov 2026); the two orders disagreed, and the settled rule for the page's own order at every width. The desktop layout
    never used the block and is unchanged. */
 
 /* ============ workshop previews: tabs, and a small activity from each workshop ============ */
@@ -1143,8 +1137,7 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
   box-shadow: 0 0 0 4px var(--field);
   transition: border-color var(--t) var(--ease-out);
 }
-/* each name sits centred in its circle (owner, 27 November 2026: the names sat pushed into the
-   outer part of each circle and read off-centre). Two names shift a hair off centre so the ground
+/* each name sits centred in its circle (the names sat pushed into the outer part of each circle and read off-centre). Two names shift a hair off centre so the ground
    ring of a neighbour circle does not bite into the word: Academic clears the Professional circle
    painted over its first letter, and Emotional clears the Practical ring at its last letter; every
    name stays clear of the you disc at the middle */
@@ -1260,7 +1253,7 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 }
 
 /* The homepage's workshop previews leave the cream shelf for the workshops blue
-   (owner, 7 Dec 2026): the section takes the coloured block frame (frame "block" in
+   : the section takes the coloured block frame (frame "block" in
    home.json) with the workshops family laid on as its accent, the way a programme
    lays it on — the family is reset on the section and the paper redeclared against
    it, as tokens.css declares the paper again wherever a programme is named, because
@@ -1298,7 +1291,7 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] {
     var(--tex-crumpled) 0 0 / var(--tex-size) var(--workshops-fill);
 }
 html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[aria-selected="true"] { color: var(--workshops-fill-deep); }
-/* the tabs take the blue family's own dress on the blue ground (owner, 7 Dec 2026):
+/* the tabs take the blue family's own dress on the blue ground:
    the tab in view stands in the light shade with its words and its number in the
    deep shade — the family's own split, the light shade for big fills and the deep
    shade for words (tokens.css) — and the tabs not in view stand open on the ground,
@@ -1324,16 +1317,14 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 /* the side column is 20rem at most: its heading is sized so the longest word fits whole */
 .text-block.has-side .wrap > h2 { font-size: min(var(--fs-h2), 1.875rem); }
 [data-page="pg-directions"] .text-block.has-side .wrap > h2 { font: 700 var(--fs-h3)/1.2 var(--font-body); }
-/* One rhythm inside the section (owner, 12 Nov 2026: the Information section's spacing was
-   awkward): the step under the rule is --s3, and the base paragraph margin (--s3) alone sets the
+/* One rhythm inside the section (the Information section's spacing was awkward): the step under the rule is --s3, and the base paragraph margin (--s3) alone sets the
    gap between paragraphs — paragraphs carry no padding of their own, so no two steps stack into
    a third, uneven one. */
 @media (max-width: 860px) {
   .text-block.has-side .wrap { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* The What We Do page's last two text blocks are one section in two parts (owner, 23 Nov 2026:
-   side by side, the arrangement read as a mess): "More Ways We Show Up" and the dual-registration
+/* The What We Do page's last two text blocks are one section in two parts (side by side, the arrangement read as a mess): "More Ways We Show Up" and the dual-registration
    note under it. Here they stack. The heading takes the size of the page's other section headings
    with its own line under it; the four initiative pills sit in an even two-column grid, one gap
    (--s3) on both axes, each pill filling its cell with its badge at the end. Each pill wears its
@@ -1358,8 +1349,7 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(3) .go { --accent: var(--craft); --accent-deep: var(--craft-deep); --accent-tint: var(--craft-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-more"] .more-links > li:nth-child(4) .go { --accent: var(--peer); --accent-deep: var(--peer-deep); --accent-tint: var(--peer-tint); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] { padding-top: 0; }
-/* The note as one composed piece (owner, 7 Dec 2026: the panel stood far larger than
-   its contents): the words keep their measure and stand at the left, the pill stands
+/* The note as one composed piece (the panel stood far larger than its contents): the words keep their measure and stand at the left, the pill stands
    at the right, and the two centre on each other, so the panel is one row high and
    no field of it stands empty. On a phone the row stacks, the pill under the words. */
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-uhs"] .text-body { display: flex; align-items: center; gap: var(--s3) var(--s6); }
@@ -1748,8 +1738,7 @@ html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-
 /* the layer spans the framed panel's own box (the wrap: full width up to --page,
    centred), never the whole section: placed against the section, the row's
    percentage offsets drifted off the panel on any screen wider than the panel
-   and the first ribbons stood on the bare page ground outside it (owner,
-   7 December 2026). The row's percentages below are of the panel's width. */
+   and the first ribbons stood on the bare page ground outside it. The row's percentages below are of the panel's width. */
 .pagehead-ribbons { left: 50%; right: auto; width: min(var(--page), 100%); transform: translateX(-50%); }
 .ph-ribbon { position: absolute; display: block; z-index: 0; transform: rotate(var(--r, 0deg)); animation: ph-rise .7s cubic-bezier(.22, .7, .3, 1) both; }
 /* the rise is staggered a --motion-stagger step a ribbon (the kit's 30ms stagger
@@ -1769,7 +1758,7 @@ html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-
    under the words and above the button row — one size, one baseline, even gaps, near-upright,
    in the spectrum order the content names them, and nothing else in the band decorated. On a
    phone the opening stacks words, buttons, poster with no empty room anywhere, so the row
-   steps aside entirely and the opening is the ordinary one (owner, 23 Nov 2026). */
+   steps aside entirely and the opening is the ordinary one. */
 [data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon { top: 68.5%; width: 54px; }
 [data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon:nth-child(1) { left: 5.4%; --r: -3deg; }
 [data-page="pg-ribbons"] [data-block="b-rb-head"] .ph-ribbon:nth-child(2) { left: 12.6%; --r: 2deg; }
@@ -1797,7 +1786,7 @@ html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-
   .pagehead-stop { flex: 0 0 33.333%; }
 }
 
-/* ============ header button rows: one loud button, the rest quiet (owner, 12 Nov 2026) ============
+/* ============ header button rows: one loud button, the rest quiet ============
    A page opening's row carries one full-strength button; every other way on in the same row is a
    quieter pill drawn from that header's own colour, never grey and never the old white: on a
    pagehead's pale band (and in the next-event card, which stands on white) the pill is the band's
@@ -1843,13 +1832,12 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
      last pill cut in half at the edge — the same fault the event hero's rows were unwrapped
      for on 13 Nov 2026. The pair's sideways gap is the row's own --s4, as in its base rule
      above: the strip once packed a page opening's two buttons at --s3, closer together than
-     anywhere else the pair appears (owner: the What We Do opening's button spacing read off,
-     23 Nov 2026) — under wrap the wider gap costs the workshops row nothing, it only wraps a
+     anywhere else the pair appears (the What We Do opening's button spacing read off) — under wrap the wider gap costs the workshops row nothing, it only wraps a
      touch sooner. The strip's padding stays. (The two directions joined 30 Nov 2026: wrap
      from the workshops fix, the --s4 gap from the mission-spacing branch.) */
   .pagehead-actions { gap: var(--s2) var(--s4); padding-block: .3rem; }
   .pagehead-actions > * { flex: none; }
-  /* the event hero's two rows wrap on a desktop too (owner, 13 Nov 2026): they sit in the hero's
+  /* the event hero's two rows wrap on a desktop too: they sit in the hero's
      main column beside the photos, and the next-event card's buttons and the three pills under it
      together run wider than that column at every desktop width, so the strip left the last button
      cut at the column's edge with no scrollbar to find it by — on Craft Nights, the
@@ -1915,8 +1903,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 [data-page="pg-about-team"] .person-role { font-size: 1rem; overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
 [data-page="pg-about-team"] .person-name { font-size: var(--fs-h3); font-weight: 700; }
 [data-page="pg-about-team"] .person.is-role .person-role { display: grid; align-items: end; }
-/* The roster itself (owner, 7 Dec 2026: the cream ground and the composition rejected —
-   "poorly designed... try again"). The block frame carries the panel now: the brand red
+/* The roster itself (the cream ground and the composition were rejected). The block frame carries the panel now: the brand red
    ground the hero and the closing call to action wear (frame "block" in about-team.json),
    so the white person cards sit on the red the way the style guide's cards sit on the
    cream. What stands on the red turns cream: the section heading and the group headings,
@@ -1939,9 +1926,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 @media (max-width: 860px) {
   [data-page="pg-about-team"] [data-block="b-team"] .secnav ul { border-radius: var(--r-card); }
 }
-/* Second pass on this page's team blocks (owner, 7 Dec 2026, on the red-ground pairs:
-   "have the Our Team area be more thoughtfully designed, something that makes it feel
-   more legit"). Composition only — every word, photo and person stands as it was.
+/* Second pass on this page's team blocks (the Our Team area takes a more considered design). Composition only — every word, photo and person stands as it was.
 
    The header composes as one unit: the heading, the sample-profiles note as a quiet
    line directly under it (no box — the boxed note read as a search field), then the
@@ -2015,7 +2000,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
    column, as the team opening's are: the general pagehead puts its actions on a row of their
    own under both columns, which pinned the crisis line's button to the band's foot, far under
    "You Are Not Alone." Here the button sits under the words at the usual spacing and the
-   photographs keep the band's height on the right (owner, 14 Nov 2026). */
+   photographs keep the band's height on the right. */
 @media (min-width: 861px) {
   [data-page="pg-resources"] [data-block="b-res-head"] .wrap { grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto 1fr; }
   [data-page="pg-resources"] [data-block="b-res-head"] .pagehead-words { grid-area: words; }
@@ -2027,7 +2012,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
    the wrap's row gap and the row's own margin stacked to 5rem of empty band, and the big
    button stood 60px tall beside two 44px pills. Here the row follows at its own margin
    alone, and the pills stand at the big button's height, so the three read as one row; on a
-   phone the stacked pills take the big button's full width and height too (owner, 23 Nov 2026). */
+   phone the stacked pills take the big button's full width and height too. */
 [data-page="pg-ribbons"] [data-block="b-rb-head"] .pagehead-actions .go { min-height: 60px; }
 @media (min-width: 861px) {
   [data-page="pg-ribbons"] [data-block="b-rb-head"] .wrap { row-gap: 0; }
@@ -2124,8 +2109,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 /* the What We Do opening's words and buttons are one stack at the top of the left column, as
    the team and resources openings' are: the general pagehead puts its actions on a row of
    their own under both columns, which left this page's buttons standing far under the mission
-   words, past the foot of the photographs (owner, 23 Nov 2026: the gap between the buttons
-   and the rest of the header read too big). Here the buttons sit under the words at the usual
+   words, past the foot of the photographs (the gap between the buttons and the rest of the header read too big). Here the buttons sit under the words at the usual
    spacing and the photographs keep the band's height on the right. */
 @media (min-width: 861px) {
   [data-page="pg-about-what-we-do"] [data-block="b-wwd-head"] .wrap { grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto 1fr; }
@@ -2287,7 +2271,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .staff-settings .staff-note { margin-bottom: var(--s4); }
 /* The value someone else saved since the page was opened, under the field that kept what was typed. */
 .staff-since { margin: 0; font-size: var(--fs-small); line-height: 1.5; font-weight: 700; color: var(--ink); }
-/* One setting, one row (owner, 12 Nov 2026): on the two settings forms — a form's settings and the
+/* One setting, one row: on the two settings forms — a form's settings and the
    site's — the setting's name sits in a fixed column and its help, control and saved-since line sit
    beside it, so the eye reads down the names and across to one control at a time, never across a
    crowd of settings side by side. On a phone the name takes its own line again. */
@@ -2354,7 +2338,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .edit-ui { position: fixed; right: 1rem; bottom: 1rem; z-index: 40; display: grid; justify-items: end; gap: var(--s2); max-width: calc(100vw - 2 * var(--s4)); font-family: var(--font-body); }
 .edit-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: var(--s2); }
 .edit-bar .btn { box-shadow: var(--menu-shadow); }
-/* The edit button is a circle carrying the pencil alone, as Connect's is (owner, 13 Nov 2026):
+/* The edit button is a circle carrying the pencil alone, as Connect's is:
    44px across in the site's ink, the same #393737 as Connect's charcoal, darkening under a
    pointer to Connect's #242222, its words kept as its label and tooltip. The whole circle is
    the target, under the 44px ideal, the trade Connect's launcher makes too. It rests in the
@@ -2379,7 +2363,7 @@ html.a11y-dark .eventhero .more-links .go:hover .go-ic { color: var(--accent-fil
 .note-pin { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 28px; padding: 0; border: 2px solid var(--paper); border-radius: 50%; background: var(--red); color: var(--paper); font-family: var(--font-body); font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; pointer-events: auto; box-shadow: var(--menu-shadow); }
 .note-pin:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .edit-notes-list .btn { margin-right: var(--s2); }
-/* The list's heading and its Copy notes share one line (owner, 15 Nov 2026): the heading's
+/* The list's heading and its Copy notes share one line: the heading's
    spacing moves to the row, and the copy button is the icon alone, sized to it. */
 .edit-notes-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
 .edit-notes-list .edit-notes-head h2 { margin-bottom: 0; }
@@ -2404,7 +2388,7 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .edit-pick-where { display: block; color: var(--muted); font-size: var(--fs-small); }
 .edit-note-new { display: inline-block; margin-left: var(--s2); padding: 0 var(--s1); border-radius: var(--r-input); background: var(--accent); color: var(--cream-soft); font-size: var(--fs-small); font-weight: 700; }
 .edit-more .btn { margin-top: var(--s3); }
-/* The words being edited can be long: the box takes the page's width, less its gutters (owner, 12 Nov 2026). */
+/* The words being edited can be long: the box takes the page's width, less its gutters. */
 .edit-dialog { width: min(64rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); color: var(--ink); box-shadow: var(--menu-shadow); }
 .edit-dialog::backdrop { background: var(--scrim); }
 .edit-form { display: grid; gap: var(--s3); padding: var(--s5); }
@@ -2645,8 +2629,7 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 
 /* Each day can contain groups in different rooms; their time and route stay together. */
 .cards--days .ev .go { margin-top: 0; }
-/* The way-there pill on today's row stands a step larger than the other days' (owner,
-   12 Nov 2026): bigger type, more air around it, a larger badge; the tap height grows
+/* The way-there pill on today's row stands a step larger than the other days' : bigger type, more air around it, a larger badge; the tap height grows
    past the 44px floor. */
 .cards--days .card.is-today .ev .go { font-size: 1.125rem; min-height: 3.25rem; padding: var(--s1) var(--s1) var(--s1) 1.25rem; }
 .cards--days .card.is-today .ev .go .go-ic { width: 2.5rem; height: 2.5rem; }
@@ -2695,7 +2678,7 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 /* The first-open review (workflow review P1) reuses the retired wizard's review list
    shape: field names in bold, values under them, long values wrapped. The names carry
    the same red and weight as the delivery pop-up's fact labels (.facts dt), so the two
-   staff pop-ups read the same way (Nicholas, 3 December 2026). */
+   staff pop-ups read the same way. */
 .staff-setup-review { display: grid; gap: var(--s3); margin-block: var(--s4); overflow-wrap: anywhere; }
 .staff-setup-review dt { font-weight: 700; color: var(--accent); }
 .staff-setup-review dd { margin: var(--s1) 0 0; white-space: pre-wrap; }
@@ -2756,7 +2739,7 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
 .staff-tool:hover { border-color: var(--accent); }
 .staff-tool-name { font-weight: 700; font-size: var(--fs-h3); line-height: 1.15; }
 
-/* Boxed sections (the owner's containers, 12 Nov 2026): a block marked boxed in its page's
+/* Boxed sections (containers): a block marked boxed in its page's
    content draws its wrap as the site's card — paper, a line, the card radius and the soft
    lift — so a run of sections reads as one container each instead of one loose flow. The
    closing call to action is not a band, so a boxed one takes the band's spacing on its
@@ -2975,8 +2958,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    tilted fan, approved 28 November 2026; the fan's cards were absolutely placed
    at a fixed offset with nothing reserving their height, so a tall card's foot
    crossed the band's foot and lay over the next section's heading, and each
-   card's tilt hid its neighbours' words behind it. The owner ruled the layout
-   wrong on 7 December 2026 and the fan went: no overlap, no tilt, no clipped
+   card's tilt hid its neighbours' words behind it. The layout was ruled wrong and the fan went: no overlap, no tilt, no clipped
    words, the band growing to hold its cards as any other section does.) */
 .res-float { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); grid-column: 1 / -1; }
 .res-float .res-card { box-shadow: var(--lift); }
@@ -3017,8 +2999,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   .res-dialog::backdrop, .edit-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* ============ frames: the container each section sits in (owner's rule, 28 Nov 2026:
-   everything in a container, nothing flat on the page ground). A block names its frame
+/* ============ frames: the container each section sits in (everything in a container, nothing flat on the page ground). A block names its frame
    in its page JSON; registry.mjs puts frame frame--<name> on the section it renders,
    and the panel is drawn on the section's own .wrap.
 
@@ -3058,9 +3039,8 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    does the one compact page head the campus-events page names for itself. Edges elsewhere stay neutral, as everywhere on the site:
    the ink, the rule, or a route's dotted line - never a coloured bar. Retired
    29 Nov 2026: card, outline, wash, deep and band - a hairline edge or a change of
-   background colour, and a background colour alone is not a container (owner,
-   29 Nov 2026: "changing the background color is not a meaningful container").
-   Fourth pass (29 Nov 2026): the owner found the rhythm set too plain and
+   background colour, and a background colour alone is not a container ("changing the background color is not a meaningful container").
+   Fourth pass: the rhythm set read too plain and
    neutral - "use more color and signals". A frame now wears the colour its
    section already wears: --accent, laid on by data-program on the section or
    the page - peer green, craft lilac, workshops blue, the brand red where a
@@ -3076,9 +3056,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    Page heads sit in a panel like every other section, and the Wall of Support's
    notes all sit inside the one big panel its section draws.
 
-   Fifth pass (29 Nov 2026): the owner asked to choose between colour
-   directions - "try different colors", and "try ownership colors too, like
-   craft nights should be purple". A frame's colours now come from variables
+   Fifth pass: colour directions were chosen between - different colours, and ownership colours too, like craft nights purple. A frame's colours now come from variables
    (--fr-panel-bg and its fellows) declared on the section itself, so the
    var(--accent) inside them resolves in the section's own programme colour;
    the <html> element's data-palette names which set of values the variables
@@ -3111,11 +3089,9 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
       colour; the quiet field is a paler step of the same light shade
       behind an outline mixed from the same colour. Craft's outline is
       pushed toward purple - the craft colour mixed toward the ribbon
-      maroon, both the site's own tokens - because the owner names craft's
-      colour purple. A SPILL shelf takes SPILL's own milk blue, strengthened.
+      maroon, both the site's own tokens - because craft's colour is named purple. A SPILL shelf takes SPILL's own milk blue, strengthened.
 
-   Sixth pass (29 Nov 2026): the owner rejected all four sets - "it all
-   just feels really red and the same color". The red was the default:
+   Sixth pass: all four sets were rejected - "it all just feels really red and the same color". The red was the default:
    a section naming no programme wears the brand red as its accent, and
    most sections name none, so every accent-based set washed the page in
    it; and the programme hues that did show stood close together. Two
@@ -3241,8 +3217,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
-/* Find Your Fellow Badgers takes the programme pages' own band instead (owner,
-   7 Dec 2026): the coldpress paper under the brand's red wash (--tex-wash, the
+/* Find Your Fellow Badgers takes the programme pages' own band instead: the coldpress paper under the brand's red wash (--tex-wash, the
    ground the inner pages' headings and programme sections sit on), inside the
    quiet frame the section already wears. Nothing inside moves — the four cards
    carry no boxes of their own, so their titles stand on the band in their
@@ -3252,7 +3227,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
 /* the team opening's framed head at phone width: the frame's full spacing made the
    opening 691px tall at 320px wide, and the directory it must leave room for started
-   past the check's line (owner ruling 30 Nov 2026: bring the opening in line). The
+   past the check's line (bring the opening in line). The
    head keeps its panel and its outline; only its phone spacing tightens — the band
    at var(--s3), the card at var(--s4) — so the opening stands at 643px and the
    directory begins on the first screen again. Desktop spacing is unchanged. */
@@ -3282,12 +3257,12 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .res-skel-card span:nth-child(2) { width: 88%; }
 .res-skel-card span:nth-child(3) { width: 40%; }
 /* The 16 topics in four labelled groups inside the same tools card
-   (Q-1271 chunking, approved by Nicholas 12 Dec 2026). */
+   (Q-1271 chunking). */
 .res-tgroup { display: grid; gap: var(--s1); }
 .res-tgroup-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); }
 .res-tgroup-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
-/* The words box as the minimal dialog (Q-1433, approved by Nicholas 16 Dec 2026):
+/* The words box as the minimal dialog (Q-1433):
    narrow, titled with the name of the place being edited, the words in one field,
    Put Back the Original and Done on one row, and one quiet More options fold. These
    rules are appended last on purpose: blocks.css still carries a duplicated section
@@ -3305,8 +3280,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-dialog--minimal .edit-fold { border-top: var(--hairline); padding-top: var(--s3); }
 .edit-dialog--minimal .edit-fold > summary { color: var(--muted); font-weight: 600; cursor: pointer; }
 .edit-dialog--minimal .edit-fold > :not(summary) { margin-top: var(--s3); }
-/* The photo field's box as the minimal dialog (Q-1432, Option C, approved by Nicholas
-   16 Dec 2026): narrow, titled Photo, the photo large with its description under it,
+/* The photo field's box as the minimal dialog (Q-1432, Option C): narrow, titled Photo, the photo large with its description under it,
    Replace photo and Done on one row, and one quiet More options fold. These rules are
    appended last on purpose: blocks.css still carries a duplicated section above (its
    removal is Q-1426's card), and sitting after it keeps these the last word for the

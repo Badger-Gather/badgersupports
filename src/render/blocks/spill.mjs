@@ -2,11 +2,11 @@
  * A band in SPILL's own colours with its logo, which says hello when it comes into view and plays
  * a splash, a seesaw or a pour each time it is pressed, as it does on SPILL's own pages
  * (src/client/spill-logo.js). Then a heading, a few lines and the ways to SPILL itself. For any page
- * where SPILL belongs: the homepage, peer support, getting involved (owner, 20 Oct 2026).
+ * where SPILL belongs: the homepage, peer support, getting involved.
  * A note, when there is one, folds away under an info icon after the lines, on <details> like the
  * site's other folds: on the Request a Program page it carries the crisis line, so the band stays
- * short and the line is one press away (owner, 23 Nov 2026). The homepage's crisis line joined it
- * the same way (owner, 7 Dec 2026): the words stay one editable string and the renderer weaves
+ * short and the line is one press away. The homepage's crisis line joined it
+ * the same way: the words stay one editable string and the renderer weaves
  * their phone numbers in as call links, as the site's crisis line does (resources.mjs), and
  * src/client/spill-note.js lets a resting pointer or keyboard focus open the fold too. */
 

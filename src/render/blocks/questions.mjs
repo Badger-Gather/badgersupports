@@ -2,7 +2,7 @@
    something else. Built on <details>, so it works with no script and a screen reader announces
    each one as a button that expands; its plus turns into a minus while it is open. A note, when there
    is one, closes the list: a line every reader should meet without opening anything. A block marked
-   boxed draws its wrap as the site's card, the owner's containers of 12 Nov 2026. An address or a
+   boxed draws its wrap as the site's card. An address or a
    web link an answer names is drawn as a link in its sentence, as the legal documents draw theirs. */
 
 import { html } from "../html.mjs";

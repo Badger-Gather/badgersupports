@@ -5,7 +5,7 @@
  *
  * A draft room (published: false) gets no page and no link, so a room can be written up before
  * anyone is sent to it. A published room needs only an address: with no steps its page is the
- * address card and the map button (owner, 20 Oct 2026: "Show addresses only for Marquee and Tripp").
+ * address card and the map button (only Marquee and Tripp show addresses).
  *
  * kind: "hub" is a place people can find Badger Supports any day (today only the Student Mental
  * Health Hub); every other room is an event room, used only when an event is held there. The

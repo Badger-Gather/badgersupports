@@ -1,7 +1,6 @@
 /* The mood check-in (src/render/blocks/mood.mjs): "How are you feeling today?" as a row of five
    overlapping circles on the wash, each parted from its neighbour by a ring of the wash colour --
-   the Developed 3 treatment from the 23 November 2026 preview round, picked by Nicholas on
-   28 November 2026. Its colours are generated from content/widgets/mood.json and follow every
+   the Developed 3 treatment from the 23 November 2026 preview round. Its colours are generated from content/widgets/mood.json and follow every
    stylesheet; the client also lays the named colour of each button on it, so a set saved in Site
    Settings wears its own colours too. A tapped circle fills fully and pops forward out of the row. */
 .mood { padding-block: var(--s6); position: relative; background: var(--tex-wash); background-blend-mode: normal, multiply; }

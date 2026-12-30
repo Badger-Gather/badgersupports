@@ -52,6 +52,20 @@ function busy(button, words) {
 }
 const isBusy = (button) => button.getAttribute("aria-busy") === "true";
 
+/* A form at work: inert for its save's flight, the lock the public form takes
+   (form.js) while its send is in flight. Words typed during the flight could
+   not be in the body already sent and the redraw on success would discard
+   them without a word. Inert leaves every control in the form's data, so a
+   read of the form during the flight still sees the answers as they stand.
+   The returned undo restores editing, and every send below calls it when its
+   request settles, on success and failure alike, before any redraw. */
+function lockFlight(container) {
+  if (!container) return () => {};
+  container.inert = true;
+  container.setAttribute("aria-busy", "true");
+  return () => { container.inert = false; container.removeAttribute("aria-busy"); };
+}
+
 async function call(url, { method = "GET", body } = {}) {
   const res = await fetch(url, {
     method, credentials: "same-origin",
@@ -173,8 +187,7 @@ function switchControl(f, chip) {
     box.replaceChildren(noteBox(t("staff.switch.confirm", { title: f.title }), el("div", { className: "staff-actions" }, no, yes)));
     yes.focus();
   }
-  /* A first opening is asked in a pop-up (Nicholas, 3 December 2026: "Have this be in a
-     pop up"): the same question, the same review of the seven fields as they will stand, and
+  /* A first opening is asked in a pop-up: the same question, the same review of the seven fields as they will stand, and
      the same two answers, in the site's dialog pattern — a native dialog shown modal, as the
      edit box and the delivery pop-up are — so the card keeps its size instead of stretching
      around the review. The card underneath is not touched while the pop-up stands: Keep It
@@ -293,7 +306,8 @@ function formSettingsControl(f, connect, saved) {
     const body = { ...f.settings };
     for (const [k,input] of Object.entries(inputs)) if (input.value !== initial[k]) body[k] = input.value;
     const done = busy(button, t("staff.formSettings.saving"));
-    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/settings`, { method: "POST", body }).catch(offline); done();
+    const unlock = lockFlight(form);
+    const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/settings`, { method: "POST", body }).catch(offline); done(); unlock();
     if (!form.isConnected) return;
     if (r.status !== 200) {
       error.hidden = false;
@@ -343,8 +357,7 @@ function receiptsTable(r) {
 
 /* ---------- the delivery pop-up ---------- */
 
-/* Why a form's answers stopped, in a pop-up on this page (Nicholas, 3 December 2026: "working
-   in Connect doesn't make sense, have Public talk to Connect"). View fetches the detail live:
+/* Why a form's answers stopped, in a pop-up on this page. View fetches the detail live:
    this site's own held, failed and stuck rows for the form, and what Connect holds for the same
    answers — its state there, its files, and the mail Connect queued for it, with the failure
    reason Connect's mailer recorded, word for word. No answer content is in either read. Where
@@ -511,8 +524,7 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
   // A form someone may switch but not read shows its title and switch only: no counts.
   const read = f.canRead !== false;
   /* View, when any delivery on this form has stopped: the pop-up above, which asks Connect
-     itself. There is no Work in Connect button on this card any more (Nicholas, 3 December
-     2026); the section's own link at the foot stays for the whole queue. */
+     itself. There is no Work in Connect button on this card any more; the section's own link at the foot stays for the whole queue. */
   const d = f.delivery || {};
   const stopped = (d.failed || 0) + (d.stuck || 0) + (d.held || 0) + (d.heldMail || 0) + (d.mailFailed || 0) + (d.mailStuck || 0) + (d.backupFailed || 0) + (d.backupStuck || 0);
   const view = read && stopped > 0 ? el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.delivery.view") }) : null;
@@ -529,7 +541,7 @@ function formCard(f, connect, connectUrl, deliveryState = {}) {
     : null;
   /* A form sending people to a Google Form has no Open or Close: the link in its settings is its switch. */
   const switchEl = f.canSwitch && f.state !== "elsewhere" ? switchControl(f, state) : null;
-  /* One action row for the card (the owner's ruling, 3 December 2026: action buttons that
+  /* One action row for the card (action buttons that
      belong to one row sit on ONE line): the answers toggle, the delivery view button and
      the switch stand together. The switch used to stand in its own row under the Connect
      link, so the two read as one stacked pair. The saved dates keep their own line under
@@ -996,8 +1008,9 @@ function sectionsBox(me, changed) {
   async function send(button, change, done, focus) {
     if (isBusy(button)) return false;
     const undo = busy(button, t("staff.pages.saving"));
+    const unlock = lockFlight(box);
     const r = await call("/api/staff/pages", { method: "POST", body: { ...change, page: page.id, expected: now.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!box.isConnected) return false;
     if (r.status !== 200) {
       if (r.status === 409) { show(t("staff.pages.conflict")); await load(null, captureDraft()); return false; }
@@ -1177,8 +1190,9 @@ function pagesSection(me, onData) {
   async function send(button, change, done) {
     if (isBusy(button)) return false;
     const undo = busy(button, t("staff.pages.saving"));
+    const unlock = lockFlight(section);
     const r = await call("/api/staff/pages", { method: "POST", body: { ...change, expected: now.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
     const snaps = snapshotDrawers(button);
@@ -1422,8 +1436,16 @@ function settingsSection(me) {
        discarded by that refill without a word. */
     for (const [, input] of SETTINGS) input.disabled = true;
     const undo = busy(settingsSave, t("staff.pages.saving"));
-    const release = () => { undo(); for (const [, input] of SETTINGS) input.disabled = false; };
+    /* release() below re-enables the fields alone: the busy undo and the
+       flight lock both restore as the request settles (Q-3271), while the
+       fields stay disabled until the answer has been handled — the refill
+       on the success and conflict paths would otherwise discard words
+       typed in between, and the disconnected return would leak the
+       disabled state. */
+    const release = () => { for (const [, input] of SETTINGS) input.disabled = false; };
+    const unlock = lockFlight(settingsForm);
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings, expected: seen.version } }).catch(offline);
+    undo(); unlock();
     if (!section.isConnected) { release(); return; }
     if (r.status === 409 && r.body.site && r.body.current) {
       const theirs = valuesOf(r.body.site);
@@ -1552,8 +1574,9 @@ function settingsSection(me) {
   async function sendMood() {
     if (isBusy(moodSave)) return false;
     const undo = busy(moodSave, t("staff.pages.saving"));
+    const unlock = lockFlight(moodForm);
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: moodSeen ? moodSeen.version : seen.version } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); /* The conflict path advances moodSeen only under the syncMood rule (Q-3114): while the server's moods still match the set the draft started from, the version is another part's change and the token may move; when another publisher changed the moods themselves, the token stays where it was, so pressing Save again meets the same refusal instead of sending these rows under the new version over their changes — the changed moods are shown by the reload and reconciled first. */ if (now && moodSeen && JSON.stringify(now.moodCheckin?.moods || []) === moodSeen.values) moodSeen = { ...moodSeen, version: now.version }; } return false; }
     moodProblem.hidden = true;
@@ -1681,8 +1704,9 @@ function roomsSection() {
       const fieldsNow = changed();
       if (!Object.keys(fieldsNow).length) return say2(t("staff.rooms.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
+      const unlock = lockFlight(form);
       const r = await call("/api/staff/pages", { method: "POST", body: { action: "room", room: room.id, fields: fieldsNow, expected: seen.version } }).catch(offline);
-      undo();
+      undo(); unlock();
       if (!section.isConnected) return;
       if (r.status === 409 && r.body.room && r.body.current) {
         const theirs = valuesOf(r.body.room);
@@ -1983,8 +2007,9 @@ function eventsSection() {
       const rec = read();
       if (sameAs(rec, started)) return say2(t("staff.events.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
+      const unlock = lockFlight(form);
       const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events: [rec], expected: seenVersion } }).catch(offline);
-      undo();
+      undo(); unlock();
       if (!section.isConnected) return;
       if (r.status === 409 && r.body.current) {
         /* The fresh version is adopted only when this event is not the one
@@ -2216,10 +2241,11 @@ function ribbonsSection() {
   const send = async (retried = false) => {
     if (isBusy(saveBtn)) return;
     const undo = busy(saveBtn, t("staff.pages.saving"));
+    const unlock = lockFlight(form);
     const expected = conflictVersion || list.version;
     conflictVersion = null;
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "ribbons", ribbons: collect(), expected } }).catch(offline);
-    undo();
+    undo(); unlock();
     if (!section.isConnected) return;
     if (r.status === 409 && r.body.current) {
       const theirs = Array.isArray(r.body.ribbons) ? r.body.ribbons : null;

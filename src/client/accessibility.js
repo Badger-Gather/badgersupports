@@ -40,8 +40,12 @@ function save(state) {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
   catch { return false; }
 }
+/* True only when the record is gone when read back: a removal the store silently
+   keeps would bring the stored choices back on the next visit, so the Reset line
+   is earned by the read-back, the way save()'s line is earned by its result. */
 function clear() {
-  try { localStorage.removeItem(KEY); } catch { /* storage off: nothing was kept */ }
+  try { localStorage.removeItem(KEY); } catch { /* the read-back below decides */ }
+  try { return localStorage.getItem(KEY) === null; } catch { return false; }
 }
 
 const root = document.documentElement;
@@ -102,10 +106,10 @@ if (panel && openers.length && typeof panel.showModal === "function") {
 
   panel.querySelector("[data-a11y-reset]")?.addEventListener("click", () => {
     state = { ...DEFAULTS };
-    clear();
+    const cleared = clear();
     applyA11y(state);
     sync();
-    if (status) status.textContent = t("a11y.statusReset");
+    if (status) status.textContent = t(cleared ? "a11y.statusReset" : "a11y.statusResetFailed");
   });
 
   for (const el of openers) el.addEventListener("click", (e) => {

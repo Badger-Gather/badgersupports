@@ -10,10 +10,9 @@
  * the button stays hidden.
  *
  * Under the buttons, Badger SPILL: its own logo, which tips and spills when it comes into view and
- * glugs when pointed at (src/client/spill-logo.js), beside a line and a way to write a SPILL (owner,
- * 20 Oct 2026: "Badger SPILL represented ... in the hero element on the front page").
+ * glugs when pointed at (src/client/spill-logo.js), beside a line and a way to write a SPILL — Badger SPILL is represented in the hero element on the front page.
  *
- * The centre circle is a button (owner, 12 Nov 2026, branch hero-smiley-2026-11-12, unmerged). It
+ * The centre circle is a button. It
  * rests on the centre word — this block's `centre` text field, set in the page's content ("you" in
  * content/pages/home.json), rendered exactly as before — and the smiley face (the "face2" icon, the
  * owner's pick of five) lives on the back of the same circle. When the circle first comes into
