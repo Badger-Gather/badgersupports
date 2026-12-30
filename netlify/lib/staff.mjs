@@ -53,6 +53,13 @@ const CHECK_MINUTES = 10;   // status check on: ask Connect again this long afte
 const GRACE_MINUTES = 30;   // status check on: Connect silent this long after its last answer, and nothing works
 export const IDLE_MINUTES = 30;          // H-P1: a session unused this long is over, however much of it is left
 export const PUBLISH_FRESH_MINUTES = 10; // H-P1: publishing asks for an authentication this recent
+/* How old Connect's last answer may be before a publish asks again. It must sit below
+   PUBLISH_FRESH_MINUTES: a session's authentication is never younger than its creation
+   (auth_at <= created_at <= checked_at), so the age of the last answer never exceeds the
+   authentication's age, and a threshold at the freshness window's own length would leave
+   the publish-time ask unreachable on every publish that can succeed. One minute keeps
+   the ask off a publish that follows straight from sign-in or a standing check. */
+export const PUBLISH_CHECK_MINUTES = 1;
 export const HINT = "bss_staff_hint";
 
 const secure = (req) => new URL(req.url).protocol === "https:";
@@ -204,8 +211,11 @@ export async function finishSignIn(req) {
   /* `method` (Connect GOOGLE-SIGNIN): kept so the status check can ask about the route this session came by.
      `auth_at` is when the person proved themselves to Connect (the note's authTime, connect.mjs),
      kept apart from the session's own start: the publish step-up measures from it (publishCheck).
+     `auth_basis` is what that time rests on — the note's own auth_time, or the handoff's iat
+     while Connect sends no auth_time (connect.mjs) — so the step-up is never described as
+     fresher proof than it is; the staff page's answer carries it (router.mjs, staffMe).
      `seen_at` is the session's last use, for the idle limit. */
-  const newSession = [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime];
+  const newSession = [sha256Hex(id), who.sub, who.name, JSON.stringify(who.scopes), SESSION_HOURS, who.method === "google" ? "google" : "password", who.authTime, who.authBasis];
   /* Q-1052 fix 3 (13 December 2026): the old session's end and the new session's start
      are one statement when the browser brought an old session cookie — the delete rides
      the insert's WITH, so the callback pays one trip for the pair instead of two. With
@@ -214,13 +224,13 @@ export async function finishSignIn(req) {
      fallback for a start that carried none. */
   const oldHash = start.prev_session_hash || (jar[n.session] ? sha256Hex(jar[n.session]) : null);
   if (oldHash) {
-    await q(`WITH gone AS (DELETE FROM staff_sessions WHERE id_hash = $8)
-             INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
-             VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
+    await q(`WITH gone AS (DELETE FROM staff_sessions WHERE id_hash = $9)
+             INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at, auth_basis)
+             VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now(), $8)`,
       [...newSession, oldHash]);
   } else {
-    await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at)
-             VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now())`,
+    await q(`INSERT INTO staff_sessions (id_hash, sub, name, scopes, expires_at, method, auth_at, seen_at, auth_basis)
+             VALUES ($1, $2, $3, $4::jsonb, now() + ($5::int * interval '1 hour'), $6, to_timestamp($7), now(), $8)`,
       newSession);
   }
   const age = SESSION_HOURS * 3600;
@@ -256,7 +266,12 @@ function rememberDead(hash) {
    current scopes under the same guard; if that also loses, the scopes narrowed against the
    freshest read are what this request returns, and the next check settles the row. Returns
    the scopes in force, or null when the session is over (Connect says the person is no
-   longer active, the narrowed scopes are empty, or the row is gone). */
+   longer active, the narrowed scopes are empty, or the row is gone).
+   Invariant: every read that feeds this guard takes checked_at cast to text.
+   The column is stamped at microsecond precision and
+   the pg-family drivers return a JS Date at millisecond precision, so a snapshot read
+   the ordinary way could never match the row it came from and the guarded write would
+   silently miss; the text form round-trips the stored value exactly. */
 async function writeStatusScopes(hash, snapshot, baseScopes, note) {
   let scopes = note.active ? narrower(baseScopes, note.scopes) : [];
   let seen = snapshot;
@@ -270,7 +285,7 @@ async function writeStatusScopes(hash, snapshot, baseScopes, note) {
                         WHERE id_hash = $1 AND checked_at IS NOT DISTINCT FROM $4::timestamptz`,
       [hash, JSON.stringify(scopes), note.name, seen]);
     if (r.rowCount) return scopes;
-    const fresh = await one("SELECT scopes, checked_at FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()", [hash]);
+    const fresh = await one("SELECT scopes, checked_at::text AS checked_at FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()", [hash]);
     if (!fresh) return null;
     base = fresh.scopes; seen = fresh.checked_at;
     scopes = note.active ? narrower(base, note.scopes) : [];
@@ -287,7 +302,7 @@ export async function sessionFrom(req) {
   if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
   const hash = sha256Hex(id);
   if ((deadSessions.get(hash) || 0) > Date.now()) return null;
-  const row = await one(`SELECT sub, name, scopes, method, checked_at, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
+  const row = await one(`SELECT sub, name, scopes, method, auth_basis, checked_at::text AS checked_at, extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
                            extract(epoch FROM now() - created_at)::float8 / 60 AS read_minutes,
                            extract(epoch FROM now() - coalesce(seen_at, created_at))::float8 / 60 AS idle_age,
                            extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
@@ -302,7 +317,7 @@ export async function sessionFrom(req) {
     return null;
   }
   if (row.idle_age >= 1) await q("UPDATE staff_sessions SET seen_at = now() WHERE id_hash = $1", [hash]).catch(() => {});
-  const who = { sub: row.sub, name: row.name, scopes: row.scopes, authAge: row.auth_age };
+  const who = { sub: row.sub, name: row.name, scopes: row.scopes, authAge: row.auth_age, authBasis: row.auth_basis || null };
   const cfg = connectConfig();
   if (!cfg?.statusCheck) {
     /* Q-1471 (T14-M5): the reading hour runs from signing in (created_at), never from
@@ -326,34 +341,42 @@ export async function sessionFrom(req) {
    questions, in order (workflow audit PF-5; hardening item H-P1):
      1. Is this person still a publisher, by Connect's word now? The standing status check asks
         every ten minutes for everything, when its switch is on; this asks at publish time
-        regardless of the switch, once the last answer is ten minutes old — the audit's interim
-        measure for the switch being off, and no extra ask when it is on. A verified note
-        governs: no longer active ends the session here, and scopes narrow as sessionFrom
-        narrows them. When Connect cannot answer, its silence decides nothing: the second
-        question is the backstop.
+        regardless of the switch, once the last answer is older than PUBLISH_CHECK_MINUTES —
+        the audit's interim measure for the switch being off, and no extra ask when it is on,
+        since a standing check has just stamped the row. A verified note governs: no longer
+        active ends the session here, and scopes narrow as sessionFrom narrows them. When
+        Connect cannot answer, its silence decides nothing: the second question is the
+        backstop.
      2. Did they prove themselves to Connect within PUBLISH_FRESH_MINUTES? Publishing is the
         act that changes what the public reads, so it asks for a recent authentication — the
-        note's auth_time, or the handoff's own moment while Connect sends none (connect.mjs).
+        note's auth_time, or the handoff's own moment while Connect sends none (connect.mjs;
+        the session's auth_basis says which, and is never read as more than it is).
    Throws HttpError: 401 auth.again (the session is over), 403 staff.forbidden (no longer a
    publisher), 403 auth.fresh (sign in again to publish). Returns the person, narrowed if
    Connect narrowed them. */
 export async function publishCheck(req, who) {
   const id = readCookies(req)[names(req).session];
   const hash = id ? sha256Hex(id) : "";
-  const row = hash ? await one(`SELECT sub, scopes, method, checked_at,
+  const row = hash ? await one(`SELECT sub, scopes, method, auth_basis, checked_at::text AS checked_at,
                                    extract(epoch FROM now() - coalesce(checked_at, created_at))::float8 / 60 AS minutes,
                                    extract(epoch FROM now() - coalesce(auth_at, created_at))::float8 / 60 AS auth_age
                               FROM staff_sessions WHERE id_hash = $1 AND expires_at > now()`, [hash]) : null;
   if (!row) throw new HttpError(401, "auth.again");
-  let out = { ...who, authAge: row.auth_age };
+  let out = { ...who, authAge: row.auth_age, authBasis: row.auth_basis || null };
   const cfg = connectConfig();
-  if (cfg && row.minutes >= CHECK_MINUTES) {
+  if (cfg && row.minutes >= PUBLISH_CHECK_MINUTES) {
     let note = null;
     try { note = await sessionStatus(cfg, row.sub, row.method); } catch { note = null; }
     if (note) {
-      const scopes = await writeStatusScopes(hash, row.checked_at, who.scopes, note);
-      if (!scopes) throw new HttpError(401, "auth.again");
-      out = { ...out, name: note.name, scopes };
+      /* The narrowing is written from the row this gate itself just read — its scopes and
+         its checked_at together — never from the scopes sessionFrom read earlier in the
+         request: the write's guard is keyed on checked_at, so a snapshot mixed from two
+         reads could overwrite a narrowing a newer check stamped in between. The person
+         returned is then narrowed against the request's own view, so this gate never
+         hands back a scope the request did not already hold. */
+      const stored = await writeStatusScopes(hash, row.checked_at, row.scopes, note);
+      if (!stored) throw new HttpError(401, "auth.again");
+      out = { ...out, name: note.name, scopes: narrower(who.scopes, stored) };
       if (!can(out, "site.publish")) throw new HttpError(403, "staff.forbidden");
     }
   }

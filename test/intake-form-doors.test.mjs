@@ -86,6 +86,10 @@ test("two concurrent sends with the same key return the same ref and store one s
 test("two concurrent sends sharing one uploaded file are one submission, and the file is claimed once", async () => {
   await freshServer();
   await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ($1, 'open', 'test')", [STAFF]);
+  /* The state row alone opens nothing while the definition's shipped intake window governs
+     (the hiring forms' window has closed, D1-D2): a saved settings row with no dates is the
+     other half of the switch, as a director's save would lay it down. */
+  await q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ($1, 1, $2::jsonb, 'test')", [STAFF, JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
   const up = await handle(new Request(`${ORIGIN}/api/forms/${STAFF}/files?q=resume`, {
     method: "POST",
     headers: { "content-type": "application/pdf", accept: "application/json", origin: ORIGIN, "x-file-name": "resume.pdf" },

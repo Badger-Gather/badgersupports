@@ -7,7 +7,7 @@
  * Pure: no files, no network, no clock but the `today` it is given.
  */
 
-import { makeContext, PROGRAMS } from "./context.mjs";
+import { makeContext, PROGRAMS, chicagoDate } from "./context.mjs";
 import { renderPage } from "./layout.mjs";
 import { placePages, withRoomPlaces } from "./places.mjs";
 import { hubEventPages } from "./hubevents.mjs";
@@ -15,7 +15,7 @@ import { personPages } from "./team.mjs";
 import { formPreviewPages } from "./blocks/form.mjs";
 import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
-import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, trimSlash } from "../shared/structure.mjs";
+import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, layRibbons, trimSlash, linkKey } from "../shared/structure.mjs";
 import { programForPage } from "../shared/programs.mjs";
 
 /* The colour each page wears, so a link to it (a circle in the hero, a door) can wear it too ... */
@@ -45,6 +45,19 @@ export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits =
    published, no stored copy — leaves the page as it was authored, and so does one that is not live: switched
    off, or outside its startsOn/endsOn window on `today` (the same rule liveBlocks applies at render), because
    a block that will not draw must not strip the page it sits on. */
+/* A spread drops the properties a layer set as non-enumerable (a page's
+   section order and retired sections, the site's built record): the copy a
+   transform returns must carry them, or the parts that read them downstream
+   silently lose them. */
+const carryHidden = (from, to) => {
+  for (const k of Object.getOwnPropertyNames(from)) {
+    if (Object.prototype.propertyIsEnumerable.call(from, k)) continue;
+    const d = Object.getOwnPropertyDescriptor(from, k);
+    if (d) Object.defineProperty(to, k, d);
+  }
+  return to;
+};
+
 function withLegal(pages, legal, today) {
   const live = (b) => b.enabled !== false && (!today || ((!b.startsOn || b.startsOn <= today) && (!b.endsOn || today <= b.endsOn)));
   const draws = (b) => b.type === "legal" && live(b) && (!!legal?.[b.doc] || (typeof b.fallback === "string" && b.fallback.trim() !== ""));
@@ -53,7 +66,7 @@ function withLegal(pages, legal, today) {
     if (!blocks.some(draws)) return p;
     // The head keeps its title only: its lead and words belong to a version of the text that no longer stands here.
     const head = (b) => { const { lead, body, ...rest } = b; return rest; };
-    return { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || draws(b)).map((b) => (b.type === "pagehead" ? head(b) : b)) };
+    return carryHidden(p, { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || draws(b)).map((b) => (b.type === "pagehead" ? head(b) : b)) });
   });
 }
 
@@ -65,16 +78,21 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
   const authored = [...structuredClone(snap.floor.pages), ...made];
   if (structure) addMadeSections(structure, authored);
   const overlay = applyEdits(edits, { site, pages: authored, text: snap.floor.text }, { media: new Set((snap.media?.items || []).map((m) => m.id)) });
+  /* A saved ribbon set stands over the ribbons page's gallery block, as a saved event stands
+     over the build's record: the set replaces the block's items and meanings whole. */
+  if (structure?.ribbons) for (const p of authored) for (const b of p.blocks || []) if (b.type === "ribbons") Object.assign(b, layRibbons(b, structure.ribbons));
   const text = resolveText(snap.textRegistry, { ...snap.textEdits, ...overlay.textEdits });
   const t = makeT(text);
   const roomIds = Object.keys(structure?.rooms || {});
   const places = layRooms(snap.places, structure?.rooms, { media: new Set((snap.media?.items || []).map((m) => m.id)) });
   const data = places === snap.places ? liveData : { ...liveData, places, events: withRoomPlaces(liveData.events, places, roomIds) };
   const hubEvents = layHubEvents(snap.hubEvents, structure?.events, { media: new Set((snap.media?.items || []).map((m) => m.id)), places });
-  const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
+  const every = [...authored, ...placePages(places, t), ...personPages(team, t), ...hubEventPages(hubEvents, t, site), ...(snap.production ? [] : formPreviewPages(snap.forms, t))];
   const laid = layStructure(structure, { site, pages: every });
-  const pages = withLegal(laid.pages, liveData.legal, today || snap.buildInfo?.built || null);
-  const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
+  /* The legal window is judged by the composition date — today when the caller names one, otherwise the current date — never the build date: the same window at render is judged by the render date. */
+  const pages = withLegal(laid.pages, liveData.legal, today || chicagoDate());
+  const hiddenHubPaths = new Set(hubEvents.filter((ev) => ev.hidden).map((ev) => trimSlash(ev.path || "")));
+  const builtPaths = structure || shared?.team ? [...new Set([...(snap.builtPaths || []).filter((p) => !hiddenHubPaths.has(trimSlash(p))).filter(p => !shared?.team || !p.startsWith("/about/our-team/") || p === "/about/our-team/"), ...pages.map((p) => p.path).filter(Boolean)])] : snap.builtPaths;
   return {
     site, pages, drafts: laid.drafts, retired: laid.retired, moves: laid.moves, offMenu: laid.offMenu, all: [...pages, ...laid.drafts, ...laid.retired],
     authored: new Set(snap.floor.pages.map((p) => p.id)), builtPaths,
@@ -105,7 +123,7 @@ export function hidePrograms(composed, off) {
   const moves = new Map(composed.moves);
   for (const p of hidden) moves.set(trimSlash(p.path || ""), { to: null, page: p.id });
   const drop = (items) => (items || []).map((item) => {
-    if (item.href && gone.has(trimSlash(item.href))) return null;
+    if (item.href && gone.has(linkKey(item.href))) return null;
     if (item.children) {
       const children = drop(item.children).filter(Boolean);
       return children.length || item.href ? { ...item, children } : null;
@@ -114,7 +132,7 @@ export function hidePrograms(composed, off) {
   }).filter(Boolean);
   return {
     ...composed,
-    site: { ...composed.site, nav: drop(composed.site.nav) },
+    site: carryHidden(composed.site, { ...composed.site, nav: drop(composed.site.nav) }),
     pages,
     all: composed.all.filter((p) => !gone.has(trimSlash(p.path || ""))),
     moves,
@@ -131,7 +149,7 @@ export function renderSitePage(snap, composed, page, today, forms = null, { form
   const ctx = makeContext({
     site: composed.site, media: snap.media, builtPaths: composed.builtPaths || snap.builtPaths, programs: new Map([...composed.programs, ...sectionPrograms(page)]),
     routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, now,
-    googleForms: googleForms || {}, buildInfo: snap.buildInfo || null,
+    googleForms: googleForms || {}, buildInfo: snap.buildInfo || null, moves: composed.moves || null,
   });
   return String(renderPage(ctx, page));
 }

@@ -48,6 +48,10 @@ test("corrected letter markup keeps only normalized context, outside the questio
 test("accepted context is separate, immutable on replay, and retained through stale-form correction", async () => {
   await freshServer(); useConnect(false);
   await q("INSERT INTO form_state(form_key,state,changed_by) VALUES($1,'open','fixture')", [LETTER]);
+  /* The letter form's shipped intake window has ended; a director's saved dates win over the
+     shipped window, so the fixture saves blank dates — the form open with no window — the same
+     setup the application suites use (their noWindow helper). */
+  await q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ($1, 1, $2::jsonb, 'fixture') ON CONFLICT (form_key) DO UPDATE SET version = 1, settings = EXCLUDED.settings", [LETTER, JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
   const upload = async () => {
     const response = await handle(new Request(`${ORIGIN}/api/forms/${LETTER}/files?q=letter`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/pdf", accept: "application/json", "x-file-name": "fictional-cycle-letter.pdf" }, body: Buffer.from("%PDF-1.4\n% fictional context fixture\n%%EOF\n") }), { ip: "192.0.2.64" });
     assert.equal(response.status, 200);

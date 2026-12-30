@@ -31,7 +31,9 @@ export async function copyText(text, { clipboard, doc } = {}) {
   area.setAttribute("readonly", "");
   area.style.position = "fixed";
   area.style.opacity = "0";
-  d.body.append(area);
+  /* Inside an open modal dialog when there is one: a textarea on the body sits outside the top layer, so select()/copy cannot operate from a modal caller. */
+  const host = d.querySelector?.("dialog[open]") || d.body;
+  host.append(area);
   try {
     area.select();
     return !!d.execCommand("copy");
@@ -211,6 +213,9 @@ function build() {
   /* A press on the dialog itself is its backdrop, and closes it; a press anywhere inside is
      the reader engaging, and stops the self-dismiss clock for good. */
   pop.addEventListener("click", (e) => { if (e.target === pop) pop.close(); else clockEngage(); });
+  /* A non-modal dialog gets no Escape handling of its own: Escape closes it,
+     as it closed the modal form. */
+  pop.addEventListener("keydown", (e) => { if (e.key === "Escape") pop.close(); });
   /* The clock pauses while the pointer rests on the card and while focus is on anything
      inside the popup; the popup's own opening focus is the dialog itself, which is its
      resting state, not a pause. */
@@ -255,6 +260,8 @@ function place(from) {
   }
   pop.style.left = `${Math.round(left)}px`;
   pop.style.top = `${Math.round(top)}px`;
+  /* Placement changed the geometry the hover pause is judged against, so re-judge it now rather than waiting for the pointer to move again. */
+  hoverSync();
 }
 
 async function open(from, fullHref, addr) {
@@ -266,7 +273,12 @@ async function open(from, fullHref, addr) {
   mark.hidden = true;
   noteText.textContent = "";
   if (!pop.open) {
-    pop.showModal();
+    /* Shown without showModal: a modal dialog makes the page's Safety Exit
+       inert, and the exit must work in one press while this popup is open.
+       Nothing here traps focus — the popup is a notice beside its link, and
+       its own ways out (×, Escape, the backdrop press, scrolling away) are
+       wired in build(). */
+    pop.show();
     place(from);
     pop.focus({ preventScroll: true });
   }
@@ -276,7 +288,12 @@ async function open(from, fullHref, addr) {
   const ok = await copyText(addr);
   /* A newer popup may have opened while this copy was in flight (Q-1423):
      its status is its own, and this result is dropped. */
-  if (mine === openSeq) say(ok);
+  if (mine === openSeq) {
+    say(ok);
+    /* The result line was empty when the popup was placed: writing it can
+       grow the popup past the screen's edge, so it is placed again. */
+    if (pop.open && opener && opener.isConnected) place(opener);
+  }
 }
 
 function start() {

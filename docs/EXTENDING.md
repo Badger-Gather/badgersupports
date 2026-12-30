@@ -200,14 +200,17 @@ option given a different place) and `file` (one PDF of at most 3 MB, never on an
 `resource`: one resource from the list the resource viewer shows, written into the definition by the build
 (`withResources()`), so a file never holds the list.
 
-**A new form** ships `closed`. A prototype build gives a closed form with questions a preview page at
+**A new form** ships in the state its file carries; forms open by default under ADR 0002, so a new form
+normally ships `state: "open"`. A prototype build gives a closed form with questions a preview page at
 `/forms/<key>/preview/`, which checks answers in the browser and sends nothing. To open one: a page in
 `content/pages/` with a `form` block (as `workshop-request.json` has), a row in `content/routes.json`, the door
-link that pointed at the Google Form, and `state: "open"` — and the form's database switch set to open:
-the `form_state` switch in the database wins over the state a form ships with (`effectiveForm()` in
-`netlify/lib/form-settings.mjs`), so a form whose database switch is not "open" stays closed however its
-file reads. The switch is the Form on/off row in `docs/FEATURE-SWITCHES.md`. A `--launch` build still turns every open form into a link
-to its Google Form (`launchForms()`; `../WORK.md`, Decisions, "Launch").
+link that pointed at the Google Form, and `state: "open"`. The shipped state governs when no row of the
+database `form_state` switch exists: `effectiveForm()` in `netlify/lib/form-settings.mjs` serves the shipped
+state in that case. Where a `form_state` row exists, the database switch wins over the shipped state — a form
+whose `form_state` row is not "open" stays closed however its file reads. The switch is the Form on/off row
+in `docs/FEATURE-SWITCHES.md`. No build closes
+every open form or turns it into a Google Form link: the launch closure was superseded by ADR 0002 and
+`launchForms()` is retired; a `--launch` build only checks each form as a published build would serve it.
 
 **A question may be marked `confidential`.** Its answer goes to Connect only: the staff page here leaves it out, and
 the Sheets backup must too.
@@ -229,7 +232,7 @@ the Sheets backup must too.
 | The Connect editor | editors cannot change a page without the repository | Exchange `PUBLIC-SITE-EDITOR` |
 | Publishing | one versioned bundle that records who published it | Exchange `PUBLIC-SITE-EDITOR` |
 | Drafts, preview, restore | built on the staff page for pages (ARCHITECTURE, "Pages: drafts, preview, restore"); adding, copying, reordering or retiring a block within a page is not | `WORK.md` item 15 (P2) |
-| Connect sign-in | needed before any per-block or per-page permission | Exchange `PUBLIC-SITE-SSO` |
+| Per-block and per-page permission granularity | Connect sign-in is in place; permissions still apply at the page/section level, not to an individual block or page | Exchange `PUBLIC-SITE-SSO` |
 | A dated block changing on its day | dates take effect at the next build, not at midnight; only an event block on a page built from Connect hides after its `endsOn` between publishes | a scheduled build, which would deploy without the owner (run log §7, decision 7.1) |
 | The rest of `blocks.css` split by block | 4 blocks have their own file; the others share `blocks.css` | move each when it is next worked on (§4) |
 

@@ -69,15 +69,26 @@ const detail = (text) => {
   events.push(ev);
   if (currentStep) currentStep.block.push(ev);
 };
+/* The test runner reports each file's failing tests as a block under the
+ * file's own verdict line, and a quarantined file's failures are reported,
+ * not gating (test/quarantine.json). The block state is tracked here the
+ * same way the triage parser tracks it: a named failure inside a
+ * quarantined file's block is that file's known, non-gating failure, never
+ * a new failure for the gate. */
+let fileBlock = null; // "gating" | "quarantine" | null
 for (const line of lines) {
   const t = line.trim();
   let m;
+  if (/^QUARANTINE (?:FAIL|TIMED OUT) test\/\S+ —/.test(t)) { fileBlock = "quarantine"; continue; }
+  if (/^(?:FAIL|TIMED OUT) test\/\S+ —/.test(t)) fileBlock = "gating";
+  if (/^(?:QUARANTINE )?PASS test\/\S+ —/.test(t)) fileBlock = null;
   // Connect step line (one leading space, label, tally / CRASHED / DID NOT RUN).
   // Exactly one space after FAIL: Public's gate lines carry two, and are read below.
   if ((m = /^FAIL ([^ ].*?)\s+—\s+(.*(?:passed, \d+ failed|CRASHED|DID NOT RUN).*)$/.exec(t))) {
     const ev = { text: t, step: true, block: [], parent: null };
     events.push(ev);
     currentStep = ev;
+    fileBlock = null; /* a step line ends any file block above it */
     continue;
   }
   // Public gate line (column 0, two spaces): "FAIL  tests — 646 passed, 4 failed".
@@ -89,6 +100,7 @@ for (const line of lines) {
     const ev = { text: m[2] ? `FAIL ${m[1]} — ${m[2]}` : `FAIL ${m[1]}`, step: true, block: [], parent: null, publicGate: true };
     events.push(ev);
     currentStep = ev;
+    fileBlock = null; /* a step line ends any file block above it */
     continue;
   }
   // SPILL ops/check.mjs finding.
@@ -101,14 +113,22 @@ for (const line of lines) {
   }
   // A named failure (Connect suites print " FAIL <name>"; node --test prints ✖ / not ok).
   if ((m = /^FAIL\s+(.+)$/.exec(t))) { detail(m[1]); continue; }
-  if ((m = /^✖\s+(.+?)(?:\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\))?$/.exec(t))) { detail(m[1]); continue; }
+  if ((m = /^✖\s+(.+?)(?:\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\))?$/.exec(t))) {
+    if (m[1] === "failing tests:") continue; /* the runner's section heading, not a failure */
+    if (fileBlock === "quarantine") continue; /* a quarantined file's failure: reported by the runner, never gating */
+    detail(m[1]); continue;
+  }
   if ((m = /^not ok \d+\s+-\s+(.+)$/.exec(t))) { detail(m[1]); continue; }
   // Public prints a failing gate's problems as indented lines under the gate line.
-  if (currentStep && currentStep.publicGate && /^\s{4,}\S/.test(line) && !t.startsWith("…")) {
+  // The "…and N more" line is check.mjs's truncation marker for the problems it
+  // did not print: it stands for failures counted nowhere else, so it is kept as
+  // an entry of its own — no list entry names it, so it reads as unclassified and
+  // the gate cannot read as fully known while problems were omitted.
+  if (currentStep && currentStep.publicGate && /^\s{4,}\S/.test(line)) {
     detail(t);
     continue;
   }
-  if (t && !/^\s{2,}/.test(line)) currentStep = null;
+  if (t && !/^\s{2,}/.test(line)) { currentStep = null; fileBlock = null; }
 }
 
 /* A runner can name one failure twice (SPILL prints FAILED TWICE and then lists the
@@ -133,9 +153,12 @@ for (const ev of events) {
   const hit = entries.find((e) => e.re.test(ev.text));
   if (hit) note(ev, hit);
 }
-// A coversStep entry covers the named failures under its step.
+// A coversStep entry covers the named failures under its step. The truncation
+// marker is never covered: it stands for problems nobody has seen, so no list
+// entry can have named them.
 for (const ev of events) {
   if (ev.step || ev.knownBy || !ev.parent || !ev.parent.knownBy) continue;
+  if (/^…/.test(ev.text)) continue;
   const entry = entries.find((e) => e.id === ev.parent.knownBy);
   if (entry && entry.coversStep) ev.knownBy = entry.id;
 }
@@ -153,10 +176,12 @@ for (const ev of unknown) console.log(`NEW FAILURE: ${ev.text}`);
 for (const e of stale)
   console.log(`STALE [${e.id}] — no longer failing; remove this entry from ${path.relative(ROOT, listPath)}`);
 
+let newCount = unknown.length;
 if (checkExit !== null && Number(checkExit) !== 0 && events.length === 0) {
   console.log(`NEW FAILURE: the check run exited ${checkExit} but named no failure — a run with no verdict did not pass.`);
+  newCount++;
 }
-console.log(`known-failures report: ${events.length} failure(s) named, ${unknown.length} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — reported only; this report never fails the job`);
+console.log(`known-failures report: ${events.length} failure(s) named, ${newCount} new, ${stale.length} stale entr${stale.length === 1 ? "y" : "ies"} — reported only; this report never fails the job`);
 /* End through finish() (Q-1460, DS-30): the report is long and its summary line
  * is the verdict other gates read; a bare process.exit() can drop whatever a
  * pipe has not yet taken, the summary included. */

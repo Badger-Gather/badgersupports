@@ -74,6 +74,24 @@ test("a failed search-index purge makes the refresh report failure, not success 
   assert.ok(await searchIndexGet(), "the rebuilt index itself was stored; only its clearing failed");
 });
 
+test("P19-30: an index that lands between the revision check and the replacement is not overwritten", async () => {
+  const inner = await given({ n: 3, edits: {} });
+  let landed = false;
+  useStore({
+    ...inner,
+    setEntry: async (key, value, cond) => {
+      if (key === "search-index" && !landed) {
+        landed = true;
+        await inner.set("search-index", { schema: "bss.search-index/1", pages: [{ path: "/landed/", title: "Landed", text: "landed during the rebuild" }], revision: 99 });
+      }
+      return inner.setEntry(key, value, cond);
+    },
+  });
+  assert.equal(await refreshSearchIndex({ revision: 3 }), false, "the rebuild whose entry was replaced mid-write is refused");
+  assert.deepEqual((await searchIndexGet()).pages.map((p) => p.path), ["/landed/"], "the index that landed during the rebuild still stands");
+  assert.equal((await searchIndexGet()).revision, 99);
+});
+
 test("a rebuild from an older revision does not replace a newer index (Q-1486, T14-35)", async () => {
   await given({ n: 3, edits: {} });
   await searchIndexSet({ schema: "bss.search-index/1", pages: [{ path: "/newer/", title: "Newer", text: "newer words" }], revision: 9 });

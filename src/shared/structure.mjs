@@ -60,6 +60,7 @@ import { editProblem, valueProblem } from "./edits.mjs";
 import { linkProblem } from "./links.mjs";
 import { ICONS } from "../render/icons.mjs";
 import { EVENT_LIMITS, EVENT_PROGRAMS, HUB_EVENT_SCHEMA, sortHubEvents } from "../render/hubevents.mjs";
+import { ribbonItem, isRibbonTone, RIBBON_ORDER, ribbonItemLabel } from "../render/blocks/ribbons.mjs";
 
 export const STRUCTURE_SCHEMA = "bss.structure/1";
 export const emptyStructure = () => ({ schema: STRUCTURE_SCHEMA, pages: {}, menu: null, removed: [], entries: {} });
@@ -465,15 +466,16 @@ export function cleanHubEvent(raw, ctx = {}) {
         }
         return out;
       }),
-      photos: eventPhotos(hi.photos, media, 3) };
+      photos: eventPhotos(hi.photos, media, 2) };
   }
   const pr = sectionIn(raw.programme, "event.programme");
   if (pr) {
-    if (Object.keys(pr).some((k) => !["program", "title", "topics", "photos", "links"].includes(k))) fail("event.programme");
+    if (Object.keys(pr).some((k) => !["program", "title", "body", "topics", "photos", "links"].includes(k))) fail("event.programme");
     if (pr.program !== undefined && !EVENT_PROGRAMS.includes(pr.program)) fail("event.programme");
     const topics = pr.topics === undefined || pr.topics === null ? [] : pr.topics;
     if (!Array.isArray(topics) || topics.length > EVENT_LIMITS.items) fail("event.programme");
     ev.programme = { program: pr.program || "peer", title: eventWord(pr.title, "event.programme", EVENT_LIMITS.sectionTitle),
+      body: eventWords(pr.body, "event.programme", 4, EVENT_LIMITS.paragraph),
       topics: topics.map((tp) => {
         if (!tp || typeof tp !== "object" || Array.isArray(tp) || Object.keys(tp).some((k) => !["term", "text", "href"].includes(k))) fail("event.programme");
         const out = { term: eventWord(tp.term, "event.programme", EVENT_LIMITS.topicTerm),
@@ -484,13 +486,22 @@ export function cleanHubEvent(raw, ctx = {}) {
         }
         return out;
       }),
-      photos: eventPhotos(pr.photos, media, 3), links: eventLinks(pr.links, EVENT_LIMITS.links) };
+      photos: eventPhotos(pr.photos, media, 1), links: eventLinks(pr.links, EVENT_LIMITS.links) };
   }
   if (raw.place !== undefined && raw.place !== null && raw.place !== "") {
     if (typeof raw.place !== "string" || (ctx.places && !ctx.places[raw.place]?.published)) fail("event.place");
     ev.place = raw.place;
   }
   return ev;
+}
+
+/* The id and address rules a save applies to an event, as a problem sentence
+   or null. The records-file check holds a bundle to the same rules, so a
+   record the editor could never have saved is named there too. */
+export function hubEventAddressProblem(ev) {
+  if (typeof ev?.id !== "string" || !EVENT_ID_RE.test(ev.id) || ev.id.length > 40) return "its id is not one a save would accept";
+  if (typeof ev?.path !== "string" || !PATH_RE.test(ev.path) || RESERVED.has(ev.path.split("/")[1])) return "its address is not one a save would accept";
+  return null;
 }
 
 /* A new event's id, from its title: the title's own words, hyphenated, skipping every id the build
@@ -513,7 +524,16 @@ function eventChange(doc, change, ctx) {
   const list = change.events;
   if (!Array.isArray(list) || !list.length || list.length > 50) fail("event.field");
   const seed = ctx.hubEvents || [];
-  const known = new Set([...seed.map((e) => e.id), ...Object.keys(doc.events || {})]);
+  /* Two different questions share this set's neighbourhood: whether an explicit
+     id names an event that exists (event ids only — a page's suffix is not an
+     event, and admitting one would let a save mint an event whose composed
+     page id collides with that page), and which ids a new event must avoid
+     (event ids and page suffixes alike, since its page is composed pg-<id>). */
+  const knownEvents = new Set([...seed.map((e) => e.id), ...Object.keys(doc.events || {})]);
+  const known = new Set([...knownEvents,
+    /* Ordinary page ids are reserved too (Q-3336): a hub event's page is composed as
+       pg-<event id>, so an existing page pg-foo reserves the event id foo. */
+    ...(ctx.pages || []).flatMap((pg) => (typeof pg?.id === "string" && pg.id.startsWith("pg-") ? [pg.id.slice(3)] : []))]);
   const taken = new Map();
   for (const p of ctx.pages || []) if (p.path) taken.set(linkKey(p.path), p.id);
   for (const e of [...seed, ...Object.values(doc.events || {})]) if (e?.path) taken.set(linkKey(e.path), `pg-${e.id}`);
@@ -522,10 +542,10 @@ function eventChange(doc, change, ctx) {
   for (const raw of list) {
     if (raw?.id !== undefined && raw?.id !== null && raw?.id !== "") {
       if (typeof raw.id !== "string" || !EVENT_ID_RE.test(raw.id) || raw.id.length > 40) fail("event.id");
-      if (!known.has(raw.id)) fail("event.unknown");
+      if (!knownEvents.has(raw.id)) fail("event.unknown");
     }
     const ev = cleanHubEvent(raw, ctx);
-    if (!ev.id) { ev.id = newEventId(ev.title, known); known.add(ev.id); }
+    if (!ev.id) { ev.id = newEventId(ev.title, known); known.add(ev.id); knownEvents.add(ev.id); }
     if (!ev.path) ev.path = seed.find((e) => e.id === ev.id)?.path || out[ev.id]?.path || `/initiatives/${ev.id}/`;
     if (typeof ev.path !== "string" || !PATH_RE.test(ev.path) || RESERVED.has(ev.path.split("/")[1])) fail("event.path");
     const holder = taken.get(linkKey(ev.path));
@@ -552,12 +572,120 @@ export function layHubEvents(seed, saved, { media = null, places = null } = {}) 
     try { cleaned = cleanHubEvent(rec, { media, places }); } catch { cleaned = null; }
     if (cleaned) byId.set(id, cleaned);
     else if (!byId.has(id)) byId.delete(id);
+    /* A saved record that no longer passes its check keeps the build's record —
+       except its hidden state: the saved record is the only place a staff
+       hiding lives, so a build record standing in for a failed saved record
+       must not publish an event staff hid. The saved record's hidden flag is
+       carried onto the build's record whole. */
+    else if (rec.hidden === true) byId.set(id, { ...byId.get(id), hidden: true });
   }
   return sortHubEvents([...byId.values()]);
 }
 
 /* What the staff page shows of an event: the record itself, as the Hub Events part edits it whole. */
 export const hubEventFields = (ev) => structuredClone(ev);
+
+
+/* ---------- ribbons: the whole set, made and kept here ---------- */
+
+/* The Ribbons part of the staff page saves the ribbon gallery's whole set at once, the way the
+   Feeling Check-In part saves its set: an ordered list of records, one per ribbon. A record is
+   { tone, title, local, causes, note?, references }: the tone is the artwork the master ribbon
+   is recoloured to (src/render/blocks/ribbons.mjs draws the artwork; there is no image file to
+   choose), the title is the name on the card, `local` is the Colors of Support meaning the
+   ribbon's line carries on this site, causes are the meanings the card lists, and references
+   are the sources kept as the meanings' metadata, carried through a save unseen. A record with
+   no tone is a plain line of text, drawn as it is written. The set replaces the build's whole
+   set: its order is the order the cards are drawn in. */
+export const RIBBON_LIMITS = { count: 60, title: 60, local: 300, causes: 40, cause: 500, note: 600, references: 4, referenceLabel: 120 };
+const RIBBON_FIELDS = new Set(["tone", "title", "local", "causes", "note", "references"]);
+
+export function cleanRibbon(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("ribbon.field");
+  if (Object.keys(raw).some((k) => !RIBBON_FIELDS.has(k))) fail("ribbon.field");
+  const tone = raw.tone === undefined || raw.tone === null || raw.tone === "" ? null : raw.tone;
+  if (tone !== null && (typeof tone !== "string" || !isRibbonTone(tone))) fail("ribbon.tone");
+  const title = eventWord(raw.title, "ribbon.title", RIBBON_LIMITS.title);
+  if (tone === null) return { tone: null, title, local: "", causes: [], references: [] };
+  const local = eventWord(raw.local, "ribbon.local", RIBBON_LIMITS.local, { optional: true });
+  if (!Array.isArray(raw.causes) || !raw.causes.length || raw.causes.length > RIBBON_LIMITS.causes) fail("ribbon.causes");
+  const causes = raw.causes.map((c) => eventWord(c, "ribbon.causes", RIBBON_LIMITS.cause));
+  const refs = raw.references === undefined || raw.references === null ? [] : raw.references;
+  if (!Array.isArray(refs) || !refs.length || refs.length > RIBBON_LIMITS.references) fail("ribbon.references");
+  const references = refs.map((r) => {
+    if (!r || typeof r !== "object" || Array.isArray(r) || Object.keys(r).some((k) => !["label", "href"].includes(k))) fail("ribbon.references");
+    const label = eventWord(r.label, "ribbon.references", RIBBON_LIMITS.referenceLabel);
+    if (typeof r.href !== "string" || valueProblem("link", r.href)) fail("ribbon.references");
+    return { label, href: r.href.trim() };
+  });
+  const out = { tone, title, local, causes, references };
+  const note = eventWord(raw.note, "ribbon.note", RIBBON_LIMITS.note, { optional: true });
+  if (note) out.note = note;
+  return out;
+}
+
+/* The whole set, checked: at least one ribbon, no tone twice (one card per colour), every
+   record passing its own check. */
+export function cleanRibbons(list) {
+  if (!Array.isArray(list) || !list.length || list.length > RIBBON_LIMITS.count) fail("ribbon.field");
+  const out = list.map((r) => cleanRibbon(r));
+  const tones = out.filter((r) => r.tone).map((r) => r.tone);
+  if (new Set(tones).size !== tones.length) fail("ribbon.tone");
+  return out;
+}
+
+/* Save the whole ribbon set (the Ribbons part sends it as one change). */
+function ribbonsChange(doc, change) {
+  doc.ribbons = cleanRibbons(change.ribbons);
+  return { doc };
+}
+
+/* The ribbon set as the build's files hold it, in the order the cards are drawn: what the
+   Ribbons part of the staff page opens with, and what a saved set is laid over. */
+export function ribbonFields(block) {
+  if (!block) return [];
+  const drawn = (block.items || []).map((w) => ribbonItem(w, block.meanings));
+  if (!block.ordered) drawn.sort((a, z) => (a.entry ? RIBBON_ORDER.indexOf(a.tone) : 999) - (z.entry ? RIBBON_ORDER.indexOf(z.tone) : 999));
+  return drawn.map((d) => (d.entry
+    ? { tone: d.tone, title: d.entry.title, local: d.local, causes: [...(d.entry.causes || [])],
+        ...(d.entry.note ? { note: d.entry.note } : {}), references: structuredClone(d.entry.references || []) }
+    : { tone: null, title: d.text, local: "", causes: [], references: [] }));
+}
+
+/* Canonical JSON for a plain-data value: object keys sorted, so two values compare equal
+   when they hold the same data in any key order. */
+const canonJson = (v) => Array.isArray(v) ? `[${v.map(canonJson).join(",")}]`
+  : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonJson(v[k])}`).join(",")}}`
+  : JSON.stringify(v);
+
+/* A ribbons block with a saved set laid over it: the items and meanings rebuilt from the set,
+   in the set's order (the block is marked ordered, so the drawing keeps that order rather than
+   the colour order), each item keeping the size the build's item of its colour had. A set that
+   no longer passes its check leaves the build's block standing. With nothing saved, the
+   build's block as it is. */
+export function layRibbons(block, saved) {
+  if (!block || !saved) return block;
+  let list;
+  try { list = cleanRibbons(saved); } catch { return block; }
+  /* A set that is the block's own, saved back unchanged, lays nothing over it: the authored
+     block stands exactly as written. The drawing numbers each card's artwork by its item's
+     place in the file, so a rebuilt block would renumber every card's paint IDs — the gallery
+     would no longer be the authored gallery, though nothing was changed. */
+  if (canonJson(list) === canonJson(ribbonFields(block))) return block;
+  const sizes = new Map();
+  for (const w of block.items || []) {
+    const d = ribbonItem(w, block.meanings);
+    if (d.tone && !sizes.has(d.tone)) sizes.set(d.tone, typeof w === "object" && Number.isFinite(w.size) ? w.size : 2);
+  }
+  const meanings = {}, items = [];
+  for (const r of list) {
+    if (!r.tone) { items.push({ text: r.title, size: 2 }); continue; }
+    meanings[r.tone.replaceAll("-", "_")] = { title: r.title, causes: r.causes, ...(r.note ? { note: r.note } : {}), references: r.references };
+    const label = ribbonItemLabel(r.tone);
+    items.push({ text: r.local ? `${label} \u2014 ${r.local}` : label, size: sizes.get(r.tone) ?? 2 });
+  }
+  return { ...block, items, meanings, ordered: true };
+}
 
 /* A title without the site's name: one trailing " — <name>" taken off, or, on the home page (`first`), one leading
    "<name> — ", for each name in `names` (the build's and the current one). A title stored before titles were kept
@@ -573,7 +701,7 @@ export function bareTitle(value, names, { first = false } = {}) {
 }
 
 /* Every address a page holds or held, and every id ever listed, across the composed pages and this document. */
-function inUse(doc, pages) {
+function inUse(doc, pages, hubEvents = []) {
   const paths = new Set(), ids = new Set();
   for (const p of pages) { ids.add(p.id); if (p.path) paths.add(trimSlash(p.path)); }
   for (const [id, r] of Object.entries(doc.pages)) {
@@ -584,26 +712,51 @@ function inUse(doc, pages) {
      the composed pages, so without this its address could be handed to a page,
      and the two would collide the moment the event is shown again. */
   for (const ev of Object.values(doc.events || {})) if (ev?.path) paths.add(trimSlash(ev.path));
+  /* An event's page id is reserved on the same ground (P18-5): a saved event's
+     page is composed as `pg-<event id>` (hubEventPages), so that id is in use
+     even when the event is hidden and no composed page carries it — a draft
+     page given the same id would be laid over the event's page by
+     layStructure, which applies a record by id to every page carrying it. */
+  for (const id of Object.keys(doc.events || {})) ids.add(`pg-${id}`);
+  /* The build's own events reserve the same way: an event the build carries
+     that staff have never saved is in neither the composed pages (while
+     hidden) nor doc.events, so without this a new page could take its address
+     and its pg-<id> page id, and the two would collide the moment the event
+     is composed. */
+  for (const ev of hubEvents || []) {
+    if (ev?.path) paths.add(trimSlash(ev.path));
+    if (ev?.id) ids.add(`pg-${ev.id}`);
+  }
   return { paths, ids };
 }
 
 /* A new page's address: lower-case words joined by "-", one to four folders, a final "/", in no reserved folder,
    and held by no page, old address or redirect line. `redirected(path)` says whether a redirect line takes it. */
-function newPath(value, doc, pages, redirected, { except = null } = {}) {
+function newPath(value, doc, pages, redirected, { except = null, hubEvents = [] } = {}) {
   const p = String(value ?? "").trim();
   if (!PATH_RE.test(p)) fail("page.path");
   if (RESERVED.has(p.split("/")[1])) fail("page.path.reserved");
   if (redirected(p)) fail("page.path.taken");
-  const { paths } = inUse(doc, pages.filter((x) => x.id !== except));
+  const { paths } = inUse(doc, pages.filter((x) => x.id !== except), hubEvents);
   const mine = except ? doc.pages[except] : null;
   const own = new Set([...(mine?.oldPaths || []), mine?.path, mine?.page?.path].filter(Boolean).map(trimSlash));
+  /* The page's own old addresses are its own only while no other page holds
+     one now: an address another page currently stands on is taken, however it
+     came to be in this page's history. */
+  const heldNow = new Set();
+  for (const x of pages) if (x.id !== except && x.path) heldNow.add(trimSlash(x.path));
+  for (const [id, r] of Object.entries(doc.pages)) {
+    if (id === except) continue;
+    for (const q of [r.path, r.page?.path]) if (q) heldNow.add(trimSlash(q));
+  }
+  if (heldNow.has(trimSlash(p))) fail("page.path.taken");
   if (paths.has(trimSlash(p)) && !own.has(trimSlash(p))) fail("page.path.taken");
   return p;
 }
 
 /* An id from the address's last folder, never one listed before: pg-press, then pg-press-2. */
-function newId(path, doc, pages) {
-  const { ids } = inUse(doc, pages);
+function newId(path, doc, pages, hubEvents = []) {
+  const { ids } = inUse(doc, pages, hubEvents);
   const slug = path.split("/").filter(Boolean).at(-1).slice(0, 40).replace(/-+$/, "");
   let id = `pg-${slug}`;
   for (let n = 2; ids.has(id); n++) id = `pg-${slug}-${n}`;
@@ -691,6 +844,9 @@ export function siteLinks(site, pages) {
 /* The ids a section draws on the page: its anchor and every id or anchor inside it. */
 function idsIn(b) {
   const ids = new Set([b.anchor || b.id]);
+  /* Nearly every block renderer gives its heading the id `${b.id}-h` (text.mjs, cards.mjs,
+     program.mjs and the rest), so a link to that heading lands on this section too (Q-3352). */
+  if (b.id) ids.add(`${b.id}-h`);
   if (b.type === "questions") for (const g of b.groups || []) {
     ids.add(`${b.anchor || b.id}-${g.id}`);
     ids.add(`${b.anchor || b.id}-${g.id}-h`);
@@ -850,6 +1006,10 @@ function sectionChange(doc, change, ctx, { find, authored }) {
     case "sectionBack": {
       if (visible(change.section)) fail("section.notRetired");
       named(change.section);
+      /* The one-notice rule counts a restored notice too (Q-3352): a replacement made while
+         the original was retired must not leave two notices of one kind on the page. */
+      const back = gone.find((b) => b.id === change.section);
+      if (back && NOTICES.has(back.type) && shown.some((b) => b.type === back.type)) fail("section.notice");
       sec.order = full;
       sec.retired = sec.retired.filter((id) => id !== change.section);
       return { doc, page: p.id, section: change.section };
@@ -893,14 +1053,15 @@ export function applyChange(current, change, ctx) {
   if (change.action === "settings") return settingsChange(doc, change);
   if (change.action === "room") return roomChange(doc, change, ctx);
   if (change.action === "event") return eventChange(doc, change, ctx);
+  if (change.action === "ribbons") return ribbonsChange(doc, change);
 
   switch (change.action) {
     case "add":
     case "copy": {
       const t = title(change.title);
       const from = change.action === "copy" ? find(changeable(change.page)) : null;
-      const path = newPath(change.path, doc, pages, redirected);
-      const id = newId(path, doc, pages);
+      const path = newPath(change.path, doc, pages, redirected, { hubEvents: ctx.hubEvents });
+      const id = newId(path, doc, pages, ctx.hubEvents);
       const page = from
         ? { ...structuredClone(from), id, path, title: t, blocks: copyBlocks(from.blocks || [], id) }
         : { schema: "bss.page/1", id, path, title: t, description: description(change.description ?? site.description), analytics: "public",
@@ -917,7 +1078,7 @@ export function applyChange(current, change, ctx) {
       if (change.description !== undefined) r.description = description(change.description);
       if (change.path !== undefined) {
         const was = find(id).path;
-        const path = newPath(change.path, doc, pages, redirected, { except: id });
+        const path = newPath(change.path, doc, pages, redirected, { except: id, hubEvents: ctx.hubEvents });
         if (path !== was) {
           r.oldPaths = [...new Set([...(r.oldPaths || []), was])].filter((p) => trimSlash(p) !== trimSlash(path));
           r.path = path;
@@ -1067,13 +1228,22 @@ function layMenu(nav, s, { live, moves, gone }) {
   if (s.menu) {
     const named = new Set(s.menu.flatMap((x) => [x.id, ...kids(x)]));
     tree = s.menu.filter((x) => flat.has(x.id)).map((x) => ({ ...flat.get(x.id), ...(Array.isArray(x.children) ? { children: x.children.filter((c) => flat.has(c)).map((c) => flat.get(c)) } : {}) }));
-    // what a later build added, where the build put it
+    // what a later build added, where the build put it: a new entry takes the
+    // place the build gives it among the entries already standing — after the
+    // nearest earlier build sibling the tree holds, else before the nearest
+    // later one — never simply the end.
+    const place = (list, buildList, entry) => {
+      const at = buildList.findIndex((x) => x.id === entry.id);
+      for (let i = at - 1; i >= 0; i--) { const j = list.findIndex((x) => x.id === buildList[i].id); if (j >= 0) { list.splice(j + 1, 0, entry); return; } }
+      for (let i = at + 1; i < buildList.length; i++) { const j = list.findIndex((x) => x.id === buildList[i].id); if (j >= 0) { list.splice(j, 0, entry); return; } }
+      list.push(entry);
+    };
     for (const top of nav) {
-      if (!named.has(top.id) && !removed.has(top.id)) tree.push({ ...top, ...(top.children ? { children: [] } : {}) });
+      if (!named.has(top.id) && !removed.has(top.id)) place(tree, nav, { ...top, ...(top.children ? { children: [] } : {}) });
       for (const c of kids(top)) {
         if (named.has(c.id) || removed.has(c.id)) continue;
         const g = tree.find((x) => x.id === top.id && x.children);
-        if (g) g.children.push(c);
+        if (g) place(g.children, kids(top), c);
       }
     }
   } else {
@@ -1084,7 +1254,12 @@ function layMenu(nav, s, { live, moves, gone }) {
     const k = linkKey(item.href);
     if (gone.has(k)) return null;
     const m = moves.get(k);
-    if (m) return m.to ? { ...item, href: m.to } : null;
+    if (m) {
+      if (!m.to) return null;
+      /* The move replaces the address only (Q-3352): the link's own query and fragment ride along. */
+      const suffix = String(item.href).match(/[?#].*$/)?.[0] || "";
+      return { ...item, href: suffix && !/[?#]/.test(m.to) ? m.to + suffix : m.to };
+    }
     return item;
   };
   const laid = tree

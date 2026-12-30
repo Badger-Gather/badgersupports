@@ -83,6 +83,7 @@ uses them:
 | improve | `/operations/privacy-policy` | same | yes | The live words, unchanged. They still describe Google Sites, Google Analytics and Google Forms: the owner's and a legal review before launch |
 | replace | `/operations/directions/sac-caucus` | `/directions/sac-caucus/` | yes | A room record |
 | replace | `/operations/directions/lcm` | `/directions/lcm/` | yes | A room record |
+| replace | `/operations/directions/mendota-lodge` | `/directions/` | yes | Reached by the `mendota` shortlink, not by any link, so the 19 Oct crawl missed it. Retired 30 Oct 2026 at the owner's word: a 301 to the directions list (queue item 3a; `../SWITCH.md`, `content/routes.json`). Lost: directions to Mendota Lodge |
 | keep | `/request-a-program` | same | yes | The peer group and volunteer training requests still open their Google Form |
 | replace | `/resources/general`, `/basic-needs`, `/health`, `/identity-based` | `/resources/` | yes | Four rows: one list, and each old path 301s to `?topic=` (`RESOURCES-VIEWER-2026-10-20.md`) |
 | new | | `/forms/workshop-request/` | yes | |

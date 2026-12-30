@@ -25,10 +25,10 @@ import { recordMood, moodCounts } from "./mood.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
-import { startRequest, exchange, sessionFor, fileRequest, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
+import { startRequest, exchange, sessionFor, sessionForToken, fileRequest, filedRefForSession, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
 import { startSignIn, finishSignIn, refuseJunkCallback, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
-import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
+import { editSource, editEntry, editHistory, saveEdit, editScope, editsFile, waitingCount } from "./edits.mjs";
 import { listNotes, saveNote, removeNote, clearNotes, markCopied } from "./notes.mjs";
 import { forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse } from "./live-content.mjs";
 import { eventSections, calendarFile, forgetEventsEverywhere } from "./live-events.mjs";
@@ -40,7 +40,7 @@ import { transitDepartures, transitVehicles } from "./transit-live.mjs";
 import { publishRevision, currentRevision, purgeTags, listRevisions, readRevision, noteGet, noteSet } from "./published.mjs";
 import { formTags, previewResponse } from "./pages.mjs";
 import { drawStateNow } from "./draw-state.mjs";
-import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, eventsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
+import { structureNow, pagesList, sectionsList, changeStructure, restoreRevision, restoreToken, roomsList, scopeFor, eventsList, ribbonsList, mediaLibrary, recordsFile, recordsWaiting } from "./structure.mjs";
 import { revisionEdits } from "./edits.mjs";
 import { SECTION_ACTIONS, laySettings, layMood } from "../../src/shared/structure.mjs";
 import { makeContext, chicagoDate } from "../../src/render/context.mjs";
@@ -264,18 +264,19 @@ async function moodTap(req, _m, context) {
   const asJson = wantsJson(req);
   const body = await readBody(req);
   const id = typeof body.get === "function" ? body.get("mood") : body.mood;
+  const token = typeof body.get === "function" ? body.get("token") : body.token;
   const cfg = await moodCfg();
   // A feeling this site does not offer is refused before the limiter writes anything.
   if (!cfg.moods.some((m) => m.id === String(id || ""))) throw new HttpError(400, "mood.unknown");
   await rateLimit(`mood:${connectionHash(req, context)}`, 30, 3600);
-  const r = await recordMood(String(id || ""), new Date(), cfg);
+  const r = await recordMood(String(id || ""), new Date(), cfg, typeof token === "string" ? token : null);
   if (asJson) return json(200, r);
   return page(200, { id: "pg-mood", path: "/", titleKey: "mood.pageTitle" }, (ctx) => html`<section class="mood mood--page band" aria-labelledby="mood-h"><div class="wrap">
   <h1 id="mood-h">${ctx.t("mood.pageTitle")}</h1>
   <p class="msg">${r.message}</p>
   <p>${ctx.t(r.total === 1 ? "mood.count.one" : "mood.count.other", { n: r.total })}</p>
   <ul class="mood-counts">${r.counts.map((c) => html`<li class="mood-${c.id}"><span>${c.label}</span> <span class="n">${c.n}</span></li>`)}</ul>
-  <p>${r.afterHref ? html`<a href="${r.afterHref}">${r.after}</a>` : r.after}</p>
+  <p>${r.afterParts?.link ? html`${r.afterParts.before}<a href="${r.afterHref}">${r.afterParts.link}</a>${r.afterParts.rest}` : r.after}</p>
   <p><a href="/">${ctx.t("mood.back")}</a></p>
 </div></section>`);
 }
@@ -322,11 +323,17 @@ async function staffMe(req, _m, _c, who) {
   const canEdit = can(who, "site.edit");
   const canPublish = can(who, "site.publish");
   return json(200, {
-    ok: true, name: who.name, canEdit, canPublish, canPrograms: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
+    ok: true, name: who.name, sub: who.sub, canEdit, canPublish, canPrograms: canPublish, canRead: readsForms(who), canSwitch: switchesForms(who), readAgain: !!who.lapsed?.length,
     /* A publisher whose authentication is older than the step-up allows (staff.mjs, H-P1): the
        staff page says so by the publish actions, as it does for readAgain, rather than letting
        the first publish fail. */
     publishAgain: canPublish && (who.authAge ?? 0) > PUBLISH_FRESH_MINUTES,
+    /* What the step-up's clock rests on (connect.mjs): "auth_time" when Connect's note carried
+       the moment the person proved themselves, "iat" while it carries only the handoff's
+       moment — the age above is then a handoff's age, not a fresh proof of credentials, and
+       this answer says so rather than letting publishAgain imply otherwise. Null for a
+       session minted before the basis was recorded. */
+    authBasis: who.authBasis ?? null,
     connectUrl: connectConfig()?.url || null,
     waiting: canEdit || canPublish ? await waitingCount() : 0,
     recordsWaiting: canPublish ? await recordsWaiting() : 0,
@@ -399,12 +406,31 @@ async function rightsExchange(req, _m, context) {
   await rateLimit(`rights:${connectionHash(req, context)}`, 30, 3600);
   const out = await exchange(rightsField(body, "token"), { origin: new URL(req.url).origin });
   if (!out) return json(400, { ok: false, error: "rights.session" });
+  /* A blocked swap changed nothing and spent nothing: the answer names the block, so the
+     visitor is told to try again later rather than that the address changed. The link
+     stays live, and the page's own recovery treats the answer as a try that did not land. */
+  if (out.kind === "blocked") return json(200, { ok: true, state: "blocked" });
   if (out.kind === "swap") return json(200, { ok: true, state: "swapped" });
   return json(200, { ok: true, state: "form" }, { "set-cookie": `${RIGHTS_COOKIE}=${encodeURIComponent(out.session)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${RIGHTS_SESSION_SECONDS}` });
 }
 async function rightsSession(req) {
-  const session = await sessionFor(rightsCookieValue(req));
-  return json(200, { ok: true, verified: !!session });
+  const cookie = rightsCookieValue(req);
+  const session = await sessionFor(cookie);
+  /* A session that has filed is spent for filing, but its holder may never have seen
+   * the filing's answer: the filed request's reference rides this answer so the page
+   * can recover the confirmation instead of leaving a dead retry. */
+  const filedRef = session ? null : await filedRefForSession(cookie);
+  return json(200, { ok: true, verified: !!session, ...(filedRef ? { filedRef } : {}) });
+}
+/* The exchange recovery check: the session counts only when it belongs to
+ * the address the presented link names, so a live session from an earlier
+ * trade cannot open the form under its own address for this link. */
+async function rightsSessionForToken(req, _m, context) {
+  const body = await readBody(req);
+  if (!/^[A-Za-z0-9_-]{32}$/.test(String(rightsField(body, "token") || ""))) return json(400, { ok: false, error: "rights.session" });
+  await rateLimit(`rights:${connectionHash(req, context)}`, 30, 3600);
+  const verified = await sessionForToken(rightsCookieValue(req), rightsField(body, "token"));
+  return json(200, { ok: true, verified });
 }
 async function rightsFile(req, _m, context) {
   const body = await readBody(req);
@@ -416,14 +442,23 @@ async function rightsFile(req, _m, context) {
   afterReply(context, () => processRequest(filed.id, { origin }));
   return json(200, { ok: true, ref: filed.ref });
 }
-async function staffRights(_req, _m, _c, who) {
+/* Both rights routes are publish-level acts, as every other site.publish route in this file
+   is: the list hands over visitors' addresses and request words, and completing a request
+   sends a notice from the site's verified sender and can purge the requester's sessions
+   and links. They pass the publish gate (staff.mjs publishCheck) like the rest — Connect's
+   word now, and a recent authentication — and the completion takes JSON only, as the other
+   staff mutations do. */
+async function staffRights(req, _m, _c, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   await processPendingRights().catch(() => {});
   return json(200, { ok: true, ...(await listForStaff()) });
 }
 async function staffRightsComplete(req, _m, _c, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const done = await completeRequest(Number(rightsField(body, "id")), who, { customNotice: rightsField(body, "customNotice") });
   return json(200, { ok: true, id: done.id });
 }
@@ -465,7 +500,7 @@ async function staffRetry(req, _m, _c, who) {
    the staff page's second yes, so a stray call cannot open an application; a form with no questions never opens.
    The form's state answer and the pages that show it are then cleared from the CDN. If that fails the switch
    still holds, the server goes by it at once, and the reply says the pages may lag (up to 30 minutes). */
-async function formSwitch(req, [key], _c, who) {
+async function formSwitch(req, [key], context, who) {
   need(who, `forms.switch:${key}`);
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
@@ -477,7 +512,10 @@ async function formSwitch(req, [key], _c, who) {
   if (state === "open" && (!allQuestions(f.def).length || allQuestions(f.def).some(({ q }) => q.type === "resource" && !q.resources?.length))) throw new HttpError(409, "switch.empty");
   await setSwitch(key, state, who.sub);
   let purgeError = null;
-  try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
+  /* The delayed second clear other save paths use (Q-3307): a running copy
+     that read the form state just before the switch could otherwise redraw
+     and re-cache the old state for its full cache life. */
+  try { await clearTags(context, await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
   const updated = await currentForm(key);
   return json(200, { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) });
 }
@@ -573,7 +611,7 @@ function pullWordFields(body, f) {
   return fields;
 }
 
-async function formSettings(req, [key], _c, who) {
+async function formSettings(req, [key], context, who) {
   const f = await currentForm(key);
   if (!f) throw new HttpError(404, "form.unknown");
   const body = await readBody(req);
@@ -586,10 +624,35 @@ async function formSettings(req, [key], _c, who) {
      date or order) must be refused before the wording write, not after it. saveFormSettings
      checks again inside its own write, exactly as before. */
   validateFormSettings(body);
-  if (Object.keys(words).length) await saveStaffWords(key, words, who);
-  const saved = await saveFormSettings(key, body, who.sub);
+  /* The version conflict is rejected here too, before the wording write (P19-26):
+     saveFormSettings would find it only inside its own transaction, after the
+     words had already been committed to Connect, where this save cannot take
+     them back. f.settings is the version this tab read, so a mismatch is the
+     same conflict, found before anything is written anywhere. */
+  if (body.version !== f.settings.version) throw new HttpError(409, "settings.conflict");
+  const wordsSaved = Object.keys(words).length > 0;
+  if (wordsSaved) await saveStaffWords(key, words, who);
+  let saved;
+  try {
+    saved = await saveFormSettings(key, body, who.sub);
+  } catch (e) {
+    /* A failure that lands only inside the settings save — a conflict from a
+     * save by someone else during the awaited wording write above, or any
+     * other failure — arrives after the words have committed to Connect,
+     * where this save cannot take them back. The edit is partly landed
+     * whatever the failure: the form's cache tags are still cleared, so the
+     * cached pages stop serving the old words, and the reply names the words
+     * as saved, so the editor can say what actually happened instead of
+     * reporting a clean refusal. */
+    if (!wordsSaved) throw e;
+    let purgeError = null;
+    try { await clearTags(context, await formTags(key)); } catch (pe) { purgeError = pe.code || "purge.unavailable"; }
+    if (e?.code === "settings.conflict") throw new HttpError(409, "settings.conflict", { wordsSaved: true, ...(purgeError ? { purgeError } : {}) });
+    throw new HttpError(e?.status || 500, e?.code || "settings.failed", { wordsSaved: true, ...(purgeError ? { purgeError } : {}) });
+  }
   let purgeError = null;
-  try { await purgeTags(await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  /* The delayed second clear, as in formSwitch (Q-3307). */
+  try { await clearTags(context, await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; }
   return json(200, { ok: true, ...(await formsFor(who)), ...(purgeError ? { purgeError } : {}), ...(saved.drawError ? { drawError: saved.drawError } : {}) });
 }
 
@@ -620,6 +683,15 @@ async function editSave(req, _m, context, who) {
   need(who, "site.edit");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  /* A save publishes at once, so a target that changes what visitors can reach — the
+     site's shared parts, a live block's switch or dates, a ribbons block's fields
+     (edits.mjs, editScope) — is a publish-level save: it takes site.publish and passes
+     the publish gate, and the gated person is the one the save and its publish are
+     written for. Words on a page stay the edit scope's, as they were. */
+  if ((await editScope(body?.target)) === "site.publish") {
+    need(who, "site.publish");
+    who = await publishCheck(req, who);
+  }
   const r = await saveEdit(who, body);
   let published = null, publishError = null, purgeError = null, searchIndexError = null;
   if (r.changed) {
@@ -650,10 +722,12 @@ async function refreshRoute(req, _m, context, who) {
   if (!can(who, "site.edit") && !can(who, "site.publish")) throw new HttpError(403, "staff.forbidden");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
-  /* A refusal says when the site was last refreshed (WF89-86): when another editor's refresh
-     a moment ago already covers everything saved before it, the answer names that time instead
-     of telling this editor to retry; the per-person cap names itself as the cause. The last
-     refresh is kept as a note beside the revision, written by every refresh that lands. */
+  /* A refusal used to say when the site was last refreshed (WF89-86), but that time is the
+     site-wide note: another editor's refresh, which may have completed before this editor's
+     latest saves inside the window — presenting it as covering this editor's work was wrong
+     (Q-3332), so a refusal now names only its scope and the client says to retry shortly.
+     The per-person cap names itself as the cause. The last refresh is kept as a note beside
+     the revision, written by every refresh that lands. */
   try {
     await rateLimit(`refresh:${who.sub}`, REFRESH_PER_PERSON, 3600);
   } catch (e) {
@@ -664,26 +738,34 @@ async function refreshRoute(req, _m, context, who) {
     await rateLimit("refresh:site", 1, REFRESH_SITE_SECONDS);
   } catch (e) {
     if (e.status !== 429) throw e;
-    const last = await noteGet("last-refresh").catch(() => null);
-    return json(429, { ok: false, error: "refresh.soon", scope: "site", ...(last?.at ? { lastRefreshedAt: last.at } : {}) });
+    return json(429, { ok: false, error: "refresh.soon", scope: "site" });
   }
-  let publishError = null, purgeError = null, searchIndexError = null, noteError = null;
+  let publishError = null, purgeError = null, searchIndexError = null, noteError = null, sharedError = null;
+  /* The held catalogues are invalidated BEFORE the search index is rebuilt
+     (P19-27): the rebuild draws the site from those catalogues, so forgetting
+     them afterwards left the rebuilt index holding the pre-refresh copies.
+     A failed invalidation is an incomplete refresh (P19-28): it is named in
+     the reply and keeps the last-refresh note unwritten, like the other
+     failures below, instead of being logged only. */
+  await forgetSharedEverywhere().catch((e) => { sharedError = e.code || "refresh.forget-unavailable"; console.error("public content: refresh note unavailable", e.code || "error"); });
+  await forgetEventsEverywhere().catch((e) => { sharedError = sharedError || e.code || "refresh.forget-unavailable"; console.error("events: the refresh note could not be written:", e.message); });
   try {
     const published = await publishRevision(who);
     if (!(await refreshSearchIndex({ revision: published?.n }))) searchIndexError = "search-index.unavailable";
   } catch (e) { publishError = e.code || "publish.unavailable"; }
-  await forgetSharedEverywhere().catch((e) => console.error("public content: refresh note unavailable", e.code || "error"));
-  await forgetEventsEverywhere().catch((e) => console.error("events: the refresh note could not be written:", e.message));
-  try { await clearTags(context, ["page", "events"]); } catch (e) { purgeError = e.code || "purge.unavailable"; }
+  /* The Resources data tag rides with the page tags (P19-29): the refreshed
+     resources catalogue is served under it, and without the clear a cached
+     /api/resources answer keeps serving the pre-refresh list. */
+  try { await clearTags(context, ["page", "events", "resources-data"]); } catch (e) { purgeError = e.code || "purge.unavailable"; }
   /* The last-refresh note is written only once the refresh has actually completed
      (Q-1486, T14-7): written earlier, a later site-limited 429 could name an attempt
      whose purge or index rebuild failed as the last refresh. A failed note write is
      reported in the reply, not swallowed. */
-  if (!publishError && !purgeError && !searchIndexError) {
+  if (!publishError && !purgeError && !searchIndexError && !sharedError) {
     try { await noteSet("last-refresh", { at: new Date().toISOString(), by: who.sub }); }
     catch (e) { noteError = e.code || "refresh-note.unavailable"; console.error("refresh note:", e.code || e.message); }
   }
-  return json(200, { ok: true, ...(await publishedNow()), ...(publishError ? { publishError } : {}), ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}), ...(noteError ? { noteError } : {}) });
+  return json(200, { ok: true, ...(await publishedNow()), ...(publishError ? { publishError } : {}), ...(purgeError ? { purgeError } : {}), ...(searchIndexError ? { searchIndexError } : {}), ...(sharedError ? { sharedError } : {}), ...(noteError ? { noteError } : {}) });
 }
 
 const editsPages = (who) => { if (!can(who, "site.edit") && !can(who, "site.publish")) throw new HttpError(403, "staff.forbidden"); };
@@ -708,7 +790,7 @@ async function pagesRoute(req, _m, _c, who) {
   return json(200, { ok: true, ...(await pagesList()) });
 }
 
-export const PAGE_ACTIONS = new Set(["add", "copy", "details", "publish", "retire", "putBack", "menu", "settings", "room", "event", ...SECTION_ACTIONS]);
+export const PAGE_ACTIONS = new Set(["add", "copy", "details", "publish", "retire", "putBack", "menu", "settings", "room", "event", "ribbons", ...SECTION_ACTIONS]);
 
 /* One change to the pages, the menu or the site's settings. JSON from this site only; `expected` is the version the
    tab started from. Every change publishes and clears every page and feed (publishAll): the menu, the titles and the
@@ -739,6 +821,12 @@ async function pagesChangeRoute(req, _m, context, who) {
 async function eventsRoute(req, _m, _c, who) {
   need(who, "site.publish");
   return json(200, { ok: true, ...(await eventsList()) });
+}
+
+/* Every ribbon as drawn now, for the Ribbons part: a publisher's, as changing them is. */
+async function ribbonsRoute(req, _m, _c, who) {
+  need(who, "site.publish");
+  return json(200, { ok: true, ...(await ribbonsList()) });
 }
 
 async function roomsRoute(req, _m, _c, who) {
@@ -785,6 +873,12 @@ async function restoreRoute(req, [n], context, who) {
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const revision = await readRevision(n);
   if (!revision) throw new HttpError(404, "versions.unknown");
+  /* A revision record alone is not a published version (Q-3333): publishRevision writes
+     revisions/<n> (setNew) before `current` moves, so a reserved-but-never-committed
+     record can stand above the committed revision. Restore only what publication
+     actually committed — a number above the current revision was never published. */
+  const committed = await currentRevision();
+  if (!committed || Number(revision.n ?? n) > Number(committed.n)) throw new HttpError(404, "versions.unknown");
   const r = await restoreRevision(who, revision, body.expected);
   return json(200, { ok: true, ...r, ...(await publishAll(who, context)) });
 }
@@ -975,6 +1069,7 @@ export const ROUTES = [
   { name: "rightsStart", method: "POST", pattern: /^\/api\/rights\/start$/, tier: "public", run: rightsStart },
   { name: "rightsExchange", method: "POST", pattern: /^\/api\/rights\/exchange$/, tier: "public", run: rightsExchange },
   { name: "rightsSession", method: "GET", pattern: /^\/api\/rights\/session$/, tier: "public", run: rightsSession },
+  { name: "rightsSessionForToken", method: "POST", pattern: /^\/api\/rights\/session$/, tier: "public", run: rightsSessionForToken },
   { name: "rightsFile", method: "POST", pattern: /^\/api\/rights\/file$/, tier: "public", run: rightsFile },
   { name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },
   { name: "staffRights", method: "GET", pattern: /^\/api\/staff\/rights$/, tier: "director", run: staffRights },
@@ -1005,6 +1100,7 @@ export const ROUTES = [
   { name: "sections", method: "GET", pattern: /^\/api\/staff\/sections\/(pg-[a-z0-9-]{1,60})$/, tier: "director", run: sectionsRoute },
   { name: "rooms", method: "GET", pattern: /^\/api\/staff\/rooms$/, tier: "director", run: roomsRoute },
   { name: "staffEvents", method: "GET", pattern: /^\/api\/staff\/events$/, tier: "director", run: eventsRoute },
+  { name: "staffRibbons", method: "GET", pattern: /^\/api\/staff\/ribbons$/, tier: "director", run: ribbonsRoute },
   { name: "versions", method: "GET", pattern: /^\/api\/staff\/versions$/, tier: "director", run: versionsRoute },
   { name: "callers", method: "GET", pattern: /^\/api\/staff\/callers$/, tier: "director", run: callersRoute },
   { name: "restore", method: "POST", pattern: /^\/api\/staff\/versions\/([1-9][0-9]{0,8})\/restore$/, tier: "director", run: restoreRoute },

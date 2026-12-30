@@ -95,6 +95,10 @@ test("changed/missing local bytes and expired budgets make no remote call; recei
 async function waitingLetter(bytes) {
   await freshServer(); useConnect(null);
   await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ('recommendation-letter', 'open', 'fixture')");
+  /* The state row alone opens nothing while the definition's shipped intake window governs
+     (the hiring forms' window has closed, D1-D2): a saved settings row with no dates is the
+     other half of the switch, as a director's save would lay it down. */
+  await q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ('recommendation-letter', 1, $1::jsonb, 'fixture')", [JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
   const upload = await handle(new Request(`${ORIGIN}/api/forms/recommendation-letter/files?q=letter`, { method: "POST", headers: { "content-type": "application/pdf", origin: ORIGIN, "x-file-name": "synthetic.pdf", accept: "application/json" }, body: bytes }), { ip: "192.0.2.90" });
   const { fileId } = await upload.json(); assert.ok(fileId);
   const send = await handle(post("/api/forms/recommendation-letter/submit", { _form: "recommendation-letter", _version: "1", _idempotency: "pdf-test-once", name: "Synthetic Example", email: "synthetic@example.org", applicant: "Synthetic Example", letter: fileId }), { ip: "192.0.2.90" });

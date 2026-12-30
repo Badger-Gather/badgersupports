@@ -48,6 +48,7 @@ test.afterEach(() => { useConnect(null); forgetShared(); forgetResourcesData(); 
 test("the held answer's cards are the build file's cards, joined", async () => {
   const r = await resourcesDataNow({ today: "2026-11-03", now: T0 });
   assert.equal(r.schema, "bss.resources-data/1");
+  assert.equal(r.stale, false, "Q-3325: a fresh catalogue answer says it is not stale");
   assert.equal(typeof r.cards, "string", "the cards ride as one joined string");
   const built = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
   assert.equal(r.cards, built.cards.join(""), "the same cards the build wrote, in the same order");
@@ -80,7 +81,25 @@ test("a changed catalogue key re-renders at once, inside the window", async () =
   assert.match(r.cards, /Changed Under A New Key/, "the key, not the clock, governs the held answer");
 });
 
+test("Q-2676: a published revision change re-renders at once, inside the window", async () => {
+  const store = memoryStore();
+  useStore(store);
+  const first = await resourcesDataNow({ today: "2026-11-03", now: T0 });
+  await store.set("current", { schema: "bss.revision/1", n: 2, at: "2026-11-03T00:00:00.000Z", by: "test", stamp: 1, edits: {}, structure: null });
+  const second = await resourcesDataNow({ today: "2026-11-03", now: T0 + 1_000 });
+  assert.notEqual(second, first, "the held answer is not served after the published revision changes");
+  assert.equal(second.schema, first.schema);
+});
+
 test("the client parses either payload shape", () => {
   const client = fs.readFileSync(path.join(ROOT, "src", "client", "resources.js"), "utf8");
   assert.match(client, /Array\.isArray\(got\.cards\) \? got\.cards\.join\(""\) : String\(got\.cards \|\| ""\)/, "the joined string and the build file's list both parse");
+});
+
+test("Q-3325: a stale upstream catalogue carries its freshness signal in the answer", async () => {
+  reply.publicResourceExport = { ok: false };
+  const r = await resourcesDataNow({ today: "2026-11-03", now: Date.now() });
+  assert.equal(r.stale, true, "the fallback answer is labelled stale, not passed off as fresh");
+  const built = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
+  assert.equal(r.cards, built.cards.join(""), "the cards are the built fallback's, unchanged");
 });

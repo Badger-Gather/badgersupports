@@ -246,7 +246,7 @@ await part("edit button: the sign-in ends while words are in the box", async () 
   await page.locator("[data-block] [data-edit-target]").first().click({ timeout: 3000 });
   await q("DELETE FROM staff_sessions");
   await page.fill(".edit-dialog textarea", "Words typed before the sign-in ended");
-  await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+  await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
   await page.waitForFunction(() => document.querySelector(".edit-status a"), null, { timeout: 3000 }).catch(() => {});
   const box = await page.evaluate(() => {
     const a = document.querySelector(".edit-status a");
@@ -273,7 +273,7 @@ await part("edit button: a conflict answered after other words are opened", asyn
   const { ctx, page, first, second, box } = await editTwoPlaces({ conflict: true });
   check(box.open && box.value === "Words still being typed for the second place",
     `edit button, conflict for the first place: the second words stay in the box (${JSON.stringify(box.value)})`);
-  await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+  await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
   await sleep(1600);
   const rows = Object.fromEntries((await many("SELECT target, value FROM content_edits")).map((r) => [r.target, r.value]));
   check(rows[second] === "Words still being typed for the second place" && rows[first] === "Made-up words someone else saved",
@@ -305,11 +305,17 @@ await part("edit button: a section switched off, by keyboard, under More words",
   await page.keyboard.type(words("edit.off"));
   const selected = await page.locator("#edit-d-v").inputValue();
   check(selected === "false", `typed value: keyboard selects Off (${selected})`);
-  await page.keyboard.press("Tab");
-  const onSave = await page.evaluate(() => document.activeElement?.type === "submit");
+  /* The dialog's actions stand in DOM order — cancel, revert, submit — so one Tab from
+     the list lands on Cancel, not Save: follow the focus order until the submit control
+     holds focus, then press Enter on it. */
+  let onSave = false;
+  for (let i = 0; i < 6 && !onSave; i++) {
+    await page.keyboard.press("Tab");
+    onSave = await page.evaluate(() => document.activeElement?.type === "submit");
+  }
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => !document.querySelector(".edit-dialog").open, null, { timeout: 3000 }).catch(() => {});
-  check(onSave, "typed value: Tab from the list reaches Save");
+  check(onSave, "typed value: following the focus order from the list reaches Save");
   const row = await one("SELECT value FROM content_edits WHERE target = $1", [target]);
   check(row?.value === "false", `typed value: Off is saved by keyboard (${JSON.stringify(row)})`);
   check(!errors.length, `typed value: no script errors${errors.length ? ` (${errors[0]})` : ""}`);
@@ -336,12 +342,17 @@ await part("edit button: a photo and a link's address, from the page", async () 
     check(box.open && box.key === photo.target && box.value === photo.shown && box.where === photo.label,
       `photo: Enter opens it, with its library id and the same name (${JSON.stringify(box)})`);
     const next = photo.others.find((id) => id !== photo.shown);
-    await page.fill("#edit-d-v", next);
-    await page.keyboard.press("Enter");
+    /* A photo value's control is the picker, not an input: page.fill cannot set it and
+       Enter does not submit it. Open the picker with its Choose a Photo button and click
+       the other photo's tile — a tile's picture is served as /media/<id>.<hash>-<width>.jpg,
+       so the tile is found by its picture — then Save. */
+    await page.locator(".edit-dialog[open]").getByRole("button", { name: words("edit.photo.choose") }).click({ timeout: 3000 });
+    await page.locator(".photo-pick-grid .photo-tile", { has: page.locator(`img[src^="/media/${next}."]`) }).click({ timeout: 3000 });
+    await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
     await page.waitForFunction(() => !document.querySelector(".edit-dialog").open, null, { timeout: 3000 }).catch(() => {});
     const row = await one("SELECT value FROM content_edits WHERE target = $1", [photo.target]);
     const back = await page.evaluate(() => document.activeElement?.getAttribute("data-edit-target"));
-    check(row?.value === next && back === photo.target, `photo: another library photo is saved by keyboard, and focus comes back to the photo (${JSON.stringify({ row, back })})`);
+    check(row?.value === next && back === photo.target, `photo: another library photo is saved through the picker, and focus comes back to the photo (${JSON.stringify({ row, back })})`);
   }
 
   const words_ = await page.evaluate(() => {
@@ -353,14 +364,23 @@ await part("edit button: a photo and a link's address, from the page", async () 
   await page.locator(`[data-edit-target="${words_?.target}"]`).first().click({ timeout: 3000 });
   const linkButton = page.getByRole("button", { name: words("edit.link") });
   const offered = await linkButton.isVisible();
-  const section = await page.evaluate(() => {
-    const d = document.querySelector(".edit-section");
-    return { hidden: d.hidden, title: d.querySelector("summary").textContent, names: [...d.querySelectorAll(".edit-pick-where")].map((n) => n.textContent) };
+  /* The section's other values stand behind the box's Section settings row now
+     (Q-1434): the row opens the settings view, whose rows name each value, and
+     the address's own row opens it, as the box's link button did. */
+  const row = await page.evaluate(() => {
+    const b = document.querySelector(".edit-section-open");
+    return b ? { hidden: b.hidden, label: b.textContent.trim() } : null;
   });
-  check(offered && !section.hidden && /\(\d+\)$/.test(section.title) && section.names.length && section.names.every((n) => n.includes(", ")),
-    `link: the box for a link's words offers its address, and lists the section's other values by name (${JSON.stringify({ words_, offered, title: section.title, first: section.names[0] })})`);
-  await linkButton.focus();
-  await page.keyboard.press("Enter");
+  check(offered && row && !row.hidden && row.label.startsWith(words("edit.dialog.section")),
+    `link: the box for a link's words offers its address, and a Section settings row (${JSON.stringify({ words_, offered, row })})`);
+  await page.locator(".edit-section-open").click({ timeout: 3000 });
+  const names = await page.evaluate(() => [...document.querySelectorAll(".edit-set-name")].map((n) => n.textContent));
+  check(names.length >= 1 && names.includes(words("edit.field.href")),
+    `link: the settings view lists the section's other values by name (${JSON.stringify({ names })})`);
+  await page.evaluate((name) => {
+    const r = [...document.querySelectorAll(".edit-set-row")].find((x) => x.querySelector(".edit-set-name")?.textContent === name);
+    r?.click();
+  }, words("edit.field.href"));
   const link = await page.evaluate(() => ({ key: document.querySelector(".edit-key code")?.textContent, value: document.getElementById("edit-d-v")?.value, focused: document.activeElement?.id === "edit-d-v", where: document.querySelector(".edit-where")?.textContent }));
   check(link.key?.endsWith("/href") && link.value === words_?.href && link.focused && link.where.startsWith(`${words("edit.field.href")}, `),
     `link: Change Where This Link Goes opens the address the link has on the page, focused, named (${JSON.stringify(link)})`);
@@ -384,16 +404,20 @@ await part("edit button: the key, earlier versions and Restore", async () => {
   const [first, second] = await page.evaluate(() => [...new Set([...document.querySelectorAll("main [data-block] [data-edit-target]")].map((n) => n.getAttribute("data-edit-target")))].slice(0, 2));
   const mark = (target) => page.locator(`[data-edit-target="${target}"]`).first();
   const closed = () => page.waitForFunction(() => !document.querySelector(".edit-dialog").open, null, { timeout: 3000 });
+  /* On the minimal words box (Q-1433) Earlier Versions sits inside the More options
+     fold: open the fold before driving the history fold inside it. */
+  const openFold = async () => { const sum = page.locator(".edit-fold > summary"); if (await sum.count()) { const isOpen = await page.evaluate(() => document.querySelector(".edit-fold")?.open); if (!isOpen) await sum.click({ timeout: 3000 }); } };
   for (const v of ["Made-up first version", "Made-up second version"]) {
     await mark(first).click({ timeout: 3000 });
     await page.fill(".edit-dialog textarea", v);
-    await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+    await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
     await closed();
   }
   await mark(first).click({ timeout: 3000 });
+  await openFold();
   const key = await page.evaluate(() => document.querySelector(".edit-key code")?.textContent);
   check(key === first, `edit box: shows the words' permanent key (${key})`);
-  await page.locator(".edit-history summary").focus();
+  await page.locator(".edit-history-open").focus();
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector(".edit-versions li"), null, { timeout: 3000 }).catch(() => {});
   const list = await page.evaluate(() => [...document.querySelectorAll(".edit-versions li")].map((li) => {
@@ -411,10 +435,12 @@ await part("edit button: the key, earlier versions and Restore", async () => {
     `edit box: Restore saves the earlier words as the newest version, shows them, and gives focus back to them (${JSON.stringify({ rows, back })})`);
 
   await mark(first).click({ timeout: 3000 });
-  await page.locator(".edit-history summary").click({ timeout: 3000 });
+  await openFold();
+  await page.locator(".edit-history-open").click({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await mark(second).click({ timeout: 3000 });
-  await page.locator(".edit-history summary").click({ timeout: 3000 });
+  await openFold();
+  await page.locator(".edit-history-open").click({ timeout: 3000 });
   await sleep(1600);
   const between = await page.evaluate(() => ({ key: document.querySelector(".edit-key code")?.textContent, items: document.querySelectorAll(".edit-versions li").length, line: document.querySelector(".edit-versions-list")?.textContent }));
   check(between.key === second && between.items === 0 && between.line === words("edit.history.loading"),

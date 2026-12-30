@@ -163,3 +163,40 @@ test("publish-gate workflow: the report job needs the plan, names each missing s
   assert.ok(yml.includes("seq 1 \"$TOTAL\""), "the expected shards are looped from the plan total");
   assert.ok(yml.includes("--expected-shards=\"$TOTAL\""), "triage is given the expected shard count");
 });
+
+/* ---- P19-10 (Q-2665): pr-gate requires the check's own completion verdict ---- */
+test("pr-gate: the gate requires check.mjs's completion verdict line, not only the report summary", () => {
+  const src = fs.readFileSync(path.join(ROOT, "ops", "pr-gate.mjs"), "utf8");
+  assert.match(src, /\/\^verdict: \/m\.test\(log\)/, "pr-gate tests the check log for an anchored verdict line");
+  assert.ok(src.includes("the check run produced no completion verdict"), "the missing-verdict failure is named");
+  const check = fs.readFileSync(path.join(ROOT, "ops", "check.mjs"), "utf8");
+  assert.match(check, /`verdict: /, "check.mjs prints the verdict line pr-gate requires");
+});
+
+/* ---- Q-3328: a partition fault stops the verification branch ---- */
+test("gate-shards: the success report cannot follow a partition fault", () => {
+  const src = fs.readFileSync(path.join(ROOT, "ops", "gate-shards.mjs"), "utf8");
+  assert.match(src, /finish\(1\);\s*\} else \{[\s\S]*?exact partition/,
+    "the exact-partition success line stands in the else of the fault branch, so finish(1)'s deferred exit cannot reach it");
+  const ok = run("gate-shards.mjs", ["--verify"]);
+  assert.equal(ok.status, 0, ok.out);
+  assert.ok(ok.out.includes("exact partition"), `a sound partition still reports success:\n${ok.out}`);
+  assert.ok(!ok.out.includes("PARTITION FAULT"), `and names no fault:\n${ok.out}`);
+});
+
+/* ---- Q-3329: an incomplete run's diagnostics survive its rejection ---- */
+test("pr-gate: the captured check log is printed before an incomplete run is rejected", () => {
+  const dir = fs.mkdtempSync(path.join(TMP, "pr-gate-fixture-"));
+  const ops = path.join(dir, "ops");
+  fs.mkdirSync(ops);
+  fs.copyFileSync(path.join(ROOT, "ops", "pr-gate.mjs"), path.join(ops, "pr-gate.mjs"));
+  fs.writeFileSync(path.join(ops, "check.mjs"),
+    'console.log("DIAGNOSTIC-LINE-q3329: the half-finished check output");\nprocess.exit(1);\n');
+  const r = spawnSync(process.execPath, [path.join(ops, "pr-gate.mjs")], { cwd: dir, encoding: "utf8", timeout: 60_000 });
+  const out = (r.stdout || "") + (r.stderr || "");
+  assert.equal(r.status, 1, `the incomplete run is still rejected:\n${out}`);
+  const diag = out.indexOf("DIAGNOSTIC-LINE-q3329");
+  const rejection = out.indexOf("the check run produced no completion verdict");
+  assert.ok(diag !== -1, `the captured diagnostics are printed, not lost:\n${out}`);
+  assert.ok(rejection !== -1 && diag < rejection, `and they are printed before the rejection:\n${out}`);
+});

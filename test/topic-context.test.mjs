@@ -10,6 +10,8 @@ import {googleFormUrl} from '../src/shared/forms.mjs';
 import {topicFromAddress} from '../src/shared/workshop-topic.mjs';
 import {freshServer,post,workshopAnswers} from './helpers.mjs';
 import {handle} from '../netlify/lib/router.mjs';
+import {q} from '../netlify/lib/db.mjs';
+import {serverContent,useContent} from '../netlify/lib/content.mjs';
 
 const load=()=>JSON.parse(fs.readFileSync(path.join(ROOT,'content/forms/workshop-request.json')));
 const text=Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT,'content/text.json'))).text).map(([k,v])=>[k,v.text]));
@@ -48,6 +50,12 @@ test('no-JavaScript error recovery preserves a changed or cleared choice instead
   const r=await handle(post('/api/forms/workshop-request/submit?topic=housing',workshopAnswers({name:'',topics}),{json:false}),{ip:'198.51.100.25'});
   assert.equal(r.status,422);assert.deepEqual(checked(await r.text()),topics);
  }
- const r=await handle(post('/api/forms/workshop-request/submit?topic=housing',workshopAnswers({_version:'0',name:'',topics:['stress_self_care']}),{json:false}),{ip:'198.51.100.26'});
+ /* A stale drawing: the served form has moved to version 2 and the page still holds version 1.
+    (Version '0' is no longer a stale drawing — Q-1475 refuses a non-positive version as a bad
+    request — so staleness is set up the way production makes it: a newer version published.) */
+ const before=serverContent().forms['workshop-request'];const newer=structuredClone(before);newer.version=2;
+ await q("INSERT INTO form_versions(form_key,version,definition,published_by) VALUES($1,$2,$3::jsonb,'fixture') ON CONFLICT (form_key, version) DO NOTHING",['workshop-request',before.version,JSON.stringify(before)]);
+ useContent({...serverContent(),forms:{...serverContent().forms,['workshop-request']:newer}});
+ const r=await handle(post('/api/forms/workshop-request/submit?topic=housing',workshopAnswers({_version:'1',name:'',topics:['stress_self_care']}),{json:false}),{ip:'198.51.100.26'});
  assert.equal(r.status,422);assert.deepEqual(checked(await r.text()),['stress_self_care']);
 });

@@ -173,3 +173,22 @@ test("the race fixes stay in the code (the mechanically detectable carriers)", (
   assert.match(publish, /setIf\("current"/, "current is replaced conditionally on the read it compared (DS-17)");
   assert.ok(publish.indexOf("max(id) AS id FROM content_edit_history") < publish.indexOf("revisionEdits(doc)"), "the stamp is read before the words (M20)");
 });
+
+test("P19-2: an abandoned revision reservation is recovered, not retried forever", async () => {
+  await freshServer();
+  const store = memoryStore();
+  useStore(store);
+  await saveEdit(WHO, { target: HERO, expected: shown(), value: "words at the first revision" });
+  const first = await publishRevision(WHO, { now: new Date("2026-10-20T12:00:00Z") });
+  assert.equal(first.n, 1);
+  await saveEdit(WHO, { target: HERO, expected: "words at the first revision", value: "words saved after the first revision" });
+  // A publisher claimed number 2 long ago and died before moving "current": the
+  // reservation stands with a snapshot no later publish can claim or pass.
+  await store.set("revisions/2", { schema: "bss.revision/1", n: 2, at: "2026-10-20T11:00:00.000Z", by: "Fictional Crashed Publisher", stamp: 999999, edits: { [HERO]: "words the crashed publisher read" } });
+  const recovered = await publishRevision(WHO, { now: new Date("2026-10-20T12:01:00Z") });
+  assert.equal(recovered.n, 2, "the next publish completes the abandoned reservation instead of exhausting its retries");
+  assert.equal(recovered.kept, true, "the recovered revision is the newer snapshot, so it is kept as published");
+  const current = await currentRevision();
+  assert.equal(current.n, 2);
+  assert.equal(current.edits[HERO], "words the crashed publisher read", "current is the recovered reservation, whole");
+});

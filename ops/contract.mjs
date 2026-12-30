@@ -28,6 +28,8 @@ const FIELD_TYPES = {
   list: "a short list of words",
   link: "a label and an address (a page on this site, Connect, or another site), and an optional icon",
   "link[]": "several links, in order",
+  schedule: "the resolved state of each schedule category on the guide: feed (read the published projection), break with its restart date, or unavailable",
+  sections: "the guide's sections, each with its anchor, its heading, its paragraphs and bullets in the copy's marks, and an optional insert (schedule or recruiting) drawn from current records",
   "media[]": "photos, in order: each a library photo or a pasted link (see Photos)",
   "resource[]": "resource cards to show, in order: each a resource's `id` and the `topic` label the page's list gives it",
   termlist: "rows of a term and its text (and, for topics, an optional link)",
@@ -168,11 +170,11 @@ export function contract() {
     ["id", "Connect's opaque id for the profile; never shown"],
     ["slug", "permanent; a–z, 0–9 and single hyphens; the page address"],
     ["published", "on: the member chose a public profile"],
-    ["name", "**required** — as the member wants it shown"],
+    ["name", "optional — as the member wants it shown; with none, the profile still stands"],
     ["pronouns", "optional"],
-    ["classYear, credentials", "optional; a student's class year, or an advisor's credentials"],
-    ["title", "**required** — the full title, on the card and the page"],
-    ["role", "**required** — Connect's role word"],
+    ["classYear", "optional; a student's class year"],
+    ["title", "optional — the full title, on the card and the page"],
+    ["role", "optional — Connect's role word"],
     ["group", `**required** — one of ${GROUPS.map((g) => `\`${g}\``).join(", ")}`],
     ["order", "the order within the group"],
     ["bio", "paragraphs the member wrote"],
@@ -206,6 +208,7 @@ export function contract() {
     ["maxLength, min, max, maxSelected", "tighter limits than the type's own"],
     ["maxLinks", "`links` only: 1 to 10"],
     ["confirmText", "`confirm` only: the checkbox's words, when the label is a heading above them"],
+    ["doc", "`agree` only, and required there: the legal document's identifier (lowercase letters, digits and hyphens, 1 to 60 characters), named once per form — two agreements in one form never name the same document. An agreement is always required and never conditional: neither the question nor its section may carry `showIf`, and no condition may target an agreement"],
     ["confidential", "true: the answer goes to Connect only; the site's staff page, logs and analytics leave it out, and backups leave it out too unless `BACKUP_CONFIDENTIAL` is set to `include`"],
   ]) w(`| \`${f}\` | ${cell(d)} |`);
   w();
@@ -239,7 +242,7 @@ export function contract() {
   w("  addresses and the language stay a change in the file.");
   w("- **Media library** (`media/manifest.json`): each photo's description (alt text), focal point and provenance. Any slot");
   w("  may instead hold a pasted link (see Photos), so a photo can be swapped without adding it to the library.");
-  w("- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages.");
+  w("- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages, and the line after a tap — its words, the address its link carries, and the words of it that form the link.");
   return out.join("\n") + "\n";
 }
 

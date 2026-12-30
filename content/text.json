@@ -61,6 +61,10 @@
     {
       "id": "hubevent",
       "label": "Hub event pages"
+    },
+    {
+      "id": "guide",
+      "label": "For AI Agents guide"
     }
   ],
   "text": {
@@ -156,7 +160,7 @@
     },
     "footer.copyright": {
       "group": "page",
-      "text": "\u00a9 Badger Gather",
+      "text": "© Badger Gather",
       "where": "The closing line of every page's footer, under the version line: the name the site's copyright stands in."
     },
     "footer.asmTitle": {
@@ -308,6 +312,11 @@
       "group": "page",
       "text": "Notice",
       "where": "A page pop-up's name, read by screen readers."
+    },
+    "spill.noteLabel": {
+      "group": "page",
+      "text": "Crisis help",
+      "where": "The Badger SPILL band's note fold, when the section carries no label of its own."
     },
     "popup.close": {
       "group": "page",
@@ -842,12 +851,12 @@
     },
     "form.errors.one": {
       "group": "forms",
-      "text": "One answer needs a look. Your other answers are kept.",
+      "text": "One answer needs a look. Your other answers are saved.",
       "where": "In that box, for one answer."
     },
     "form.errors.many": {
       "group": "forms",
-      "text": "{{n}} answers need a look. Your other answers are kept.",
+      "text": "{{n}} answers need a look. Your other answers are saved.",
       "where": "In that box, for more than one."
     },
     "form.closed.title": {
@@ -883,13 +892,13 @@
     },
     "form.updated.body": {
       "group": "forms",
-      "text": "Check the answers marked below. The rest of what you wrote is kept.",
+      "text": "Check the answers marked below. The rest of what you wrote is saved.",
       "where": "Under that heading.",
       "optional": true
     },
     "form.updated.ahead": {
       "group": "forms",
-      "text": "The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be kept.",
+      "text": "The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be saved.",
       "where": "Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet."
     },
     "form.updated.gone": {
@@ -904,17 +913,17 @@
     },
     "form.status.network": {
       "group": "forms",
-      "text": "Couldn’t send — check your connection and press Send again. Your answers are kept.",
+      "text": "Couldn’t send — check your connection and press Send again. Your answers are saved.",
       "where": "When the connection failed."
     },
     "form.status.rateLimited": {
       "group": "forms",
-      "text": "Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are kept.",
+      "text": "Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are saved.",
       "where": "When one connection has sent too many."
     },
     "form.status.serverError": {
       "group": "forms",
-      "text": "Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept.",
+      "text": "Unable to send — something went wrong on our side. Press Send again in a minute; your answers are saved.",
       "where": "When the site failed."
     },
     "form.done.title": {
@@ -939,7 +948,7 @@
     },
     "form.draft.note": {
       "group": "forms",
-      "text": "Answers are saved on this device as you type. Files are not saved — attach them again if you return.",
+      "text": "Drafts are saved in this browser as you type. A draft older than 7 days from when you first saved it is cleared when you return. Files are not saved — attach them again if you return.",
       "where": "The applications, in the bar with Send, while a draft of the answers is held on the device."
     },
     "form.draft.clear": {
@@ -951,6 +960,16 @@
       "group": "forms",
       "text": "Saved answers cleared.",
       "where": "The applications, the form's status line after Clear saved answers is pressed."
+    },
+    "form.draft.clearFailed": {
+      "group": "forms",
+      "text": "Your saved answers couldn't be removed from this device.",
+      "where": "The applications, the form's status line when Clear saved answers could not remove the stored answers."
+    },
+    "form.draft.saveFailed": {
+      "group": "forms",
+      "text": "Your answers couldn't be saved on this device.",
+      "where": "The applications, the form's status line when the browser will not keep the draft."
     },
     "form.error.thisQuestion": {
       "group": "forms",
@@ -1564,7 +1583,7 @@
     },
     "staff.find.label": {
       "group": "staff",
-      "text": "Find a setting",
+      "text": "Search settings and tools",
       "where": "Staff page, the find box above the tools: jumps to the named setting or section."
     },
     "staff.find.none": {
@@ -1574,12 +1593,12 @@
     },
     "staff.forms.title": {
       "group": "staff",
-      "text": "Website Forms",
+      "text": "Forms",
       "where": "Staff page, heading above the list of forms."
     },
     "staff.programs.title": {
       "group": "staff",
-      "text": "Program Requesting",
+      "text": "Program Requests",
       "where": "Staff page, heading above the list of programs and their requesting switches."
     },
     "staff.programs.state.on": {
@@ -1639,7 +1658,7 @@
     },
     "staff.programs.how": {
       "group": "staff",
-      "text": "Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Website Forms.",
+      "text": "Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Forms.",
       "where": "Staff page, under Program Requesting, above the list of programs."
     },
     "staff.programs.now.off": {
@@ -1829,7 +1848,7 @@
     },
     "staff.delivery.off": {
       "group": "staff",
-      "text": "Connect is not set up for this copy of the site, so answers are kept here and sent once it is.",
+      "text": "Connect is not set up for this copy of the site, so answers are saved here and sent once it is.",
       "where": "Staff page, above the forms when Connect is not set up."
     },
     "staff.delivery.heldMail": {
@@ -1951,6 +1970,21 @@
       "group": "staff",
       "text": "Why",
       "where": "Staff page, in the delivery pop-up, the label for why an answer stopped."
+    },
+    "staff.delivery.detail.label.cycle": {
+      "group": "staff",
+      "text": "Cycle link",
+      "where": "Staff page, in the delivery pop-up, the label for the recommendation-cycle link a recommendation letter arrived by."
+    },
+    "staff.delivery.detail.cycle.empty": {
+      "group": "staff",
+      "text": "Empty or unreadable, so Connect files it Unassigned",
+      "where": "Staff page, in the delivery pop-up, for a recommendation letter whose cycle link carried an empty or unreadable cycle."
+    },
+    "staff.delivery.detail.cycle.none": {
+      "group": "staff",
+      "text": "No cycle link, so Connect files it by its period",
+      "where": "Staff page, in the delivery pop-up, for a recommendation letter that arrived with no cycle link."
     },
     "staff.delivery.detail.kind.ingest": {
       "group": "staff",
@@ -2229,7 +2263,7 @@
     },
     "staff.edit.title": {
       "group": "staff",
-      "text": "Words on the Site",
+      "text": "Edit Text",
       "where": "Staff page, heading above the edit tools."
     },
     "staff.edit.how": {
@@ -2264,7 +2298,7 @@
     },
     "staff.edit.updateFailed": {
       "group": "staff",
-      "text": "The last update did not reach the site. Saved words are kept; Refresh Now tries again.",
+      "text": "The last update did not reach the site. Saved changes are saved; Refresh Now tries again.",
       "where": "Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now."
     },
     "staff.edit.refresh": {
@@ -2279,8 +2313,23 @@
     },
     "staff.edit.refreshed": {
       "group": "staff",
-      "text": "Refreshed. Every page shows the newest words and events.",
+      "text": "Refreshed. Every page shows the newest text and events.",
       "where": "Read by screen readers after Refresh Now worked."
+    },
+    "staff.edit.refreshedSearch": {
+      "group": "staff",
+      "text": "Refreshed. Search results haven't updated yet.",
+      "where": "Read by screen readers after Refresh Now, when the search index could not be rebuilt."
+    },
+    "staff.edit.stalePages": {
+      "group": "staff",
+      "text": "Some pages may still show the previous version.",
+      "where": "Staff page, after a save's done line, when the old pages could not be cleared."
+    },
+    "staff.edit.staleSearch": {
+      "group": "staff",
+      "text": "Search results haven't updated yet.",
+      "where": "Staff page, after a save's done line, when the search index could not be rebuilt."
     },
     "staff.edit.refreshSoon": {
       "group": "staff",
@@ -2429,7 +2478,7 @@
     },
     "staff.pages.title": {
       "group": "staff",
-      "text": "Pages on the Site",
+      "text": "Pages",
       "where": "Staff page, heading above the page tools."
     },
     "staff.pages.how": {
@@ -3109,7 +3158,7 @@
     },
     "staff.events.title": {
       "group": "staff",
-      "text": "Hub Events",
+      "text": "Events",
       "where": "Heading of the Hub Events part of the staff page, for someone who may publish: each Student Mental Health Hub event's own page."
     },
     "staff.events.how": {
@@ -3507,6 +3556,21 @@
       "text": "Someone saved an event since you opened this one, so the events above are as they now stand. What you typed is still here; Save Event again to save it over them.",
       "where": "Under an open event, when someone else saved an event after this page was opened."
     },
+    "staff.events.conflictMine": {
+      "group": "staff",
+      "text": "Someone saved this event since you opened it. The newer version is shown under your draft. What you typed is still here: use the newer version instead, or press Save Event again to save your draft over it.",
+      "where": "Under an open event, when the event that changed is the one being edited."
+    },
+    "staff.events.conflictNewer": {
+      "group": "staff",
+      "text": "The event as it now stands",
+      "where": "Staff page, Events, the heading over the newer version shown beside a draft after a conflict."
+    },
+    "staff.events.conflictUseNewer": {
+      "group": "staff",
+      "text": "Use the newer version instead",
+      "where": "Staff page, Events, the button that replaces a draft with the newer version after a conflict."
+    },
     "staff.events.error.title": {
       "group": "staff",
       "text": "The title takes up to {{max}} characters, with no markup or web address, and cannot be left empty.",
@@ -3546,6 +3610,146 @@
       "group": "staff",
       "text": "Choose a picture from the list, or No Picture.",
       "where": "Under an open event when a highlight point's picture is refused."
+    },
+    "staff.ribbons.title": {
+      "group": "staff",
+      "text": "Ribbons",
+      "where": "Heading of the Ribbons part of the staff page, for someone who may publish: the ribbon gallery's whole set."
+    },
+    "staff.ribbons.how": {
+      "group": "staff",
+      "text": "Every ribbon in the Explore Ribbon Meanings gallery, in the order the cards are drawn. A ribbon's artwork is drawn from its colour, so the colour is the choice; there is no picture to pick. Saving the set publishes it, as saving an event does.",
+      "where": "On the staff page's Ribbons part: what the set is, and what saving it does."
+    },
+    "staff.ribbons.save": {
+      "group": "staff",
+      "text": "Save Ribbons",
+      "where": "On the staff page's Ribbons part: button that saves the whole set."
+    },
+    "staff.ribbons.done": {
+      "group": "staff",
+      "text": "The ribbons are saved.",
+      "where": "On the staff page's Ribbons part: what is said when the set is saved."
+    },
+    "staff.ribbons.add": {
+      "group": "staff",
+      "text": "Add a Ribbon",
+      "where": "On the staff page's Ribbons part: button that adds a ribbon to the set."
+    },
+    "staff.ribbons.remove": {
+      "group": "staff",
+      "text": "Take Away",
+      "where": "On the staff page's Ribbons part: button on a ribbon that takes it out of the set."
+    },
+    "staff.ribbons.up": {
+      "group": "staff",
+      "text": "Move up",
+      "where": "On the staff page's Ribbons part: button on a ribbon that draws it before the one above it."
+    },
+    "staff.ribbons.down": {
+      "group": "staff",
+      "text": "Move down",
+      "where": "On the staff page's Ribbons part: button on a ribbon that draws it after the one below it."
+    },
+    "staff.ribbons.conflict": {
+      "group": "staff",
+      "text": "The ribbons were saved somewhere else since this page was opened. The set as it stands now is filled in below; look it over, then save again to replace it.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused because the set changed elsewhere."
+    },
+    "staff.ribbons.field.name": {
+      "group": "staff",
+      "text": "Name",
+      "where": "On the staff page's Ribbons part: the ribbon's name, as its card shows it."
+    },
+    "staff.ribbons.field.tone": {
+      "group": "staff",
+      "text": "Artwork Colour",
+      "where": "On the staff page's Ribbons part: the colour the ribbon's artwork is drawn in."
+    },
+    "staff.ribbons.field.local": {
+      "group": "staff",
+      "text": "Colors of Support Meaning",
+      "where": "On the staff page's Ribbons part: what the ribbon means in Colors of Support, on its line on the page."
+    },
+    "staff.ribbons.field.causes": {
+      "group": "staff",
+      "text": "Causes",
+      "where": "On the staff page's Ribbons part: the causes the ribbon's card lists."
+    },
+    "staff.ribbons.help.causes": {
+      "group": "staff",
+      "text": "One cause per line.",
+      "where": "On the staff page's Ribbons part: help under the causes box: how the lines are read."
+    },
+    "staff.ribbons.field.note": {
+      "group": "staff",
+      "text": "Note (if any)",
+      "where": "On the staff page's Ribbons part: a note the ribbon's card shows under its causes."
+    },
+    "staff.ribbons.field.references": {
+      "group": "staff",
+      "text": "Sources",
+      "where": "On the staff page's Ribbons part: the sources the ribbon's meaning rests on. A coloured ribbon needs at least one."
+    },
+    "staff.ribbons.help.references": {
+      "group": "staff",
+      "text": "Each source is the name a visitor reads and the address it leads to.",
+      "where": "On the staff page's Ribbons part: help under the sources: what each pair of boxes holds."
+    },
+    "staff.ribbons.references.label": {
+      "group": "staff",
+      "text": "Source Name",
+      "where": "On the staff page's Ribbons part: one source's name, as its card shows it."
+    },
+    "staff.ribbons.references.href": {
+      "group": "staff",
+      "text": "Source Address",
+      "where": "On the staff page's Ribbons part: the address one source's name leads to."
+    },
+    "staff.ribbons.references.add": {
+      "group": "staff",
+      "text": "Add a Source",
+      "where": "On the staff page's Ribbons part: the button that adds a pair of boxes for another source."
+    },
+    "staff.ribbons.references.remove": {
+      "group": "staff",
+      "text": "Remove Source",
+      "where": "On the staff page's Ribbons part: the button that takes one source away."
+    },
+    "staff.ribbons.tone.plain": {
+      "group": "staff",
+      "text": "No ribbon — a plain line of text",
+      "where": "On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone."
+    },
+    "staff.ribbons.error.title": {
+      "group": "staff",
+      "text": "Every ribbon needs a name, of at most 60 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name."
+    },
+    "staff.ribbons.error.local": {
+      "group": "staff",
+      "text": "A Colors of Support meaning may be at most 300 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long."
+    },
+    "staff.ribbons.error.causes": {
+      "group": "staff",
+      "text": "Every ribbon with artwork needs at least one cause, each of at most 500 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's causes."
+    },
+    "staff.ribbons.error.note": {
+      "group": "staff",
+      "text": "A note may be at most 600 characters.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a note that is too long."
+    },
+    "staff.ribbons.error.tone": {
+      "group": "staff",
+      "text": "Each colour may appear only once, and must be a colour the artwork can be drawn in.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's colour."
+    },
+    "staff.ribbons.error.field": {
+      "group": "staff",
+      "text": "The set could not be saved as it stands. Check each ribbon's words and try again.",
+      "where": "On the staff page's Ribbons part: what is shown when a save is refused for a reason with no plainer words."
     },
     "staff.sections.open": {
       "group": "staff",
@@ -3879,7 +4083,7 @@
     },
     "staff.versions.title": {
       "group": "staff",
-      "text": "Earlier Versions of the Site",
+      "text": "Version History",
       "where": "Staff page, heading of the published versions."
     },
     "staff.versions.how": {
@@ -3894,7 +4098,7 @@
     },
     "staff.versions.failed": {
       "group": "staff",
-      "text": "The earlier versions could not be read. Try again later.",
+      "text": "Version History could not be read. Try again later.",
       "where": "Staff page, when the versions cannot be read."
     },
     "staff.versions.words.one": {
@@ -3949,7 +4153,7 @@
     },
     "staff.callers.title": {
       "group": "staff",
-      "text": "Who Is Calling",
+      "text": "Service Activity",
       "where": "Staff page, heading of the caller list."
     },
     "staff.callers.how": {
@@ -3989,7 +4193,7 @@
     },
     "staff.overview.tool.callers": {
       "group": "staff",
-      "text": "Who has been calling the site's timers and service doors.",
+      "text": "Which timers and services have been calling the site.",
       "where": "Staff page, the Overview: the Who Is Calling card."
     },
     "edit.button": {
@@ -4022,10 +4226,35 @@
       "text": "Change These Words",
       "where": "Heading of the edit box."
     },
+    "edit.dialog.photoTitle": {
+      "group": "staff",
+      "text": "Photo",
+      "where": "Heading of the edit box when the field is a photo."
+    },
     "edit.dialog.label": {
       "group": "staff",
       "text": "Words",
       "where": "Label above the box you type in."
+    },
+    "edit.dialog.section": {
+      "group": "staff",
+      "text": "Section settings",
+      "where": "Edit box: the settings view's title, and the row that opens it."
+    },
+    "edit.now": {
+      "group": "staff",
+      "text": "Now:",
+      "where": "Edit box, earlier versions: the line naming the words the site says today. Edit box, photo picker: the line naming the photo in place now."
+    },
+    "edit.dialog.done": {
+      "group": "staff",
+      "text": "Done",
+      "where": "Edit box, the button that closes a view of the box and saves what the box holds."
+    },
+    "edit.dialog.more": {
+      "group": "staff",
+      "text": "More options",
+      "where": "Edit box, the fold holding the original words, the section settings and earlier versions."
     },
     "edit.save": {
       "group": "staff",
@@ -4132,6 +4361,21 @@
       "text": "Saved. Visitors see it now.",
       "where": "After saving, when the page already shows the change."
     },
+    "edit.savedStale": {
+      "group": "staff",
+      "text": "Saved. Some pages may still show the previous version.",
+      "where": "Edit bar, after a save whose old pages could not be cleared."
+    },
+    "edit.savedSearch": {
+      "group": "staff",
+      "text": "Saved. Search results haven't updated yet.",
+      "where": "Edit bar, after a save whose search index could not be rebuilt."
+    },
+    "edit.refreshSearch": {
+      "group": "staff",
+      "text": "Refreshed. Search results haven't updated yet.",
+      "where": "Read aloud after Refresh Now in the edit bar, when the search index could not be rebuilt."
+    },
     "edit.savedWaiting": {
       "group": "staff",
       "text": "Saved, but not on the site yet.",
@@ -4172,6 +4416,11 @@
       "text": "Saved, but not on the site yet.",
       "where": "Edit box, when the words have a change waiting."
     },
+    "edit.unsaved": {
+      "group": "staff",
+      "text": "Unsaved changes.",
+      "where": "Edit box, under the words while what is typed differs from what is saved."
+    },
     "edit.conflict": {
       "group": "staff",
       "text": "Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it.",
@@ -4184,8 +4433,38 @@
     },
     "edit.savedFailed": {
       "group": "staff",
-      "text": "The last update did not reach the site. Saved words are kept; Refresh Now tries again.",
+      "text": "The last update did not reach the site. Saved words are saved; Refresh Now tries again.",
       "where": "Edit bar, after a save whose publish failed; the same words the staff page uses for this state."
+    },
+    "edit.refreshPartial": {
+      "group": "staff",
+      "text": "The refresh did not finish: {{parts}}. Saved words are saved; Refresh Now tries again.",
+      "where": "Edit bar, after Refresh Now when part of the refresh failed; the parts that failed are named from the edit.refreshPart words."
+    },
+    "edit.refreshPart.publish": {
+      "group": "staff",
+      "text": "publishing",
+      "where": "Edit bar, naming the part of a refresh that failed: putting the saved words on the site."
+    },
+    "edit.refreshPart.purge": {
+      "group": "staff",
+      "text": "clearing old pages",
+      "where": "Edit bar, naming the part of a refresh that failed: clearing the old copies of pages."
+    },
+    "edit.refreshPart.searchIndex": {
+      "group": "staff",
+      "text": "rebuilding search",
+      "where": "Edit bar, naming the part of a refresh that failed: rebuilding the search index."
+    },
+    "edit.refreshPart.shared": {
+      "group": "staff",
+      "text": "shared content",
+      "where": "Edit bar, naming the part of a refresh that failed: the shared content refresh."
+    },
+    "edit.refreshPart.note": {
+      "group": "staff",
+      "text": "the refresh note",
+      "where": "Edit bar, naming the part of a refresh that failed: writing the note that records the refresh."
     },
     "edit.savedReload": {
       "group": "staff",
@@ -4211,6 +4490,16 @@
       "group": "staff",
       "text": "Choose a Photo",
       "where": "Edit box, button that opens the photo library for a photo value."
+    },
+    "edit.photo.replace": {
+      "group": "staff",
+      "text": "Replace photo",
+      "where": "Photo edit box, button that opens the photo library to trade the photo in place for another."
+    },
+    "edit.photo.now": {
+      "group": "staff",
+      "text": "Now",
+      "where": "Edit box, photo picker: the tag on the photo in place now."
     },
     "edit.error.empty": {
       "group": "staff",
@@ -4317,6 +4606,11 @@
       "text": "On:",
       "where": "Note box, before the words the note is pinned to."
     },
+    "edit.notes.conflict": {
+      "group": "staff",
+      "text": "This note changed while you were writing. The box now shows its current words — read them before you save again.",
+      "where": "Note box, when a save is refused because the notes changed elsewhere: the box is refilled with the note as it now stands, so the next save starts from the words on screen."
+    },
     "edit.notes.done": {
       "group": "staff",
       "text": "Done",
@@ -4326,6 +4620,11 @@
       "group": "staff",
       "text": "Remove",
       "where": "Note box, the button that takes the note off the list."
+    },
+    "edit.notes.resolve": {
+      "group": "staff",
+      "text": "Mark cleared",
+      "where": "Note box, the button that marks the note cleared once the fix it asked for has been made."
     },
     "edit.notes.clearAll": {
       "group": "staff",
@@ -4340,7 +4639,7 @@
     "edit.notes.cleared": {
       "group": "staff",
       "text": "{{n}} cleared",
-      "where": "Edit bar and the notes list: notes whose pinned words have changed, counted until the list is opened or the notes are copied."
+      "where": "Edit bar and the notes list: notes an editor has marked cleared, and notes whose pinned item is no longer on its page, counted until the list is opened or the notes are copied."
     },
     "edit.notes.notOnPage": {
       "group": "staff",
@@ -4364,7 +4663,7 @@
     },
     "edit.notes.copyIntro": {
       "group": "staff",
-      "text": "Fix each note at the location given, then the note clears itself.",
+      "text": "Fix each note at the location given, then mark it cleared in the editor. A note whose item is no longer on its page clears itself.",
       "where": "Third line of the copied notes."
     },
     "edit.notes.pageLine": {
@@ -4481,6 +4780,11 @@
       "group": "staff",
       "text": "Unable to save right now. Try again.",
       "where": "Edit box, when saving fails."
+    },
+    "edit.error.reference": {
+      "group": "staff",
+      "text": "Reference {{ref}}.",
+      "where": "Note box, shown with a save failure so the person can quote the reference."
     },
     "edit.error.signedOut": {
       "group": "staff",
@@ -5462,6 +5766,11 @@
       "text": "This list may be out of date. We couldn’t confirm the current listings.",
       "where": "On the Campus Events Explorer: beside the Last updated line when the listings could not be confirmed as current."
     },
+    "explore.events.partial": {
+      "group": "explore",
+      "text": "This list is incomplete. One of its sources could not be read, so some events are missing.",
+      "where": "On the Campus Events Explorer: beside the Last updated line when only some of the event sources could be read."
+    },
     "explore.events.noneTonight.title": {
       "group": "explore",
       "text": "Nothing on tonight",
@@ -5845,6 +6154,11 @@
       "text": "Closes:",
       "where": "Editable form settings and intake window information."
     },
+    "form.window.closedAt": {
+      "group": "forms",
+      "text": "Closed:",
+      "where": "The form page's intake window line, when the closing time has passed and the form is shown closed."
+    },
     "form.window.deadline": {
       "group": "forms",
       "text": "Deadline:",
@@ -5925,10 +6239,20 @@
       "text": "Form settings saved.",
       "where": "Editable form settings and intake window information."
     },
+    "staff.formSettings.drawStale": {
+      "group": "staff",
+      "text": "The page may still show the previous settings.",
+      "where": "Staff page, after the form settings saved line, when the form's page could not be drawn again."
+    },
     "staff.formSettings.conflict": {
       "group": "staff",
       "text": "Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving.",
       "where": "Editable form settings and intake window information."
+    },
+    "staff.formSettings.conflictWordsSaved": {
+      "group": "staff",
+      "text": "Your wording changes were saved. Someone changed the other settings first, so those were not saved. Reload Current Settings to review their changes before saving again.",
+      "where": "Staff page, Form Settings, when a conflict is found only after the save's wording changes have already been saved."
     },
     "staff.formSettings.error.date": {
       "group": "staff",
@@ -6087,23 +6411,73 @@
     },
     "staff.nav.overview": {
       "group": "staff",
-      "text": "Overview",
+      "text": "Dashboard",
       "where": "Staff page, signed in: the first menu item, and the landing view's heading."
     },
-    "staff.nav.scrollBack": {
+    "staff.nav.group.overview": {
       "group": "staff",
-      "text": "Scroll the menu back",
-      "where": "Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back."
+      "text": "Overview",
+      "where": "Staff page, heading over the Dashboard item in the workspace sidebar."
     },
-    "staff.nav.scrollForward": {
+    "staff.nav.group.website": {
       "group": "staff",
-      "text": "Scroll the menu forward",
-      "where": "Staff page, signed in: the button at the right end of the menu of views, read aloud by screen readers; it stands there only while more of the menu is off its right edge."
+      "text": "Website",
+      "where": "Staff page, heading over the website tools in the workspace sidebar."
     },
-    "staff.overview.how": {
+    "staff.nav.group.programs": {
       "group": "staff",
-      "text": "What needs attention on the site, and the tool for each job.",
-      "where": "Staff page, the Overview: the line under the heading."
+      "text": "Programs",
+      "where": "Staff page, heading over the program tools in the workspace sidebar."
+    },
+    "staff.nav.group.admin": {
+      "group": "staff",
+      "text": "Administration",
+      "where": "Staff page, heading over the administration tools in the workspace sidebar."
+    },
+    "staff.nav.menu": {
+      "group": "staff",
+      "text": "Workspace menu",
+      "where": "Staff page, the button that opens the workspace sidebar menu on a narrow screen."
+    },
+    "staff.overview.actions.title": {
+      "group": "staff",
+      "text": "Frequent actions",
+      "where": "Staff page, heading over the dashboard's frequent action links."
+    },
+    "staff.overview.action.pages": {
+      "group": "staff",
+      "text": "Edit a page",
+      "where": "Staff page, dashboard frequent action: opens Pages."
+    },
+    "staff.overview.action.events": {
+      "group": "staff",
+      "text": "Update the calendar",
+      "where": "Staff page, dashboard frequent action: opens Events."
+    },
+    "staff.overview.action.forms": {
+      "group": "staff",
+      "text": "Manage website forms",
+      "where": "Staff page, dashboard frequent action: opens Forms."
+    },
+    "staff.overview.action.programs": {
+      "group": "staff",
+      "text": "Review program availability",
+      "where": "Staff page, dashboard frequent action: opens Program Requests."
+    },
+    "staff.overview.action.rooms": {
+      "group": "staff",
+      "text": "Manage rooms and locations",
+      "where": "Staff page, dashboard frequent action: opens Rooms."
+    },
+    "staff.overview.action.versions": {
+      "group": "staff",
+      "text": "Review recent changes",
+      "where": "Staff page, dashboard frequent action: opens Version History."
+    },
+    "staff.overview.attention.title": {
+      "group": "staff",
+      "text": "Needs attention",
+      "where": "Staff page, heading over the dashboard's attention items."
     },
     "staff.overview.hidden.title": {
       "group": "staff",
@@ -6202,7 +6576,7 @@
     },
     "staff.overview.tool.words": {
       "group": "staff",
-      "text": "Saved word changes, when the site last updated, and the edits file.",
+      "text": "Saved text changes, when the site last updated, and the edits file.",
       "where": "Staff page, the Overview: the Words on the Site card."
     },
     "staff.overview.tool.pages": {
@@ -6217,13 +6591,23 @@
     },
     "staff.overview.tool.events": {
       "group": "staff",
-      "text": "Hub Events — each event’s own page: its words, photos, people and programme.",
+      "text": "Events — each event’s own page: its words, photos, people and programme.",
       "where": "Staff page, the Overview: the Hub Events card."
     },
     "staff.overview.tool.versions": {
       "group": "staff",
       "text": "The versions the site has published, and bringing one back.",
       "where": "Staff page, the Overview: the Earlier Versions card."
+    },
+    "staff.overview.tool.ribbons": {
+      "group": "staff",
+      "text": "The ribbon gallery’s set: each ribbon’s colour, meaning, causes and sources.",
+      "where": "Staff page, the Overview: the Ribbons card."
+    },
+    "staff.overview.tool.programs": {
+      "group": "staff",
+      "text": "The programs that take requests, and the switches that turn each one off.",
+      "where": "Staff page, the Overview: the Program Requests card."
     },
     "staff.overview.tool.settings": {
       "group": "staff",
@@ -6760,6 +7144,11 @@
       "text": "Copies that already left this site: {{refs}}",
       "where": "Staff page, Records Requests, the references of the copies a person must delete elsewhere."
     },
+    "staff.rights.unknownLine": {
+      "group": "staff",
+      "text": "Copies that may have left this site — check these outside the site: {{refs}}",
+      "where": "Staff page, Records Requests, the references of the copies whose delivery was attempted but never confirmed, so a director checks them outside the site."
+    },
     "staff.rights.customLabel": {
       "group": "staff",
       "text": "Your words for the notice (optional)",
@@ -6804,6 +7193,116 @@
       "group": "staff",
       "text": "Done",
       "where": "Staff page, Records Requests, a finished request."
+    },
+    "guide.onThisPage": {
+      "group": "guide",
+      "text": "On this page",
+      "where": "Guide page, the label read by screen readers for the jump list under the introduction."
+    },
+    "guide.row.central": {
+      "group": "guide",
+      "text": "Central",
+      "where": "Guide page, schedule rows: after a row's time, naming the time zone the time is given in."
+    },
+    "guide.break.resume": {
+      "group": "guide",
+      "text": "Peer support groups are on break. Groups resume {{date}}.",
+      "where": "Guide page, schedule section: shown while peer support groups are on a break with a known restart day."
+    },
+    "guide.break.pending": {
+      "group": "guide",
+      "text": "Groups are on break. We’ll post dates here when the next schedule is ready.",
+      "where": "Guide page, schedule section: shown while groups are on a break with no restart day yet."
+    },
+    "guide.schedule.unavailable": {
+      "group": "guide",
+      "text": "We couldn’t load the schedule. Check the program page before you travel.",
+      "where": "Guide page, schedule section: shown when the schedule state cannot be read."
+    },
+    "guide.schedule.peerHeading": {
+      "group": "guide",
+      "text": "Peer Support Groups",
+      "where": "Guide page, schedule section: the heading over the peer support group rows."
+    },
+    "guide.schedule.eventsHeading": {
+      "group": "guide",
+      "text": "Events and workshops",
+      "where": "Guide page, schedule section: the heading over the event and workshop rows."
+    },
+    "guide.schedule.trainingHeading": {
+      "group": "guide",
+      "text": "Public training",
+      "where": "Guide page, schedule section: the heading over the public training rows."
+    },
+    "guide.schedule.peerEmpty": {
+      "group": "guide",
+      "text": "No upcoming peer support groups are listed.",
+      "where": "Guide page, schedule section: shown when no peer support group is coming up."
+    },
+    "guide.schedule.eventsEmpty": {
+      "group": "guide",
+      "text": "No upcoming public events are listed.",
+      "where": "Guide page, schedule section: shown when no public event is coming up."
+    },
+    "guide.schedule.trainingEmpty": {
+      "group": "guide",
+      "text": "No public training sessions are listed. You can request training for your group.",
+      "where": "Guide page, schedule section: shown when no public training session is coming up."
+    },
+    "guide.apps.unavailable": {
+      "group": "guide",
+      "text": "We couldn’t check applications. Email hiring@badgersupports.org before applying.",
+      "where": "Guide page, leadership section: shown when a form's state cannot be read."
+    },
+    "guide.apps.volunteerHeading": {
+      "group": "guide",
+      "text": "Volunteer applications",
+      "where": "Guide page, leadership section: the heading over the volunteer application status."
+    },
+    "guide.apps.staffHeading": {
+      "group": "guide",
+      "text": "Student staff applications",
+      "where": "Guide page, leadership section: the heading over the student staff application status."
+    },
+    "guide.apps.volunteerOpen": {
+      "group": "guide",
+      "text": "Volunteer applications are open",
+      "where": "Guide page, leadership section: the start of the volunteer status sentence while the form is open."
+    },
+    "guide.apps.volunteerClosed": {
+      "group": "guide",
+      "text": "Volunteer applications are closed.",
+      "where": "Guide page, leadership section: the volunteer status sentence while the form is closed."
+    },
+    "guide.apps.volunteerApply": {
+      "group": "guide",
+      "text": "Apply to volunteer",
+      "where": "Guide page, leadership section: the link to the volunteer application form, shown while it is open."
+    },
+    "guide.apps.staffOpen": {
+      "group": "guide",
+      "text": "Staff applications are open",
+      "where": "Guide page, leadership section: the start of the student staff status sentence while the form is open."
+    },
+    "guide.apps.staffClosed": {
+      "group": "guide",
+      "text": "Staff applications are closed.",
+      "where": "Guide page, leadership section: the student staff status sentence while the form is closed."
+    },
+    "guide.apps.staffApply": {
+      "group": "guide",
+      "text": "Apply for a staff position",
+      "where": "Guide page, leadership section: the link to the student staff application form, shown while it is open."
+    },
+    "guide.apps.openThrough": {
+      "group": "guide",
+      "text": "{{open}} through {{deadline}} Central.",
+      "where": "Guide page, leadership section: an open application's status sentence when the form has a closing date."
+    },
+    "guide.apps.openPlain": {
+      "group": "guide",
+      "text": "{{open}}.",
+      "where": "Guide page, leadership section: an open application's status sentence when the form has no closing date."
     }
   }
 }

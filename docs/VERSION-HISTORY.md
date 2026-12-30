@@ -10,9 +10,137 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Hiring forms can retain a recommendation across the hiring cycle; that retention depends on the paired Connect receiver, and it has no verified Public release.
 
+- Event lists now show whether an event needs registration and whether it has been cancelled.
+
+- Staff pages gained a sidebar workspace with a dashboard: grouped navigation that returns when the window widens, plainer labels, and a line that names unsaved changes before you leave.
+
+- Site search now finds the words inside the site's legal documents — a legal page's own document text, not only its title and description. The words indexed are the document as published, or the stored copy the page shows until then.
+
+- A “For AI Agents” guide page explains the organisation, its programmes and its safety limits to visiting AI tools, in words held in the site's text store like every other page's.
+
 ### Changed
 
+- The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
+
 - The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
+
+- Pages share one 1160-pixel container system, one spacing scale and a neutral palette in place of cream, with a hairline frame where each page starts.
+
+- The footer carries the Badger Gather symbol beside the copyright line, and its columns shrink to the shared container at 320-pixel widths.
+
+- Headings, tap targets and current-page markers were corrected across the site: footer and section titles sit at the right heading level, small text links reach 44 pixels, the current section is marked on nested and form pages, and /join/ and /about/ land on their sections' landing pages.
+
+- Moving elements honour the site's reduce-motion setting: the hero, the carousel, the footer logo sequence and the SPILL logo all stop when it is on.
+
+- Small layout corrections landed together: the events window switch wraps at phone widths, the recent photo tile keeps its title beside its date, the bus-routes address field can shrink within its row, the history timeline's final segment reaches its heading, and quiet call-to-action actions stay as pills.
+
+- Each housing-hub and referral-card photo now sits in one place on its page, and resource fallbacks keep their freshness information.
+
+- The staff note editor's white surface now stretches to the page's normal container width; the word editor keeps its narrower width.
+
+- The accessibility barrier-report process now states the published response aims apart from the team's internal targets, and defines the escalation route the statements offer a reporter whose concern is not resolved.
+
+- The privacy policy corrects who reads form answers: a director who signs in to this site sees only counts and receipts for a form, never the answers themselves; answers are read only in Connect, where access follows Connect's permissions.
+
+- The privacy policy states that analytics on this site are Google Analytics only.
+
+- Service callers that can wake the site's database now share one hourly ceiling on episode starts across all callers, so staggered callers cannot keep the database awake between them; work inside an open episode is unaffected.
+
+- A mood check-in's tap token expires seven days after it is first claimed; an older link stops working instead of staying valid indefinitely.
+
+- An uploaded file nobody claims is deleted after seven days, and the site's copy of a delivered file's bytes is cleared thirty days after Connect confirms delivery; the file's name, size and digest stay on the record.
+
+- Development and build dependencies were updated, including the local database engine (PGlite 0.6, on PostgreSQL 19), the browser test tools and the Netlify libraries; a local database directory written by the older engine must be recreated, as the README describes.
+
+- The release checks report more truly: the staff sweep counts every route declaration shape and refuses one it cannot parse, migration waivers stay on their own line, and the register, row and accessibility scans name what they actually found.
+
+### Fixed
+
+- Campus events match every day an event spans, the calendar heading names the month on display, links from the events feed are used only when they are web addresses, and a failed events read replaces the empty state instead of leaving it blank.
+
+- Downloaded calendar files keep Chicago wall-clock times with a timezone block, and recurring events leave out skipped dates and breaks.
+
+- The mood check-in resets its pressed state after a failed send, and a retry after a lost response counts only once.
+
+- The editor's photo dialog is restored, and section settings and earlier versions each open in their own minimal view.
+
+- The photo library picker no longer shows two Done buttons: while the picker stands, the edit box's own action row is shelved, so the picker's Done is the only one showing, and closing the picker brings the row back.
+
+- The local development rig now always uses a local Connect rig's own demo keys rather than credentials inherited from the caller's environment, and an oversized request body sent to the rig is refused without breaking the connection the refusal is sent on.
+
+- Form drafts end seven days after they are first saved: editing a draft does not extend it, an expired draft is not restored, and clearing saved answers or sending the form removes the draft.
+
+- An accepted submission keeps the exact form definition it was checked against; sending the same answers again after the form has closed returns the original acceptance instead of a refusal; and a staff wording save is built on the shipped form, not an archived one.
+
+- Forms hold up better mid-send: fields lock while a send is in flight, a failed send resets cleanly, a filled alternative-submission answer satisfies the resume requirement, and staff are told which parts of a save failed to publish.
+
+- Staff editing reports its failures honestly: a refresh names every partial failure, a failed search refresh or purge is reported as a failed save, an existing-note conflict is shown as a conflict, and a restore refuses a revision that publication never committed.
+
+- Bus times use a daylight-saving-correct service day with its overnight tail; quoted GTFS fields parse correctly; boarding restrictions stay on stop visits; and a stale live status is shown as stale.
+
+- Delivery and housekeeping run quieter: held rows no longer wake the outbox schedule, staff sign-in asks are sent again, a backup reconcile keeps the first attempt's references, the scheduled pass has one overall deadline, a staff retry runs backups without Connect, the caller log keeps the newest row on merge, and a kept roster copy renews its timestamp instead of going stale.
+
+- A kept legal copy counts as fresh for five minutes, with a one-minute retry when nothing was stored.
+
+- Team photos and photo rights are safer: a removal marker survives failed and concurrent cache fills and fails closed when unreadable, a withdrawn person's photo is purged from the live team fallback, a correction request is locked inside the swap transaction, and queued copies and claimed mail sends are reconciled.
+
+- The public events feed drops event types that are never public before anything is classified from it, so an internal type cannot reach a public page through the feed.
+
+- The SPILL block's note fold always carries its label, and the label now lives in the text registry like every other word on the page.
+
+- Staff delivery tools show a recommendation letter's stored cycle link, and the Ribbons gallery has one staff-page setting for the whole set, including a fix for saving without changes.
+
+- Rights requests are matched to the person form by form, a filed reference can be recovered instead of reading as expired, a deletion re-checks ownership on each form at the moment it runs, and a finished deletion clears its own tracking records.
+
+- Form drafts belong to the browser instance that made them, a failed file drop warns instead of going quiet, claiming a delivery counts the delivery as started, and a late settings conflict says the words were saved while its tags are cleared.
+
+- Staff editing keeps in-flight typing through a refresh, a note is cleared only by an editor or when its item is gone, and an events save that meets a newer copy adopts it under the conflict rule instead of overwriting it.
+
+- Bus Routes reads vehicles and alerts under the shared deadline, a superseded read no longer overwrites the newer answer, and alert periods and the GTFS service-day origin are figured on Chicago time.
+
+- The Safety Exit stays live over the email popup, calendar months and workshop dates are figured on Chicago time, and a link written into a text era is spliced in once, where it was written.
+
+- A withdrawn photo's marker is never read as no marker, the served search index is judged against the current roster, a kept copy replaces the read entry instead of shadowing it, and the Resources Filters control shares the search row again.
+
+- A search box embedded on another page — the 404 page's — no longer takes focus or scrolls the page on arrival; the Search page's own box still takes focus, as before.
+
+- A rights request from a browser the site does not recognise now costs one database statement, then none while nothing changes.
+
+- A visitor who confirms a correction to their email address is no longer told it changed when it did not: a correction blocked by work already in progress leaves the confirmation link usable and unspent, and the request is not treated as though the visitor had confirmed.
+
+- The form definition kept for an accepted submission is the definition as published, not the copy reshaped while the answer was being sent, so deliveries and backups label the answers against the form as it shipped.
+
+- When both programmes behind the workshop-request form are switched off, the form closes instead of standing open with nothing to choose, and a link to a switched-off programme's page no longer sends visitors to the old site.
+
+- The staff console's Ribbons editor is listed in the sidebar and the overview again, and a new ribbon can be saved with the sources its own rule requires.
+
+- An event the staff have hidden can no longer become public again when its saved record stops passing the site's checks: the record that stands in for it keeps the hidden flag. An event's address and page id are also reserved, so a new page cannot be given either.
+
+- Completing a privacy erasure now clears the requester's address and details from the cancelled access copy's own record and from the request's held mail, instead of leaving them in storage after the erasure reported done.
+
+- A withdrawn team photo can no longer reappear while the photo cache is fresh, and an older removal can no longer replace a newer one.
+
+- Dark-mode contrast corrections landed together: the call-to-action, event and directory headings keep their deep ground, current-page links keep a readable hover, workshop focus rings sit on the ground they were drawn for, and the edit dialog's close buttons are readable in both modes.
+
+- A ribbon draft survives a change to the ribbons underneath it instead of being discarded, and a note whose save met a conflict no longer lets the next save overwrite the newer words silently.
+
+- Corrections from the same review landed across the site: menu entries keep their build order and a hidden page leaves the menu even when it is linked with a fragment; form conditions accept the Other answer they allow, and an over-long answer is refused on every path; the bus-routes page clears stale departures and failure notes; the events list's no-script state no longer offers buttons only a script can work; the photo gallery keeps its list meaning while its strip scrolls; search results carry the same titles the pages show; and a corrupt transit feed file no longer breaks the routes build.
+
+- A test failure the project has already quarantined no longer rejects a contributor's pull request as though it were new.
+
+### Security
+
+- Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
+
+- Server reads are bounded: an undeclared body is bounded while it is read, a realtime field past the buffer end is rejected, and the database-awake guard refuses an unsettled breach.
+
+- A publication gate now examines the assembled site itself before a release: a file outside the named publish list, internal or development material, credential-shaped text, or a changed publish configuration each stop the release, and planted examples of each are refused in the gate's own tests.
+
+- Changing what visitors can reach — the site-wide support line and its switch, the menu, header and footer destinations, whether a page block shows, and the ribbons — now takes the publisher grant with its fresh sign-in check. Editing words, including a menu entry's name, still takes only the editor grant.
+
+- The staff screens that list and complete privacy requests now take the same fresh sign-in check as the site's other publisher screens, and the publish check asks the sign-in system about a revocation in time for the answer to matter: a publisher whose access was revoked shortly after signing in can no longer publish on the strength of the earlier check.
+
+- Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
 ## [1.0.0] — The next publish, declared 28 November 2026
 
@@ -281,7 +409,7 @@ Development period. Netlify recorded five production publications on November 5,
 
 - The browser now accepts resources offered in the report and update forms. Only the public resource ID and name are sent to the browser. The server still rejects unknown choices.
 
-Sources · [form-setup.test.mjs](../test/form-setup.test.mjs) · [pdf-delivery.test.mjs](../test/pdf-delivery.test.mjs) · [photo-loading.test.mjs](../test/photo-loading.test.mjs) · [PAGE-PURPOSE.md](PAGE-PURPOSE.md)
+Sources · [forms.test.mjs](../test/forms.test.mjs) · [pdf-delivery.test.mjs](../test/pdf-delivery.test.mjs) · [photo-loading.test.mjs](../test/photo-loading.test.mjs) · [PAGE-PURPOSE.md](PAGE-PURPOSE.md)
 
 ## 2026-11-03 — Development period — Events, visiting, workshops and team profiles
 

@@ -117,6 +117,9 @@ const ENDS_THROUGH_FINISH = ["shots.mjs", "a11y.mjs", "check.mjs", "editable.mjs
   /* The publish-streamlining commands (7 December 2026): the test step runner, its shard planner,
      and the publish triage each print a report and end through finish(). */
   "test-runner.mjs", "gate-shards.mjs", "known-failure-triage.mjs",
+  /* The standalone secrets scan prints its findings as a report and ends through finish(),
+     keeping its own exit verdict (2 unavailable/failed, 1 findings, 0 clean). */
+  "gitleaks.mjs",
   /* Q-1460 (DS-30): the known-failures report now ends through finish() too — its summary line is the
      verdict other gates read, and a bare process.exit() could drop it from a pipe. */
   "known-failures.mjs",

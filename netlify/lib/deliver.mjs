@@ -33,10 +33,11 @@ import crypto from "node:crypto";
 import { q, many, one, tx } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, deliverForm, call, DELIVERY_BUDGET_MS } from "./connect.mjs";
-import { noteGet, noteSet, spoilOutboxNote } from "./published.mjs";
+import { noteGet, noteGetEntry, noteSetEntry, spoilOutboxNote } from "./published.mjs";
 import { guardEpisode } from "./db-awake-guard.mjs";
 export { spoilOutboxNote };
 import { backupConfig, writeBackup } from "./backup.mjs";
+import { sweepDeliveredFileBytes } from "./files.mjs";
 import { processPendingRights, deliverRightsMail } from "./rights.mjs";
 import { answerColumns, answerWords, questionById, rankOrder, OTHER, QUESTION_TYPES } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
@@ -46,15 +47,19 @@ export const MAX_ATTEMPTS = 5;
 export const CLAIM_SECONDS = 120;
 let inflight = Promise.resolve();
 
-/* The definition a submission was checked against: the archived version it names (form_versions
-   keeps the versions a form has had, for exactly this read), or the shipped file when that is
-   the same version. The archive never decides the live form — currentForm (intake.mjs) reads
-   the shipped file alone. */
+/* The definition a submission was checked against: the shipped file when it is the version
+   named — form_versions archives the shipped definition of each version (intake.mjs), so
+   the two agree for a version the files still carry, and the file is the one source — or
+   the archived version when the shipped file has moved past it. The preference order is
+   the backup workbook's (backup.mjs, columnsFor: the shipped file first, then the archived
+   versions), so no reader of a form's versions can disagree with another about which
+   definition a version names. The archive never decides the live form — currentForm
+   (intake.mjs) reads the shipped file alone. */
 export async function definitionFor(key, version) {
-  const row = (await many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [key, version]))[0];
-  if (row) return row.definition;
   const shipped = serverContent().forms[key];
-  return shipped?.version === Number(version) ? shipped : null;
+  if (shipped?.version === Number(version)) return shipped;
+  const row = (await many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [key, version]))[0];
+  return row ? row.definition : null;
 }
 
 /* What Connect stores: every column the form can have, and each answer as the words the person
@@ -98,11 +103,18 @@ export function ingestPayload(sub, def) {
 /* Take up to `limit` due rows of one kind for this worker: one statement, skipping rows another worker holds
    (FOR UPDATE SKIP LOCKED) or claimed in the last CLAIM_SECONDS. force takes failed rows before their wait is
    over, and stuck rows at all (Try again is a person deciding to try once more); forms limits it to those
-   form keys. Returns the rows with their submissions. */
+   form keys. Returns the rows with their submissions.
+   The claim itself counts the attempt (attempts = attempts + 1): a delivery is started the
+   moment a worker takes the row, not when its outcome is recorded, so a worker that stops
+   mid-send leaves a row whose attempts say a copy may have left — a rights deletion reads
+   exactly that as an unknown outcome. failed() therefore keeps the count its claim made,
+   and sent() clears it: attempts counts the starts since the last recorded outcome. A row
+   a run claimed but never started (its budget ran out first) is released at the end of
+   the run with its count put back, so only a start that was never resolved stays counted. */
 async function claim(kind, { limit, force = false, forms = null }) {
   const token = crypto.randomBytes(12).toString("base64url");
   const ids = await many(
-    `UPDATE outbox SET claim_until = now() + ($5::int * interval '1 second'), claim_token = $4
+    `UPDATE outbox SET claim_until = now() + ($5::int * interval '1 second'), claim_token = $4, attempts = attempts + 1
       WHERE id IN (
         SELECT o.id FROM outbox o JOIN submissions s ON s.id = o.submission_id
          WHERE o.kind = $1 AND (o.state IN ('pending', 'failed') OR ($2::boolean AND o.state = 'stuck')) AND ($2::boolean OR o.next_at <= now())
@@ -121,7 +133,7 @@ async function claim(kind, { limit, force = false, forms = null }) {
 /* A row done, or failed and waiting longer; only while this worker still holds it. */
 async function sent(row, token, detail, files = []) {
   return tx(async t => {
-    const held = await t.one("UPDATE outbox SET state = 'sent', sent_at = now(), last_error = NULL, claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2 RETURNING id", [row.outbox_id, token]);
+    const held = await t.one("UPDATE outbox SET state = 'sent', sent_at = now(), attempts = 0, last_error = NULL, claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2 RETURNING id", [row.outbox_id, token]);
     if (!held) return false;
     if (files.length) await t.query("UPDATE uploads SET delivered_at = coalesce(delivered_at, now()) WHERE submission_id = $1 AND file_id = ANY($2::text[])", [row.id, files]);
     await t.query("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'system', 'delivered', $2::jsonb)", [row.id, JSON.stringify(detail)]);
@@ -129,17 +141,19 @@ async function sent(row, token, detail, files = []) {
   });
 }
 /* A row failed: it waits longer and tries again — unless this failure reaches MAX_ATTEMPTS, when the
-   row parks in 'stuck' in the same statement that counts the attempt, and only a forced run claims
-   it again. The last error is kept either way, so the staff page can say why it stopped. */
+   row parks in 'stuck', and only a forced run claims it again. The attempt was already counted by
+   the claim that started it (claim, above), so this statement keeps the count and reads the
+   ceiling and the wait off it. The last error is kept either way, so the staff page can say why
+   it stopped. */
 async function failed(row, token, e) {
-  const wait = Math.min(2 ** (row.attempts + 1), MAX_WAIT_MINUTES);
-  await q(`UPDATE outbox SET state = CASE WHEN attempts + 1 >= $5 THEN 'stuck' ELSE 'failed' END, attempts = attempts + 1, last_error = $3, claim_until = NULL, claim_token = NULL,
+  const wait = Math.min(2 ** row.attempts, MAX_WAIT_MINUTES);
+  await q(`UPDATE outbox SET state = CASE WHEN attempts >= $5 THEN 'stuck' ELSE 'failed' END, last_error = $3, claim_until = NULL, claim_token = NULL,
            next_at = now() + ($4::int * interval '1 minute') WHERE id = $1 AND claim_token = $2`,
     [row.outbox_id, token, String(e?.code || "send.failed").slice(0, 60), wait, MAX_ATTEMPTS]);
 }
 
 async function ingest(cfg, opts) {
-  const deadline = Date.now() + DELIVERY_BUDGET_MS;
+  const deadline = opts.deadline ?? Date.now() + DELIVERY_BUDGET_MS;
   const { token, rows } = await claim("connect.ingest", opts);
   let n = 0, bad = 0;
   for (const row of rows) {
@@ -166,7 +180,7 @@ async function ingest(cfg, opts) {
   }
   // Work not started within this invocation's budget remains due for the next run. With no
   // rows claimed there is nothing to release, and the statement is not run at all.
-  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL WHERE claim_token = $1", [token]);
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL, attempts = greatest(attempts - 1, 0) WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad };
 }
 
@@ -180,8 +194,13 @@ async function receipts(cfg, opts) {
   if (!sender) return { sent: 0, failed: 0, configured: false };
   await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.receipt' AND state = 'held' AND hold_reason = 'sender-unverified'");
   const { token, rows } = await claim("mail.receipt", opts);
+  /* The receipt loop is bounded by the same delivery budget as the ingest loop
+     (P19-15): rows not started inside the budget are released back for the next
+     run when the loop ends, exactly as the ingest loop releases its own. */
+  const deadline = opts.deadline ?? Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
+    if (Date.now() >= deadline) break;
     if (row.anonymous || !row.answers?.email) {
       await q("UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL WHERE id = $1 AND claim_token = $2", [row.outbox_id, token]);
       continue;
@@ -192,6 +211,13 @@ async function receipts(cfg, opts) {
       n++;
     } catch (e) { await failed(row, token, e); bad++; }
   }
+  /* Rows the budget cut off keep this run's claim token until it expires unless it
+     is cleared here (Q-3027): sent, failed and cancelled rows have already cleared
+     or replaced their own claim, so this statement reaches only the unstarted
+     rows and makes them claimable by the next run at once, not after
+     CLAIM_SECONDS. With no rows claimed there is nothing to release, and the
+     statement is not run at all. */
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL, attempts = greatest(attempts - 1, 0) WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
@@ -203,14 +229,19 @@ async function notifies(cfg, opts) {
   if (!sender) return { sent: 0, failed: 0, configured: false };
   await q("UPDATE outbox SET state = 'pending', hold_reason = NULL WHERE kind = 'mail.notify' AND state = 'held' AND hold_reason = 'sender-unverified'");
   const { token, rows } = await claim("mail.notify", opts);
+  const deadline = opts.deadline ?? Date.now() + DELIVERY_BUDGET_MS;
   let n = 0, bad = 0;
   for (const row of rows) {
+    if (Date.now() >= deadline) break;
     try {
       await call(cfg, { action: "publicNotify", dedupeKey: row.dedupe_key, ref: row.ref, form: row.form_key, template: `public.${row.form_key}.notify`, sender });
       await sent(row, token, { to: "notify" });
       n++;
     } catch (e) { await failed(row, token, e); bad++; }
   }
+  /* Rows the deadline cut off release this run's claims on the way out, as the
+     ingest and receipt loops do, so the next run can claim them at once. */
+  if (rows.length) await q("UPDATE outbox SET claim_until = NULL, claim_token = NULL, attempts = greatest(attempts - 1, 0) WHERE claim_token = $1", [token]);
   return { sent: n, failed: bad, configured: true };
 }
 
@@ -218,6 +249,7 @@ async function notifies(cfg, opts) {
 async function backups(opts) {
   const b = backupConfig();
   if (!b) return { sent: 0, failed: 0, configured: false };
+  if (opts.deadline && Date.now() >= opts.deadline) return { sent: 0, failed: 0, configured: true, deferred: true };
   const { token, rows } = await claim("sheets.backup", opts);
   if (!rows.length) return { sent: 0, failed: 0, configured: true };
   try {
@@ -233,9 +265,16 @@ async function backups(opts) {
        is idempotent (a reference already in its tab is not written again), so the retry's answer,
        or the references the failed attempt names on its error, say which rows are truly there;
        only the rest are failed. */
-    let present = e?.backupPresent instanceof Set ? e.backupPresent : null;
-    try { present = await writeBackup(b, rows); }
-    catch (e2) { if (e2?.backupPresent instanceof Set) present = e2.backupPresent; }
+    /* The reconcile keeps the references either attempt confirmed: the retry can fail
+       earlier than the first attempt did, and its smaller set must not discard references
+       the first attempt already placed in the workbook. */
+    let present = e?.backupPresent instanceof Set ? new Set(e.backupPresent) : null;
+    try {
+      const retry = await writeBackup(b, rows);
+      present = present ? new Set([...present, ...retry]) : retry;
+    } catch (e2) {
+      if (e2?.backupPresent instanceof Set) present = present ? new Set([...present, ...e2.backupPresent]) : e2.backupPresent;
+    }
     if (!present) {
       for (const row of rows) await failed(row, token, e);
       return { sent: 0, failed: rows.length, configured: true };
@@ -252,9 +291,11 @@ async function backups(opts) {
 const activeKinds = () => [connectConfig() && "connect.ingest", connectConfig() && receiptSender() && "mail.receipt", connectConfig() && receiptSender() && "mail.notify", connectConfig() && receiptSender() && "mail.rights", backupConfig() && "sheets.backup"].filter(Boolean);
 /* How long a "nothing due" note is trusted (T14-M14): an empty note used to hold forever, so one
    that landed over work — or under a world that changed — put every later scheduled run to sleep
-   indefinitely. An hour bounds it: past that, a scheduled run checks the database once and leaves
-   a fresh note behind. A note naming a due time is not bounded this way; its time is the bound. */
-export const OUTBOX_NOTE_MAX_AGE_MS = 60 * 60_000;
+   indefinitely. Twenty-four hours bounds it: past that, a scheduled run checks the database once
+   and leaves a fresh note behind. New mail spoils the note at once, so the bound is only the
+   backstop for a spoil that never landed. A note naming a due time is not bounded this way; its
+   time is the bound. */
+export const OUTBOX_NOTE_MAX_AGE_MS = 24 * 60 * 60_000;
 async function noteNextDue() {
   const kinds = activeKinds();
   /* The note is written only if it did not change while the database was being asked (T14-M14):
@@ -264,12 +305,36 @@ async function noteNextDue() {
      keeps changing is left as its newest writer wrote it — the scheduled run trusts a spoiled
      note (at: 0) and wakes, which is the safe direction. */
   for (let attempt = 0; attempt < 3; attempt++) {
-    const before = await noteGet("outbox-next").catch(() => undefined);
-    const r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed', 'held') AND kind = ANY($1::text[])", [kinds]) : null;
-    const after = await noteGet("outbox-next").catch(() => undefined);
-    if (JSON.stringify(before ?? null) !== JSON.stringify(after ?? null)) continue;
-    await noteSet("outbox-next", { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() }).catch(() => {});
-    return;
+    /* A failed note read is not "no note" (Q-3014): noteGetEntry throws on a read
+       error and returns null only for a confirmed-absent key, and the two must stay
+       distinct. On a read error this computation writes nothing at all — an
+       unconditional write from a blind read could land after a spoil (at: 0) that
+       arrived during the query and erase it, putting the scheduled run back to
+       sleep behind the stale note. The caller already tolerates a failed
+       noteNextDue; the next delivery run recomputes the note. */
+    let before, after, r;
+    try {
+      before = await noteGetEntry("outbox-next");
+      /* Only claimable states count toward the note (Q-3029): claim() takes 'pending' and
+         'failed' (and 'stuck' only when forced), never 'held' — a held row is released inside
+         a run, not by one. A held row's next_at is its insertion time (migration 001 defaults
+         it to now() and the held inserts set none), so counting it pins the note in the past
+         and the scheduled run wakes on every tick for as long as the row sits held — the same
+         fault the stuck rule above names ("nothing wakes the schedule for a stuck row"). A
+         hold released by a configuration change is picked up by the next natural wake or by
+         the empty note's 24-hour backstop, never by a standing wake of its own. */
+      r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed') AND kind = ANY($1::text[])", [kinds]) : null;
+      after = await noteGetEntry("outbox-next");
+    } catch { return; }
+    if (JSON.stringify(before?.value ?? null) !== JSON.stringify(after?.value ?? null)) continue;
+    const value = { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() };
+    /* The write itself is conditional on the copy just read (P19-16): a spoil landing
+       between that read and this write refuses the write instead of being overwritten
+       by the stale note, and the loop recomputes from the newer state. A confirmed-absent
+       note (after === null) is written only if the key is still new. There is no
+       unconditional path. */
+    const res = await noteSetEntry("outbox-next", value, after ? { onlyIfMatch: after.etag, expected: after.value } : { onlyIfNew: true }).catch(() => null);
+    if (res?.modified) return;
   }
 }
 
@@ -279,8 +344,23 @@ async function run({ limit, force, forms }) {
   /* Records requests filed since the last wake are handled on any delivery run (rights.mjs):
      the handling itself needs no Connect setup, so it runs before the early return below. */
   await processPendingRights().catch(() => {});
+  /* Delivered files' byte copies past their thirty days go on the same wakes (files.mjs):
+     a run is already awake, and an idle site never reaches here. */
+  await sweepDeliveredFileBytes().catch(() => {});
   const cfg = connectConfig();
-  if (!cfg) return { sent: 0, failed: 0, configured: false };
+  if (!cfg) {
+    /* A forced run is the staff recovery path, and the backup kind needs no Connect
+       configuration — the scheduled worker serves it in exactly this state — so a
+       forced run still runs backups, and only that kind. The Connect kinds report
+       configured: false, as before. */
+    if (!force || (forms && !forms.length)) return { sent: 0, failed: 0, configured: false };
+    try {
+      const backupR = await backups({ limit, force, forms });
+      return { sent: backupR.sent || 0, failed: backupR.failed || 0, configured: false, backup: backupR };
+    } finally {
+      await noteNextDue().catch(() => {});
+    }
+  }
   if (forms && !forms.length) return { sent: 0, failed: 0, configured: true };
   // An explicit permitted retry also repairs legacy rows marked sent before their PDFs arrived.
   if (force) await q(`UPDATE outbox o SET state = 'pending', sent_at = NULL, next_at = now()
@@ -300,12 +380,17 @@ async function run({ limit, force, forms }) {
     const receiptsR = await receipts(cfg, { limit, force, forms });
     const notifiesR = await notifies(cfg, { limit, force, forms });
     const backupR = await backups({ limit, force, forms });
-    const parts = [r, receiptsR, notifiesR, backupR];
+    /* The rights-mail queue is global, not a form: a form-scoped retry (forms given)
+       never forces it out of back-off and never sees its totals. Only an unscoped
+       run (forms null) carries it, as before. */
+    const rightsR = forms === null ? await deliverRightsMail({ limit, force: true }) : null;
+    const parts = [r, receiptsR, notifiesR, backupR, ...(rightsR ? [rightsR] : [])];
     return {
       sent: parts.reduce((n, p) => n + (p.sent || 0), 0),
       failed: parts.reduce((n, p) => n + (p.failed || 0), 0),
       configured: true,
       ingest: r, receipts: receiptsR, notifies: notifiesR, backup: backupR,
+      ...(rightsR ? { rightsMail: rightsR } : {}),
     };
   } finally {
     // Even a failed run rewrites when work is next due, so the scheduled run's note never
@@ -328,7 +413,7 @@ export const deliverOnce = (opts = {}) => run({ limit: 5, force: false, forms: n
 /* What a scheduled function calls. It reads when work is next due without the database, and returns at once
    when nothing is (or nothing can be sent); otherwise it sends every kind that is set up, then notes when
    work is next due. A note it cannot read counts as work due, so a fault never stops delivery. */
-export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
+export async function runOutbox({ now = Date.now(), limit = 20, deadline } = {}) {
   let note;
   try { note = await noteGet("outbox-next"); } catch { note = undefined; }
   // the note holds only while the same kinds are set up: a sender or a workbook switched on since wakes it
@@ -343,10 +428,26 @@ export async function runOutbox({ now = Date.now(), limit = 20 } = {}) {
      caller passes here — a signed-in person's own retry calls deliver() directly. */
   const guard = await guardEpisode({ callerId: "netlify-outbox", action: "outbox.tick", now });
   if (!guard.allowed) return { woke: false, guardRefused: true, episodes: guard.episodes };
+  /* The whole pass shares one deadline (Q-3244): each kind is handed the time
+     remaining, not a budget of its own, so the kinds' budgets cannot add up past
+     the scheduled function's limit. A kind the deadline reaches first is not
+     started at all — its rows stay due for the next run — and the next-due note
+     is still written on the way out. */
+  const passDeadline = deadline ?? now + DELIVERY_BUDGET_MS;
+  const left = () => passDeadline - Date.now();
+  const deferred = (configured) => ({ sent: 0, failed: 0, configured, deferred: true });
   try {
     await processPendingRights().catch(() => {});
+    await sweepDeliveredFileBytes().catch(() => {});
     const cfg = connectConfig();
-    return { woke: true, ingest: cfg ? await ingest(cfg, { limit }) : { configured: false }, receipts: cfg ? await receipts(cfg, { limit }) : { configured: false }, notifies: cfg ? await notifies(cfg, { limit }) : { configured: false }, rightsMail: cfg && receiptSender() ? await deliverRightsMail({ limit }) : { configured: false }, backup: await backups({ limit: 200 }) };
+    return {
+      woke: true,
+      ingest: cfg ? (left() > 0 ? await ingest(cfg, { limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      receipts: cfg ? (left() > 0 ? await receipts(cfg, { limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      notifies: cfg ? (left() > 0 ? await notifies(cfg, { limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      rightsMail: cfg && receiptSender() ? (left() > 0 ? await deliverRightsMail({ limit, deadline: passDeadline }) : deferred(true)) : { configured: false },
+      backup: left() > 0 ? await backups({ limit: 200, deadline: passDeadline }) : deferred(!!backupConfig()),
+    };
   } finally {
     await noteNextDue().catch(() => {});
   }

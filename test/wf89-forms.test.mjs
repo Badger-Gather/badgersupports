@@ -91,6 +91,18 @@ test("WF89-6/24/25/40/41: the client carries the queued send, per-field recheck,
   assert.match(client, /upload-not-pdf/);
 });
 
+test("WORK #23 tail (Q-1043): the state watch starts at the first keystroke, not as the form loads", () => {
+  // The state answer wakes the database, so setting a form up must not ask for
+  // it: the one first ask (initialAnswer) sits inside startStateWatch, which
+  // runs at once only for a form the server swapped in (started) and otherwise
+  // arms on the form's first input or change.
+  assert.match(client, /const startStateWatch = \(\) =>/);
+  assert.equal((client.match(/initialAnswer: checkState\(\)/g) || []).length, 1, "one first ask, inside the watch starter");
+  assert.match(client, /if \(started\) startStateWatch\(\);/);
+  assert.match(client, /form\.addEventListener\("input", arm\)/);
+  assert.match(client, /form\.addEventListener\("change", arm\)/);
+});
+
 test("WF89-10: the closed Wall note names a contact route", () => {
   assert.match(load("wall-note").closedMessage, /directors@badgersupports\.org/);
 });

@@ -26,6 +26,13 @@ const card = (id) => {
 };
 const button = (id) => card(id).match(/<a [^>]*class="btn res-go"[^>]*>(?:<span class="go-label">)?([^<]*)/)?.[1];
 
+test("P18-29: the list swap restores focus to any focused control in a card, not only its summary", () => {
+  const src = fs.readFileSync(path.join(ROOT, "src/client/resources.js"), "utf8");
+  assert.doesNotMatch(src, /focusWasSummary/, "the restore is no longer gated on the summary");
+  assert.match(src, /const focusMark = focusId && focusEl && focusEl !== focusCard/, "the focused control is marked before the swap");
+  assert.match(src, /card\.querySelectorAll\("a, button, summary"\)/, "the counterpart is sought among the new card's controls");
+});
+
 test.before(async () => {
   await build({ out: OUT, serverDir: path.join(OUT, "_server"), media: false, today: "2026-10-20" });
   page = read("resources/index.html");
@@ -189,4 +196,13 @@ test("Q-1389: the card's button stands only for an https address; the phone link
     assert.doesNotMatch(out, /res-go/, `${url}: no visit button for a non-https address`);
     assert.match(out, /res-tel/, `${url}: the phone link still stands`);
   }
+});
+test("Q-2562: a detail sentence that begins with one already shown but says more is kept", () => {
+  const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "text.json"), "utf8"));
+  const ctx = makeContext({ site: {}, media: { items: [] }, text: resolveText(registry), today: "2026-10-20", data: {} });
+  const rec = (over) => ({ id: "x", name: "Example", summary: "Free food for students.", categories: [], primaryCategory: "mental_emotional_health", ...over });
+  const kept = String(resourceCard(rec({ nextStep: "Free food for students. Bring a bag." }), ctx, new Map()));
+  assert.match(kept, /Bring a bag/, "the added information in the next step is shown");
+  const dupe = String(resourceCard(rec({ nextStep: "Free food for students." }), ctx, new Map()));
+  assert.equal([...dupe.matchAll(/Free food for students\./g)].length, 1, "an exact repeat is still shown only once");
 });

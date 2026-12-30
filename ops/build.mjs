@@ -397,7 +397,7 @@ export function loadContent({ production = false, launch = production, textEdits
   // A closed form's review page, on the prototype only (src/render/blocks/form.mjs).
   const previewPages = production ? [] : formPreviewPages(forms, makeT(text));
   for (const p of previewPages) if (paths.has(p.path)) throw new Error(`content/forms: ${p.path} is also a page in content/pages`);
-  const eventPages = hubEventPages(hubEvents, makeT(text));
+  const eventPages = hubEventPages(hubEvents, makeT(text), site);
   for (const p of eventPages) if (paths.has(p.path) || roomPages.some((r) => r.path === p.path) || peoplePages.some((r) => r.path === p.path)) throw new Error(`content/hub-events.json: ${p.path} is also a page in content/pages or a made page`);
   const allPages = [...pages, ...roomPages, ...peoplePages, ...eventPages, ...previewPages];
   for (const p of duplicateOutputProblems(allPages)) throw new Error(`content: ${p}`);
@@ -475,11 +475,15 @@ const relLum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 const contrast = (a, b) => { const [hi, lo] = [relLum(a), relLum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-function routeCss(routes) {
+export function routeCss(routes) {
   return (routes || []).map((r) => {
     const cls = String(r.name).replace(/[^A-Za-z0-9-]/g, "-");
     let text = r.textColor;
-    if (contrast(r.color, text) < 4.5) text = contrast(r.color, "000000") >= contrast(r.color, "FFFFFF") ? "000000" : "FFFFFF";
+    /* A route with no published text colour has no contrast to measure — relLum of a
+       missing colour is NaN and NaN < 4.5 is false, so the fallback below would never
+       run and the badge would ship color:#undefined. A missing colour takes the
+       fallback directly. */
+    if (!text || contrast(r.color, text) < 4.5) text = contrast(r.color, "000000") >= contrast(r.color, "FFFFFF") ? "000000" : "FFFFFF";
     return `.bus-badge--r${cls}{background:#${r.color};color:#${text}}\n.bus-strip--r${cls}::before{background:#${r.color}}\n.bus-strip--r${cls} li::before{border-color:#${r.color}}`;
   }).join("\n") + "\n";
 }
@@ -573,6 +577,13 @@ export function redirectsFile(routes, pages, built) {
   /* The Academic Support Navigator was removed (23 Nov 2026): its old address lands
    * on the Resources page itself, which still stands. */
   if (built.has("/resources/")) lines.push("/explore/academic-support  /resources/  301");
+  /* The two section roots build no page of their own: /join/ and /about/ land on the
+   * landing page the navigation itself leads with for each section — Get Involved for
+   * Join (also the header action's target) and What We Do for About, each the first
+   * child in its nav group. One line each: both matchers (Netlify's and the page
+   * function's) take a line's address with or without its final slash. */
+  if (built.has("/join/get-involved/")) lines.push("/join  /join/get-involved/  301");
+  if (built.has("/about/what-we-do/")) lines.push("/about  /about/what-we-do/  301");
   // Last, so a person's own old address (an alias above) wins over the catch-all for their group.
   if (built.has(TEAM_PATH)) lines.push(...teamRedirects());
   return { text: lines.join("\n") + "\n", waiting };
@@ -684,13 +695,13 @@ export async function build({ production = false, launch = production, today = n
     try {
       const got = await fetchCampusEvents({ today: day, fetchImpl: connectConfig?.fetch || fetch });
       const events = [...got.events, ...mergeCampusEvents({ badger: badgerCampus }, campusWindow).events].sort(byStart);
-      campusData = { events, updated: got.updated, stale: false, report: { ...got.report, shown: events.length } };
+      campusData = { events, updated: got.updated, stale: false, partial: got.partial === true, report: { ...got.report, shown: events.length } };
     } catch (e) {
       const events = mergeCampusEvents({ badger: badgerCampus }, campusWindow).events;
-      campusData = { events, updated: null, stale: true, report: { read: { uw: 0, union: 0, unionTitles: 0 }, shown: events.length, dropped: [`the campus feeds could not be read at build (${e.message})`] } };
+      campusData = { events, updated: null, stale: true, partial: false, report: { read: { uw: 0, union: 0, unionTitles: 0 }, shown: events.length, dropped: [`the campus feeds could not be read at build (${e.message})`] } };
     }
   } else {
-    campusData = { events: [...fixtureCampusEvents(day), ...badgerCampus].sort(byStart), updated: null, stale: false, report: null };
+    campusData = { events: [...fixtureCampusEvents(day), ...badgerCampus].sort(byStart), updated: null, stale: false, partial: false, report: null };
   }
   for (const d of campusData.report?.dropped || []) log(`campus: left out ${d}`);
 

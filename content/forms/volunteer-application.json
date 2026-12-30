@@ -1,7 +1,7 @@
 {
   "schema": "bss.form/1",
   "key": "volunteer-application",
-  "version": 2,
+  "version": 3,
   "title": "Badger Supports Volunteer Application",
   "audience": "public",
   "anonymous": false,
@@ -181,6 +181,10 @@
           "required": true,
           "help": "Enrollment at UW-Madison is required with at least one remaining semester, including any study abroad or leave periods. Badger Supports has no minimum semester requirement beyond this.",
           "options": [
+            {
+              "id": "s0",
+              "label": "0"
+            },
             {
               "id": "s1",
               "label": "1"
@@ -656,6 +660,7 @@
           "type": "file",
           "label": "Resume",
           "required": true,
+          "requiredUnless": "alt_links",
           "help": [
             "PDF only. Required for all applicants. Please upload a one page, up-to-date resume. How To’s and Resume examples are available through SuccessWorks.",
             "Name the file using the following format: FIRSTLAST_Resume.pdf",

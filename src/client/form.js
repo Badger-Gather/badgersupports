@@ -21,7 +21,7 @@
 
 import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
-import { deadline } from "./fetch-timeout.js";
+import { deadline, combineSignals } from "./fetch-timeout.js";
 import { createIdlePoll } from "./idle-poll.js";
 
 const announce = (name, detail) => document.dispatchEvent(new CustomEvent("bss:analytics", { detail: { name, ...detail } }));
@@ -136,7 +136,12 @@ function syncSummary(form, def) {
   sum.querySelector("p").textContent = qs.length === 1 ? t("form.errors.one") : t("form.errors.many", { n: qs.length });
   sum.querySelector("[data-error-list]").replaceChildren(...qs.map((q) => {
     const li = document.createElement("li");
-    li.append(Object.assign(document.createElement("a"), { href: `#f-${q.id}`, textContent: errorText(shown[q.id], q, t) }));
+    const a = Object.assign(document.createElement("a"), { href: `#f-${q.id}`, textContent: errorText(shown[q.id], q, t) });
+    /* In a stepped form the sections the step is not on are hidden, so the
+       fragment alone lands nowhere: choosing the link first brings the
+       question's own step forward, then the fragment lands on it (P18-49). */
+    a.addEventListener("click", () => { form._stepper?.reveal({ [q.id]: shown[q.id] }); });
+    li.append(a);
     return li;
   }));
   sum.hidden = false;
@@ -207,9 +212,9 @@ function makeStepper(form, def) {
   };
   for (const s of sections) {
     const legend = s.el.querySelector(":scope > legend");
-    s.eyebrow = legend ? eyebrow(legend, legend.firstChild) : eyebrow(s.el, s.el.querySelector("h2"));
+    s.eyebrow = legend ? eyebrow(legend, legend.firstChild) : eyebrow(s.el, s.el.querySelector(headTag(form)));
   }
-  const reviewEyebrow = eyebrow(reviewBox, reviewBox.querySelector("h2"));
+  const reviewEyebrow = eyebrow(reviewBox, reviewBox.querySelector(headTag(form)));
   let current = form.querySelector(".field.has-error")?.closest("[data-section]")?.dataset.section || null;
 
   const steps = () => [...sections.filter((s) => !s.el.hidden).map((s) => s.id), REVIEW];
@@ -253,7 +258,7 @@ function makeStepper(form, def) {
     submit.hidden = id !== REVIEW;
     submit.className = "btn";
     if (focus) {
-      const h = id === REVIEW ? reviewBox.querySelector("h2") : sections.find((s) => s.id === id)?.el.querySelector("h2");
+      const h = id === REVIEW ? reviewBox.querySelector(headTag(form)) : sections.find((s) => s.id === id)?.el.querySelector(headTag(form));
       if (h) { h.tabIndex = -1; h.focus(); }
     }
   }
@@ -339,9 +344,9 @@ function done(form, def, ref, submitted = null) {
   /* The person's own answers, as the review step showed them, are captured before the form
      goes: the confirmation is the only copy of the reference and of what was sent, so the
      panel carries both, with an action that prints or saves them. No email is sent.
-     The answers are the snapshot the Send submitted (Q-1404): the form stays editable
-     while a send is in flight, and a confirmation drawn from the form afterwards
-     could show words that were never sent. */
+     The answers are the snapshot the Send submitted (Q-1404): the fields are
+     locked while a send is in flight (Q-3264), and the snapshot keeps the
+     confirmation to what was sent even so. */
   const answers = submitted?.answers || validateAnswers(def, rawFrom(form, def)).answers;
   const vis = visibility(def, answers);
   const sent = [];
@@ -420,6 +425,10 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     const file = input.files && input.files[0];
     onOk();
     id.value = "";
+    /* The name goes with the id: the review step reads the name from the
+       dataset, and a replaced or failed selection must not leave the
+       previous file's name standing for a file that will not be sent. */
+    delete box.dataset.fileName;
     /* A cleared selection settles as not-sent (Q-1404): a Send queued behind the
        upload this selection started is cancelled, not left armed for the next
        upload of any question to fire. */
@@ -430,12 +439,17 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     say(t("form.upload.uploading", { name: file.name }));
     uploads.add(q);
     const stop = going = new AbortController();
+    /* The upload carries a deadline like the send does (fetch-timeout.js), through
+       the reading of the answer as well as its arrival: a stalled upload otherwise
+       stays in `uploads` for ever and every Send only sets pendingSend behind it
+       (P18-3). A new choice still stops the old upload at once, through `stop`. */
+    const limit = deadline(20000);
     try {
       const res = await fetch(`/api/forms/${key}/files?q=${encodeURIComponent(q)}`, {
         method: "POST",
         headers: { "content-type": "application/pdf", accept: "application/json", "x-file-name": encodeURIComponent(file.name) },
         body: file,
-        signal: stop.signal,
+        signal: combineSignals([stop.signal, limit.signal]),
       });
       const body = await res.json().catch(() => ({}));
       if (mine !== turn) return;
@@ -448,6 +462,7 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     } catch {
       if (mine === turn) fail(t("form.upload.failed"), "upload-failed");
     } finally {
+      limit.clear();
       if (mine === turn) { going = null; uploads.delete(q); onSettled(ok); }
     }
   });
@@ -459,6 +474,14 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
    takes this form's place and is enhanced the same way, keeping this form's key, so the next Send
    is still the same submission. An uploaded file that still has its question stays, and says so.
    The markup is the server's render of the text table (src/render/form.mjs), so it adds no word. */
+/* Seed the shown-error record from the errors the markup already shows, so
+   recheckField revisits those questions and their errors can clear as answers
+   are fixed. swapForm's replacement and a form's first enhancement share it. */
+function seedShownErrors(next) {
+  next._shownErrors = {};
+  for (const f of next.querySelectorAll(".field.has-error")) { if (f.dataset.q) next._shownErrors[f.dataset.q] = f.querySelector(".field-error")?.textContent || ""; }
+}
+
 function swapForm(form, markup) {
   const doc = new DOMParser().parseFromString(markup, "text/html");
   const next = doc.querySelector(`form[data-form="${form.dataset.form}"]`);
@@ -470,6 +493,7 @@ function swapForm(form, markup) {
     if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
   }
   form.replaceWith(next);
+  seedShownErrors(next);
   enhance(next, { started: true });
   next.querySelector("[data-error-summary]:not([hidden])")?.focus();
   return true;
@@ -479,25 +503,55 @@ function swapForm(form, markup) {
 
 /* The long forms (draftForm in src/shared/forms.mjs) keep their text answers on this device,
    so a reload, a crash or a wrong turn costs nothing typed. The draft is written and read only
-   here — nothing in it is sent anywhere — and a successful send clears it. Two kinds of answer
+   here — nothing in it is sent anywhere — and a successful send clears it. Three kinds of answer
    are never part of it: a file (its id names an upload held for the sending in progress, not
-   for a later visit; the draft's note says a file is attached again) and a confirmation or an
-   agreement (affirmed again on the visit that sends). A draft saved under an older version of
+   for a later visit; the draft's note says a file is attached again), a confirmation or an
+   agreement (affirmed again on the visit that sends), and a confidential question's answer
+   (named in the definition's noDraft list; it is kept out of the device entirely). A draft saved under an older version of
    the questions is dropped, not poured into questions that have changed. Storage that refuses
-   — a private window, a full disk — simply means no draft; the form works as it always has. */
+   — a private window, a full disk — means no draft is kept, and the form says so; the form
+   works as it always has. A save or a clearing counts only when the store reads back that
+   way (Q-3263). */
 const NO_DRAFT = new Set(["file", "confirm", "agree"]);
+
+/* A draft is kept for seven days from its first save. The first-save time is
+   written once and carried unchanged by later saves, so editing a draft never
+   extends its life; a draft older than the limit is dropped on the visit that
+   finds it, never restored. A record whose first-save time cannot be read is
+   treated as past the limit: its age cannot be shown to be within it. */
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const draftExpired = (savedAt) => {
+  const t = Date.parse(savedAt || "");
+  return !Number.isFinite(t) || Date.now() - t > DRAFT_TTL_MS;
+};
 
 function draftStore(key) {
   const name = `bss-form-draft:${key}`;
+  const read = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(name) || "null");
+      return saved && typeof saved === "object" && saved.answers && typeof saved.answers === "object" ? saved : null;
+    } catch { return null; }
+  };
   return {
-    read() {
+    read,
+    /* A write counts only when the record reads back exactly as written:
+       storage that refuses (a private window, a full disk) is not a save,
+       and the form must not say it is. */
+    write(record) {
       try {
-        const saved = JSON.parse(localStorage.getItem(name) || "null");
-        return saved && typeof saved === "object" && saved.answers && typeof saved.answers === "object" ? saved : null;
-      } catch { return null; }
+        const text = JSON.stringify(record);
+        localStorage.setItem(name, text);
+        return localStorage.getItem(name) === text;
+      } catch { return false; }
     },
-    write(record) { try { localStorage.setItem(name, JSON.stringify(record)); } catch { /* storage off: no draft */ } },
-    drop() { try { localStorage.removeItem(name); } catch { /* storage off: nothing to drop */ } },
+    /* A removal counts only when the record is gone afterwards; a store
+       that keeps it leaves the answers on the device, and the form must
+       not say they were cleared. */
+    drop() {
+      try { localStorage.removeItem(name); } catch { /* the read-back decides */ }
+      return read() === null;
+    },
   };
 }
 
@@ -516,6 +570,16 @@ function formDraft(form, def) {
   row.append(Object.assign(document.createElement("span"), { textContent: t("form.draft.note") }), clear);
   form.querySelector(".form-actions")?.before(row);
   let held = false;
+  let savedAt = null;
+  let saveWarned = false;
+  /* The draft instance this tab holds: a token written with the record, so a
+     lifecycle drop (a successful send, a version mismatch) removes only the
+     draft this tab itself restored or wrote — never a newer draft another
+     tab saved in the same shared slot meanwhile. Every save writes under a
+     freshly minted token and adopts it only once the write is held: two
+     tabs that restored the same draft diverge at their first saves, so one
+     tab's drop can never match the record the other tab has since saved. */
+  let instance = null;
   const show = () => { row.hidden = !held; };
 
   const controls = (name) => {
@@ -539,11 +603,15 @@ function formDraft(form, def) {
       }
     }
   };
+  /* The definition names the controls a draft must never hold (def.noDraft,
+     computed where the definition is published); those answers are neither
+     saved, restored nor wiped from the store — they are simply never in it. */
+  const noDraft = new Set(def.noDraft || []);
   const eachName = (fn) => {
     for (const { q } of allQuestions(def)) {
       if (NO_DRAFT.has(q.type)) continue;
-      for (const name of draftNames(q)) fn(name);
-      if (q.allowOther) fn(`${q.id}${OTHER}`);
+      for (const name of draftNames(q)) if (!noDraft.has(name)) fn(name);
+      if (q.allowOther && !noDraft.has(`${q.id}${OTHER}`)) fn(`${q.id}${OTHER}`);
     }
   };
 
@@ -554,31 +622,72 @@ function formDraft(form, def) {
       const all = fd.getAll(name).filter((v) => v !== "");
       if (all.length) answers[name] = all.length > 1 ? all : all[0];
     });
-    if (Object.keys(answers).length) { store.write({ version: def.version, answers }); held = true; }
-    else { store.drop(); held = false; }
+    if (Object.keys(answers).length) {
+      /* The first-save time rides along unchanged while the draft is within
+         its seven days; a stored record already past the limit starts a new
+         draft with a new first-save time instead of inheriting a dead one. */
+      if (!savedAt) {
+        const prev = store.read();
+        savedAt = prev && !draftExpired(prev.savedAt) ? prev.savedAt : new Date().toISOString();
+      }
+      const fresh = newKey();
+      held = store.write({ version: def.version, savedAt, answers, instance: fresh });
+      if (held) instance = fresh;
+      if (!held && !saveWarned) {
+        saveWarned = true;
+        if (status) { status.textContent = t("form.draft.saveFailed"); status.classList.add("is-error"); }
+      }
+      if (held && saveWarned) {
+        saveWarned = false;
+        if (status && status.textContent === t("form.draft.saveFailed")) { status.textContent = ""; status.classList.remove("is-error"); }
+      }
+    } else held = !store.drop();
     show();
   };
   const restore = () => {
     const saved = store.read();
     if (!saved) return;
-    if (saved.version !== def.version) { store.drop(); return; }
+    /* A record carrying another tab's instance is that tab's draft: a version
+       mismatch against this tab's older questions leaves it in place for its
+       own tab, whose clear control can still reach it. An unowned record
+       (written before instances were kept) drops as it always has. */
+    if (saved.version !== def.version) { if (!saved.instance) store.drop(); return; }
+    if (draftExpired(saved.savedAt)) { store.drop(); return; }
+    if (!Object.keys(saved.answers).length) { store.drop(); return; }
+    if (saved.instance) instance = saved.instance;
+    savedAt = saved.savedAt || null;
     eachName((name) => { if (Object.hasOwn(saved.answers, name)) put(name, saved.answers[name]); });
     held = true;
     show();
   };
+  /* The draft is gone when no answers remain stored under its key: the record
+     removed, or — a store that refuses removal but accepts a write — replaced
+     by an empty record a restore passes over. Anything else leaves the
+     answers on the device, and the caller says so. */
+  const remove = (ownedOnly = false) => {
+    /* A lifecycle drop acts only on this tab's own instance: a record another
+       tab has written since is left standing, and the caller says so. */
+    if (ownedOnly) { const rec = store.read(); if (rec && rec.instance && rec.instance !== instance) return false; }
+    if (store.drop()) { held = false; show(); return true; }
+    if (store.write({ version: def.version, savedAt: savedAt || new Date().toISOString(), answers: {} })) { held = false; show(); return true; }
+    return false;
+  };
   clear.addEventListener("click", () => {
     eachName(wipe);
-    store.drop();
-    held = false;
+    const gone = remove();
+    held = !gone;
     show();
     /* The wipe emptied the rank selects by hand, which fires no change: the ranks
        they had taken stay disabled in the other rows until the sync reads the
        cleared controls again (Q-1405). */
     rankSync(form);
     applyVisibility(form, def);
-    if (status) { status.textContent = t("form.draft.cleared"); status.classList.remove("is-error"); }
+    if (status) {
+      status.textContent = t(gone ? "form.draft.cleared" : "form.draft.clearFailed");
+      status.classList.toggle("is-error", !gone);
+    }
   });
-  return { save, restore, drop: store.drop };
+  return { save, restore, drop: () => remove(true), forceDrop: () => remove(false) };
 }
 
 /* A rank already taken by one row is disabled in the question's other rows, so a duplicate
@@ -616,6 +725,7 @@ function enhance(form, { started = false } = {}) {
   }
   if (!idem.value) idem.value = newKey();
   form.noValidate = true;
+  seedShownErrors(form);
   /* A resource named by the address (?resource=<id>) is chosen on the page as it first loads, when
      the list holds it and nothing is chosen yet. A page redrawn after Send keeps what was sent. */
   if (!started) {
@@ -683,13 +793,32 @@ function enhance(form, { started = false } = {}) {
     // The unchanged answer backs the minute off; typing, touching or returning
     // to the tab asks at once, and a person actively typing never idles. A form
     // the server swapped in replaces this one, and the old rhythm removes itself.
-    createIdlePoll({
-      baseMs: 60 * 1000,
-      poll: checkState,
-      initialAnswer: checkState(),
-      touches: ["input", "change"],
-      alive: () => form.isConnected,
-    });
+    // The watch starts at the visitor's first keystroke, not as the form loads
+    // (WORK #23 tail; the owner's yes, 14 Dec 2026): the state answer wakes the
+    // database, so a page view alone never asks for it. A person who only reads
+    // the page costs no wake; a person who starts answering is asked at once,
+    // on that first input, and the rhythm then runs as it always has. A form
+    // the server swapped in is mid-visit, not a fresh page view, so its watch
+    // starts at once, as before.
+    const startStateWatch = () => {
+      createIdlePoll({
+        baseMs: 60 * 1000,
+        poll: checkState,
+        initialAnswer: checkState(),
+        touches: ["input", "change"],
+        alive: () => form.isConnected,
+      });
+    };
+    if (started) startStateWatch();
+    else {
+      const arm = () => {
+        form.removeEventListener("input", arm);
+        form.removeEventListener("change", arm);
+        if (form.isConnected) startStateWatch();
+      };
+      form.addEventListener("input", arm);
+      form.addEventListener("change", arm);
+    }
   }
 
   /* Once a field has been shown an error, that one question is checked again when it loses
@@ -715,6 +844,13 @@ function enhance(form, { started = false } = {}) {
   form.addEventListener("change", () => { applyVisibility(form, def); draft?.save(); });
 
   let sending = false;
+  /* A send whose answer never arrived may still have been filed under this
+     form's idempotency key: the server answers a same-key retry with the
+     original reference, without comparing answers. The snapshot of such a
+     send is kept, so a retry with changed answers takes a fresh key and is
+     filed as its own submission, while an unchanged retry keeps the key and
+     its receipt matches what was stored (P18-50). */
+  let unanswered = null;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sending || closed) return;
@@ -728,8 +864,17 @@ function enhance(form, { started = false } = {}) {
        answer comes back (Q-1404). */
     const submitted = { answers: check.answers, fileWords: {} };
     for (const box of form.querySelectorAll("[data-upload]")) submitted.fileWords[box.dataset.upload] = box.querySelector("[data-upload-status]")?.textContent.trim() || "";
+    if (unanswered && JSON.stringify(submitted) !== JSON.stringify(unanswered)) { idem.value = newKey(); unanswered = null; }
     sending = true;
     submit.disabled = true;
+    /* The fields lock while the send is in flight: an answer typed now could
+       not be in the body already sent, and the draft it would be saved to is
+       dropped when the send lands, so it would vanish without a word. Inert
+       leaves every control in the form's data, so the checks that read the
+       form while it is locked still see the answers as they stand. */
+    form.inert = true;
+    form.setAttribute("aria-busy", "true");
+    const unlock = () => { form.inert = false; form.removeAttribute("aria-busy"); };
     sayStatus(t("form.sending"));
     let res, body;
     /* A send that hangs strands this person mid-action — Send disabled, no way forward —
@@ -741,16 +886,36 @@ function enhance(form, { started = false } = {}) {
     try {
       res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
       body = await res.json();
+      /* A rate-limited reply leaves the send's filing uncertain, so its snapshot is kept like an unanswered send's: a retry with changed answers must take a fresh key. Other parsed replies clear the snapshot. */
+      unanswered = body?.error === "rate.limited" ? submitted : null;
     } catch {
+      unanswered = submitted;
       sayStatus(t("form.status.network"), true);
-      sending = false; if (!closed) submit.disabled = false;
+      sending = false; if (!closed) submit.disabled = false; unlock();
       return;
     } finally { limit.clear(); }
     sending = false;
+    unlock();
     if (res.ok && body.ok) {
-      draft?.drop();
+      const draftGone = draft ? draft.drop() : true;
       announce("form_submit_success", { form: key });
+      /* The confirmation takes the form's place; its seat is noted first so
+         the draft warning below lands on the panel itself. */
+      const host = form.parentNode;
+      const seat = host ? [...host.children].indexOf(form) : -1;
       done(form, def, body.ref, submitted);
+      /* The send landed but the saved answers could not be removed from this
+         device: the confirmation says so and carries the draft's own clear
+         control, so the answers are never left behind without a warning and
+         a way to remove them. */
+      if (!draftGone && host && seat >= 0) {
+        const panel = host.children[seat];
+        const warn = Object.assign(document.createElement("p"), { className: "form-draft", textContent: t("form.draft.clearFailed") });
+        const clearBtn = Object.assign(document.createElement("button"), { type: "button", className: "btn btn--quiet", textContent: t("form.draft.clear") });
+        clearBtn.addEventListener("click", () => { if (draft.forceDrop()) warn.remove(); });
+        warn.append(" ", clearBtn);
+        panel?.append(warn);
+      }
       return;
     }
     /* A state check may have closed the form while this send was in flight: its
@@ -772,6 +937,10 @@ function enhance(form, { started = false } = {}) {
     if (body.error === "rate.limited") { sayStatus(t("form.status.rateLimited"), true); return; }
     sayStatus(t("form.status.serverError"), true);
   });
+  /* A preview's Send renders disabled so nothing can submit natively before
+     this point; with the submit handler installed it is enabled, and Enter-key
+     submission goes through the same handler. */
+  if (preview && submit) submit.disabled = false;
 }
 
 for (const form of document.querySelectorAll("form[data-form]")) enhance(form);

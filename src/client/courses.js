@@ -115,8 +115,20 @@ for (const box of document.querySelectorAll("[data-courses]")) {
   }
   function placeGroup(id) {
     const held = pool.get(id) || [];
+    /* Focus inside the list does not die with the cards it sat on (Q-2548):
+       the focused link is remembered by its card's place and its
+       destination, and focus lands on the same link in the new cards. */
+    const active = document.activeElement;
+    const focusCard = active && listEl.contains(active) ? active.closest("[data-cls]") : null;
+    const focusAt = focusCard ? cards.indexOf(focusCard) : -1;
+    const focusHref = focusCard ? (active.closest("a")?.getAttribute("href") || null) : null;
     listEl.replaceChildren(...held);
     cards = held;
+    if (focusCard) {
+      const host = held[focusAt] || held[0];
+      const target = host ? ((focusHref && [...host.querySelectorAll("a")].find((a) => a.getAttribute("href") === focusHref)) || host.querySelector("a, button, [tabindex]")) : null;
+      if (target) target.focus({ preventScroll: true });
+    }
     groupEl.dataset.clsGroup = id;
     const tile = tiles.find((b) => b.dataset.interest === id);
     const label = tile?.querySelector(".cls-tile-label")?.textContent || id;

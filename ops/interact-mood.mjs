@@ -10,7 +10,8 @@ import { finish } from "./finish.mjs";
 import { fs, path, BASE, CLIENT_ID, COMPACT, DAY, HARNESS_QUOTE, HARNESS_SSO, NEXT, ORIGIN, PAGE, PDF, ROOT, STAFF, TEXT, TODAY, WORKSHOP, at, browser, canonicalJson, check, checkEventDays, closeAndTally, crypto, editTwoPlaces, emailState, fakeId, fillWorkshop, formState, freshServer, goStaff, handle, harnessCodes, hmacB64u, ipN, many, menuState, netlifyLocation, one, openEvents, openForm, openMenu, openStaff, openWorkshop, part, post, pressSend, publishWorkshop, q, questionsOf, replacements, reply, resState, results, resume, searchState, send, serverContent, showField, sleep, staffSession, staffState, useConnect, weekDays, weekState, widths, words, workshopAnswers } from "./interact-harness.mjs";
 
 await part("mood check-in", async () => {
-  const MOODS = JSON.parse(fs.readFileSync(path.join(ROOT, "content/widgets/mood.json"), "utf8")).moods;
+  const MOOD_FILE = JSON.parse(fs.readFileSync(path.join(ROOT, "content/widgets/mood.json"), "utf8"));
+  const MOODS = MOOD_FILE.moods;
   /* The block's own script has run when it has laid each button's named colour on it. */
   const ready = (page) => page.waitForFunction(() => document.querySelector(".mood-btn")?.style.getPropertyValue("--mood") !== "", null, { timeout: 5000 });
   const answered = (page) => page.waitForFunction(() => { const o = document.querySelector("[data-mood-result]"); return o && !o.hidden && o.textContent.includes("checked in today"); }, null, { timeout: 5000 });
@@ -38,6 +39,14 @@ await part("mood check-in", async () => {
     check(burst, "mood: a tap bursts confetti from the feeling");
     check(pick.messages.some((m) => answer.includes(m)) && MOODS.every((m) => answer.includes(m.label)),
       `mood: the answer gives one of the feeling's reply lines and the day's counts (${JSON.stringify(answer.slice(0, 120))})`);
+    const line = await page.evaluate(() => {
+      const ps = [...document.querySelectorAll("[data-mood-result] p")];
+      const p = ps[ps.length - 1];
+      const a = p.querySelector("a");
+      return { text: p.textContent, linkText: a ? a.textContent : null, href: a ? a.getAttribute("href") : null };
+    });
+    check(line.text === MOOD_FILE.after && line.linkText === MOOD_FILE.afterLink && line.href === MOOD_FILE.afterHref,
+      `mood: the line after a tap stands as plain words with only its named words as the link (${JSON.stringify(line)})`);
   } finally { await ctx.close(); }
 
   const calm = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });

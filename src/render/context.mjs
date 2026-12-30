@@ -24,10 +24,15 @@ export const PROGRAMS = ["peer", "craft", "workshops"];
 /* liveEvents: the events came from Connect, so between publishes the page asks Connect's current list
    again (src/render/layout.mjs, netlify/lib/live-events.mjs) and a calendar button opens the file the
    API writes from it (src/render/ics.mjs calendarHref), not the one written at the last publish. */
-export function makeContext({ site, media, builtPaths, programs = new Map(), routes = [], data = {}, text, today, prototype = false, assets = {}, liveEvents = false, path = null, formTopic = null, now = null, googleForms = {}, buildInfo = null }) {
+export function makeContext({ site, media, builtPaths, programs = new Map(), routes = [], data = {}, text, today, prototype = false, assets = {}, liveEvents = false, path = null, formTopic = null, now = null, googleForms = {}, buildInfo = null, moves = null }) {
   const mediaById = new Map((media?.items || []).map((m) => [m.id, m]));
   return {
     site,
+    /* The recorded moves (src/shared/structure.mjs, layStructure; src/render/site.mjs,
+       hidePrograms): address without its final "/" → { to, page }, `to` null where the
+       address was retired or its program switched off. resolveLink reads it; a render
+       with no structure behind it (the build's own) carries none. */
+    moves,
     /* What the build that made this page is (ops/build-info.mjs): the footer draws its version
        and commit from it. A render with no build behind it carries none and draws no line. */
     buildInfo,
@@ -73,6 +78,8 @@ export function makeContext({ site, media, builtPaths, programs = new Map(), rou
 /* Where an href actually goes.
  *   - "#anchor", mailto:, tel: — as written.
  *   - An internal path this build produced — as written.
+ *   - An internal path with a recorded move — the address it moved to; a move to nowhere
+ *     (retired, or its program switched off) links nowhere, and is not a pending link.
  *   - An internal path not built yet — its page on the live Google Sites site (content/routes.json
  *     says which, where the path changes), marked data-pending so the check can count them.
  *     Never "#", never a dead local link.
@@ -80,9 +87,9 @@ export function makeContext({ site, media, builtPaths, programs = new Map(), rou
  */
 export function resolveLink(ctx, href) {
   if (!href) return { href: null };
-  if (/^(#|mailto:|tel:)/.test(href)) return { href };
-  if (href.startsWith(ctx.site.connectOrigin)) return { href, connect: true, external: true };
-  if (/^https?:\/\//.test(href)) return { href, external: true };
+  if (/^(#|mailto:|tel:)/i.test(href)) return { href };
+  if (ctx.site.connectOrigin && href.toLowerCase().startsWith(ctx.site.connectOrigin.toLowerCase())) return { href, connect: true, external: true };
+  if (/^https?:\/\//i.test(href)) return { href, external: true };
   const hashAt = href.indexOf("#");
   const fragment = hashAt < 0 ? "" : href.slice(hashAt);
   const beforeHash = hashAt < 0 ? href : href.slice(0, hashAt);
@@ -97,6 +104,23 @@ export function resolveLink(ctx, href) {
   const switched = /^\/forms\/([a-z0-9-]+)$/.exec(norm.replace(/\/$/, ""))?.[1];
   if (switched && ctx.googleForms?.[switched]) return { href: ctx.googleForms[switched], external: true };
   if (ctx.builtPaths.has(norm)) return { href: norm + query + fragment };
+  /* A recorded move: the address was moved or retired on purpose, so it is not a page
+     that has not been built yet, and it never falls through to the legacy site below.
+     A move to another address links there (or names that address as the pending one);
+     a move to nowhere — a retired page, a switched-off program's page — links nowhere:
+     the words stand without a link, and the address is not counted among the pending
+     links a build reports. */
+  const move = ctx.moves?.get(norm.length > 1 ? norm.replace(/\/$/, "") : norm);
+  if (move) {
+    if (!move.to) return { href: null, gone: true };
+    if (typeof move.to === "string" && move.to.startsWith("/")) {
+      const toNorm = move.to === "/" ? "/" : move.to.replace(/\/?$/, "/");
+      if (ctx.builtPaths.has(toNorm)) return { href: toNorm + query + fragment };
+      ctx.pendingLinks.add(toNorm);
+      const live = ctx.liveFor.get(toNorm) ?? move.to.replace(/\/$/, "");
+      return { href: ctx.site.liveOrigin + encodeURI(live) + query + fragment, pending: true };
+    }
+  }
   ctx.pendingLinks.add(norm);
   const live = ctx.liveFor.get(norm) ?? path.replace(/\/$/, "");
   return { href: ctx.site.liveOrigin + encodeURI(live) + query + fragment, pending: true };

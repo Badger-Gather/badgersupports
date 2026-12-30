@@ -1,0 +1,9 @@
+# gitleaks configuration.
+# Extends the built-in default ruleset unchanged: every default rule stays on,
+# and this file adds no allowlist. A finding that is a fixture or a documented
+# example is recorded per-finding in .gitleaksignore by fingerprint, in its
+# own commit, with the reason beside it - never by widening a rule here.
+title = "Badger Supports site repository - gitleaks"
+
+[extend]
+useDefault = true

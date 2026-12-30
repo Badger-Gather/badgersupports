@@ -14,7 +14,7 @@ import { call, connectConfig } from "./connect.mjs";
 import { deliveryCounts, receiptSender } from "./deliver.mjs";
 import { backupConfig } from "./backup.mjs";
 import { can } from "./staff.mjs";
-import { proseText } from "../../src/shared/forms.mjs";
+import { proseText, introIsPlainText } from "../../src/shared/forms.mjs";
 
 const NONE = { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null, kinds: {}, heldMail: 0, mailFailed: 0, mailStuck: 0, backupFailed: 0, backupStuck: 0 };
 
@@ -42,7 +42,7 @@ export async function formsFor(who) {
     forms.push({
       key, title: f?.def.title || key, state: f?.settings?.googleFormUrl ? "elsewhere" : (f?.state || "closed"), canRead, canSwitch,
       manualState: f?.manualState || "closed", stateReason: f?.stateReason || null, canEdit, firstOpen: !switched.has(key),
-      ...((canSwitch && f) ? { settings: f.settings, definitionVersion: f.def.version, workflow: { owner: f.def.workflow?.owner || "", destination: ["resource-problem", "resource-update", "resource-suggestion"].includes(key) ? "resources" : key === "wall-note" ? "wall" : "forms" }, defaults: { title: f.def.title, introduction: proseText(f.def.intro).join("\n\n"), closedMessage: f.closedMessage } } : {}),
+      ...((canSwitch && f) ? { settings: f.settings, definitionVersion: f.def.version, introEditable: introIsPlainText(f.def), workflow: { owner: f.def.workflow?.owner || "", destination: ["resource-problem", "resource-update", "resource-suggestion"].includes(key) ? "resources" : key === "wall-note" ? "wall" : "forms" }, defaults: { title: f.def.title, introduction: proseText(f.def.intro).join("\n\n"), closedMessage: f.closedMessage } } : {}),
       total: c?.n || 0, latest: c ? new Date(c.latest).toISOString() : null,
       delivery: (canRead && delivery[key]) || NONE,
     });
@@ -85,21 +85,45 @@ export async function latestReceipts(key) {
    sides together, so why a delivery stopped can be read where it is seen. Like the receipts
    above, this read never touches the answers column: delivery facts only. Connect not
    answering, or not being set up at all, never fails the read — the pop-up then shows what
-   this site holds and says Connect could not be asked. */
+   this site holds and says Connect could not be asked. For the recommendation letter, each
+   answer also carries the cycle-link context intake stored for it (Q-1046): this site's own
+   filing metadata, read from the context stored beside the answers, never from them. */
 const DETAIL = 50;
 const DETAIL_KIND = { "connect.ingest": "ingest", "mail.receipt": "receipt", "mail.notify": "notice", "sheets.backup": "backup" };
+
+/* What a recommendation letter's stored context says about the cycle link it arrived by
+   (WORK #31; Nicholas's scope ruling, 14 December 2026): the cycle id the link carried, an
+   explicitly empty one — the link carried a cycle value that was empty or unreadable, so
+   Connect files the letter Unassigned rather than by another period — or no link context
+   at all, where Connect files by its own period. Intake's three shapes, read back from the
+   context stored beside the answers; the answers column is never read for this. */
+function cycleFact(context) {
+  let ctx = context;
+  if (typeof ctx === "string") { try { ctx = JSON.parse(ctx); } catch { ctx = null; } }
+  if (!ctx || !Object.hasOwn(ctx, "hiringCycleId")) return { state: "none" };
+  return ctx.hiringCycleId ? { state: "cycle", id: ctx.hiringCycleId } : { state: "empty" };
+}
 export async function deliveryDetail(key) {
   const f = await formOrNull(key);
+  /* The reference limit is applied in SQL (P19-57): the subquery names the newest
+     DETAIL submissions carrying a held, failed or stuck row, and only their rows
+     are read — the cap no longer depends on reading every such row ever held and
+     trimming the list in memory. */
   const rows = await many(
-    `SELECT s.ref, s.received_at, o.kind, o.state, o.attempts, o.next_at, o.last_error, o.hold_reason, o.sent_at
+    `SELECT s.ref, s.received_at, s.context, o.kind, o.state, o.attempts, o.next_at, o.last_error, o.hold_reason, o.sent_at
        FROM outbox o JOIN submissions s ON s.id = o.submission_id
       WHERE s.form_key = $1 AND o.state IN ('held', 'failed', 'stuck')
-      ORDER BY s.received_at DESC, s.id DESC, o.kind`, [key]);
+        AND s.id IN (SELECT s2.id FROM submissions s2 JOIN outbox o2 ON o2.submission_id = s2.id
+                      WHERE s2.form_key = $1 AND o2.state IN ('held', 'failed', 'stuck')
+                      GROUP BY s2.id, s2.received_at
+                      ORDER BY s2.received_at DESC, s2.id DESC LIMIT $2)
+      ORDER BY s.received_at DESC, s.id DESC, o.kind`, [key, DETAIL]);
   if (!f && !rows.length) return null;
   const byRef = new Map();
   for (const r of rows) {
     if (!byRef.has(r.ref) && byRef.size >= DETAIL) continue;
-    const a = byRef.get(r.ref) || { ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), rows: [] };
+    const a = byRef.get(r.ref) || { ref: r.ref, receivedAt: new Date(r.received_at).toISOString(), rows: [],
+      ...(key === "recommendation-letter" ? { cycle: cycleFact(r.context) } : {}) };
     a.rows.push({ kind: DETAIL_KIND[r.kind] || r.kind, state: r.state, attempts: r.attempts,
       nextAt: r.next_at ? new Date(r.next_at).toISOString() : null,
       ...(r.last_error ? { lastError: r.last_error } : {}),

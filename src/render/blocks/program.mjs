@@ -1,4 +1,4 @@
-import { timeNotice, timeContact, eventClass, eventTags, unavailableEvents } from "../event-status.mjs";
+import { timeContact, eventClass, eventTags, unavailableEvents } from "../event-status.mjs";
 /* A program section. Three variants so the three programs do not read as three identical cards:
  *   feature  — a large photo and the program's facts as a timetable (peer support groups)
  *   gallery  — the next dates, and a swipeable strip of photos (craft nights)
@@ -85,6 +85,10 @@ function galleryEmpty(b, ctx) {
 }
 
 function gallery(b, ctx) {
+  /* The strip's first photo loads eagerly: lazy loading left the leading slide blank
+     at desktop width long after the page settled (its AVIF only loaded and decoded
+     once the strip neared the viewport), while the smaller mobile variant arrived in
+     time. The remaining slides stay lazy — they sit off the track's edge. */
   const src = ctx.data.events;
   const stale = !!ctx.data.eventsState?.stale;
   const next = !stale && b.upcoming && src ? nextDated(src, ctx.today, b.upcoming.count || 2, b.upcoming.program, ctx.now) : [];
@@ -95,12 +99,12 @@ function gallery(b, ctx) {
     ${paras(b.body)}
     <div data-live="next">${stale ? unavailableEvents(ctx) : next.length ? html`<h3 class="sr-only">${b.upcoming.label || ctx.t("program.upcomingLabel")}</h3><ul class="next-list">${next.map((r) => {
       const p = dateParts(r.date, ctx.t);
-      return html`<li${attrs({ class: eventClass("ev", r, ctx.now), "data-starts": r.startsAt, "data-ends": r.endsAt })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${r.short}</strong> <span><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${timeRange(r.start, r.end, ctx.t)}${r.place ? ` · ${r.place.name}` : ""}</span> ${timeNotice(ctx, r)}${eventTags(ctx, r)}</div></li>`;
+      return html`<li${attrs({ class: eventClass("ev", r, ctx.now), "data-starts": r.startsAt, "data-ends": r.endsAt })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${r.short}</strong> <span><span class="sr-only">${p.dowLong}, ${p.monLong} ${p.dom}, </span>${timeRange(r.start, r.end, ctx.t)}${r.place ? ` · ${r.place.name}` : ""}</span> ${eventTags(ctx, r)}</div></li>`;
     })}</ul>` : galleryEmpty(b, ctx)}</div>
     ${links(ctx, b.links)}
   </div>
   <div class="strip" data-strip>
-    <div class="strip-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id) => html`<div><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem" })}</div></div>`)}</div>
+    <div class="strip-track" tabindex="0" role="region" aria-label="${ctx.t("strip.trackLabel", { title: b.title })}">${b.photos.map((id, i) => html`<div><div class="photo">${picture(ctx, id, { sizes: "(max-width: 860px) 80vw, 30rem", eager: i === 0, priority: i === 0 ? "high" : null })}</div></div>`)}</div>
     <div class="strip-controls"><button type="button" data-strip-prev aria-label="${ctx.t("strip.prev")}">${ARROW_L}</button><div class="strip-dots">${b.photos.map((id, i) => html`<button${attrs({ type: "button", "data-strip-dot": true, "aria-label": ctx.t("carousel.dot", { n: i + 1 }), "aria-current": i === 0 ? "true" : null })}><span aria-hidden="true"></span></button>`)}</div><button type="button" data-strip-next aria-label="${ctx.t("strip.next")}">${ARROW_R}</button><span class="strip-count sr-only" data-strip-count aria-live="polite"></span></div>
   </div>
 </div>`;

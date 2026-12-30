@@ -97,11 +97,35 @@ const ACTIVITIES = { network, bingo, choose, flip, scenarios };
 export function workshopProblems(b) {
   const out = [];
   const ids = new Set();
+  const generated = new Set();
   for (const w of b.items || []) {
     const at = `${b.id}.${w.id || "?"}`;
     if (!/^w-[a-z0-9-]{2,40}$/.test(w.id || "")) out.push(`${at}: id must look like w-something`);
     if (ids.has(w.id)) out.push(`${at}: duplicate id`);
     ids.add(w.id);
+    /* The renderer draws two element ids per workshop — the article's w.id and its
+       heading's `${w.id}-h` — so the generated ids are checked as a set of their own:
+       workshops w-demo and w-demo-h have distinct raw ids, yet the first one's heading
+       id is the second one's article id, and its tab would target the wrong element. */
+    for (const g of [w.id, `${w.id}-h`]) {
+      if (g && generated.has(g)) out.push(`${at}: generated id ${g} collides with another workshop's article or heading id`);
+      if (g) generated.add(g);
+    }
+    /* Q-3339: nested generated ids are element ids too — network panels
+       `${w.id}-${ar.id}` (and their `-h` headings), flip cards `${w.id}-${c.id}`,
+       scenario steps `${w.id}-${st.id}`, and choose verdicts `${w.id}-${o.id}-v`.
+       Register them in the same generated set so cross-workshop collisions are
+       checked, not only repeats inside one collection. */
+    const nested = [];
+    const act = w.activity || {};
+    if (act.kind === "network") for (const ar of act.areas || []) { nested.push(`${w.id}-${ar.id}`, `${w.id}-${ar.id}-h`); }
+    if (act.kind === "flip") for (const c of act.cards || []) nested.push(`${w.id}-${c.id}`);
+    if (act.kind === "choose") for (const o of act.options || []) nested.push(`${w.id}-${o.id}-v`);
+    if (act.kind === "scenarios") for (const st of act.steps || []) nested.push(`${w.id}-${st.id}`);
+    for (const g of nested) {
+      if (g && generated.has(g)) out.push(`${at}: generated id ${g} collides with another workshop's generated id`);
+      if (g) generated.add(g);
+    }
     if (!w.title || !w.tab) out.push(`${at}: needs a title and a short tab name`);
     if (w.topic != null && topicFromAddress(new URLSearchParams({ topic: w.topic })) !== w.topic) out.push(`${at}: topic must be a supported workshop request choice`);
     const a = w.activity || {};

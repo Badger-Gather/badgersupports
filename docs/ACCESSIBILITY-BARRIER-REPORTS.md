@@ -20,17 +20,41 @@ change of holder needs no statement change.
 
 ## Response standard
 
-The standard the statements promise, and the one reports are handled to:
+Two different things stand in this section, kept apart on purpose: what the
+published statements promise a reporter, and the internal targets the team
+works to beyond them. A target is never quoted to a reporter as a promise.
 
-- **Reply within 2 business days** of the report arriving.
-- **Remove the barrier, or provide the content another way, within
-  10 business days.**
-- If a barrier will take longer than that to fix, the reply says so and
-  offers the content another way in the meantime.
+**Published.** The Public statement's promise is an aim, in its own words:
+"we aim to reply within 2 business days, and to remove the barrier, or
+provide the content another way, within 10 business days. If a barrier will
+take longer than that to fix, our reply will say so and offer the content
+another way in the meantime." Reports are handled to those aims; a reply
+that will miss one says so, as the statement says it will.
 
-A report about an urgent barrier to a time-limited service (an application
-deadline, a submission window) is answered the same day it is read, with the
-content provided another way first and the fix following.
+**Internal.** A report about an urgent barrier to a time-limited service
+(an application deadline, a submission window) is answered the same day it
+is read, with the content provided another way first and the fix following.
+No statement publishes that same-day rule: it is an internal target only.
+
+## Escalation
+
+The statements promise a route when a concern is not resolved: "If your
+concern is not resolved, reply to the same address and request an
+accessibility escalation" (Accessibility Statement, Version 2.0 statement
+set, §6). This process carries that route:
+
+- A reporter asks by replying to **accessibility@badgersupports.org** — the
+  address the statements name for barrier reports — on the report's own
+  thread where there is one, and asking for an accessibility escalation.
+- The sites' owner takes the escalation personally, not the person who
+  handled the report. Until the owner names an Accessibility Owner, the
+  owner holds both roles, and the escalation is his own second look,
+  recorded as one.
+- The escalation is acknowledged within 2 business days. It reviews whether
+  the barrier was removed or the content was provided another way, and it
+  answers with what will change, or why nothing will.
+- The report's log entry records the escalation, its date and its outcome,
+  on the same entry.
 
 ## The log
 

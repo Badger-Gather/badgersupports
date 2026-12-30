@@ -44,6 +44,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 // An event id becomes a file name (`calendar/connect-<id>.ics`) and a calendar UID, so it must fit the live
 // calendar route, /api/calendar/[A-Za-z0-9_-]{1,120}.ics, after the 8 characters of "connect-".
 const EVENT_ID = /^[A-Za-z0-9_-]{1,112}$/;
+// A weekly identity is prefixed "connect-weekly-" (15 characters) before it reaches the same
+// route, so a weekly id may use at most 105 characters for the identity to fit the route's 120.
+const WEEKLY_ID = /^[A-Za-z0-9_-]{1,105}$/;
 // The longest run an event's endDate is believed for; past it the event shows on its first day only.
 export const LONGEST_DAYS = 14;
 export const TEAM_EXPORT = "bss.team/1";
@@ -156,7 +159,7 @@ export function mapEvents(reply, rules) {
     if (!Number.isInteger(w?.weekday) || w.weekday < 0 || w.weekday > 6 || !HM.test(w.start || "")) { dropped.push(`weekly ${w?.id || "?"}: no weekday or start time`); continue; }
     // A weekly id becomes a file name too (`calendar/connect-weekly-<id>.ics`), so it takes the same
     // allowlist as a dated id above: anything else is left out, never written outside the calendar folder.
-    if (!EVENT_ID.test(String(w.id || ""))) { dropped.push(`weekly ${JSON.stringify(String(w.id || "?").slice(0, 40))}: id is not letters, digits, - or _`); continue; }
+    if (!WEEKLY_ID.test(String(w.id || ""))) { dropped.push(`weekly ${JSON.stringify(String(w.id || "?").slice(0, 40))}: id is not letters, digits, - or _ within the length the calendar route accepts`); continue; }
     recurring.push({
       id: `connect-weekly-${w.id}`, program: wk.program || "peer", title: wk.title || w.title || "Peer support group",
       weekday: w.weekday, start: w.start, ...(HM.test(w.end || "") ? { end: w.end } : {}),
@@ -170,11 +173,15 @@ export function mapEvents(reply, rules) {
   // (Exchange PUBLIC-EVENTS-RECENT-2026-10-23). A Connect that does not send it leaves those lists empty.
   const seen = new Set();
   const recent = (Array.isArray(reply.recent) ? reply.recent : []).map((e) => ({ e, past: true }));
+  // These types never appear on the public website, whatever Connect sends: Student Supporter
+  // Training is for accepted supporters, and meetings are staff meetings.
+  const neverPublic = new Set(["sstraining", "meeting"]);
   for (const { e, past } of [...(reply.events || []).map((e) => ({ e, past: false })), ...recent]) {
     if (!e?.id || !e.title || !DAY.test(e.date || "")) { dropped.push(`event ${e?.id || "?"}: no id, title or date`); continue; }
     if (!EVENT_ID.test(String(e.id))) { dropped.push(`event ${JSON.stringify(String(e.id).slice(0, 40))} (${e.date}): id is not letters, digits, - or _`); continue; }
     if (seen.has(e.id)) { dropped.push(`event ${e.id} (${e.date}): listed twice`); continue; }
     if (past && DAY.test(reply.today || "") && e.date >= reply.today) { dropped.push(`event ${e.id} (${e.date}): listed as recent but not before today`); continue; }
+    if (neverPublic.has(e.type)) { dropped.push(`event ${e.id} (${e.date}): type "${e.type}" never appears on the public website`); continue; }
     // The last day of an event that runs over several days. An end before the start, or more than LONGEST_DAYS
     // on, is not believed: the event shows on its first day and the build names it.
     let endDate = null;

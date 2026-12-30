@@ -24,6 +24,9 @@ const HOME = "pg-home";
    so a change of name reaches every title. A title that already carries the build's name or the current one (stored
    before titles were kept without it) carries it once. An empty title draws the name alone. */
 export function pageTitle(page, site) {
+  /* A page may carry its exact browser title (titleExact): the guide's title
+     is finished copy, set by its brief, not composed from the site's name. */
+  if (page.titleExact) return page.titleExact;
   const first = page.id === HOME;
   const own = bareTitle(page.title, [...new Set([site.built?.name, site.name])], { first });
   if (!own) return site.name;
@@ -43,12 +46,35 @@ export const pageDescription = (page, site) => (page.id === HOME ? site.descript
    row while resources.js loads (src/styles/blocks.css). */
 export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');if(/(?:^|; )bss_staff_hint=1(?:;|$)/.test(document.cookie)){d.classList.add('staff-hint');setTimeout(function(){d.classList.remove('staff-hint')},8000);var u=new URL(location.href),p=u.searchParams;if(p.has('code')&&p.has('state')){p.delete('code');p.delete('state');history.replaceState(history.state,'',u.href)}}var r=location.pathname;if((r==='/resources/'||r==='/resources')&&/[?&](?:topic|q|cost|where|how)=[^&]/.test(location.search))d.classList.add('res-pre');try{var a=JSON.parse(localStorage.getItem('bss-a11y-v1')||'null');if(a&&typeof a==='object'){if(a.text===125||a.text===150)d.dataset.a11yText=String(a.text);if(a.theme==='dark'||(a.theme==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches))d.classList.add('a11y-dark');if(a.contrast===true)d.classList.add('a11y-contrast');if(a.motion==='reduce')d.classList.add('a11y-motion');if(a.spacing===true)d.classList.add('a11y-spacing');if(a.underline===true)d.classList.add('a11y-underline');if(a.focus===true)d.classList.add('a11y-focus');}}catch(e){}";
 
+/* Form pages stand outside the navigation's own paths, but each belongs to the section
+   whose page sends visitors to it: the application forms to Get Involved, the email-list
+   form to the Email List page. The map names the owning leaf's path, so a form page marks
+   its section (a class, never aria-current — the leaf is not the current page). */
+const SECTION_OWNER = {
+  "/forms/volunteer-application/": "/join/get-involved/",
+  "/forms/staff-application/": "/join/get-involved/",
+  "/forms/email-list/": "/join/email-list/",
+};
+
+/* How a nav leaf stands to the page being drawn: "page" when the leaf is the page itself
+   (the only case that earns aria-current), "section" when the page is nested under the
+   leaf's path or is a form page the leaf's section owns, and null otherwise. */
+function navStanding(ctx, item, currentPath) {
+  const r = ctx.link(item.href);
+  if (r.pending || r.external) return null;
+  if (r.href === currentPath) return "page";
+  const resolved = r.href.split(/[?#]/)[0];
+  if (SECTION_OWNER[currentPath] === resolved) return "section";
+  if (resolved.length > 1 && currentPath.startsWith(resolved)) return "section";
+  return null;
+}
+
 function navItem(ctx, item, currentPath) {
   if (item.children) {
     /* A sub-menu whose child is the current page marks its summary too (WF89-68), so the
        header shows the visitor's section while the menu is closed. The leaf keeps the
        only aria-current; the parent's mark is a class, never a second current page. */
-    const childCurrent = item.children.some((c) => { const r = ctx.link(c.href); return !r.pending && !r.external && r.href === currentPath; });
+    const childCurrent = item.children.some((c) => navStanding(ctx, c, currentPath));
     return html`<li><details data-nav${childCurrent ? html` class="has-current"` : ""}><summary${childCurrent ? html` class="has-current"` : ""}><span class="nav-word" data-text="${item.label}">${item.label}</span></summary><ul class="sub">${item.children.map((c) => html`<li>${navLink(ctx, c, currentPath)}</li>`)}</ul></details></li>`;
   }
   return html`<li>${navLink(ctx, item, currentPath)}</li>`;
@@ -56,14 +82,16 @@ function navItem(ctx, item, currentPath) {
 
 function navLink(ctx, item, currentPath) {
   const r = ctx.link(item.href);
-  const current = !r.pending && !r.external && r.href === currentPath;
+  const standing = navStanding(ctx, item, currentPath);
+  const current = standing === "page";
+  const section = standing === "section";
   /* Search stands in the header as its magnifier, not its word (owner, 16 Nov 2026): the
      word stays in the link, where the phone menu's list shows it and the icon steps aside
      (layout.css), and the link's name carries the word at every width. */
   if (item.id === "nav-search") {
-    return html`<a${attrs({ class: "nav-search", href: r.href, "aria-label": item.label, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${icon("search", "nav-search-ic")}<span class="nav-search-word">${item.label}</span></a>`;
+    return html`<a${attrs({ class: section ? "nav-search has-current" : "nav-search", href: r.href, "aria-label": item.label, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}>${icon("search", "nav-search-ic")}<span class="nav-search-word">${item.label}</span></a>`;
   }
-  return html`<a${attrs({ href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}><span class="nav-word" data-text="${item.label}">${item.label}</span></a>`;
+  return html`<a${attrs({ class: section ? "has-current" : null, href: r.href, "aria-current": current ? "page" : null, "data-pending": r.pending ? "" : null })}><span class="nav-word" data-text="${item.label}">${item.label}</span></a>`;
 }
 
 function header(ctx, path) {
@@ -205,7 +233,7 @@ function footer(ctx) {
       <p class="footer-funding">${fundingLine(ctx)}</p>
       </div>
     </div>
-    ${f.columns.map((c) => html`<div><h2>${c.title}</h2><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A (owner, 7 Dec 2026): the Contact column is the one Contact group — the
+    ${f.columns.map((c) => html`<div><p class="footer-col-title">${c.title}</p><ul>${c.links.map((l) => html`<li>${link(ctx, l.href, l.label)}</li>`)}</ul>${c.id === "f-contact" ? html`<p class="footer-access">${accessibility(ctx)}</p>${/* Scheme A (owner, 7 Dec 2026): the Contact column is the one Contact group — the
            accessibility line and the SPILL chip stand in it, under its links, so the
            footer's two Contact headings merge into this column's one heading. The
            chip's words, link and styling are unchanged (owner, 28 Nov 2026). */
@@ -224,7 +252,7 @@ function footer(ctx) {
        show, draws no version line. */
   html`<div class="footer-bar">
     <ul class="legal-list">${f.legal.map((l) => html`<li>${l.href.replace(/\/?$/, "") === "/operations/accessibility" ? link(ctx, l.href, l.label, { attrs: { "data-a11y-open": "" } }) : link(ctx, l.href, l.label)}</li>`)}${f.staffSignIn ? html`<li class="staff-link">${link(ctx, f.staffSignIn.href, html`<span class="staff-circle">${icon("account", "staff-ic")}</span><span>${f.staffSignIn.label}</span>`, { class: "staff-in", attrs: { "data-signin-open": "" } })}</li>` : ""}</ul>
-    <div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<p class="footer-copy">${ctx.t("footer.copyright")}</p></div>
+    <div class="footer-close">${ctx.buildInfo?.version ? html`<details class="footer-version"><summary><span>${ctx.t("footer.version", { version: ctx.buildInfo.version })}</span>${icon("plus", "footer-version-ic")}</summary><p class="footer-commit">${ctx.t("footer.commit", { commit: ctx.buildInfo.commit })}</p></details>` : ""}<span class="footer-copy-group"><img class="footer-gather-mark" src="/assets/brand/badger-gather-reversed.svg" alt="" width="21" height="36"><p class="footer-copy">${ctx.t("footer.copyright")}</p></span></div>
   </div>`}
 </div></footer>`;
 }
@@ -319,7 +347,10 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
      hash-named copy. Its script is the block script's to load, from the address the
      block itself stamps into the page. */
   const vendorCss = [...new Set(blocks.flatMap((b) => [].concat(BLOCKS[b.type].vendor || [])))].map((name) => a.vendor?.[name]?.css).filter(Boolean);
-  const canonical = ctx.site.origin + page.path;
+  /* A page may name its own canonical address (page.canonical): the guide's
+     approved production host is public.badgersupports.org, whatever host
+     the rest of the build defaults to. */
+  const canonical = page.canonical || ctx.site.origin + page.path;
   const title = pageTitle(page, ctx.site);
   const description = pageDescription(page, ctx.site);
   const shareImage = page.noindex ? null : ctx.site.origin + "/assets/brand/bss-lockup-red.png";

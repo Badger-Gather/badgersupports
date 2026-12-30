@@ -11,7 +11,10 @@
  *       stops: [{ stopId, seq, arrivalDelay, arrivalTime, departureDelay,
  *       departureTime, relationship }] }],
  *     vehicles: [{ tripId, routeId, dir, lat, lon, bearing, vehicleId, timestamp }],
- *     alerts: [{ routes, stops, header, description, url, effect }] }
+ *     alerts: [{ routes, stops, header, description, url, effect, periods }] }
+ * An alert's periods are its active_period ranges as { start, end } unix
+ * seconds; a bound the feed did not send stays null, and an alert with no
+ * periods is active at every time.
  * A relationship is the feed's own enum number (TripDescriptor: 3 is CANCELED;
  * StopTimeUpdate: 1 is SKIPPED). A delay is seconds, signed; a time is unix
  * seconds. A field the feed did not send stays null — never a guess.
@@ -52,7 +55,7 @@ function fields(buf) {
     [tag, i] = varint(buf, i);
     const n = Number(tag >> 3n), wt = Number(tag & 7n);
     if (wt === 0) { let v; [v, i] = varint(buf, i); out.push({ n, wt, v }); }
-    else if (wt === 2) { let len; [len, i] = varint(buf, i); len = Number(len); out.push({ n, wt, v: buf.subarray(i, i + len) }); i += len; }
+    else if (wt === 2) { let len; [len, i] = varint(buf, i); len = Number(len); if (i + len > buf.length) throw new Error("gtfsrt: a length-delimited field runs off the end"); out.push({ n, wt, v: buf.subarray(i, i + len) }); i += len; }
     else if (wt === 5) { out.push({ n, wt, v: buf.readFloatLE(i) }); i += 4; }
     else if (wt === 1) { out.push({ n, wt, v: Number(buf.readBigInt64LE(i)) }); i += 8; }
     else throw new Error(`gtfsrt: wire type ${wt} is not one this reader follows`);
@@ -72,7 +75,10 @@ const snum = (fs, n) => { const v = first(fs, n); return v == null ? null : Numb
 function tripDescriptor(buf) {
   if (!buf) return {};
   const fs = fields(buf);
-  return { tripId: str(fs, 1), routeId: str(fs, 5), dir: num(fs, 6), relationship: num(fs, 4) };
+  /* startDate (field 3, YYYYMMDD) names the service day the trip runs on: two
+     service days can carry the same trip id, and their updates must not be
+     applied to each other's departures (P19-31). */
+  return { tripId: str(fs, 1), routeId: str(fs, 5), dir: num(fs, 6), relationship: num(fs, 4), startDate: str(fs, 3) };
 }
 
 function stopTimeEvent(buf) {
@@ -151,6 +157,7 @@ export function decodeFeed(input) {
         header: at9 ?? at10, description: at11 ?? (at9 != null ? at10 : null),
         url: translated(first(fs, 8)),
         effect: num(fs, 7),
+        periods: all(fs, 1).map((range) => { const rf = fields(range); return { start: num(rf, 1), end: num(rf, 2) }; }),
       });
     }
   }

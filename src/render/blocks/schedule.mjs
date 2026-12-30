@@ -59,6 +59,7 @@ function signup(ctx, r, dropIn) {
     if (to) return link(ctx, to, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.title}</span>`, { class: "drop", icon: "pin" });
     return "";
   }
+  if (r.signup === "link" && r.signupUrl) return link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.link")}<span class="sr-only">: ${r.title}</span>`, { class: "drop", icon: "arrow" });
   return r.signup === "link" ? ctx.t("schedule.signup.link") : "";
 }
 

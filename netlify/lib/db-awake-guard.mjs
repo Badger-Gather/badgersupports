@@ -47,6 +47,16 @@ import { recordCaller } from "./caller-log.mjs";
  * constant is the place; change the numbers here and nowhere else. */
 export const DB_AWAKE_GUARD = {
   maxEpisodesPerHour: 6,
+  /* The aggregate ceiling (28 December 2026, the SPILL lesson): per-caller
+   * budgets alone let staggered callers sum past the database's five-minute
+   * suspend window — two callers at six each could start twelve episodes an
+   * hour. This ceiling bounds episode starts across ALL guarded callers.
+   * Eight starts with a five-minute maximum episode length cover at most
+   * forty minutes of an hour, so the database is guaranteed suspend time
+   * however the callers interleave. Legitimate cadence is far below it: the
+   * outbox's own timer starts at most four episodes an hour, and a refusal
+   * only defers work to the caller's next call — nothing is dropped. */
+  maxEpisodesPerHourAllCallers: 8,
   windowMs: 60 * 60 * 1000,
   episodeGapMs: 5 * 60 * 1000,
   maxEpisodeMs: 5 * 60 * 1000,
@@ -73,6 +83,7 @@ export const isGuardedCaller = (callerId, action) =>
   DB_AWAKE_GUARD.callers.some((c) => c.id === callerId && c.actions.includes(action));
 
 const keyFor = (callerId) => `guard/${callerId}`;
+const AGGREGATE_KEY = "guard/all";
 
 /* Conditional read/write (T14-M10). readDoc returns the document with the
  * ETag of the copy read, where the store can report one; writeDoc writes
@@ -111,11 +122,13 @@ export async function guardEpisode({ callerId, action, now } = {}) {
   try { s = store(); } catch { s = null; }
   if (!s) { console.error(`db-awake-guard: no Blobs store; allowing ${callerId}/${action} unchecked`); return { allowed: true, guarded: true, episodes: 0, breaches: 0 }; }
   try {
+    let pendingBreach = null;
     const key = keyFor(callerId);
     /* The decision is recomputed from a fresh read on every attempt: a
      * conditional-write loss means another instance wrote first, and this
      * call must be judged against that newer document, not the stale one. */
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+      pendingBreach = null;
       const prior = await readDoc(s, key);
       const doc = prior.doc || { episodes: [], lastCallAt: null, breaches: 0, lastBreachAt: null };
       doc.episodes = (doc.episodes || []).filter((at) => t - at < DB_AWAKE_GUARD.windowMs);
@@ -132,9 +145,19 @@ export async function guardEpisode({ callerId, action, now } = {}) {
         if (await writeDoc(s, key, doc, prior)) return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
         continue;
       }
-      if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour) {
+      /* The aggregate ceiling: a new episode also spends from the shared
+       * all-callers list. The spend is keyed by this episode's start time, so
+       * a conditional-write retry that finds its own start already recorded
+       * does not spend twice. */
+      const aggPrior = await readDoc(s, AGGREGATE_KEY);
+      const aggDoc = aggPrior.doc || { episodes: [] };
+      aggDoc.episodes = (aggDoc.episodes || []).filter((at) => t - at < DB_AWAKE_GUARD.windowMs);
+      const aggCounted = aggDoc.episodes.includes(t);
+      const overAggregate = !aggCounted && aggDoc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHourAllCallers;
+      if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour || overAggregate) {
         doc.breaches = (doc.breaches || 0) + 1;
         doc.lastBreachAt = t;
+        pendingBreach = { episodes: overAggregate ? aggDoc.episodes.length : doc.episodes.length, breaches: doc.breaches, aggregate: overAggregate };
         /* lastCallAt is not moved: a refusal opens no episode, so a caller that
          * keeps calling inside the gap is refused again, not waved through. */
         if (!(await writeDoc(s, key, doc, prior))) continue;
@@ -145,10 +168,22 @@ export async function guardEpisode({ callerId, action, now } = {}) {
         await alert({ callerId, action, episodes: doc.episodes.length, breaches: doc.breaches });
         return { allowed: false, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches };
       }
+      if (!aggCounted) {
+        aggDoc.episodes.push(t);
+        aggDoc.episodes.sort((a, b) => a - b);
+        if (!(await writeDoc(s, AGGREGATE_KEY, aggDoc, aggPrior))) continue;
+      }
       doc.episodes.push(t);
       doc.episodes.sort((a, b) => a - b);
       doc.lastCallAt = Math.max(doc.lastCallAt || t, t);
       if (await writeDoc(s, key, doc, prior)) return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
+    }
+    if (pendingBreach) {
+      console.error(`db-awake-guard: write contention; refusing ${callerId}/${action} because its breach could not be recorded`);
+      await recordCaller({ action: `${action}.guard-refused`, callerId, token: "", userAgent: "" });
+      const alert = seam && seam.alert ? seam.alert : ({ callerId: c, action: a, episodes: e, breaches: b }) => console.error(`db-awake-guard: REFUSED ${c}/${a} — ${e} episodes in the last hour, refusal #${b}`);
+      await alert({ callerId, action, episodes: pendingBreach.episodes, breaches: pendingBreach.breaches });
+      return { allowed: false, guarded: true, episodes: pendingBreach.episodes, breaches: pendingBreach.breaches };
     }
     console.error(`db-awake-guard: write contention; allowing ${callerId}/${action} unchecked`);
     return { allowed: true, guarded: true, episodes: 0, breaches: 0 };
@@ -156,6 +191,13 @@ export async function guardEpisode({ callerId, action, now } = {}) {
     console.error(`db-awake-guard: Blobs failure; allowing ${callerId}/${action} unchecked (${e.message})`);
     return { allowed: true, guarded: true, episodes: 0, breaches: 0 };
   }
+}
+
+/* The kept aggregate state (episode starts across all guarded callers). */
+export async function guardAggregateState() {
+  const s = store();
+  if (!s) return null;
+  try { return (await s.get(AGGREGATE_KEY, { type: "json" })) || null; } catch { return null; }
 }
 
 /* The kept state for one caller, for the tests and any owner view that wants it. */

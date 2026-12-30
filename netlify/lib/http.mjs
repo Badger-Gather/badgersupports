@@ -38,8 +38,26 @@ export class HttpError extends Error {
 export async function readBody(req) {
   const len = Number(req.headers.get("content-length") || 0);
   if (len > MAX_BODY) throw new HttpError(413, "body.too-large");
-  const text = await req.text();
-  if (Buffer.byteLength(text) > MAX_BODY) throw new HttpError(413, "body.too-large");
+  let text;
+  if (!req.body) {
+    text = await req.text();
+    if (Buffer.byteLength(text) > MAX_BODY) throw new HttpError(413, "body.too-large");
+  } else {
+    const parts = [];
+    let n = 0;
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      n += value.byteLength;
+      if (n > MAX_BODY) {
+        await reader.cancel().catch(() => {});
+        throw new HttpError(413, "body.too-large");
+      }
+      parts.push(Buffer.from(value));
+    }
+    text = Buffer.concat(parts, n).toString("utf8");
+  }
   const type = mediaType(req.headers.get("content-type"));
   if (type === "application/json") {
     try {

@@ -38,7 +38,7 @@ import { finish } from "./finish.mjs";
 const here = (() => { const p = url.fileURLToPath(import.meta.url); try { return fs.realpathSync(p); } catch { return p; } })();
 const ROOT = path.resolve(path.dirname(here), "..");
 const WORD = /[A-Za-z]{2,}/;
-const A11Y_ATTRS = /\b(aria-label|aria-description|alt|title|placeholder)="([^"]*)"/g;
+const A11Y_ATTRS = /\b(aria-label|aria-description|alt|title|placeholder)=(?:\"([^\"]*)\"|'([^']*)')/g;
 
 function walk(dir, ext) {
   const out = [];
@@ -68,15 +68,36 @@ export function htmlTemplates(src) {
     i++;
     if (tagged) found.push(text);
   }
+  function skipRegex() {
+    i++; // past the opening slash
+    let inClass = false;
+    while (i < src.length) {
+      const c = src[i];
+      if (c === "\\") { i += 2; continue; }
+      if (c === "[") inClass = true;
+      else if (c === "]") inClass = false;
+      else if (c === "/" && !inClass) { i++; break; }
+      else if (c === "\n") break;
+      i++;
+    }
+    while (i < src.length && /[a-z]/i.test(src[i])) i++; // flags
+  }
   function readCode(depth) {
+    // A slash opens a regex literal only where a value cannot stand before it;
+    // after an operand (name, number, string, template, closing bracket) it divides.
+    let operand = false;
     while (i < src.length && depth > 0) {
       const c = src[i];
       if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
       if (c === "/" && src[i + 1] === "*") { const end = src.indexOf("*/", i + 2); i = end < 0 ? src.length : end + 2; continue; }
-      if (c === '"' || c === "'") { skipString(c); continue; }
-      if (c === "`") { readTemplate(/html\s*$/.test(src.slice(Math.max(0, i - 8), i))); continue; }
-      if (c === "{") depth++;
-      if (c === "}") depth--;
+      if (c === "/" && !operand) { skipRegex(); operand = true; continue; }
+      if (c === '"' || c === "'") { skipString(c); operand = true; continue; }
+      if (c === "`") { readTemplate(/html\s*$/.test(src.slice(Math.max(0, i - 8), i))); operand = true; continue; }
+      if (c === "{") { depth++; operand = false; i++; continue; }
+      if (c === "}") { depth--; operand = true; i++; continue; }
+      if (c === ")" || c === "]") { operand = true; i++; continue; }
+      if (/[A-Za-z0-9_$]/.test(c)) { operand = true; i++; continue; }
+      if (!/\s/.test(c)) operand = false;
       i++;
     }
   }
@@ -88,8 +109,9 @@ function templateProblems(file, src) {
   const out = [];
   for (const tpl of htmlTemplates(src)) {
     for (const m of tpl.matchAll(A11Y_ATTRS)) {
-      const v = m[2].replace(/\u0001/g, "");
-      if (WORD.test(v)) out.push(`${file}: ${m[1]}="${m[2].replace(/\u0001/g, "${…}")}"`);
+      const raw = m[2] ?? m[3] ?? "";
+      const v = raw.replace(/\u0001/g, "");
+      if (WORD.test(v)) out.push(`${file}: ${m[1]}="${raw.replace(/\u0001/g, "${…}")}"`);
     }
     const text = tpl.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "\u0002");
     for (const seg of text.split("\u0002")) {
@@ -150,6 +172,15 @@ function keysUsed(src) {
   return { exact, prefixes };
 }
 
+/* Is a dynamically referenced key family (a prefix such as "form.status.")
+ * delivered to a browser page? Only a CLIENT_TEXT wildcard entry whose own
+ * prefix is an ancestor of — or equal to — the family delivers the whole
+ * family: an exact key sends one key, and a narrower wildcard sends only its
+ * own sub-family, so neither can stand for the family the code may build. */
+export function prefixSent(prefix, allowed) {
+  return (allowed || []).some((a) => a.endsWith(".*") && prefix.startsWith(a.slice(0, -1)));
+}
+
 export function editableReport() {
   const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "content/text.json"), "utf8"));
   const keys = new Set(Object.keys(registry.text));
@@ -179,6 +210,7 @@ export function editableReport() {
       const allowed = CLIENT_TEXT[path.basename(f)] || [];
       const sent = (key) => allowed.some((a) => (a.endsWith(".*") ? key.startsWith(a.slice(0, -1)) : a === key));
       for (const key of k.exact) if (!sent(key)) problems.push(`${rel}: uses "${key}" but CLIENT_TEXT does not send it to the page`);
+      for (const p of k.prefixes) if (!prefixSent(p, allowed)) problems.push(`${rel}: uses keys under "${p}" but CLIENT_TEXT does not send that family to the page`);
     }
   }
   // errorText() takes its keys from a switch over codes, through t: count those as used.

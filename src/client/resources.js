@@ -94,6 +94,11 @@ for (const box of document.querySelectorAll("[data-resources]")) {
      that carries list state fetches the list at once (fromAddress), so the state in the
      tools can settle as it did when every card was on the page. */
   let items = null;
+  /* The dialog's opener and the scroll position it restores, shared across
+     wireDialog calls (Q-3304): the lifecycle handlers are registered once and
+     must still see the latest opening, whichever call wired its summary. */
+  let dialogOpener = null;
+  let dialogY = 0;
   /* True when the index was built from the page's first set because the whole list could not
      be loaded (WF89-16): the tools work over those cards, and a later use retries the load. */
   let partial = false;
@@ -152,15 +157,13 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     const head = box.querySelector("[data-res-dtitle]");
     const body = box.querySelector("[data-res-dbody]");
     if (!dialog || !head || !body || typeof dialog.showModal !== "function") return;
-    let opener = null;
-    let y = 0;
     for (const it of items) {
       const summary = it.li.querySelector(".res-more > summary");
       if (!summary || summary.dataset.resWired) continue;
       summary.dataset.resWired = "1";
       summary.addEventListener("click", (e) => {
         e.preventDefault();
-        opener = summary;
+        dialogOpener = summary;
         head.textContent = it.li.querySelector("h3")?.textContent || "";
         if (it.li.dataset.cat) dialog.dataset.cat = it.li.dataset.cat; else delete dialog.dataset.cat;
         /* The pop-up in one tidy order: the topic line first (the primary topic in its
@@ -184,18 +187,24 @@ for (const box of document.querySelectorAll("[data-resources]")) {
         if (rep) { const rc = rep.cloneNode(true); rc.classList.add("res-dialog-report"); foot.append(rc); }
         if (foot.childNodes.length) parts.push(foot);
         body.replaceChildren(...parts);
-        y = window.scrollY;
+        dialogY = window.scrollY;
         document.documentElement.classList.add("res-pinned");
         dialog.showModal();
       });
     }
-    dialog.addEventListener("close", () => {
-      document.documentElement.classList.remove("res-pinned");
-      window.scrollTo(0, y);
-      opener?.focus();
-    });
-    box.querySelector("[data-res-close]")?.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    /* The dialog's own lifecycle handlers are registered once (Q-3304):
+       wireDialog runs again on the partial-load retry path, and re-adding
+       them would stack duplicate close/click handling on the same dialog. */
+    if (!dialog.dataset.resWired) {
+      dialog.dataset.resWired = "1";
+      dialog.addEventListener("close", () => {
+        document.documentElement.classList.remove("res-pinned");
+        window.scrollTo(0, dialogY);
+        dialogOpener?.focus();
+      });
+      box.querySelector("[data-res-close]")?.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    }
   }
   /* The address carries the list's state, so a link opens the same list: kept at whatever
      stage the list itself has reached. */
@@ -298,10 +307,13 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       const r = await fetch(url, { headers: { accept: "application/json" }, signal: limit.signal });
       if (!r.ok) throw new Error(String(r.status));
       const got = await r.json();
-      /* The live answer carries its cards as one joined string (Q-1330); the build file
-         carries the same cards as a list of strings. Either shape parses the same. */
+      /* A well-formed answer carrying no cards is an empty catalogue, not a
+         failed read: it clears the list like any other current answer, and
+         must not fall back to the build's file and restore cards the
+         catalogue no longer holds. Only a payload that is not the resources
+         data at all is refused, and falls back. */
+      if (!got || got.schema !== "bss.resources-data/1") throw new Error("shape");
       const doc = new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html");
-      if (!doc.body.querySelector("[data-res]")) throw new Error("empty");
       return doc;
     } finally { limit.clear(); }
   };
@@ -339,12 +351,23 @@ for (const box of document.querySelectorAll("[data-resources]")) {
          its new content — under the merge its old element, and so its old words, were
          kept. What the merge protected is carried across the swap by hand: a card
          whose Additional Details stand open keeps them open on the new element, and
-         the focus restore below puts a summary's focus back. */
+         the focus restore below puts a focused control's focus back. */
       const focusEl = document.activeElement;
       const focusCard = focusEl?.closest?.("[data-res]");
       const focusId = focusCard?.dataset.res || null;
-      const focusWasSummary = !!focusId && focusEl === focusCard.querySelector("summary");
+      /* Any focusable control in the card is carried across, not only the
+         summary (P18-29): a focused website, phone or report link is named
+         by its tag, class and destination, so its counterpart on the new
+         card can take the focus back. */
+      const focusMark = focusId && focusEl && focusEl !== focusCard
+        ? { tag: focusEl.tagName, cls: focusEl.className, href: focusEl.getAttribute?.("href") }
+        : null;
       const openIds = new Set([...list.querySelectorAll("[data-res]")].filter((li) => li.querySelector("details")?.open).map((li) => li.dataset.res));
+      /* The dialog's opener is carried across the swap too: the resource it
+         named, so the dialog still closes focus back to that resource's new
+         summary — or, when the resource is gone, to a summary still on the
+         page rather than a detached element. */
+      const openerId = dialogOpener?.closest?.("[data-res]")?.dataset.res || null;
       list.replaceChildren(...[...doc.body.children]);
       for (const li of list.querySelectorAll("[data-res]")) {
         if (!openIds.has(li.dataset.res)) continue;
@@ -353,9 +376,15 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       }
       partial = false;
       buildItems();
+      if (openerId) {
+        const card = list.querySelector(`[data-res="${CSS.escape(openerId)}"]`);
+        dialogOpener = card?.querySelector(".res-more > summary") || list.querySelector(".res-more > summary") || null;
+      }
       apply();
-      if (focusId && focusWasSummary && !list.contains(document.activeElement)) {
-        list.querySelector(`[data-res="${CSS.escape(focusId)}"] summary`)?.focus({ preventScroll: true });
+      if (focusId && focusMark && !list.contains(document.activeElement)) {
+        const card = list.querySelector(`[data-res="${CSS.escape(focusId)}"]`);
+        const back = card && [...card.querySelectorAll("a, button, summary")].find((n) => n.tagName === focusMark.tag && n.className === focusMark.cls && n.getAttribute("href") === focusMark.href);
+        back?.focus({ preventScroll: true });
       }
       if (fromAddress) { fromAddress = false; settleChosen(); }
     } catch {

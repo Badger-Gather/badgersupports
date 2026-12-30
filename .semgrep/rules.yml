@@ -1,0 +1,35 @@
+# Local Semgrep rules.
+# These run with the Semgrep Community Edition CLI, entirely on this machine:
+#   semgrep scan --config p/default --config .semgrep/rules.yml --metrics=off .
+# --metrics=off means no telemetry and no code leaves the machine; the p/default
+# ruleset is downloaded rule text, applied locally. The platform scan
+# (app.semgrep.dev) is a separate, consent-gated step - see docs/REVIEW-TOOLS.md.
+rules:
+  - id: badger-no-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      eval() executes a string as code. Nothing on this site needs it; build
+      the value instead of evaluating it.
+    patterns:
+      - pattern: eval(...)
+  - id: badger-no-function-constructor
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The Function constructor is eval() under another name. Build the value
+      instead of constructing code from a string.
+    patterns:
+      - pattern: new Function(...)
+  - id: badger-no-innerhtml-assignment
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Assigning to innerHTML with a non-literal value can put stored text on a
+      member's page unescaped. Prefer textContent, or a renderer that escapes.
+    pattern-either:
+      - pattern: $EL.innerHTML = $VALUE
+    metavariable-pattern:
+      metavariable: $VALUE
+      patterns:
+        - pattern-not-regex: '^["\x27`]'

@@ -213,7 +213,7 @@ export const widths = (page) => page.evaluate((compact) => {
         else if (Math.abs(c.getBoundingClientRect().width - inside) > 1) out.narrow.push(c.id);
       }
     }
-    out.sideways = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    out.sideways = Math.max(out.sideways, document.documentElement.scrollWidth - document.documentElement.clientWidth);
   };
   measure();
   for (const b of document.querySelectorAll("[data-step-item]:not([hidden]) [data-step-link]")) { b.click(); measure(); }
@@ -475,8 +475,15 @@ export async function editTwoPlaces({ conflict }) {
   const mark = (target) => page.locator(`[data-edit-target="${target}"]`).first();
   await mark(first).click({ timeout: 3000 });
   await page.fill(".edit-dialog textarea", "Made-up words for the first place");
-  await page.getByRole("button", { name: words("edit.save") }).click({ timeout: 3000 });
+  await page.locator(".edit-dialog[open] button[type=submit]").click({ timeout: 3000 });
   await page.keyboard.press("Escape");
+  /* The typed words still differ from what the box opened with, so Escape shows the
+     discard ask instead of closing: confirm the discard, so the box is closed before
+     the second target is opened — a click aimed behind the still-open modal never
+     reaches it. */
+  const discard = page.locator(".edit-dialog[open]").getByRole("button", { name: words("edit.discard.yes") });
+  await discard.waitFor({ state: "visible", timeout: 1000 }).catch(() => {});
+  if (await discard.count()) await discard.click({ timeout: 3000 });
   await mark(second).click({ timeout: 3000 });
   await page.fill(".edit-dialog textarea", "Words still being typed for the second place");
   await sleep(1700);
@@ -631,7 +638,7 @@ export const resState = (page) => page.evaluate(() => ({
 export const searchState = (page) => page.evaluate(() => ({
   tools: !document.querySelector("[data-srch-tools]")?.hidden,
   count: document.querySelector("[data-srch-count]")?.textContent.trim(),
-  cards: [...document.querySelectorAll("[data-srch-list] .srch-card h3 a")].map((a) => a.getAttribute("href")),
+  cards: [...document.querySelectorAll("[data-srch-list] .srch-card a.go")].map((a) => a.getAttribute("href")),
   listShown: !document.querySelector("[data-srch-list]")?.hidden,
   none: !document.querySelector("[data-srch-none]")?.hidden,
   all: !!document.querySelector("[data-srch-all]") && !document.querySelector("[data-srch-all]").hidden,

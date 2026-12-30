@@ -9,7 +9,7 @@ import { build, ROOT, loadContent, unnamedLines } from "../ops/build.mjs";
 import { TEAM_PATH, teamProblems } from "../src/render/team.mjs";
 import { feedConfig, feedConfigGaps, feedRuleProblems, mapEvents, mapResources, mapTeam, mapWall, readConnectFeed, readFeedRules, roomFor } from "../ops/connect-feed.mjs";
 import { BLOCKS } from "../src/render/registry.mjs";
-import { rowsBetween } from "../src/render/events.mjs";
+import { rowsBetween, breakState } from "../src/render/events.mjs";
 import { makeContext } from "../src/render/context.mjs";
 
 const RULES = { ...readFeedRules(ROOT), exports: { team: false, wall: false } };
@@ -241,6 +241,14 @@ test("a weekly id that cannot be a calendar file name is left out, never written
   const icsFiles = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".ics")).map((e) => path.relative(out, path.join(e.parentPath ?? e.path, e.name)).split(path.sep).join("/"));
   assert.ok(icsFiles.length > 0, "the valid weekly group's calendar file is still built");
   assert.ok(icsFiles.every((f) => f.startsWith("calendar/")), `every calendar file stays in the calendar folder: ${icsFiles.join(", ")}`);
+});
+
+test("Q-2678: a weekly id whose prefixed identity would exceed the calendar route's 120 characters is left out", () => {
+  const wk = (id) => ({ id, title: "Example directorate", weekday: 1, start: "17:00", end: "18:00", room: "", from: null, until: null, skip: [] });
+  const { events, dropped } = mapEvents({ weekly: [wk("x".repeat(105)), wk("y".repeat(106)), wk("z".repeat(112))], events: [] }, RULES);
+  assert.deepEqual(events.recurring.map((r) => r.id), [`connect-weekly-${"x".repeat(105)}`], "105 characters plus the 15-character prefix fits the route exactly");
+  assert.equal(events.recurring[0].id.length, 120);
+  assert.equal(dropped.length, 2, "106- and 112-character weekly ids are left out");
 });
 
 test("resources keep Connect's list and never who approved it", () => {
@@ -631,6 +639,16 @@ test("during a break the timetable shows the break and the day sessions start ag
   assert.ok(!out.includes(TEXT["schedule.none"]), "the generic empty words are not used");
 });
 
+test("Q-2567: breakState searches each entry from the end of its own break, not the latest break's end", () => {
+  const src = { recurring: [
+    { id: "mon", weekday: 1, breaks: [{ from: "2026-12-07", until: "2026-12-20", label: "Short break" }] },
+    { id: "wed", weekday: 3, breaks: [{ from: "2026-11-30", until: "2027-01-10", label: "Long break" }] },
+  ] };
+  const st = breakState(src, "2026-12-15");
+  assert.equal(st.label, "Long break", "the named break is still the earliest-starting one covering today");
+  assert.equal(st.back, "2026-12-21", "the Monday entry's first session after its own break (Monday 21 December), not a date after the Wednesday entry's longer break");
+});
+
 test("a break with no label uses the site's words, and before the break the week is ordinary", () => {
   const plain = [{ ...BRK_WEEKLY[0], breaks: [{ from: "2026-10-19", until: "2026-11-01" }] }];
   const { events } = mapEvents({ ...EVENTS, weekly: plain, events: [] }, RULES);
@@ -642,4 +660,37 @@ test("a break with no label uses the site's words, and before the break the week
   const outB = String(BLOCKS.schedule.render({ id: "b-x", type: "schedule", title: "This week", source: "events" }, before));
   assert.match(outB, /class="days"/, "the week before the break lists its sessions");
   assert.ok(!outB.includes(TEXT["schedule.break"]), "and says nothing about a break that has not started");
+});
+
+/* Never-public types: Connect is the filter for which events are public, and this site drops
+   Student Supporter Training and staff meetings again if Connect sends one, so neither reaches
+   a page through the dated list or the recent list. A public training Connect sends as type
+   "training" is not one of those types and is mapped. */
+test("an sstraining event and a meeting event are dropped, in the dated list and the recent list", () => {
+  const row = (id, type, date, title = "An example session") => ({ id, type, title, short: "", date, endDate: date, start: "17:00", end: "18:00", room: "", full: false });
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [row("ss1", "sstraining", "2026-10-25")], recent: [row("mt1", "meeting", "2026-10-14")] }, RULES);
+  assert.deepEqual(r.events.dated, []);
+  assert.deepEqual(r.dropped, [
+    'event ss1 (2026-10-25): type "sstraining" never appears on the public website',
+    'event mt1 (2026-10-14): type "meeting" never appears on the public website',
+  ]);
+  assert.deepEqual(r.unnamed, [], "a dropped never-public type is not reported as an unnamed type");
+});
+
+test("a training event Connect sends is mapped, and a yoga event is shown as other", () => {
+  const row = (id, type, title) => ({ id, type, title, short: "", date: "2026-10-25", endDate: "2026-10-25", start: "18:00", end: "19:00", room: "", full: false });
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [row("tr1", "training", "An example public training"), row("yg1", "yoga", "An example yoga session")] }, RULES);
+  const by = Object.fromEntries(r.events.dated.map((e) => [e.id, e]));
+  assert.equal(by["connect-tr1"].title, "An example public training", "type training is mapped, not dropped");
+  assert.equal(by["connect-yg1"].program, "other", "type yoga is classified as other");
+  assert.deepEqual(r.dropped, []);
+  assert.ok(!r.unnamed.some((u) => u.type === "yoga"), "yoga is named in the shipped rules, so it is not reported unnamed");
+});
+
+test("an internal leader training title on an sstraining event appears nowhere in the mapped events", () => {
+  const title = "ZQX Internal Leader Training 9f3";
+  const row = { id: "ss9", type: "sstraining", title, short: "", date: "2026-10-25", endDate: "2026-10-25", start: "17:00", end: "18:00", room: "", full: false };
+  const r = mapEvents({ ...EVENTS, weekly: [], events: [row] }, RULES);
+  assert.deepEqual(r.events.dated, []);
+  assert.doesNotMatch(JSON.stringify(r.events), /ZQX Internal Leader Training 9f3/);
 });

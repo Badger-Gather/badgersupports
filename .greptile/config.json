@@ -1,0 +1,33 @@
+{
+  "strictness": 2,
+  "effort": "base",
+  "commentTypes": [
+    "syntax",
+    "logic",
+    "style"
+  ],
+  "autoReview": [
+    "open"
+  ],
+  "autoApprove": {
+    "enabled": false
+  },
+  "instructions": "Badger Supports public website (www.badgersupports.org). Static site built from versioned content, plus one intake API. Reviews are read by the owner; this tool advises, it never blocks a publish.",
+  "rules": [
+    {
+      "id": "checks-report-never-block",
+      "rule": "Flag any change that makes a check, gate or suite block a publish or a landing. In this repository checks report and never block; the verdict is read by a person.",
+      "severity": "high"
+    },
+    {
+      "id": "no-idle-database",
+      "rule": "Flag any new timer, scheduled job or idle-path call that touches the database before answering quiet, and any new periodic caller that does not carry a caller ID. Idle sites fire nothing.",
+      "severity": "high"
+    },
+    {
+      "id": "no-secrets-in-code",
+      "rule": "Flag any committed secret, token, password or private key, including in test fixtures. Fixtures use invented people and invented values only.",
+      "severity": "high"
+    }
+  ]
+}

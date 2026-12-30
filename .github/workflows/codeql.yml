@@ -1,0 +1,51 @@
+# CodeQL code scanning - Public only.
+#
+# WHY PUBLIC ONLY. CodeQL is free on public repositories. On private
+# repositories it needs GitHub Code Security at $30 per active committer per
+# month, and the CodeQL CLI licence only permits analysing open-source code -
+# so Connect and SPILL are covered by Semgrep's free tier instead (see
+# docs/REVIEW-TOOLS.md). This repository is public, so it gets the
+# industry-standard dataflow engine natively.
+#
+# ADVANCED SETUP. This file is the whole configuration: GitHub runs it on
+# every push to main and every pull request against main, and uploads the
+# results to the Security tab. If CodeQL "default setup" is ever enabled in
+# the repository settings, it must be disabled first - GitHub rejects SARIF
+# uploads from a workflow while default setup is on.
+#
+# NO SCHEDULE. Deliberately no cron trigger: this estate's standing rule is
+# that nothing fires on a timer without a named reason, and push/PR coverage
+# is the reason here. A weekly scheduled scan can be added by a future ruling.
+
+name: "CodeQL"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:javascript-typescript"

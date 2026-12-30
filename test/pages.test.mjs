@@ -60,6 +60,8 @@ test("a workshop preview that is missing a part fails the build instead of showi
   assert.deepEqual(workshopProblems({ id: "b", items: [ok] }), []);
   assert.ok(workshopProblems({ id: "b", items: [{ ...ok, activity: { kind: "bingo", cells: ["x"], win: "line" } }] }).some((x) => /nine squares/.test(x)));
   assert.ok(workshopProblems({ id: "b", items: [ok, ok] }).some((x) => /duplicate id/.test(x)));
+  assert.ok(workshopProblems({ id: "b", items: [{ ...ok, id: "w-demo" }, { ...ok, id: "w-demo-h" }] }).some((x) => /generated id w-demo-h collides/.test(x)), "Q-2566: one workshop's heading id must not be another's article id");
+  assert.deepEqual(workshopProblems({ id: "b", items: [{ ...ok, id: "w-demo" }, { ...ok, id: "w-other" }] }), [], "Q-2566: distinct generated ids pass");
   assert.ok(workshopProblems({ id: "b", items: [{ ...ok, activity: { kind: "quiz" } }] }).some((x) => /activity kind/.test(x)));
   const step = (tones) => ({ id: "s-a", scenario: "S", question: "Q", options: tones.map((tone, i) => ({ id: `o-${i}`, text: "x", verdict: "v", tone })) });
   const scenes = (steps) => ({ ...ok, activity: { kind: "scenarios", prompt: "P", steps } });
@@ -205,6 +207,16 @@ test("the hero's circles drift only once its script runs, and that script brings
   assert.equal(words["hero.pause"], "Pause the Moving Photos");
   assert.equal(words["hero.play"], "Play the Moving Photos");
   assert.match(fs.readFileSync(path.join(ROOT, "src/client/hero.js"), "utf8"), /button\.title = label\.textContent/, "its name is also its tooltip");
+
+test("Q-3327: the hero honors the site's own reduce-motion setting, not only the OS one", () => {
+  const hero = fs.readFileSync(path.join(ROOT, "src/client/hero.js"), "utf8");
+  assert.match(hero, /const motionReduced = \(\) => reduce\.matches \|\| document\.documentElement\.classList\.contains\("a11y-motion"\)/,
+    "the Accessibility panel's a11y-motion class counts as reduced motion, as in mood.js");
+  assert.match(hero, /net\.classList\.toggle\("is-moving", !paused && !motionReduced\(\)\)/, "the automatic drift stops under the site setting");
+  assert.match(hero, /button\.hidden = motionReduced\(\)/, "the pause button stays hidden under the site setting");
+  assert.match(hero, /if \(!touched && !motionReduced\(\)\) \{ face = true/, "the first automatic turn is held under the site setting");
+  assert.ok(!/!reduce\.matches/.test(hero), "no decision reads the OS setting alone");
+});
   const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
   for (const sel of [".hub", ".bubble"]) {
     const rule = css.match(new RegExp(`^\\${sel} \\{[^}]*\\}`, "m"))[0];
@@ -221,7 +233,7 @@ test("the Hub's old address goes to its directions page", () => {
   assert.ok(fs.existsSync(path.join(OUT, "directions/sac-mhh/index.html")));
 });
 
-test("a calendar file is CRLF, UTC, escaped and folded at 75 octets", () => {
+test("a calendar file is CRLF, escaped and folded at 75 octets; a dated event's start is UTC and a recurring event's start is Chicago-anchored (Q-1376)", () => {
   const files = fs.readdirSync(path.join(OUT, "calendar")).filter((f) => f.endsWith(".ics"));
   assert.ok(files.length > 0);
   for (const f of files) {
@@ -229,7 +241,8 @@ test("a calendar file is CRLF, UTC, escaped and folded at 75 octets", () => {
     assert.ok(ics.endsWith("\r\n"), f);
     assert.doesNotMatch(ics.replace(/\r\n/g, ""), /\n|\r/, `${f}: every line ends CRLF`);
     for (const line of ics.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75, `${f}: ${line}`);
-    assert.match(ics, /\r\nDTSTART:\d{8}T\d{6}Z\r\n/, f);
+    if (ics.includes("RRULE:")) assert.match(ics, /\r\nDTSTART;TZID=America\/Chicago:\d{8}T\d{6}\r\n/, `${f}: a recurring file anchors its start to Chicago wall time`);
+    else assert.match(ics, /\r\nDTSTART:\d{8}T\d{6}Z\r\n/, `${f}: a dated file's start is a UTC instant`);
   }
   const ics = eventIcs(
     { event: "x-2026-11-01", title: "Paint; draw, chat", startsAt: "2026-11-01T18:00:00-05:00", endsAt: "2026-11-01T20:00:00-05:00", note: "a".repeat(120) },
@@ -265,6 +278,9 @@ const MEANING = /aria-current|aria-selected|:focus|:checked|aria-invalid/;
 const NOT_A_BAR = new Map([
   // a phone tab closes its own outline in its own fill colour, so the edge cannot be seen apart from the tab
   [".ws-tab: border-bottom: 3px solid var(--ws-tint)", "closes the tab's own same-colour outline"],
+  // the minimal edit dialog's textarea underline is a field's own edge in --line, the subtle border
+  // colour --hairline itself is made of; it parts the field from the dialog, it decorates nothing
+  [".edit-dialog--minimal .edit-form textarea: border-bottom: 2px solid var(--line)", "a field underline in the neutral border colour"],
 ]);
 
 test("no coloured bar on any edge of anything: an edge is the neutral rule, a route's dotted line, or none", () => {

@@ -60,11 +60,13 @@ test("WF89-61/63: entries carry a kind, and questions are their own entries at t
   assert.ok(question.title.trim(), "the question entry is titled with the question");
 });
 
+/* WF89-64's arrival focus belongs to the Search page alone: a search box embedded on
+   another page never takes focus on arrival, because loading a page moves nothing. */
 test("WF89-62/64: the search script scores the exact phrase and focuses an empty box", () => {
   const src = read("src/client/search.js");
   assert.ok(src.includes('q.join(" ")'), "the exact phrase is scored");
   assert.ok(src.includes("search.kind."), "result kinds are labelled from the text table");
-  assert.ok(src.includes("if (!input.value) input.focus();"), "an arrival with no query focuses the box");
+  assert.ok(src.includes('if (!input.value && document.body.dataset.page === "pg-search") input.focus();'), "an arrival with no query focuses the box on the Search page; an embedded box never takes focus on arrival");
 });
 
 test("WF89-65/66/68: the shell marks the section, prints the address, and lists the action in the phone menu", () => {

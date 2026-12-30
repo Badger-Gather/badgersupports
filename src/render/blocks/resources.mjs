@@ -93,7 +93,9 @@ function buttonLabel(action, ctx) {
 }
 
 /* Additional Details, as Connect builds it: no fact twice. A line is left out when, with case,
-   punctuation and a leading "Label:" removed, it repeats or begins one already shown. Two of
+   punctuation and a leading "Label:" removed, it repeats one already shown or adds nothing to
+   one (it is only the beginning of one already shown). A line that begins with one already
+   shown and then says more is kept: the added words are new information. Two of
    Connect's rows stay out for the same reason (Explore redesign, 15 Nov 2026): the phone
    number already stands on the card as its footnote, and the cost note repeats the card's
    cost tag or restates it — the details hold what the card does not already say. */
@@ -102,7 +104,7 @@ function details(r, ctx) {
   const norm = (s) => String(s || "").toLowerCase().replace(/^[a-z][a-z ]{0,18}:\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
   const fresh = (s) => {
     const n = norm(s);
-    if (!n || seen.some((x) => n === x || n.startsWith(x) || x.startsWith(n))) return false;
+    if (!n || seen.some((x) => n === x || x.startsWith(n))) return false;
     seen.push(n);
     return true;
   };
@@ -187,8 +189,9 @@ function sourceLine(r, ctx) {
    second entries in it. Before this the floated copies were full entries, so the page's
    cards began with the opening's three, out of the catalogue's order and twice over.
    The card's name is an h3 in a list under its block's h2. A card floated into a page
-   head sits before any h2, so it is called with heading "h2" there; blocks.css styles
-   .res-card h2 exactly as .res-card h3, so the card looks the same. */
+   head is also called with heading "h3": the page's h1 stands above it and the list's
+   own h2 section title follows, so a featured name sits one level below that title;
+   blocks.css styles .res-card h2 exactly as .res-card h3, so the card looks the same. */
 export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } = {}) {
   /* The card's one button is a visit to the resource's website, so it stands only for an
      https address: a record whose address is a phone number, an email or an http page
@@ -230,11 +233,21 @@ export default {
   loading: "lazy",
   render(b, ctx) {
     const all = (ctx.data.resources || []).filter((r) => r && r.id && r.name && resourceVisible(r));
-    if (!all.length) return html`<section class="resources band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
+    if (!all.length) {
+      /* An empty catalogue still registers its data payload: the data route
+         answers from this registration, and without it the route 404s and the
+         page's script falls back to the build's file, restoring cards the
+         catalogue no longer holds. */
+      ctx.defer({
+        file: "resources-data.json",
+        body: JSON.stringify({ schema: "bss.resources-data/1", cards: [] }) + "\n",
+      });
+      return html`<section class="resources band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
       <h2 id="${b.id}-h">${b.title}</h2>
       <p>${ctx.t(ctx.data.resourcesState?.stale ? "resources.unavailable" : "resources.empty")}</p>
       <p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("resources.contact"))}</p>
     </div></section>`;
+    }
     const topics = (b.topics || []).filter((tp) => all.some((r) => (r.categories || []).includes(tp.category)));
     /* Q-1271 chunking (approved by Nicholas 12 Dec 2026): the 16 topics in
        four labelled groups; labels are editor text keys. Any topic not in a
@@ -310,7 +323,7 @@ export default {
     ${b.feedbackLink ? html`<p class="res-feedback-link">${link(ctx, b.feedbackLink.href, b.feedbackLink.label, { class: "btn btn--quiet" })}</p>` : ""}
   </div>
   <dialog class="res-dialog" aria-labelledby="${b.id}-dh" data-res-dialog>
-    <div class="res-dialog-head"><h2 id="${b.id}-dh" data-res-dtitle></h2><button type="button" class="btn btn--quiet res-close" data-res-close>${ctx.t("resources.close")}</button></div>
+    <div class="res-dialog-head"><p class="res-dialog-title" id="${b.id}-dh" data-res-dtitle></p><button type="button" class="btn btn--quiet res-close" data-res-close>${ctx.t("resources.close")}</button></div>
     <div class="res-dialog-body" data-res-dbody></div>
   </dialog>
 </div></section>`;

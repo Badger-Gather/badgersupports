@@ -93,7 +93,7 @@ first. The switch changes one record.
 then production stays on `badgersupports-public.netlify.app` behind the team login, where the owner tests the forms
 and Connect's connections signed in. It also waits for Connect's team export (`exports.team`, owner, 30 Oct), so the
 team page has its people when www moves; a member's old address (`/about/our-team/<group>/<name>`) goes to the team page. Two things change for visitors
-and are the owner's to accept: Google Analytics stops counting www, because this site loads no tag (`ANALYTICS.md`);
+and are the owner's to accept: Google Analytics keeps counting www, because the production build carries the owner's verified property id and measures, while prototype and preview builds are given no id and send nothing (`ANALYTICS.md`);
 and links shared on social media show no picture.
 
 ### While the site is held at public.badgersupports.org (added 12 November 2026)

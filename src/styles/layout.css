@@ -51,6 +51,19 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    never colour alone. Measured flat: ink on the tint 9.37, red-deep on the tint 7.48. */
 .site-header .nav a[aria-current="page"] { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
 .site-header .nav a[aria-current="page"]:hover { background: var(--red-tint); color: var(--red-deep); }
+/* a leaf that owns the current page's section (a nested page, a form page) takes the
+   current leaf's treatment through its class; aria-current stays on the exact leaf only */
+.site-header .nav a.has-current { background: var(--red-tint); color: var(--ink); font-weight: 700; border-radius: var(--r-card); }
+.site-header .nav a.has-current:hover { background: var(--red-tint); color: var(--red-deep); }
+/* In dark the tint is a dark warm grey and --red-deep is not theme-overridden, so the
+   hover word would be dark red on a dark tint; the dark hover takes the ink instead,
+   the same pairing the dark nav hover uses above. Light is unchanged. */
+html.a11y-dark .site-header .nav a[aria-current="page"]:hover { color: var(--ink); }
+/* The section-marked links take the same dark hover: their light hover is the
+   same red-deep on the same tint, unreadable on the dark tint for the same
+   reason. */
+html.a11y-dark .site-header .nav a.has-current:hover,
+html.a11y-dark .site-header .nav summary.has-current:hover { color: var(--ink); }
 .site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-card); }
 /* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
    the leaf's mark, without the leaf's current-page semantics. */
@@ -251,7 +264,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
      (consistency S-14, 3 Dec 2026) */
   .js .menu-toggle { border: 0; border-radius: var(--r-card); }
   .js .nav { display: none; }
-  .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); }
+  .js .nav.is-open { display: block; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; border-top: var(--hairline); animation: motion-pop-in var(--motion-dropdown) var(--ease-out) both; transform-origin: 50% 0; }
   .js .nav.is-open > ul { flex-direction: column; align-items: stretch; padding-block: var(--s2) var(--s4); }
   .js .nav.is-open a, .js .nav.is-open summary { width: 100%; font-size: 1.0625rem; }
   /* the header action stands as its own item in the open phone menu (WF89-65); without
@@ -274,6 +287,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .support-line p { margin: 0; max-width: 72ch; font-size: var(--fs-small); line-height: 1.55; }
 .support-line strong { color: var(--cream); }
 .support-line a { color: var(--cream); font-weight: 700; }
+/* the crisis numbers are the band's only links: their hit area grows past 44px through
+   padding the negative margin cancels, so the sentence's line and the band keep their
+   height while the numbers themselves take a full-size target */
+.support-line a { padding-block: .8rem; margin-block: -.8rem; }
 .support-line a:hover { color: var(--cream); }
 .support-line img { width: 22px; flex: none; margin-top: var(--s0); }
 .support-line :focus-visible { outline-color: var(--focus-on-red); }
@@ -284,6 +301,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .site-footer a:hover { color: var(--cream); text-decoration-thickness: 2px; }
 .site-footer :focus-visible { outline-color: var(--focus-on-red); }
 .footer-top { display: grid; grid-template-columns: 1.9fr repeat(3, 1fr); gap: var(--s4); padding-block: var(--s4) var(--s2); }
+/* A footer column may shrink below its content's min-content, so the grid
+   always fits the shared container and long labels wrap instead of pushing
+   the page into horizontal overflow at narrow widths. */
+.footer-top > * { min-width: 0; }
 .footer-brand { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-start; min-width: 0; }
 .footer-brand-mark, .footer-brand-text { min-width: 0; }
 .footer-brand-text { display: flex; flex-direction: column; gap: var(--s2); flex: 1 1 11rem; }
@@ -313,7 +334,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    colour below the contrast floor: at .72 opacity the cream fell under 4.5:1 on
    the footer ground in the assembled sets 8-11 gate (219 axe failures, every
    page), so the quiet level is .85, the funding line's own passing level */
-.site-footer h2 { font: 700 .875rem/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; margin-bottom: var(--s2); color: var(--cream); }
+.site-footer .footer-col-title { font: 700 .875rem/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; margin-bottom: var(--s2); color: var(--cream); }
 .site-footer ul { list-style: none; display: grid; gap: var(--s1); }
 .site-footer ul a { display: inline-flex; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
 /* The top band's three link columns stand tighter than the band's other lists (owner,
@@ -324,6 +345,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .footer-mail { display: flex; align-items: center; gap: var(--s2); }
 .footer-mail-ic { width: 1.25rem; height: 1.25rem; flex: none; }
 .footer-mail a { font-weight: 700; text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
+/* the footer's running-text links (the mail and address lines, the funding line's names,
+   the accessibility address) take the support line's treatment: a 44px-plus hit area
+   through padding a negative margin cancels, so no line's height or spacing moves */
+.footer-mail a, .footer-address a, .footer-funding a, .footer-access a { padding-block: .8rem; margin-block: -.8rem; }
 .footer-brand .social a { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; border: 2px solid var(--cream); border-radius: 50%; text-decoration: none; }
 .footer-brand .social-ic { width: 1.4rem; height: 1.4rem; }
 .footer-brand .social a:hover { background: var(--cream); color: var(--red); }
@@ -353,7 +378,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    list (with the Staff sign-in at its end) and the closing block on one row, the
    closing block at the row's far end; the bar wraps as a whole at narrow widths and
    the closing block keeps its one line. The Legal and Staff box is gone. */
-.footer-bar { border-top: var(--hairline-on-red); padding-block: var(--s2) var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+/* The bar's bottom padding reserves the floating buttons' height (48px at a 1rem
+   offset): scrolled to the foot, the legal row and the closing block rest above the
+   Safety Exit and the accessibility button instead of under them, on their edges. */
+.footer-bar { border-top: var(--hairline-on-red); padding-block: var(--s2) calc(48px + 1rem + var(--s3)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .footer-bar p { margin: 0; line-height: 1.5; }
 /* The merged Contact column's accessibility line stands under its links, off them by
    the band's --s2 step, the chip's own set-off. */
@@ -374,6 +402,8 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
    row's right edge like every other details row's round icon (owner ruling,
    8 Dec 2026). */
 .footer-bar .footer-close { display: flex; flex-direction: row; align-items: center; gap: var(--s3); flex-wrap: nowrap; }
+.footer-copy-group { display: inline-flex; align-items: center; gap: .75rem; }
+.footer-gather-mark { display: block; width: auto; height: 2.25rem; flex: none; }
 .footer-version summary { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; padding-right: var(--s1); cursor: pointer; list-style: none; }
 .footer-version summary::-webkit-details-marker { display: none; }
 .footer-version .footer-version-ic { width: 1rem; height: 1rem; flex: none; }
@@ -421,7 +451,7 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
   position: absolute; top: var(--s2); right: var(--s2); z-index: 2;
   width: 44px; height: 44px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: none; color: var(--paper); cursor: pointer;
+  border: 0; border-radius: 50%; background: none; color: var(--cream); cursor: pointer;
 }
 .signin-pop-close-ic { width: 1.2rem; height: 1.2rem; }
 /* the wave's top margin matches the band's top padding, so the lockup sits centred in the

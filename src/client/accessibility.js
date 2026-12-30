@@ -49,6 +49,11 @@ const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 /* The same laying-on the head script does, so a change here and a fresh page agree. */
 export function applyA11y(state) {
+  /* A change lands at once, never as a piecemeal cross-fade (Q-1259, the kit's
+     switchTheme pattern): transitions stand down while the classes change and
+     come back on the next frame — the class is removed in a finally-style
+     double frame step, so it is never left on. */
+  root.classList.add("theme-switching");
   if (state.text === 100) root.removeAttribute("data-a11y-text");
   else root.dataset.a11yText = String(state.text);
   root.classList.toggle("a11y-dark", state.theme === "dark" || (state.theme === "system" && darkQuery.matches));
@@ -57,6 +62,8 @@ export function applyA11y(state) {
   root.classList.toggle("a11y-spacing", state.spacing);
   root.classList.toggle("a11y-underline", state.underline);
   root.classList.toggle("a11y-focus", state.focus);
+  void root.offsetWidth; /* the suppression is laid on before the frame paints */
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
 }
 
 let state = load();

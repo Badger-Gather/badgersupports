@@ -39,12 +39,15 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.spli
    only: Connect's real keys live in Netlify's settings and never on this disk. */
 const CONNECT_FIXTURE = path.resolve(ROOT, "../../BSS Intranet Transfer v23/ops/fixtures/demo-account.json");
 
-function useLocalConnect(origin) {
+export function useLocalConnect(origin) {
   const u = new URL(origin);
   if (!["localhost", "127.0.0.1"].includes(u.hostname)) throw new Error(`--connect takes a local rig only, not ${origin}`);
   const keys = JSON.parse(fs.readFileSync(process.env.CONNECT_FIXTURE || CONNECT_FIXTURE, "utf8"));
   process.env.CONNECT_URL = u.origin;
-  for (const k of ["PUBLIC_SITE_SERVICE_KEY_ID", "PUBLIC_SITE_SERVICE_SECRET", "PUBLIC_SSO_SECRET"]) process.env[k] ||= keys[k];
+  /* The fixture's demo keys are set outright, never filled in around inherited values:
+     a credential inherited from the caller's environment belongs to another service
+     and must not be used against the local rig. */
+  for (const k of ["PUBLIC_SITE_SERVICE_KEY_ID", "PUBLIC_SITE_SERVICE_SECRET", "PUBLIC_SSO_SECRET"]) process.env[k] = keys[k];
 }
 
 /* Netlify keeps a request's query on a function's redirect whose Location has none of its own: a redirect that drops
@@ -100,19 +103,22 @@ export function insideDir(dir, file) {
 export const MAX_API_BODY = 8 * 1024 * 1024;
 
 /* Buffer one /api/ request body with a ceiling: a declared length over the ceiling
-   is refused before a byte is read, and a stream that grows past it is refused as
-   soon as it does, never after Buffer.concat of an unbounded body. Throws an
-   error carrying status 413; the caller answers with that status. */
+   is refused before a byte is read. A stream that grows past the ceiling is drained
+   without buffering further and refused when it ends: throwing out of the iteration
+   would destroy the request stream, and the caller's 413 must be written on a live
+   socket. Throws an error carrying status 413; the caller answers with that status. */
 export async function collectApiBody(req, max = MAX_API_BODY) {
   const declared = Number(req.headers?.["content-length"] || 0);
   if (declared > max) { const e = new Error("request body too large"); e.status = 413; throw e; }
   const chunks = [];
   let size = 0;
+  let over = false;
   for await (const c of req) {
     size += c.length;
-    if (size > max) { const e = new Error("request body too large"); e.status = 413; throw e; }
-    chunks.push(c);
+    if (size > max) over = true;
+    if (!over) chunks.push(c);
   }
+  if (over) { const e = new Error("request body too large"); e.status = 413; throw e; }
   return Buffer.concat(chunks);
 }
 
@@ -130,7 +136,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
   if (!localConnect) useReadOnlyConnect(true);
   const { handle } = await import("../netlify/lib/router.mjs");
   const { useContent } = await import("../netlify/lib/content.mjs");
-  const { handlePage } = await import("../netlify/lib/pages.mjs");
+  const { handlePage, FUNCTION_SERVED } = await import("../netlify/lib/pages.mjs");
   const { chicagoDate } = await import("../src/render/context.mjs");
   useContent(null);
   const headerRules = parseHeaders();
@@ -147,7 +153,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
       if (u.pathname.startsWith("/api/")) {
         let body;
         try { body = await collectApiBody(req); }
-        catch (e) { if (e?.status === 413) { res.writeHead(413); res.end(); req.destroy(); return; } throw e; }
+        catch (e) { if (e?.status === 413) { res.writeHead(413); res.end(() => req.destroy()); return; } throw e; }
         const request = new Request(u, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
         const response = await handle(request, { ip: req.socket.remoteAddress });
         const headers = Object.fromEntries(response.headers);
@@ -160,7 +166,7 @@ export async function startServer({ port = Number(process.env.PORT) || 8899, tod
       }
       const pathname = decodeURIComponent(u.pathname);
       // A page address: the page function, as Netlify sends it (netlify/functions/pages.mjs).
-      if (["GET", "HEAD"].includes(req.method) && !/^\/(assets|media|calendar)\//.test(pathname) && (!path.extname(pathname) || pathname.endsWith(".html"))) {
+      if (["GET", "HEAD"].includes(req.method) && !/^\/(assets|media|calendar)\//.test(pathname) && (!path.extname(pathname) || pathname.endsWith(".html") || FUNCTION_SERVED.includes(pathname))) {
         const response = await handlePage(new Request(u, { method: req.method, headers: req.headers }), { today: today || chicagoDate(), ...(now === null ? {} : { now }) });
         const headers = Object.fromEntries(response.headers);
         if (headers.location) headers.location = netlifyLocation(u.search, response.status, headers.location);

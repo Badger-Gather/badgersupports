@@ -67,9 +67,18 @@ export async function currentForm(key, { now = Date.now(), draw = null } = {}) {
   const manualState = sw ? sw.state : def.state;
   // A form asking for agreement to a document Connect has not published (or cannot be read) does not open.
   const unavailable = !allQuestions(def).length || allQuestions(def).some(({ q }) => (q.type === "resource" && !q.resources?.length) || (q.type === "agree" && !q.current));
+  /* A required question whose every choice belongs to a switched-off program is a question
+     nobody can answer: with those choices taken out — the stripping submit applies before
+     it validates — the form would stand open and unsubmittable, its required question
+     failing every send. It closes as unavailable instead, the same answer as a resource
+     question with no resources. Only the state is decided here, from the switches as the
+     draw state holds them or as the rows read live; the definition returned is the
+     unstripped one, as it was. */
+  const off = draw ? new Set(draw.programsOff || []) : await programsOff().catch(() => new Set());
+  const emptied = off.size > 0 && allQuestions(withoutProgramOptions(def, off)).some(({ q }) => q.required && Array.isArray(q.options) && !q.options.length);
   const settings = draw ? settingsFromRow(draw.settings[key] ?? null, def) : await readFormSettings(key, def);
   const result = effectiveForm(def, settings, manualState, now);
-  if (result.state === "open" && unavailable) { result.state = "closed"; result.stateReason = "unavailable"; }
+  if (result.state === "open" && (unavailable || emptied)) { result.state = "closed"; result.stateReason = "unavailable"; }
   return { ...result, closedMessage: def.closedMessage };
 }
 
@@ -161,6 +170,27 @@ async function leftBehind(def, versionSeen, input) {
   return answersForPerson(gone, readRaw(gone, input));
 }
 
+/* The accepted submission a closed form's re-send repeats, if any. A chosen key is
+   looked up as it stands; a derived key is rebuilt the way submit() builds it, and only
+   when the answers still validate — anything else is not shown to be a duplicate, and
+   the caller refuses it as closed. */
+async function acceptedDuplicate(def, input, raw, context, now) {
+  let idem = String(field(input, "_key") || "").trim();
+  if (!IDEM_RE.test(idem) || DERIVED_KEY_RE.test(idem)) {
+    const versionRaw = field(input, "_version");
+    const versionSeen = versionRaw == null || String(versionRaw).trim() === "" ? null : Number(versionRaw);
+    if (versionSeen !== null && (!Number.isInteger(versionSeen) || versionSeen < 1)) return null;
+    const check = validateAnswers(def, raw);
+    const agreed = agreementsOf(def, check.answers);
+    if (!check.ok || Object.keys(agreed.errors).length) return null;
+    const ctx = agreed.agreements.length ? { ...context, agreements: agreed.agreements } : context;
+    const contextKey = Object.keys(ctx).length ? `|${canonicalJSON(ctx)}` : "";
+    idem = `d-${sha256(`${def.key}|${def.version}|${canonicalJSON(check.answers)}${contextKey}|${String(field(input, "_nonce") || "")}|${chicagoDate(now)}`).slice(0, 40)}`;
+  }
+  const existing = await one("SELECT ref FROM submissions WHERE form_key = $1 AND idem_key = $2", [def.key, idem]);
+  return existing ? { ok: true, ref: existing.ref, def, duplicate: true } : null;
+}
+
 /* One submission. Returns one of
      { ok: true, ref, def, duplicate }               accepted (or the same one again)
      { ok: false, error: "form.closed", ... }        switched off, or closed while the tab was open
@@ -178,7 +208,16 @@ export async function submit(key, input, { now = new Date() } = {}) {
   const def = withoutProgramOptions(form.def, off);
   const raw = readRaw(def, input);
   const context = hiringContext(key, input);
-  if (form.state !== "open") return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
+  if (form.state !== "open") {
+    /* A re-send of a submission already accepted is answered as that submission, even
+       though the form has since closed: its idem key is already on record. The trap
+       field keeps its meaning here — a trapped send is refused as closed, as now. */
+    if (!String(field(input, "_website") || "").trim()) {
+      const dup = await acceptedDuplicate(def, input, raw, context, now);
+      if (dup) return dup;
+    }
+    return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
+  }
 
   // The trap field: only automated spam fills it. It is told it succeeded and nothing is kept.
   if (String(field(input, "_website") || "").trim()) return { ok: true, ref: newRef(def), def, trapped: true };
@@ -243,6 +282,18 @@ export async function submit(key, input, { now = new Date() } = {}) {
       }
     }
     if (!row) throw new Error("could not mint a unique reference");
+    /* The archive takes the SHIPPED definition of this version, never the runtime one
+       above: the runtime definition carries this moment's overlays — Connect's wording
+       and resources as they stood at this submission, and the switched-off programs'
+       choices already stripped — and the first submission of a version would freeze
+       that transient state as the version's definition for every later read
+       (deliver.mjs, definitionFor). The shipped file is the version's definition; the
+       overlays are how it was asked, not what it is. */
+    await t.query(
+      `INSERT INTO form_versions (form_key, version, definition, published_by)
+       VALUES ($1, $2, $3::jsonb, 'intake')
+       ON CONFLICT (form_key, version) DO NOTHING`,
+      [def.key, def.version, JSON.stringify(serverContent().forms[def.key])]);
     await claimFiles(t, row.id, files.ids);
     await t.query("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'public', 'received', $2::jsonb)",
       [row.id, JSON.stringify({ version: def.version, versionSeen })]);

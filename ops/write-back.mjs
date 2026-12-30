@@ -24,7 +24,7 @@ import { isDirect } from "./direct.mjs";
  */
 
 import { applyRecords, writeBackProblems, staleRecords, sameJson } from "../src/shared/records.mjs";
-import { SETTING_CHECKS, cleanHubEvent } from "../src/shared/structure.mjs";
+import { SETTING_CHECKS, cleanHubEvent, cleanRibbons } from "../src/shared/structure.mjs";
 import { placeProblems } from "../src/render/places.mjs";
 import { hubEventProblems } from "../src/render/hubevents.mjs";
 import { finish } from "./finish.mjs";
@@ -48,7 +48,8 @@ export function readTree(root = ROOT) {
   return {
     site: readJson(root, "content/site.json"), mood: readJson(root, "content/widgets/mood.json"),
     hub: readJson(root, "content/hub-events.json"), places, placeFiles,
-    raws: { site: readRaw(root, "content/site.json"), mood: readRaw(root, "content/widgets/mood.json"), hub: readRaw(root, "content/hub-events.json"), places: placeRaws },
+    ribbonPage: fs.existsSync(path.join(root, "content/pages/ribbons.json")) ? readJson(root, "content/pages/ribbons.json") : null,
+    raws: { site: readRaw(root, "content/site.json"), mood: readRaw(root, "content/widgets/mood.json"), hub: readRaw(root, "content/hub-events.json"), places: placeRaws, ribbonPage: fs.existsSync(path.join(root, "content/pages/ribbons.json")) ? readRaw(root, "content/pages/ribbons.json") : "" },
   };
 }
 
@@ -83,6 +84,21 @@ const stop = (problems) => Object.assign(new Error(problems.join("\n")), { probl
 /* Write the records file at `file` (default content/records.json under `root`) into the files.
    Returns { written, records }: the files written and the records carried. Throws an Error
    whose message names every problem when any record cannot be written or verified. */
+/* Leave an unproved external bundle standing where the build looks, without
+   destroying a different bundle already standing there (P19-11). Returns
+   "copied" when the bundle now stands at standingPath (or already did,
+   identical) — proved by reading the standing file back — "copy-failed"
+   when the copy did not land (Q-3280: a failed copy was once swallowed and
+   reported as "copied"), and "different-preserved" when a different bundle
+   stands there and was left unchanged. */
+export function preserveStandingBundle(bundlePath, standingPath, bundleText) {
+  if (fs.existsSync(standingPath) && fs.readFileSync(standingPath, "utf8") !== bundleText) return "different-preserved";
+  try { fs.copyFileSync(bundlePath, standingPath); } catch { return "copy-failed"; }
+  try { if (fs.readFileSync(standingPath, "utf8") !== bundleText) return "copy-failed"; }
+  catch { return "copy-failed"; }
+  return "copied";
+}
+
 export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   const bundlePath = file || path.join(root, "content/records.json");
   const shown = path.relative(root, bundlePath) || bundlePath;
@@ -105,6 +121,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   if (bundle.settings) { const s = {}; for (const k of Object.keys(bundle.settings)) s[k] = SETTING_CHECKS[k](bundle.settings[k]); checked.settings = s; }
   if (bundle.mood) checked.mood = SETTING_CHECKS.moodCheckin(bundle.mood);
   if (bundle.events) { const ev = {}; for (const [id, rec] of Object.entries(bundle.events)) ev[id] = cleanHubEvent(rec, { media, places: before.places }); checked.events = ev; }
+  if (bundle.ribbons) checked.ribbons = cleanRibbons(bundle.ribbons);
   bundle = checked;
 
   const merged = applyRecords(before, bundle);
@@ -128,6 +145,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
   if (bundle.settings) put("content/site.json", merged.site, before.raws.site);
   if (bundle.mood) put("content/widgets/mood.json", merged.mood, before.raws.mood);
   if (bundle.events) put("content/hub-events.json", merged.hub, before.raws.hub);
+  if (bundle.ribbons) put("content/pages/ribbons.json", merged.ribbonPage, before.raws.ribbonPage);
   if (bundle.rooms) for (const id of Object.keys(bundle.rooms)) put(`content/places/${before.placeFiles[id]}`, merged.places[id], before.raws.places[id]);
   replaceFilesSync(targets);
   const written = targets.map((t) => t.rel);
@@ -149,15 +167,26 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     const kept = (hub) => (hub.events || []).filter((e) => !(e.id in bundle.events));
     if (after.hub.about !== before.hub.about || after.hub.schema !== before.hub.schema || !sameJson(kept(after.hub), kept(before.hub))) verify.push("content/hub-events.json: something outside the saved events changed while writing");
   }
+  if (bundle.ribbons) {
+    const strip = (page) => { const c = structuredClone(page); c.blocks = (c.blocks || []).filter((b) => b.type !== "ribbons"); return c; };
+    if (!sameJson(strip(after.ribbonPage), strip(before.ribbonPage))) verify.push("content/pages/ribbons.json: something outside the ribbons block changed while writing");
+  }
   const standingPath = path.join(root, "content/records.json");
   const external = path.resolve(bundlePath) !== path.resolve(standingPath);
   if (verify.length) {
     /* The build's standing check looks only in content/ (recordsStandingProblems below),
        so an external records file whose write-back wrote files it could not prove would
        be invisible to it. Leave the bundle standing where the build looks, so the next
-       build refuses instead of publishing over unproved files. */
-    if (external) { try { fs.copyFileSync(bundlePath, standingPath); } catch { /* the stop below still names the kept records file */ } }
-    throw stop([...verify.map((p) => `written, but not proved: ${p}`), `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`]);
+       build refuses instead of publishing over unproved files. A different bundle
+       already standing there is never overwritten: it is preserved and both paths
+       are named, so the displaced bundle keeps a recovery path (P19-11). */
+    let kept = `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, so the write-back can be run again.`;
+    if (external) {
+      const preserved = preserveStandingBundle(bundlePath, standingPath, bundleText);
+      if (preserved === "different-preserved") kept = `The files listed were written (${written.join(", ")}); a different records bundle already stands at content/records.json and was left unchanged, and the records file at ${shown} was kept too, so neither bundle is lost and the write-back can be run again once one bundle is chosen.`;
+      if (preserved === "copy-failed") kept = `The files listed were written (${written.join(", ")}); the records file at ${shown} was kept, but it could not be copied to content/records.json where the build looks, so the build will not refuse on these unproved files — run the write-back again from content/records.json, or place the file there, before building.`;
+    }
+    throw stop([...verify.map((p) => `written, but not proved: ${p}`), kept]);
   }
 
   /* A standing copy left by an earlier unproved write-back of this same bundle has now
@@ -169,6 +198,7 @@ export function writeBack({ root = ROOT, file = null, log = () => {} } = {}) {
     ...(bundle.mood ? ["the feeling check-in's set"] : []),
     ...Object.keys(bundle.rooms || {}).map((id) => `room "${id}"`),
     ...Object.keys(bundle.events || {}).map((id) => `event "${id}"`),
+    ...(bundle.ribbons ? ["the ribbons"] : []),
   ];
   for (const rel of written) log(`wrote ${rel}`);
   log(`Write-back done: ${records.length ? records.join(", ") : "no records"} now stand in the files, and ${shown} was removed.`);

@@ -5,7 +5,7 @@
    their device to reduce motion. */
 
 import { t } from "./text.js";
-import { deadline } from "./fetch-timeout.js";
+import { deadline, runAction } from "./fetch-timeout.js";
 
 const form = document.querySelector("form[data-mood]");
 const out = document.querySelector("[data-mood-result]");
@@ -49,6 +49,10 @@ if (form && out) {
      of the answer it celebrates, and a save that fails gets no show.
      Reduced motion: no canvas is made at all — the tap, the count and the reply work exactly the same. */
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* The site's own Reduce motion choice counts too (P18-21): the Accessibility
+     panel marks it as the a11y-motion class on the root, the same signal
+     popup.js reads, so either source stops the show. */
+  const motionReduced = () => reduceMotion.matches || document.documentElement.classList.contains("a11y-motion");
   const WHITE = "#ffffff";
   const BLACK = "#000000";
 
@@ -317,13 +321,18 @@ if (form && out) {
       if (stopped) return;
       stopped = true;
       reduceMotion.removeEventListener("change", onMotionChange);
+      classWatch.disconnect();
       env.canvas.remove();
     }
-    function onMotionChange() { if (reduceMotion.matches) endShow(); }
+    function onMotionChange() { if (motionReduced()) endShow(); }
     reduceMotion.addEventListener("change", onMotionChange);
+    /* The site setting can flip mid-show without a media change: watch the
+       root's class for it the same way. */
+    const classWatch = new MutationObserver(onMotionChange);
+    classWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     (function frame(now) {
       if (stopped) return;
-      if (reduceMotion.matches) { endShow(); return; }
+      if (motionReduced()) { endShow(); return; }
       const age = now - start;
       const dt = Math.min(Math.max(now - last, 0), 50) / 16.667;
       last = now;
@@ -353,7 +362,7 @@ if (form && out) {
   }
 
   function confettiBurst(btn) {
-    if (reduceMotion.matches) return;
+    if (motionReduced()) return;
     const section = btn.closest(".mood");
     if (!section || !section.getClientRects().length) return;
     const srect = section.getBoundingClientRect();
@@ -394,6 +403,16 @@ if (form && out) {
      refuses it simply keeps the old behaviour for that visit. */
   const COUNTED = "bss-mood-counted";
   const counted = () => { try { return sessionStorage.getItem(COUNTED); } catch { return null; } };
+  /* One token per tap (Q-3303): minted before the send and kept in session
+     storage until an answer arrives, so a tap whose answer was lost is retried
+     with the same token and the server counts it once. An answer that arrives
+     and refuses the tap clears the token — that tap was not counted, and a
+     retry is a new tap. */
+  const PENDING = "bss-mood-pending";
+  const pendingTap = () => { try { const p = JSON.parse(sessionStorage.getItem(PENDING) || "null"); return p && typeof p.token === "string" ? p : null; } catch { return null; } };
+  const keepPending = (token, mood) => { try { sessionStorage.setItem(PENDING, JSON.stringify({ token, mood })); } catch { /* a refused store leaves this visit as it was */ } };
+  const clearPending = () => { try { sessionStorage.removeItem(PENDING); } catch { /* as above */ } };
+  const mintToken = () => (crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);
   const buttons = form.querySelectorAll(".mood-btn");
   const already = counted();
   if (already) for (const b of buttons) { b.disabled = true; b.setAttribute("aria-pressed", String(b.value === already)); }
@@ -406,24 +425,42 @@ if (form && out) {
     sending = true;
     for (const b of buttons) { b.setAttribute("aria-pressed", String(b === btn)); b.disabled = true; }
     form.setAttribute("aria-busy", "true");
-    const finish = (keep = false) => { sending = false; if (!keep) for (const b of buttons) b.disabled = false; form.removeAttribute("aria-busy"); };
+    /* Freeing the buttons (a failed save) also unmarks the tap (Q-1418): the
+       pressed state belongs to a saved choice, and a failure saved nothing. */
+    const finish = (keep = false) => { sending = false; if (!keep) for (const b of buttons) { b.disabled = false; b.setAttribute("aria-pressed", "false"); } form.removeAttribute("aria-busy"); };
     out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.sending") }));
     out.hidden = false;
     let body;
     /* The save carries the shared deadline (fetch-timeout.js): a hang becomes the error
        line below, with the buttons freed, instead of the sending line standing forever. */
     const limit = deadline();
+    /* The save goes through the shared result guard (fetch-timeout.js): the
+       words and burst below are the success path, and the guard runs them
+       only when the call actually succeeded — a failed or refused save
+       lands on the error line instead. */
+    let outcome;
+    let answered = false;
+    const prior = pendingTap();
+    const token = prior && prior.mood === btn.value ? prior.token : mintToken();
+    keepPending(token, btn.value);
     try {
-      const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value }), signal: limit.signal });
-      body = await res.json();
-      if (!res.ok || !body.ok) throw new Error(body.error || "failed");
-    } catch {
+      outcome = await runAction(async () => {
+        const res = await fetch("/api/mood", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ mood: btn.value, token }), signal: limit.signal });
+        answered = true;
+        const b = await res.json();
+        if (!res.ok || !b.ok) throw new Error(b.error || "failed");
+        return b;
+      });
+    } finally { limit.clear(); }
+    if (answered) clearPending();
+    if (!outcome.ok) {
       out.hidden = false;
       out.replaceChildren(Object.assign(document.createElement("p"), { textContent: t("mood.error") }));
       out.focus();
       finish();
       return;
-    } finally { limit.clear(); }
+    }
+    body = outcome.value;
     /* One frame later, so the burst measures the band with the reply in place: the canvas
        covers the whole band and the reply's top edge is real, not the sending line's. */
     requestAnimationFrame(() => confettiBurst(btn));
@@ -445,15 +482,22 @@ if (form && out) {
       li.append(label, bar, n);
       ul.append(li);
     }
-    /* The line after a tap names the peer support groups; when the check-in's set carries
-       their address, the line is the link (WF89-54), in the same words. */
+    /* The line after a tap names the peer support groups. The line is a statement, so it
+       stands as plain words; the words the set names as its link are the link to the
+       groups' page (WF89-54), in the line's own words — the whole line is never the link. */
     const after = document.createElement("p");
-    if (body.afterHref) { const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.after }); after.append(a); }
-    else after.textContent = body.after;
+    if (body.afterParts?.link && body.afterHref) {
+      const a = Object.assign(document.createElement("a"), { href: body.afterHref, textContent: body.afterParts.link });
+      after.append(body.afterParts.before, a, body.afterParts.rest);
+    } else after.textContent = body.after;
     out.replaceChildren(msg, head, ul, after);
     out.hidden = false;
     out.focus();
-    try { sessionStorage.setItem(COUNTED, btn.value); } catch { /* a refused store leaves this visit as it was */ }
-    finish(true);
+    /* The buttons stay down only when the marker was actually kept (Q-1418):
+       a refused store leaves this visit as it was — the stated fallback above —
+       so the buttons free up like any visit the marker does not cover. */
+    let kept = false;
+    try { sessionStorage.setItem(COUNTED, btn.value); kept = true; } catch { /* a refused store leaves this visit as it was */ }
+    finish(kept);
   });
 }

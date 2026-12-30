@@ -31,6 +31,7 @@
  * the note, the conditional write is refused, and the refresh reads the rows again —
  * the post-save rows — instead of restoring the old rows as fresh (T14-MF6).
  */
+import crypto from "node:crypto";
 import { many } from "./db.mjs";
 import { noteSet, noteGetEntry, noteSetEntry } from "./published.mjs";
 
@@ -50,7 +51,7 @@ const usable = (note) => note && note.schema === DRAW_STATE_SCHEMA && typeof not
    failed, and it stands in only while the shared note is still the copy it was taken
    under — a note that was read and has moved, emptied by a save on any instance or
    refreshed by another, drops it, so a save shows on the next draw everywhere. */
-let held = null; // { state, noteAt }
+let held = null; // { state, noteAt, noteGen }
 export function forgetDrawState() { held = null; }
 
 /* The draw state as it stands: the note when it is fresh, a refresh from the database when
@@ -61,7 +62,11 @@ export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) 
   try { entry = await noteGetEntry(KEY); } catch { entry = null; noteRead = false; }
   let note = entry?.value ?? null;
   const noteAt = usable(note) ? note.at : null;
-  const heldStands = () => held && usable(held.state) && (!noteRead || noteAt === held.noteAt);
+  /* The note's invalidation generation (P19-17): an emptied note is told from the
+     previous emptied note by its gen, so a held copy taken under one invalidation
+     never stands under the next one, though both emptied notes read at: 0. */
+  const noteGen = () => note?.gen ?? null;
+  const heldStands = () => held && usable(held.state) && (!noteRead || (noteAt === held.noteAt && noteGen() === held.noteGen));
   /* Within the hour either way: instances' clocks differ by seconds, and a note dated a
      moment ahead of this instance is the same copy, not a stale one. An emptied note
      (at: 0) is outside the window on either side and still refreshes. */
@@ -100,7 +105,7 @@ export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) 
         ? { onlyIfMatch: entry.etag, expected: entry.value }
         : { onlyIfNew: true });
     } catch { /* the draw goes on with what it read; the held copy bounds the next read */
-      held = { state: fresh, noteAt };
+      held = { state: fresh, noteAt, noteGen: entry?.value?.gen ?? null };
       return fresh;
     }
     if (result.modified) { held = null; return fresh; }
@@ -124,6 +129,6 @@ export async function drawStateNow({ now = Date.now(), heldOnly = false } = {}) 
    60-minute backstop still bounds the staleness. */
 export async function invalidateDrawState() {
   held = null;
-  try { await noteSet(KEY, { schema: DRAW_STATE_SCHEMA, at: 0, settings: {}, states: {}, programsOff: [] }); return true; }
+  try { await noteSet(KEY, { schema: DRAW_STATE_SCHEMA, at: 0, gen: crypto.randomUUID(), settings: {}, states: {}, programsOff: [] }); return true; }
   catch (e) { console.error(`draw state: the note could not be invalidated (${e.code || e.message})`); return false; }
 }

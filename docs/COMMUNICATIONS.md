@@ -131,8 +131,11 @@ The communications matrix asked for by §7. Template names follow Exchange reque
 The rules this keeps:
 
 - **The sender.** `directors@badgersupports.org`, confirmed by the owner 11 Nov 2026. Nicholas's own account
-  is never the fallback (§7). Until `RECEIPT_SENDER` is set to it and Connect's send action exists, receipts
-  are written `held`.
+  is never the fallback (§7). Until `RECEIPT_SENDER` is set to it and Connect's send actions exist, receipts
+  are written `held`. Setting `RECEIPT_SENDER` enables the notify rows as well as the receipt rows
+  (`activeKinds` in `netlify/lib/deliver.mjs`), so Connect's `publicNotify` must exist before the sender
+  is set, not only its `publicReceipt`: a sender set first would send every held notify row to an action
+  Connect does not have.
 - **Mail goes through Connect's mail path**, not from this site. Connect answers each send with its message
   id, and the outbox row records it. "Sent" means accepted by the mail service, not read.
 - **No promise about how fast anyone replies.** The rebuild adds none. The old Google Form's confirmation
@@ -158,7 +161,8 @@ fake Sheets API only. **Nothing is switched on**: no schedule is registered, no 
   answer written once by its reference. Confidential answers are left out unless `BACKUP_CONFIDENTIAL=include`.
   It **pushes** through the Sheets API with a service account, not the pull script proposed below: the brief asked
   for it against a fake Sheets API, and a push needs no new door into the site. Which one ships is the owner's call.
-- **To switch on**, in order: deploy (applies `006_outbox_claims`); Connect ships `publicReceipt`; set
+- **To switch on**, in order: deploy (applies `006_outbox_claims`); Connect ships `publicReceipt` and
+  `publicNotify`; set
   `RECEIPT_SENDER`; create the workbook in the directors' account, share it with a service account, set
   `BACKUP_SPREADSHEET_ID` and `GOOGLE_SERVICE_ACCOUNT`; add `netlify/functions/outbox.mjs`:
 
@@ -169,7 +173,8 @@ fake Sheets API only. **Nothing is switched on**: no schedule is registered, no 
   ```
 
   **Confirmed 11 Nov 2026 (owner):** the sender is `directors@badgersupports.org` and the workbook is
-  created in that account. What remains is the doing: Connect ships `publicReceipt`; `RECEIPT_SENDER` is
+  created in that account. What remains is the doing: Connect ships `publicReceipt` and `publicNotify`;
+  `RECEIPT_SENDER` is
   set to the confirmed sender; the workbook is created in the directors' account and shared with the
   service account; `BACKUP_SPREADSHEET_ID` and `GOOGLE_SERVICE_ACCOUNT` are set; the scheduled function
   above is added.

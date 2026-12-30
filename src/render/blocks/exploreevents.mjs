@@ -102,9 +102,8 @@ export default {
     const data = ctx.data.campusEvents || { events: [], updated: null, stale: false };
     const interests = ctx.data.campusInterests || { interests: [] };
     const all = data.events || [];
-    const total = all.length;
     const categories = [...new Set(all.flatMap((e) => e.categories))].sort();
-    const payload = { events: all, interests: interests.interests || [], updated: data.updated || null, stale: !!data.stale, today: ctx.today };
+    const payload = { events: all, interests: interests.interests || [], updated: data.updated || null, stale: !!data.stale, partial: !!data.partial, today: ctx.today };
     /* The explorer's whole set, in a file beside the page for the client to fetch on first
        use — the payload the page used to carry in a JSON island. */
     ctx.defer({ file: "events-data.json", body: JSON.stringify({ schema: "bss.events-data/1", ...payload }) });
@@ -164,9 +163,10 @@ export default {
     </div>
   </div>
   <div class="ce-status" aria-live="polite">
-    <p class="ce-count" data-ce-count>${total ? ctx.t(total === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: total }) : ctx.t("explore.events.count.none")}</p>
+    <p class="ce-count" data-ce-count tabindex="-1">${tonight.length ? ctx.t(tonight.length === 1 ? "explore.events.count.one" : "explore.events.count.other", { n: tonight.length }) : ctx.t("explore.events.count.none")}</p>
     ${data.updated ? html`<p class="ce-updated" data-ce-updated>${ctx.t("explore.events.updated", { when: updatedWords(data.updated) })}</p>` : ""}
     <p class="ce-stale" data-ce-stale ${data.stale ? "" : "hidden"}>${data.stale ? ctx.t("explore.events.stale") : ""}</p>
+    <p class="ce-partial" data-ce-partial ${data.partial ? "" : "hidden"}>${data.partial ? ctx.t("explore.events.partial") : ""}</p>
   </div>
   <p class="ce-retry" data-ce-retry hidden><button type="button" class="btn btn--quiet" data-ce-retrybtn>${ctx.t("explore.events.retry")}</button></p>
   <div data-ce-list>
@@ -176,7 +176,7 @@ export default {
   <p class="ce-more-row" data-ce-more-row hidden><button type="button" class="btn ce-more-btn" data-ce-more>${ctx.t("explore.events.showMore")}</button></p>
   <div class="cecal" data-ce-cal hidden></div>
   <div class="ce-none" data-ce-none ${tonight.length ? "hidden" : ""}>
-    ${tonight.length ? html`<h3>${ctx.t("explore.events.none.title")}</h3><p>${ctx.t("explore.events.none.body")}</p>` : html`<h3>${ctx.t("explore.events.noneTonight.title")}</h3><p>${ctx.t("explore.events.noneTonight.body")}</p><p class="ce-none-actions"><button type="button" class="btn btn--quiet" data-ce-goto="today">${ctx.t("explore.events.window.today")}</button> <button type="button" class="btn btn--quiet" data-ce-goto="all">${ctx.t("explore.events.window.all")}</button></p>`}
+    ${tonight.length ? html`<h3>${ctx.t("explore.events.none.title")}</h3><p>${ctx.t("explore.events.none.body")}</p>` : html`<h3>${ctx.t("explore.events.noneTonight.title")}</h3><p>${ctx.t("explore.events.noneTonight.body")}</p><p class="ce-none-actions" data-ce-actions hidden><button type="button" class="btn btn--quiet" data-ce-goto="today">${ctx.t("explore.events.window.today")}</button> <button type="button" class="btn btn--quiet" data-ce-goto="all">${ctx.t("explore.events.window.all")}</button></p>`}
   </div>
 </div></section>`;
   },

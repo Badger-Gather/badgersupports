@@ -12,7 +12,7 @@ import { freshServer, workshopAnswers, post, ORIGIN } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { many, one, q, useAdapter } from "../netlify/lib/db.mjs";
-import { startRequest, exchange, fileRequest, processRequest } from "../netlify/lib/rights.mjs";
+import { startRequest, exchange, fileRequest, processRequest, completeRequest } from "../netlify/lib/rights.mjs";
 
 const ip = (n = 1) => ({ ip: `198.51.100.${n}` });
 
@@ -124,6 +124,34 @@ test("T14-MF10 / DS-19: a claimed delivery makes the deletion wait; when it land
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0, "the site's own copies are purged");
 });
 
+test("P19-51: a delivery attempted but never recorded sent makes the deletion wait for a person, with the reference kept as unknown", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  /* The worker tried, and the attempt was recorded as a failure: the copy may or may not
+   * have reached Connect — a timeout after acceptance records the same failure as a
+   * refusal — so absence of a 'sent' row must not be read as proof nothing left. */
+  await q("UPDATE outbox SET state = 'failed', attempts = 1 WHERE submission_id = $1 AND kind = 'connect.ingest'", [sub.id]);
+  const del = await file("deletion", "avery@example.org");
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "needs-person", "an unknown-outcome delivery is a person's work, not a completed erasure");
+  assert.deepEqual(done.outcome.deliveredRefs, [], "nothing is claimed delivered");
+  assert.deepEqual(done.outcome.unknownRefs, [sub.ref], "the reference is kept as unknown-outcome for the person to check");
+  assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0, "the site's own copies are still purged");
+});
+
+test("P19-51: a delivery never attempted does not hold a deletion", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  const row = await one("SELECT state, attempts FROM outbox WHERE submission_id = $1 AND kind = 'connect.ingest'", [sub.id]);
+  assert.equal(row.attempts, 0, "the seeded ingest row was never attempted");
+  const del = await file("deletion", "avery@example.org");
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "done", "a copy that never left this site is purged with its submission");
+  assert.equal(done.outcome.purged, 1);
+});
+
 test("T14-MF10 / DS-19: no delivery can be interposed between the delivered snapshot and the purge", async () => {
   const db = await freshServer();
   useConnect(null);
@@ -168,6 +196,31 @@ test("T14-MF9 / DS-20: if the outcome update fails, the purge rolls back with it
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0);
 });
 
+test("P19-3: the access copy is assembled under the address lock, inside the transaction that queues it", async () => {
+  const db = await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  const acc = await file("access", "avery@example.org");
+  /* Interpose the way a deletion purge landing mid-assembly would: the moment the copy's
+   * submissions read happens outside a transaction, purge the submission directly. On
+   * PGlite's single connection a purge cannot run inside another transaction's lock, so
+   * an interposition that can only fire outside the transaction is the faithful shape of
+   * the race: before the fix the assembly stood outside, the interposition fired, and a
+   * copy of just-erased records was queued after the deletion. */
+  let fired = false;
+  wrapAdapter(db, { onQuery: async ({ text, inTx }) => {
+    if (fired || inTx || !text.includes("jsonb_each_text")) return;
+    fired = true;
+    await db.query("DELETE FROM submissions WHERE id = $1", [sub.id]);
+  } });
+  const done = await processRequest(acc.id, { origin: ORIGIN });
+  assert.equal(fired, false, "the copy's reads happen inside the access transaction, under the address lock");
+  assert.equal(done.state, "done");
+  const copy = await copyRow("avery@example.org");
+  assert.ok(copy, "the copy is still queued");
+  assert.match(copy.payload.text, /First workshop/, "the copy carries the answers it was assembled from");
+});
+
 test("T14-MF9 / DS-20: two processors running the same deletion at once land one outcome and one notice", async () => {
   await freshServer();
   useConnect(null);
@@ -183,4 +236,73 @@ test("T14-MF9 / DS-20: two processors running the same deletion at once land one
   assert.equal((await one("SELECT count(*)::int AS n FROM submissions WHERE id = $1", [sub.id])).n, 0);
   const notices = await many("SELECT id FROM outbox WHERE kind = 'mail.rights' AND dedupe_key = $1", [`rights:${req.ref}:notice`]);
   assert.equal(notices.length, 1, "exactly one notice is queued");
+});
+
+const trackingRows = async (address) => ({
+  tokens: (await one("SELECT count(*)::int AS n FROM rights_tokens WHERE address = $1", [address])).n,
+  sessions: (await one("SELECT count(*)::int AS n FROM rights_sessions WHERE address = $1", [address])).n,
+});
+
+test("P29-9: a completed deletion removes the address from the token and session records, including an unspent token", async () => {
+  await freshServer();
+  useConnect(null);
+  await seed();
+  const del = await file("deletion", "avery@example.org");
+  /* A second verify link for the same address, asked for and never spent: its token row
+   * names the address and would otherwise outlive the erasure by days. */
+  await startRequest("avery@example.org", { origin: ORIGIN });
+  const before = await trackingRows("avery@example.org");
+  assert.ok(before.tokens >= 2, "the spent and unspent token rows both name the address before completion");
+  assert.ok(before.sessions >= 1, "the filing session names the address before completion");
+
+  const done = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), { tokens: 0, sessions: 0 },
+    "no token or session row keeps the address once the deletion is done");
+});
+
+test("P29-9: a deletion a director finishes from needs-person removes the tracking records at completion, not before", async () => {
+  await freshServer();
+  useConnect(null);
+  const sub = await seed();
+  await q("UPDATE outbox SET state = 'failed', attempts = 1 WHERE submission_id = $1 AND kind = 'connect.ingest'", [sub.id]);
+  const del = await file("deletion", "avery@example.org");
+  const waiting = await processRequest(del.id, { origin: ORIGIN });
+  assert.equal(waiting.state, "needs-person");
+  const whileWaiting = await trackingRows("avery@example.org");
+  assert.ok(whileWaiting.tokens >= 1 && whileWaiting.sessions >= 1,
+    "the tracking records stand while the request still waits — the person may need the link again");
+
+  const done = await completeRequest(del.id, { sub: "u-test-0001" }, {});
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), { tokens: 0, sessions: 0 },
+    "finishing the deletion removes the address from the token and session records");
+});
+
+test("P29-9: an access completion leaves the tracking records alone", async () => {
+  await freshServer();
+  useConnect(null);
+  await seed();
+  const acc = await file("access", "avery@example.org");
+  const before = await trackingRows("avery@example.org");
+  assert.ok(before.tokens >= 1 && before.sessions >= 1, "the filing token and session name the address before completion");
+  const done = await processRequest(acc.id, { origin: ORIGIN });
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), before,
+    "an access completion removes no token or session row — only a deletion purges");
+});
+
+test("P29-9: a correction a director finishes leaves the tracking records alone", async () => {
+  await freshServer();
+  useConnect(null);
+  await seed();
+  const cor = await file("correction", "avery@example.org");
+  const waiting = await processRequest(cor.id, { origin: ORIGIN });
+  assert.equal(waiting.state, "needs-person", "a correction naming no new address waits for a person");
+  const before = await trackingRows("avery@example.org");
+  assert.ok(before.tokens >= 1 && before.sessions >= 1, "the filing token and session name the address before completion");
+  const done = await completeRequest(cor.id, { sub: "u-test-0001" }, {});
+  assert.equal(done.state, "done");
+  assert.deepEqual(await trackingRows("avery@example.org"), before,
+    "finishing a correction removes no token or session row — the purge is for deletions only");
 });

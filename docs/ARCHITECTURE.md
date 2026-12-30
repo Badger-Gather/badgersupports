@@ -192,7 +192,7 @@ destination), the note on what saving does not do, and a link to the form itself
 the list, **Setting Up a Form for the First Time**, names the order the card's controls are used in; it
 edits nothing. Settings save through `POST /api/staff/forms/:key/settings` and the switch through
 `POST /api/staff/forms/:key/switch`, with the permission split the wizard enforced: dates and the Google
-Form link need `forms.switch:<key>`, wording needs `site.edit`, and opening asks for the form key as its
+Form link and wording need `forms.switch:<key>`, and opening asks for the form key as its
 confirmation. Shared `writeFormSettings` and `writeFormSwitch` operations commit each change on its own.
 A stale settings version rejects a save as a conflict, and the fold reloads the current settings in
 place, keeping typed entries. Cache clearing follows the commit; a purge failure reports saved data plus
@@ -224,7 +224,7 @@ The renderer and browser share the end-time classifier. At an explicit end insta
 
 ### Current team profiles and alumni history
 
-Connect team recognition is runtime-only. Production builds validate the export but serialize no people into HTML, sitemap, media copies or the server snapshot. Relevant page draws read the signed current export with no held or persisted roster fallback. Unavailable team data returns 503/no-store, including private preview. Current canonical profile routes win over aliases and legacy group catch-alls. Compatibility aliases accept only public team paths; one current eligible person must own an alias, and an ambiguous alias answers 404. A revision failure also returns a team 503 rather than publishing a partial revision. Preview composition/render failures preserve private no-store/noindex headers. The same-origin photo proxy accepts only the configured source origin and matching identity path, optional source version, no redirects, four approved raster types with magic bytes and a 4 MiB header/stream limit. Browser caching is zero; CDN caching is bounded at five minutes. An older version query may return the producer's current eligible upload; it is not a historical-photo guarantee. The unavailable team section offers Try Again. `test/team-live.test.mjs` is self-contained by default: synthetic complete and unfinished profiles have distinct identities separate from later runtime additions. It ignores files beside the repository. An explicitly set `CONNECT_TEAM_FIXTURE` selects a fresh actual-handler fictional export; an unreadable or malformed explicit file fails rather than silently replacing integration coverage. A paired integration run must provide that export and verify zero skipped cross-repository cases. A standalone clone keeps only that producer-specific case explicitly skipped.
+Connect team recognition is runtime-only. Production builds validate the export but serialize no people into HTML, sitemap, media copies or the server snapshot. Relevant page draws read the signed current export; when a read fails or does not answer in time, the draw serves the last-good roster kept in the publication store for up to 24 hours from its last successful read, presented as the roster with no out-of-date notice. A profile withdrawn in Connect can therefore remain visible during an outage, until the next successful read or the end of that 24-hour bound. Past the bound, or when no roster has ever been received, unavailable team data returns 503/no-store, including private preview. Current canonical profile routes win over aliases and legacy group catch-alls. Compatibility aliases accept only public team paths; one current eligible person must own an alias, and an ambiguous alias answers 404. A revision failure also returns a team 503 rather than publishing a partial revision. Preview composition/render failures preserve private no-store/noindex headers. The same-origin photo proxy accepts only the configured source origin and matching identity path, optional source version, no redirects, four approved raster types with magic bytes and a 4 MiB header/stream limit. Browser caching is zero; CDN caching is bounded at five minutes. An older version query may return the producer's current eligible upload; it is not a historical-photo guarantee. The unavailable team section offers Try Again. `test/team-live.test.mjs` is self-contained by default: synthetic complete and unfinished profiles have distinct identities separate from later runtime additions. It ignores files beside the repository. An explicitly set `CONNECT_TEAM_FIXTURE` selects a fresh actual-handler fictional export; an unreadable or malformed explicit file fails rather than silently replacing integration coverage. A paired integration run must provide that export and verify zero skipped cross-repository cases. A standalone clone keeps only that producer-specific case explicitly skipped.
 
 Opening collages in Home, pagehead, eventhero and page-heading involve blocks expose all their photo sources immediately. Loading and fetch priority are independent: all opening photos are eager, with only the leading photo given high priority. Ordinary secondary blocks retain lazy loading. Existing srcsets, sizes, formats, focal rules and image bodies are unchanged. Home’s three circles share an entrance schedule; their separate drift durations/directions, Pause and reduced-motion behavior remain.
 
@@ -237,12 +237,14 @@ Alumni history is disabled in `content/alumni-history.json` until an approved di
 `netlify/lib/intake.mjs`.
 
 **Form Settings.** Each form card on `/staff/` offers start time, displayed deadline and stop time to its existing
-`forms.switch:<key>` holder, and title, introduction and closed message to `site.edit`. Mixed saves require both;
-an editor gains no submission counts, answers, retry or intake control. Settings save immediately without a rebuild,
-with an expected version and append-only `form_settings_history` in the same transaction. A conflicting save returns
-409 and keeps the browser's entries. Question IDs, requiredness and policy sections are not changed by these controls.
-An explicitly saved title/introduction overrides the page's title/closed introduction; untouched fields retain their
-existing page overrides. Presentation settings do not renumber question definitions or replace historical answers.
+`forms.switch:<key>` holder. Those switch fields are the only fields saved to `form_settings` here, with an
+expected version and append-only `form_settings_history` in the same transaction. Title, introduction and
+closed message are not saved to `form_settings`: they save to Connect through `saveStaffWords`
+(`form-wording.mjs`), under Connect's own check of the form's `forms.switch:<key>` line, and are read back
+through Connect's wording. An editor gains no submission counts, answers, retry or intake control. Settings
+save immediately without a rebuild. A conflicting save returns 409 and keeps the browser's entries. Question
+IDs, requiredness and policy sections are not changed by these controls. Presentation settings do not
+renumber question definitions or replace historical answers.
 
 Times are entered in America/Chicago and resolved with `chicagoInstant`: impossible wall times are rejected and a
 repeated hour uses its earlier occurrence. Start is inclusive, stop exclusive. Manual Close always wins; manual Open
@@ -271,7 +273,8 @@ it. The page function draws every form a page shows (a `form` block, an `involve
 switch is on the page with no deploy once the switch clears the CDN tags `page:<id>` of those pages and `form:<key>` of
 `/api/forms/<key>/state`. If clearing fails, the server still goes by the switch at once and the reply says the pages
 may lag up to 30 minutes. A review page's preview is drawn as built. Both applications ship
-closed (`DECISIONS.md` §4); a prototype build gives each a preview page at `/forms/<key>/preview/` that checks
+open, with a dated closure in each definition's intake window (`closesAt: 2026-12-18T23:59`); saved form
+settings and the form switch take precedence over that shipped window and state. A prototype build gives each a preview page at `/forms/<key>/preview/` that checks
 answers and sends nothing.
 
 **A submission**, in order:
@@ -379,17 +382,17 @@ check that makes a session follow Connect within minutes once `CONNECT_SESSION_S
 **Handing a submission to Connect** (`deliver.mjs`). After a submission is saved and the reply sent, the function
 sends due `connect.ingest` rows to Connect's Website Forms queue, signed with `PUBLIC_SITE_SERVICE_SECRET`. Since 25
 Oct 2026 (built locally): a worker claims its rows in one statement (`006_outbox_claims`), so two instances never
-send one row; a failed row waits 2, 4, 8, then 15 minutes at most; `runOutbox()` is what a scheduled function would
-call every 15 minutes, so a due retry happens within 30, and it reads when work is next due from a note outside the
-database, so an idle run never wakes it. The schedule is not registered (owner action, `COMMUNICATIONS.md`). Opening
+send one row; a failed row waits 2, 4, 8, then 15 minutes at most; `runOutbox()` is called every 15 minutes by
+the scheduled function in `netlify/functions/outbox.mjs` (schedule `*/15 * * * *`), so a due retry happens
+within 30, and it reads when work is next due from a note outside the database, so an idle run never wakes it. Opening
 `/staff/` only reads; it sends nothing (owner ruling, 24 Oct 2026). A failure backs off and is retried by the next
 submission. **Send waiting answers now** on the staff page sends at once, and only the forms that reader may read, checked on the
 server (`staffRetry()`, `router.mjs`): every form for `forms.read:*`, otherwise the forms named. Someone else's
 waiting answers stay where they are. An anonymous form carries only what it asked, flagged anonymous (`ingestPayload()`). A form with files
 adds a `files` list (question, id, name, size, SHA-256), and a column holding a confidential answer is marked
 `confidential`. Each answer is sent as words ("1. Programs"); one chosen from options also comes in `optionIds`,
-because labels can be edited. Connect's ingest drops all three extras today (Exchange `APPLICATION-FILES-HANDOVER`). The `sheets.backup` and
-`mail.receipt` rows are still not sent.
+because labels can be edited. Connect's ingest drops all three extras today (Exchange `APPLICATION-FILES-HANDOVER`). `runOutbox()` sends
+the kinds that are set up: `connect.ingest`, `mail.receipt`, `mail.notify`, rights mail and `sheets.backup`.
 
 **The staff page** (`answers.mjs`) leaves out every question marked `confidential` (work study, commitments): the
 form rules send those to Connect only, where who may read them is set.

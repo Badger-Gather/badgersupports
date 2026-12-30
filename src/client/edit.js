@@ -27,6 +27,9 @@ const t = (key, vars = {}) => String(table[key] ?? "").replace(/\{\{(\w+)\}\}/g,
 
 const SKIP = "script, style, template, svg, option, noscript, [data-edit-ui]";
 const SHORT = 90;
+/* The server rejects note anchor text over 80 characters (netlify/lib/notes.mjs), so anchor text is truncated to that limit, not the display limit. */
+const ANCHOR_SHORT = 80;
+const shortAnchor = (s) => (s.length > ANCHOR_SHORT ? `${s.slice(0, ANCHOR_SHORT - 1)}…` : s);
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -50,13 +53,16 @@ function sectionOf(target) {
 
 /* A value that is not words, named by its field (an entry of a list by the list's) and its section. */
 const FIELD = { media: "photo", photos: "photo" };
-function nameOf(entry) {
-  if (!entry.kind) return entry.where || "";
+/* A value's field name alone (an entry of a list by the list's field). */
+function fieldName(entry) {
   const path = entry.target.split("/");
   const last = /^\d+$/.test(path.at(-1)) ? path.at(-2) : path.at(-1);
   const field = FIELD[last] || last;
-  const what = table[`edit.field.${field}`] ? t(`edit.field.${field}`) : t("edit.field.other");
-  return t("edit.value.where", { what, section: sectionOf(entry.target) });
+  return table[`edit.field.${field}`] ? t(`edit.field.${field}`) : t("edit.field.other");
+}
+function nameOf(entry) {
+  if (!entry.kind) return entry.where || "";
+  return t("edit.value.where", { what: fieldName(entry), section: sectionOf(entry.target) });
 }
 
 async function call(url, body) {
@@ -212,41 +218,88 @@ const when = (at) => new Date(at).toLocaleString("en-US", { timeZone: "America/C
 /* The control for an entry: the words' box, or one that fits a value of its kind. Same id, so the label
    and the form read it the same way. */
 /* A photo value's control (WF89-83): the photo now in place, shown at reading size, and the
-   library as a grid of pictures with captions — the staff console's photo picker, in the edit
+   library behind the Choose a Photo button — the staff console's photo picker, in the edit
    box. The wrapper reads and writes like the input it replaces: `.value` is the photo's id.
-   With no library in the answer, the plain text input below stands in, as before. */
+   With no library in the answer, the plain text input below stands in, as before.
+   The picker is its own view of the box (Q-1436): pictures only — a photo's description is
+   its tile's name for a screen reader and its tooltip, said in words once, in the Now line —
+   the photo in place ringed and tagged, and one Done back to the photo box. Picking a tile
+   moves the ring; Done is what leaves, and the box's own Save still saves the pick. */
 function photoControl(entry) {
   if (!library.length) return el("input", { id: "edit-d-v", type: "text", maxLength: 500, spellcheck: false });
   const pick = el("div", { className: "photo-pick", id: "edit-d-v", tabIndex: -1 });
   let current = entry.current || "";
   const img = el("img", { className: "photo-pick-img", alt: "", width: 192, height: 144 });
   const cap = el("p", { className: "photo-pick-cap" });
-  const grid = el("div", { className: "photo-pick-grid", hidden: true });
+  const chosen = el("div", { className: "photo-pick-chosen" }, img, cap);
+  const nowImg = el("img", { className: "photo-pick-now-img", alt: "", width: 48, height: 36 });
+  const nowCap = el("span", { className: "photo-pick-now-cap" });
+  const nowLine = el("p", { className: "photo-pick-now" }, el("strong", { textContent: t("edit.now") }), " ", nowImg, nowCap);
+  const grid = el("div", { className: "photo-pick-grid" });
   grid.setAttribute("role", "radiogroup");
+  grid.setAttribute("aria-label", t("edit.photo.choose"));
   const tiles = [];
   const draw = () => {
     const p = library.find((x) => x.id === current);
     img.hidden = !p;
     if (p) img.src = p.src;
     cap.textContent = p ? (p.alt || p.id) : current;
+    nowImg.hidden = !p;
+    if (p) nowImg.src = p.src;
+    nowCap.textContent = p ? (p.alt || p.id) : current;
     for (const [id, tile] of tiles) { tile.classList.toggle("is-chosen", id === current); tile.setAttribute("aria-checked", String(id === current)); }
   };
+  const pickerDone = el("button", { type: "button", className: "btn", textContent: t("edit.dialog.done") });
+  const picker = el("div", { className: "photo-picker", hidden: true }, nowLine, grid,
+    el("div", { className: "photo-picker-actions" }, pickerDone));
   const toggle = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.photo.choose") });
   toggle.setAttribute("aria-expanded", "false");
-  toggle.addEventListener("click", () => { grid.hidden = !grid.hidden; toggle.setAttribute("aria-expanded", String(!grid.hidden)); });
+  const toggleRow = el("div", {}, toggle);
+  const setPicker = (on) => {
+    picker.hidden = !on;
+    chosen.hidden = on;
+    toggleRow.hidden = on;
+    toggle.setAttribute("aria-expanded", String(on));
+    const d = ui.dialog;
+    if (d) {
+      d.box.classList.toggle("edit-dialog--picker", on);
+      d.heading.textContent = on ? t("edit.photo.choose") : t("edit.dialog.title");
+      /* The picker is a view of the box, as Settings and Earlier Versions are:
+         it shelves the box's own action row while it stands, so the picker's
+         Done is the only Done showing, and closing restores the row from the
+         field baseline showEntry recorded. The Choose a Photo button lives in
+         that row; nothing needs it while the picker stands, and focus returns
+         to it below only once the row is back. */
+      d.actions.hidden = on ? true : d.fieldHidden.get(d.actions);
+    }
+    (on ? (tiles.find(([, tile]) => tile.classList.contains("is-chosen"))?.[1] || pickerDone) : toggle).focus();
+  };
+  toggle.addEventListener("click", () => setPicker(true));
+  pickerDone.addEventListener("click", () => setPicker(false));
   for (const p of library) {
     const tile = el("button", { type: "button", className: "photo-tile" },
       el("img", { src: p.src, alt: "", width: 144, height: 108, loading: "lazy" }),
-      el("span", { className: "photo-tile-cap", textContent: p.alt || p.id }));
+      el("span", { className: "photo-tile-now", textContent: t("edit.photo.now") }));
     tile.setAttribute("role", "radio");
     tile.setAttribute("aria-checked", "false");
+    tile.setAttribute("aria-label", p.alt || p.id);
     tile.title = p.alt || p.id;
-    tile.addEventListener("click", () => { current = p.id; draw(); grid.hidden = true; toggle.setAttribute("aria-expanded", "false"); });
+    tile.addEventListener("click", () => { current = p.id; draw(); });
     tiles.push([p.id, tile]);
     grid.append(tile);
   }
-  pick.append(el("div", { className: "photo-pick-chosen" }, img, cap), el("div", {}, toggle), grid);
+  pick.append(chosen, toggleRow, picker);
   Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
+  /* The wrapper disables like the input it replaces: save() sets .disabled on
+     the control while a save is in flight, and on a plain element that sets
+     nothing — the picker's buttons would stay live and a pick made against a
+     request already carrying the earlier photo would be discarded when the
+     box closes on its answer. */
+  Object.defineProperty(pick, "disabled", {
+    get: () => toggle.disabled,
+    set: (on) => { for (const b of [toggle, pickerDone, ...tiles.map(([, tile]) => tile)]) b.disabled = !!on; },
+  });
+  pick.replaceButton = toggle;
   draw();
   return pick;
 }
@@ -325,6 +378,66 @@ function pickButton(e, from) {
   return b;
 }
 
+/* The section settings view (Q-1434): the box swaps its field for the section's
+   values as quiet rows — the value's name, what it is set to now (a photo as its
+   thumbnail), and a chevron. A row opens that value in the box, as the folded list
+   did; Done closes the box. The field parts come back on every open(). */
+function showSettings() {
+  const d = ui.dialog;
+  if (!opened) return;
+  const rows = sectionValues(opened.entry).map((e) => {
+    const pic = e.kind === "media" ? library.find((x) => x.id === e.current) : null;
+    const val = e.kind === "media"
+      ? (pic ? el("img", { className: "edit-set-thumb", src: pic.src, alt: "" }) : el("span", { className: "edit-set-val", textContent: short(e.current) }))
+      : el("span", { className: "edit-set-val", textContent: e.kind === "boolean" ? (e.current === "true" ? t("edit.on") : t("edit.off")) : short(e.current) });
+    const row = el("button", { type: "button", className: "edit-set-row" },
+      el("span", { className: "edit-set-name", textContent: fieldName(e) }), val,
+      el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
+    row.addEventListener("click", () => { const back = opened?.from || row; open(e, back); });
+    return row;
+  });
+  d.settingsRows.replaceChildren(...rows);
+  d.box.classList.add("edit-dialog--settings");
+  d.heading.textContent = t("edit.dialog.section");
+  for (const n of d.fieldParts) n.hidden = true;
+  d.settingsView.hidden = false;
+  d.closeX.hidden = false;
+  (rows[0] || d.settingsDone).focus();
+}
+
+/* The earlier versions view (Q-1435): the box swaps its field for the words' history —
+   a Now line anchoring what the site says today, then each earlier wording with who
+   saved it and when, and a small Restore pill. Restore saves through save(), as it did
+   from the fold. Done closes the box; the field parts come back on every open(). */
+function showVersions() {
+  const d = ui.dialog;
+  if (!opened) return;
+  d.versionsOpen = true;
+  d.nowWords.textContent = opened.entry.current;
+  d.box.classList.add("edit-dialog--versions");
+  d.heading.textContent = t("edit.history.title");
+  for (const n of d.fieldParts) n.hidden = true;
+  d.versionsView.hidden = false;
+  d.closeX.hidden = false;
+  versions();
+  d.versionsDone.focus();
+}
+
+function showField() {
+  const d = ui.dialog;
+  d.versionsOpen = false;
+  d.box.classList.remove("edit-dialog--settings");
+  d.box.classList.remove("edit-dialog--versions");
+  d.settingsView.hidden = true;
+  d.versionsView.hidden = true;
+  for (const n of d.fieldParts) n.hidden = d.fieldHidden.get(n);
+  /* The picker view stands inside the field itself, so putting the field back
+     does not close it: while it stands, its shelving of the action row stands
+     too (the discard prompt's own buttons live in the status line, not the
+     row, so the prompt is unaffected). */
+  if (d.box.classList.contains("edit-dialog--picker")) d.actions.hidden = true;
+}
+
 function open(entry, from) {
   if (!entry) return;
   /* Switching targets with unsaved words in the box asks first (Q-1412): the
@@ -337,6 +450,10 @@ function open(entry, from) {
     const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
     keep.addEventListener("click", () => { d.status.textContent = ""; d.value.focus(); });
     drop.addEventListener("click", () => showEntry(entry, from));
+    /* The prompt stands in the field view: from Section Settings or Earlier
+       Versions every field part is hidden, so the field is restored first or
+       the prompt and its buttons stay hidden and the editor is trapped. */
+    showField();
     d.status.replaceChildren(t("edit.discard.ask"), " ", keep, " ", drop);
     keep.focus();
     return;
@@ -358,12 +475,21 @@ function showEntry(entry, from) {
   d.linkTo = linkOf(entry, from);
   d.link.hidden = !d.linkTo;
   const others = sectionValues(entry);
-  d.section.hidden = !others.length;
-  d.section.open = false;
-  d.sectionTitle.textContent = t("edit.section.title", { n: others.length });
-  d.sectionList.replaceChildren(el("ul", {}, ...others.map((e) => el("li", {}, pickButton(e, from)))));
+  d.sectionBtn.hidden = !others.length;
+  d.historyBtn.hidden = !!entry.kind;
+  /* A box closed while its photo picker was up (Q-1436) reopens on the photo, under
+     the box's own title: the picker view never carries into the next open. */
+  d.box.classList.remove("edit-dialog--picker");
+  d.heading.textContent = t("edit.dialog.title");
   d.key.replaceChildren(`${t("edit.key")} `, el("code", { textContent: entry.target }));
   d.value.value = entry.current;
+  /* Unsaved changes are visible while typing: the status line names them whenever the box's
+     words differ from the saved ones, and goes back to the waiting note (or blank) when they
+     match again. Save and error states write the same line after this, as before. */
+  fresh.addEventListener("input", () => {
+    if (!opened || opened.entry !== entry) return;
+    d.status.textContent = fresh.value !== opened.initial ? t("edit.unsaved") : (entry.waiting ? t("edit.waitingNote") : "");
+  });
   d.original.textContent = t("edit.original", { words: entry.original });
   d.currentLine.hidden = true;
   d.currentLine.textContent = "";
@@ -372,9 +498,62 @@ function showEntry(entry, from) {
   d.revert.hidden = entry.current === entry.original;
   d.status.textContent = entry.waiting ? t("edit.waitingNote") : "";
   d.save.disabled = d.revert.disabled = false;
+  /* The minimal boxes (Q-1433 words, Q-1432 Option C photo): a words field is titled
+     with the name of the place being edited and shelves the original line, the key
+     line, the saved-by line, the section settings and Earlier Versions under More
+     options, with Put Back the Original on the action row; a photo field is titled
+     Photo and shelves the original line, Put Back the Original, the section
+     settings, Earlier Versions and the saved-by line under More options, with
+     Replace photo on the action row. Both take the round close instead of Cancel
+     and one filled Done. Nothing is dropped, only re-shelved, and the save is the
+     same save. Any other kind gets the box exactly as it was: the shelving is
+     undone here on every open that is neither words nor a photo. */
+  const words = !entry.kind;
+  const photo = entry.kind === "media";
+  const minimal = words || photo;
+  d.box.classList.toggle("edit-dialog--minimal", words);
+  d.box.classList.toggle("edit-dialog--photo", photo);
+  d.heading.textContent = photo ? t("edit.dialog.photoTitle") : words ? (entry.where || t("edit.dialog.title")) : t("edit.dialog.title");
+  d.closeX.hidden = !minimal;
+  d.more.hidden = !minimal;
+  d.more.open = false;
+  d.cancel.hidden = minimal;
+  d.label.hidden = minimal;
+  d.key.hidden = photo;
+  for (const b of d.actions.querySelectorAll(".photo-replace")) b.remove();
+  if (words) {
+    d.where.hidden = true;
+    d.more.append(d.original, d.key, d.by, d.sectionBtn, d.historyBtn);
+    d.save.textContent = t("edit.dialog.done");
+  } else if (photo) {
+    d.where.hidden = true;
+    d.more.append(d.original, d.revert, d.sectionBtn, d.historyBtn, d.by);
+    if (fresh.replaceButton) d.actions.insertBefore(fresh.replaceButton, d.save);
+    d.save.textContent = t("edit.dialog.done");
+  } else {
+    d.form.insertBefore(d.original, d.currentLine);
+    d.form.insertBefore(d.key, d.label);
+    d.form.insertBefore(d.by, d.status);
+    d.actions.insertBefore(d.revert, d.save);
+    d.form.insertBefore(d.sectionBtn, d.more);
+    d.form.insertBefore(d.historyBtn, d.more);
+    d.save.textContent = t("edit.save");
+  }
   historyAsked++;
-  d.history.open = false;
   d.versions.replaceChildren();
+  /* The status line, the action row and the original line take their baseline
+     explicitly, as the other parts do above: a secondary view hides every
+     field part, and a hidden state carried into the baseline would open the
+     next field with its status and save controls hidden. */
+  d.status.hidden = false;
+  d.actions.hidden = false;
+  d.original.hidden = false;
+  /* The box always opens on its field: the settings (Q-1434) and versions (Q-1435) views are put away, and
+     each field part's own hidden state — set above, line by line — is remembered so
+     showSettings/showField can hide and restore the parts without re-deciding them. */
+  d.fieldParts = [d.where, d.strip, d.key, d.label, d.value, d.original, d.currentLine, d.by, d.status, d.actions, d.sectionBtn, d.historyBtn, d.more];
+  d.fieldHidden = new Map(d.fieldParts.map((n) => [n, n.hidden]));
+  showField();
   if (!d.box.open) d.box.showModal();
   d.value.focus();
 }
@@ -386,12 +565,12 @@ function showEntry(entry, from) {
    or to an ask that a newer one replaced, is dropped. */
 async function versions() {
   const d = ui.dialog;
-  if (!opened || !d.history.open) return;
+  if (!opened || !d.versionsOpen) return;
   const mine = opened;
   const ask = ++historyAsked;
   d.versions.replaceChildren(el("p", { className: "edit-by", textContent: t("edit.history.loading") }));
   const r = await call(`/api/staff/edit/history?target=${encodeURIComponent(mine.entry.target)}`).catch(() => ({ status: 0, body: {} }));
-  if (ask !== historyAsked || opened !== mine || !d.box.open) return;
+  if (ask !== historyAsked || opened !== mine || !d.box.open || !d.versionsOpen) return;
   if (r.status === 401) { d.versions.replaceChildren(el("p", {}, t("edit.error.ended"), " ", signInAgain(true))); return; }
   if (r.status !== 200 || !Array.isArray(r.body.versions)) { d.versions.replaceChildren(el("p", { textContent: t("edit.history.failed") })); return; }
   const seen = new Set([mine.entry.current]);
@@ -400,7 +579,7 @@ async function versions() {
   d.versions.replaceChildren(el("ol", { className: "edit-versions" }, ...list.map((v, i) => {
     const words = el("p", { id: `edit-v-${i}`, className: "edit-version-words", textContent: v.value });
     const by = el("p", { className: "edit-by", textContent: t("edit.history.by", { name: v.by, when: when(v.at) }) });
-    const restore = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.restore") });
+    const restore = el("button", { type: "button", className: "btn edit-restore", textContent: t("edit.restore") });
     restore.setAttribute("aria-describedby", words.id);
     restore.addEventListener("click", () => save(v.value));
     return el("li", {}, words, el("div", { className: "edit-version-foot" }, by, restore));
@@ -414,11 +593,17 @@ async function save(value) {
   const mine = opened;
   const { entry } = mine;
   const d = ui.dialog;
+  /* The words control is disabled while the save is in flight: words typed against a
+     request already carrying the earlier value would be discarded when the box closes
+     on its answer. A switched entry replaces the control (showEntry), so the disable
+     never carries into another opening. */
   d.save.disabled = d.revert.disabled = true;
+  d.value.disabled = true;
   d.status.textContent = t("edit.saving");
   const r = await call("/api/staff/edit/save", { target: entry.target, expected: entry.current, value }).catch(() => ({ status: 0, body: {} }));
   const here = opened === mine && d.box.open;
   if (here) d.save.disabled = d.revert.disabled = false;
+  if (here) d.value.disabled = false;
   if (r.status === 200 && r.body.ok) {
     const next = r.body.entry || { ...entry, current: value.trim() };
     entries.set(entry.target, next);
@@ -432,6 +617,8 @@ async function save(value) {
        page here needs a reload, so the message and the page in front of the editor agree
        (WF89-89). */
     if (r.body.publishError) say(t("edit.savedFailed"));
+    else if (r.body.purgeError) say(t("edit.savedStale"));
+    else if (r.body.searchIndexError) say(t("edit.savedSearch"));
     else if (next.waiting) say(t("edit.savedWaiting"));
     else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind)) say(t("edit.savedReload"));
     else say(t("edit.saved"));
@@ -514,17 +701,54 @@ function copyIcon() {
   return svg;
 }
 
+/* The swap arrows on Replace photo in the photo box (Q-1432), built here as nodes the way
+   pencil() above is: two arrows passing each other, for trading the photo in place for
+   another from the library. */
+function swapIcon() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("data-i", "swap");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const d of ["M4 7h12.5", "M13.5 3.8L16.7 7L13.5 10.2", "M20 17H7.5", "M10.5 13.8L7.3 17L10.5 20.2"]) {
+    const pa = document.createElementNS(NS, "path");
+    pa.setAttribute("d", d);
+    svg.append(pa);
+  }
+  return svg;
+}
+
+/* The cross in the minimal boxes' round close (Q-1432/Q-1433), built here as nodes the way
+   pencil() above is. */
+function xIcon() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("data-i", "x");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", "M6 6l12 12M18 6L6 18");
+  svg.append(p);
+  return svg;
+}
+
 /* ---------- notes mode ---------- */
 
 /* Notes mode is a mode of this edit tool, nothing more: while it is on, a click anywhere pins a
  * note to what was clicked, and the notes live server-side (netlify/lib/notes.mjs) where every
  * editor sees them. They are never part of a page: the pin layer is this tool's own, drawn only
  * for someone who may edit, and leaving edit mode turns the mode off. A note carries a
- * fingerprint of what it was pinned to; when the editor comes back and that fingerprint no
- * longer matches, the note is marked cleared — it leaves the page and the copied list, and is
- * counted here until the list is opened or the notes are copied. It is not deleted. A note whose
- * pinned words are not on the page any more is not cleared: nothing about a missing element
- * proves the fix was made, so it waits in the list to be removed by hand. */
+ * fingerprint of what it was pinned to. A note is cleared only when an editor marks it
+ * cleared in its box: a change to what it was pinned to never clears it, because a change
+ * is not proof the note was acted on. The one exception is a note whose pinned item is not
+ * on its page any more: the item it was about is gone, so the note closes itself when its
+ * page is checked, and stands in the cleared list like any other cleared note, counted here
+ * until the list is opened or the notes are copied. A cleared note is not deleted: it stays
+ * in the document as the record that it was there. */
 
 let notesOn = false;
 let notesDoc = null;          // { version, notes } as the server last answered, or null
@@ -550,7 +774,11 @@ function textHash(text) {
 /* New to this editor: an open note by someone else that the last copy did not carry in
    these words — its id is absent from the marker, or its words have changed since. An
    editor's own notes never count, and neither do cleared ones. */
-const isNewNote = (note) => note.state === "open" && note.author !== (me?.name || "") && notesCopied[note.id] !== textHash(note.text);
+/* Whose note it is is judged by the stable identity when the note carries
+   one (Q-3306); a note stored before authorId existed falls back to the
+   display name, as before. */
+const isMine = (note) => (note.authorId ? note.authorId === (me?.sub || "") : note.author === (me?.name || ""));
+const isNewNote = (note) => note.state === "open" && !isMine(note) && notesCopied[note.id] !== textHash(note.text);
 const newNotes = () => openNotes().filter(isNewNote);
 
 /* A note's number: open notes grouped by page, pages in the order they were first noted, notes
@@ -590,6 +818,10 @@ const missingHere = () => openNotes().filter((n) => n.page.route === here() && !
 /* The way back to an element: a path of tags and classes from the nearest ancestor with an id,
    with a position among its same-tag siblings where the tag alone is not enough. */
 function selectorOf(elm) {
+  /* The body itself is named, not left selector-less: an empty selector is
+     one the server accepts but no lookup can resolve, so the note would be
+     marked cleared at the next check as though its item had vanished. */
+  if (elm === document.body) return "body";
   const parts = [];
   let n = elm;
   while (n && n !== document.body && parts.length < 8) {
@@ -612,13 +844,18 @@ function selectorOf(elm) {
    photo's source and alt text, in order; and its own styling — its class and inline style, and
    the computed style a stylesheet change would move. A fix that changes only the styling, a
  * link's destination or a photo therefore changes the fingerprint, as one that changes the
-   words does. Without a digest to take (no crypto.subtle), the fingerprint is empty and the
-   note is never cleared by a check: a note is not cleared on a guess. */
+   words does. Without a digest to take (no crypto.subtle), the fingerprint is empty. The
+   fingerprint is kept as the note's record of what it was pinned to; clearing a note is an
+   editor's act, never a fingerprint's. */
 /* The computed styles a fingerprint reads. Padding and margins are not among
    them (Q-1411): they move with the viewport, so a resize would change the
    fingerprint of a note whose element never changed, and the check would mark
-   the note cleared for nothing but a narrower window. */
-const FP_STYLES = ["color", "background-color", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-decoration-line", "text-align", "display", "visibility", "opacity",
+   the note cleared for nothing but a narrower window. The styles the site's
+   own accessibility settings move are not among them either (Q-2543): the
+   text-size, spacing and theme settings restyle every element on the page,
+   so a reader's own setting would otherwise clear notes pinned to elements
+   nobody changed. */
+const FP_STYLES = ["font-family", "font-weight", "font-style", "text-decoration-line", "text-align", "display", "visibility", "opacity",
   "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style"];
 async function fingerprintOf(elm) {
   if (!crypto?.subtle) return "";
@@ -647,27 +884,38 @@ async function loadNotes() {
 }
 
 /* A write the server refused as stale is retried once against the document as it now stands;
-   the second refusal is the editor's to see. Returns the call's answer. */
+   the second refusal is the editor's to see. Returns the call's answer. A save to an existing
+   note is never retried that way: the server checks only the whole-document version, so
+   rebasing the edit onto the reloaded document would silently overwrite a concurrent change
+   to that same note. A removal and a clear-all are never retried either: each acts on the
+   document as the editor saw it — one note's current words, or every note there is — so
+   resubmitting either against a reloaded document could remove words the editor never saw.
+   Their 409 stands as a conflict for the editor to see; the local document is still
+   refreshed, so the pins and list show the document as it now stands. */
 async function notesWrite(url, body) {
   let r = await call(url, { ...body, version: notesDoc.version }).catch(() => ({ status: 0, body: {} }));
+  const existingNoteSave = url === "/api/staff/notes/save" && body.id != null;
+  const noRetry = existingNoteSave || url === "/api/staff/notes/remove" || url === "/api/staff/notes/clear";
+  if (r.status === 409 && noRetry) { await loadNotes(); return r; }
   if (r.status === 409 && await loadNotes()) r = await call(url, { ...body, version: notesDoc.version }).catch(() => ({ status: 0, body: {} }));
   if (r.status === 200 && r.body.ok) notesDoc = { version: r.body.version, notes: r.body.notes };
   return r;
 }
 
-/* On entering the mode: every open note on this page is checked against what it was pinned to.
-   One whose fingerprint no longer matches is marked cleared on the server; one whose element is
-   gone is left open, for the list. */
+/* On entering the mode: every open note on this page is checked for the item it was pinned
+   to. One whose item is not on the page any more — the item was deleted — is marked cleared
+   on the server: it closes itself, and stands in the cleared list as the record that it was
+   there. Every other note is left exactly as it stands, however much its item has changed:
+   only an editor marking it cleared in its box clears it. The staff page is never checked:
+   its notes' candidates are unresolvable by design (DS-32), so a check there would close
+   every one of them on no evidence. */
 async function checkNotes() {
+  if (onStaffPage()) return;
   const ids = openNotes().filter((n) => n.page.route === here()).map((n) => n.id);
   for (const id of ids) {
     const note = notesDoc.notes.find((n) => n.id === id && n.state === "open");
-    if (!note || !note.fingerprint) continue;
-    const cands = candidatesOf(note);
-    if (!cands.length) continue;
-    let same = false;
-    for (const c of cands) { if (await fingerprintOf(c) === note.fingerprint) { same = true; break; } }
-    if (same) continue;
+    if (!note) continue;
+    if (candidatesOf(note).length) continue;
     const r = await notesWrite("/api/staff/notes/save", { id: note.id, state: "cleared" });
     if (r.status === 200) clearedUnseen++;
   }
@@ -779,11 +1027,15 @@ async function noteClick(e) {
   const pos = { dx: r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0, dy: r.height ? Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) : 0 };
   const draft = {
     page: { name: pageName(), route: here() },
-    anchor: { kind: marked ? "edit-target" : "selector", id: marked ? marked.getAttribute("data-edit-target") : "", text: short(norm(elm.textContent || "")) },
+    anchor: { kind: marked ? "edit-target" : "selector", id: marked ? marked.getAttribute("data-edit-target") : "", text: shortAnchor(norm(elm.textContent || "")) },
     selector: selectorOf(elm),
     pos,
     fingerprint: await fingerprintOf(elm),
   };
+  /* The mode is rechecked after the wait: if Notes were turned off or edit
+     mode left while the fingerprint was worked out, notesOff() has already
+     cleared the pins and the dialog, and this click must not add either back. */
+  if (!notesOn || !editing) return;
   const pin = el("button", { type: "button", className: "note-pin", textContent: String(prospectiveNumber(draft)) });
   pin.style.zIndex = String(prospectiveNumber(draft));
   pinLayer.append(pin);
@@ -818,7 +1070,10 @@ function openNote(opening, from) {
   d.value.value = note ? note.text : "";
   d.status.textContent = "";
   d.save.disabled = false;
+  d.value.disabled = false;
   d.remove.hidden = !note;
+  d.resolve.hidden = !note || note.state !== "open";
+  d.resolve.disabled = false;
   if (!d.box.open) d.box.showModal();
   d.value.focus();
 }
@@ -829,7 +1084,11 @@ async function saveNote() {
   const d = ui.noteDialog;
   const text = d.value.value.trim();
   if (!text) { d.status.textContent = t("edit.error.empty"); return; }
+  /* The note's words are disabled while the save is in flight, as the words dialog's
+     are: text typed against a request already carrying the earlier words would be
+     discarded when the box closes on its answer. */
   d.save.disabled = true;
+  d.value.disabled = true;
   d.status.textContent = t("edit.saving");
   const body = mine.draft
     ? { page: mine.draft.page, anchor: mine.draft.anchor, selector: mine.draft.selector, pos: mine.draft.pos, fingerprint: mine.draft.fingerprint, text }
@@ -839,7 +1098,13 @@ async function saveNote() {
      dialog may have been closed and reopened for another note meanwhile, and
      this answer must neither close it nor write into it — the guard save()
      and versions() already keep for the words dialog. */
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The write still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     if (mine.pin) mine.pin.remove();
     noteOpened = null;
@@ -850,8 +1115,25 @@ async function saveNote() {
     return;
   }
   d.save.disabled = false;
+  d.value.disabled = false;
+  if (r.status === 409 && mine.note) {
+    /* The save was refused as stale, and notesWrite has already reloaded the
+       document: the box is refilled with the note as it now stands and the
+       opening is rebased onto it. A second Save press then sends the words
+       on screen — it can never carry the stale draft over a change the
+       editor has not seen, which the bare version advance would have let
+       it do. */
+    const now = (notesDoc.notes || []).find((n) => n.id === mine.note.id);
+    if (now) {
+      mine.note = now;
+      mine.initial = now.text;
+      d.value.value = now.text;
+      d.status.textContent = t("edit.notes.conflict");
+      return;
+    }
+  }
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
-  d.status.textContent = t("edit.error.failed");
+  d.status.textContent = r.body?.ref ? `${t("edit.error.failed")} ${t("edit.error.reference", { ref: r.body.ref })}` : t("edit.error.failed");
 }
 
 async function removeNote() {
@@ -860,7 +1142,13 @@ async function removeNote() {
   const d = ui.noteDialog;
   d.save.disabled = true;
   const r = await notesWrite("/api/staff/notes/remove", { id: mine.note.id });
-  if (noteOpened !== mine) return;
+  if (noteOpened !== mine) {
+    /* The remove still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
   if (r.status === 200 && r.body.ok) {
     noteOpened = null;
     d.okClose = true;
@@ -870,6 +1158,35 @@ async function removeNote() {
     return;
   }
   d.save.disabled = false;
+  d.status.textContent = r.status === 401 ? t("edit.error.ended") : t("edit.error.failed");
+}
+
+/* The deliberate resolution: an editor who has made the fix a note asked for marks the
+   note cleared. This is the only way a note whose item still stands is cleared — no
+   check clears it, however much the item has changed. The note stays in the document
+   as a cleared note: the record that it was there and was acted on. */
+async function resolveNote() {
+  const mine = noteOpened;
+  if (!mine?.note) return;
+  const d = ui.noteDialog;
+  d.resolve.disabled = true;
+  const r = await notesWrite("/api/staff/notes/save", { id: mine.note.id, state: "cleared" });
+  if (noteOpened !== mine) {
+    /* The resolve still landed (Q-2549): notesWrite has already replaced
+       notesDoc, so the pins and the bar are redrawn from it even though
+       this answer no longer owns the dialog. */
+    if (r.status === 200 && r.body.ok) { drawPins(); drawBar(); }
+    return;
+  }
+  if (r.status === 200 && r.body.ok) {
+    noteOpened = null;
+    d.okClose = true;
+    d.box.close();
+    drawPins();
+    drawBar();
+    return;
+  }
+  d.resolve.disabled = false;
   d.status.textContent = r.status === 401 ? t("edit.error.ended") : t("edit.error.failed");
 }
 
@@ -914,6 +1231,9 @@ async function clearAllNotes() {
   if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = t("edit.notes.clearAll.armed"); return; }
   const r = await notesWrite("/api/staff/notes/clear", { scope: "all" });
   if (r.status === 200 && r.body.ok) { clearedUnseen = 0; notesList(); drawPins(); drawBar(); }
+  /* A conflict is not retried (notesWrite): the list is redrawn from the refreshed
+     document, so the editor sees the notes as they now stand and can choose again. */
+  else if (r.status === 409) { notesList(); drawPins(); drawBar(); }
 }
 
 /* What was pinned, in words an agent can act on without seeing the page. Off this page, or with
@@ -1103,7 +1423,7 @@ function build() {
   });
   listClose.addEventListener("click", () => { noteList.hidden = true; drawBar(); notesListButton.focus(); });
 
-  const noteBox = el("dialog", { className: "edit-dialog" });
+  const noteBox = el("dialog", { className: "edit-dialog edit-dialog--note" });
   noteBox.setAttribute("aria-labelledby", "note-d-h");
   const noteHeading = el("h2", { id: "note-d-h" });
   const noteWhere = el("p", { className: "edit-where" });
@@ -1112,12 +1432,14 @@ function build() {
   noteStatus.setAttribute("role", "status");
   const noteSave = el("button", { type: "submit", className: "btn", textContent: t("edit.save") });
   const noteRemove = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.remove") });
+  const noteResolve = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.resolve") });
   const noteDone = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.notes.done") });
   const noteForm = el("form", { className: "edit-form" },
     noteHeading, noteWhere, noteValue, noteStatus,
-    el("div", { className: "edit-actions" }, noteRemove, noteDone, noteSave));
+    el("div", { className: "edit-actions" }, noteRemove, noteResolve, noteDone, noteSave));
   noteForm.addEventListener("submit", (e) => { e.preventDefault(); saveNote(); });
   noteRemove.addEventListener("click", removeNote);
+  noteResolve.addEventListener("click", resolveNote);
   /* Closing with typed words that were never saved asks once — keep editing or discard
      (WF89-23). Escape asks the same way, through the dialog's cancel event. A save or a
      remove closes freely: it sets okClose first. No draft is stored; this is only a guard. */
@@ -1160,16 +1482,25 @@ function build() {
     refresh.removeAttribute("aria-busy");
     refresh.textContent = label;
     if (r.status === 200) {
-      /* A 200 can carry a failed publish or purge inside it (Q-1412): the
-         refresh did not take, so the waiting count stands and the bar says
-         the update did not reach the site instead of reporting success. */
-      if (r.body.publishError || r.body.purgeError) { say(t("edit.savedFailed")); return; }
+      /* A 200 can carry a partial failure inside it (Q-1412, Q-3289): the refresh
+         route names each part that failed — publish, purge, search index, shared
+         content, the refresh note — and every one of them is checked here and
+         named in the message, so no partial failure is reported as success and
+         the waiting count stands. */
+      const failedParts = [
+        ["publishError", "edit.refreshPart.publish"],
+        ["purgeError", "edit.refreshPart.purge"],
+        ["searchIndexError", "edit.refreshPart.searchIndex"],
+        ["sharedError", "edit.refreshPart.shared"],
+        ["noteError", "edit.refreshPart.note"],
+      ].filter(([field]) => r.body[field]).map(([, key]) => t(key));
+      if (failedParts.length) { say(t("edit.refreshPartial", { parts: failedParts.join(", ") })); return; }
       me.waiting = 0; drawBar(); say(t("edit.refreshed")); return;
     }
     if (r.status === 429) {
-      /* Worded from the answer (WF89-86): a refresh by another editor at a named time already
-         covers everything saved before it; the per-person cap names itself. */
-      if (r.body.lastRefreshedAt) { say(t("edit.refreshDone", { when: when(r.body.lastRefreshedAt) })); return; }
+      /* Worded from the answer: the per-person cap names itself; a site refusal carries no
+         timestamp (Q-3332) — another editor's refresh time must not be presented as covering
+         this editor's saves. */
       if (r.body.scope === "person") { say(t("edit.refreshPerson")); return; }
       say(t("edit.refreshSoon")); return;
     }
@@ -1202,23 +1533,55 @@ function build() {
   const revert = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.revert") });
   const cancel = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.cancel") });
   const versionList = el("div", { className: "edit-versions-list" });
-  const earlier = el("details", { className: "edit-history" }, el("summary", { textContent: t("edit.history.title") }), versionList);
-  earlier.addEventListener("toggle", versions);
+  /* The earlier versions view (Q-1435): in place of the fold, a row under the box's
+     actions swaps the box to the history view — a Now line, the versions list
+     versions() fills, and one Done. For a minimal kind the row is shelved under
+     More options with the rest; it stands only for words entries (no kind). */
+  const historyBtn = el("button", { type: "button", className: "edit-history-open", hidden: true },
+    el("span", { textContent: t("edit.history.title") }),
+    el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
+  const nowWords = el("span", { className: "edit-now-words" });
+  const nowLine = el("p", { className: "edit-now" }, el("strong", { textContent: t("edit.now") }), " ", nowWords);
+  const versionsDone = el("button", { type: "button", className: "btn", textContent: t("edit.dialog.done") });
+  const versionsView = el("div", { className: "edit-versions-view", hidden: true },
+    nowLine, versionList, el("div", { className: "edit-actions edit-versions-actions" }, versionsDone));
   const link = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.link"), hidden: true });
   link.addEventListener("click", () => open(ui.dialog.linkTo, opened.from));
-  const sectionTitle = el("summary");
-  const sectionList = el("div", { className: "edit-section-list" });
-  const section = el("details", { className: "edit-section", hidden: true }, sectionTitle, sectionList);
+  const heading = el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") });
+  const label = el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") });
+  const actions = el("div", { className: "edit-actions" }, cancel, revert, saveB, link);
+  /* The minimal boxes (Q-1432 photo, Q-1433 words): a round close in the top corner
+     instead of Cancel, and one More options fold holding what the box used to spread
+     out. Both are built with the box and shown only for a minimal kind; open()
+     shelves and un-shelves the pieces on every open. The fold carries the edit-fold
+     class for both kinds (the photo styles are scoped under .edit-dialog--photo). */
+  const closeX = el("button", { type: "button", className: "edit-x", hidden: true }, xIcon());
+  closeX.setAttribute("aria-label", t("edit.close"));
+  const moreFold = el("details", { className: "edit-fold", hidden: true }, el("summary", { textContent: t("edit.dialog.more") }));
+  /* The section settings view (Q-1434): in place of the folded list, a button opens
+     the section's values as their own view of quiet rows, with one Done. For a
+     minimal kind the button is shelved under More options with the rest; the view
+     itself swaps the whole field, whichever kind opened it. */
+  const sectionBtn = el("button", { type: "button", className: "edit-section-open", hidden: true },
+    el("span", { textContent: t("edit.dialog.section") }),
+    el("span", { className: "edit-set-chev", textContent: "›", "aria-hidden": "true" }));
+  const settingsRows = el("div", { className: "edit-settings-rows" });
+  const settingsDone = el("button", { type: "button", className: "btn", textContent: t("edit.dialog.done") });
+  const settingsView = el("div", { className: "edit-settings", hidden: true },
+    settingsRows, el("div", { className: "edit-actions edit-settings-actions" }, settingsDone));
   const form = el("form", { className: "edit-form" },
-    el("h2", { id: "edit-d-h", textContent: t("edit.dialog.title") }), where, strip, key,
-    el("label", { htmlFor: "edit-d-v", textContent: t("edit.dialog.label") }), value, original, currentLine, by, status,
-    el("div", { className: "edit-actions" }, cancel, revert, saveB, link), section, earlier);
+    heading, where, strip, key,
+    label, value, original, currentLine, by, status,
+    actions, sectionBtn, historyBtn, settingsView, versionsView, moreFold);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(ui.dialog.value.value); });
   revert.addEventListener("click", () => save(opened.entry.original));
   /* Cancel and Escape ask once when the box holds words that were never saved (WF89-23):
      keep editing, or discard. A save closes freely — save() sets okClose first. */
   const editDirty = () => !!opened && ui.dialog.value.value !== opened.initial;
   const askEditDiscard = () => {
+    /* The prompt stands in the field view, as in open()'s switch guard: from a
+       secondary view the status line is hidden with every other field part. */
+    showField();
     const keep = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.keep") });
     const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("edit.discard.yes") });
     keep.addEventListener("click", () => { status.textContent = ""; ui.dialog.value.focus(); });
@@ -1227,14 +1590,19 @@ function build() {
     keep.focus();
   };
   cancel.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  closeX.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  settingsDone.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
+  sectionBtn.addEventListener("click", () => showSettings());
+  historyBtn.addEventListener("click", () => showVersions());
+  versionsDone.addEventListener("click", () => (editDirty() ? askEditDiscard() : box.close()));
   box.addEventListener("cancel", (e) => { if (editDirty() && !ui.dialog.okClose) { e.preventDefault(); askEditDiscard(); } });
   box.addEventListener("close", () => { ui.dialog.okClose = false; if (opened?.from?.isConnected) opened.from.focus(); });
-  box.append(form);
+  box.append(closeX, form);
 
   const root = el("div", { className: "edit-ui" }, more, noteList, bar, box, noteBox);
   root.setAttribute("data-edit-ui", "");
   document.body.append(root);
-  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, okClose: false }, dialog: { box, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, history: earlier, versions: versionList, link, linkTo: null, section, sectionTitle, sectionList, okClose: false } };
+  ui = { toggle, more, moreButton, moreList: moreList_, find, refresh, notesPill, notesCopy, notesListButton, noteList, noteListGroups, clearAll, noteDialog: { box: noteBox, heading: noteHeading, where: noteWhere, value: noteValue, status: noteStatus, save: noteSave, remove: noteRemove, resolve: noteResolve, okClose: false }, dialog: { box, form, heading, label, actions, cancel, closeX, more: moreFold, where, strip, key, value, original, currentLine, by, status, save: saveB, revert, historyBtn, versionsView, nowWords, versionsDone, versionsOpen: false, versions: versionList, link, linkTo: null, sectionBtn, settingsView, settingsRows, settingsDone, fieldParts: [], fieldHidden: new Map(), okClose: false } };
   drawBar();
 }
 
@@ -1243,12 +1611,20 @@ async function start() {
   // A session that ended elsewhere: drop the hint so the next page does not ask again.
   if (r.status === 401) document.cookie = `bss_staff_hint=; Path=/; Max-Age=0; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   if (r.status !== 200 || !r.body.canEdit) return;
+  if (document.querySelector("[data-edit-ui]")) return;
   me = r.body;
   table = me.text || {};
   build();
   document.addEventListener("click", pick, true);
   document.addEventListener("keydown", pick, true);
   document.addEventListener("click", noteClick, true);
+}
+
+/* Remount after a kept page is restored (P18-37): staff-signin's pagehide took
+   the layer off, and this module otherwise runs only at load. A layer still
+   standing needs nothing. */
+export async function remount() {
+  if (!document.querySelector("[data-edit-ui]")) await start();
 }
 
 start();

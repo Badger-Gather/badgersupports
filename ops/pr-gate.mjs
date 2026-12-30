@@ -16,6 +16,8 @@
  *   - the report names a new failure (a "NEW FAILURE:" line — the report
  *     itself emits one for a run that exited non-zero naming no failure: a run
  *     with no verdict did not pass), or
+ *   - the check run itself never reached its own completion verdict
+ *     (the "verdict: …" line check.mjs prints at the end of a completed run), or
  *   - the report did not run to its summary line, or the check run could not
  *     be started at all. A gate that cannot produce its verdict fails closed;
  *     it never waves a pull request through on silence.
@@ -38,26 +40,41 @@ const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const MAX = 64 * 1024 * 1024; /* a full check log runs to megabytes; the default buffer would truncate it */
 
+/* Output goes through fs.writeSync, never the buffered stream: process.exit()
+ * discards whatever a pipe has not yet taken, and this gate's output is its
+ * verdict — a truncated report reads as a shorter, greener one. */
+const writeOut = (text) => {
+  const buf = Buffer.from(text, "utf8");
+  let off = 0;
+  while (off < buf.length) off += fs.writeSync(1, buf, off, buf.length - off);
+};
+
 const fail = (why) => {
-  console.log(`contributor gate: ${why} — a contributor pull request does not merge on a red report (D-2).`);
+  writeOut(`contributor gate: ${why} — a contributor pull request does not merge on a red report (D-2).\n`);
   process.exit(1);
 };
 
 const logPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pr-gate-")), "check.log");
 const run = spawnSync("node", [path.join(HERE, "check.mjs"), "--no-media"], { cwd: ROOT, encoding: "utf8", maxBuffer: MAX });
 if (run.error) fail(`the check run could not start (${run.error.message})`);
-/* A killed check run fails closed (Q-1460, T13-M6): run.status is null on a
+const log = (run.stdout || "") + (run.stderr || "");
+/* The captured diagnostics are printed and written BEFORE any rejection based on
+ * them (Q-3329): fail() exits at once, so a killed or verdict-less run used to take
+ * its whole check log with it and the incomplete run could not be diagnosed. */
+writeOut(log);
+fs.writeFileSync(logPath, log);/* A killed check run fails closed (Q-1460, T13-M6): run.status is null on a
  * signal, which used to map to checkExit 1 and could still report green when
  * the partial log named one already-known failure and no NEW FAILURE line. */
 if (run.signal) fail(`the check run was killed (${run.signal}) — a run cut short produced no verdict`);
-const log = (run.stdout || "") + (run.stderr || "");
-process.stdout.write(log);
-fs.writeFileSync(logPath, log);
+/* The check's own completion verdict is required as well as the report's
+ * summary (P19-10): a check run that stops before printing its "verdict: …"
+ * line never completed, however the partial log reads to the report. */
+if (!/^verdict: /m.test(log)) fail("the check run produced no completion verdict");
 const checkExit = run.status === null ? 1 : run.status;
 
 const report = spawnSync("node", [path.join(HERE, "known-failures.mjs"), logPath, `--check-exit=${checkExit}`], { cwd: ROOT, encoding: "utf8", maxBuffer: MAX });
 const out = (report.stdout || "") + (report.stderr || "");
-process.stdout.write(out);
+writeOut(out);
 if (report.error) fail(`the known-failures report could not start (${report.error.message})`);
 if (report.status !== 0) fail(`the known-failures report itself failed (exit ${report.status})`);
 /* The summary must be the report's own anchored summary line, as the last

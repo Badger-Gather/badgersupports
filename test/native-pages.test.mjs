@@ -92,7 +92,9 @@ test('intake settings enforce exact Chicago boundaries while priority deadlines 
  await saveFormSettings('workshop-request',settings,'fixture');
  for(const [time,state] of [['2027-03-14T01:29:59-06:00','closed'],['2027-03-14T01:30:00-06:00','open'],['2027-03-14T03:00:00-05:00','open'],['2027-03-14T03:30:00-05:00','closed']])assert.equal((await currentForm('workshop-request',{now:Date.parse(time)})).state,state,time);
  assert.equal((await submit('workshop-request',workshopAnswers(),{now:new Date('2027-03-14T03:00:00-05:00')})).ok,true);
- assert.equal((await submit('workshop-request',workshopAnswers(),{now:new Date('2027-03-14T03:30:00-05:00')})).error,'form.closed');
+ // A new submission at the closing instant is refused; a re-send of the accepted one
+ // above is answered as that submission instead (Q-3237), so this submit differs.
+ assert.equal((await submit('workshop-request',workshopAnswers({email:'new-person@example.org'}),{now:new Date('2027-03-14T03:30:00-05:00')})).error,'form.closed');
  await setSwitch('workshop-request','closed','fixture');assert.equal((await currentForm('workshop-request',{now:Date.parse('2027-03-14T03:00:00-05:00')})).state,'closed');
  assert.throws(()=>formInstant('2027-03-14T02:30'),{code:'settings.date'});
  assert.throws(()=>formInstant('2027-02-30T12:00'),{code:'settings.date'});

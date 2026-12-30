@@ -135,22 +135,12 @@ if (process.argv.includes("--version-history")) {
    phone numbers but the crisis lines, no credentials, no staff profile paths (names stay out of
    this public repo). The resource list is Connect's directory of public services: every address
    and number in it is a service's own public line, so only the credential scan reads it. The
-   email list's subscribe address is the organisation's own, printed on its Join Our Email List form. */
+   email list's subscribe address is the organisation's own, printed on its Join Our Email List form.
+   The scan itself lives in ops/personal-data.mjs; a finding names the file and line only,
+   never the matched value. */
 {
-  const problems = [];
-  const okEmail = /@(badgersupports\.org|example\.org|example\.com)$|^name@wisc\.edu$|^badgersupports\+subscribe@g-groups\.wisc\.edu$/;
-  const okPhone = new Set(["608-265-5600", "6082655600", "741741"]);
-  const directory = path.join(ROOT, "content", "fixtures", "resources.json");
-  for (const f of repoFiles) {
-    const text = fs.readFileSync(f, "utf8");
-    if (f !== directory) {
-      for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) if (!okEmail.test(m[0])) problems.push(`${rel(f)}: address ${m[0]}`);
-      for (const m of text.matchAll(/\b(?:\+?1[ -.]?)?\(?\d{3}\)?[ -.]\d{3}[ -.]\d{4}\b/g)) if (!okPhone.has(m[0].replace(/^\+?1[ -.]?/, "").replace(/[() .]/g, "-").replace(/^-|-(?=-)/g, ""))) problems.push(`${rel(f)}: phone ${m[0]}`);
-    }
-    if (/AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|xox[bpa]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{20,}|postgres(ql)?:\/\/[^\s"']+:[^\s"']+@/.test(text)) problems.push(`${rel(f)}: looks like a credential`);
-    for (const m of text.matchAll(/\/about\/our-team\/(advisors|directors|general-staff|volunteers)\/[a-z]/g)) problems.push(`${rel(f)}: staff profile path ${m[0]}…`);
-  }
-  gate("nothing private in the repository", problems, `${repoFiles.length} files read`);
+  const { personalDataProblems } = await import("./personal-data.mjs");
+  gate("nothing private in the repository", personalDataProblems(ROOT, repoFiles), `${repoFiles.length} files read`);
 }
 
 /* 5. WORK.md stays short enough to read. */
@@ -167,7 +157,7 @@ if (process.argv.includes("--version-history")) {
    reads them, so the refusal happens here, where it costs nothing. */
 {
   const { publishSafetyProblems } = await import("./publish-safety.mjs");
-  gate("publish safety: netlify.toml parses, migration numbers unique", publishSafetyProblems(ROOT), "netlify.toml parsed whole; netlify/database/migrations scanned by number");
+  gate("publish safety: netlify.toml parses, migration numbers unique, no self-referential node_modules link", publishSafetyProblems(ROOT), "netlify.toml parsed whole; netlify/database/migrations scanned by number; node_modules/node_modules checked for a self-referential link");
 }
 
 /* 5c. Version currency (versioning convention, 28 Nov 2026): package.json's version and the
@@ -282,6 +272,14 @@ if (report) {
   const problems = await deliveredProblems(dist);
   const n = fs.readdirSync(dist, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
   gate("delivered files are clean", problems, `${n} files, each on the list, no comment, map or source note`);
+  /* 6c. The publication gate (permanent directive, 28 Dec 2026): the same
+     assembled artifact examined control by control — allowlist, internal
+     artifacts, suspected credentials, customer documents, development
+     isolation, source protection, deployment configuration. Fail closed: a
+     missing artifact or a check that cannot run blocks like a finding. */
+  const { publicationGateProblems } = await import("./publication-gate.mjs");
+  gate("publication gate: the assembled artifact may publish", await publicationGateProblems(dist, { root: ROOT }),
+    "dist examined as the exact tree that would be uploaded; netlify.toml publish directory verified");
 }
 
 /* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are
@@ -361,6 +359,19 @@ if (!fast) {
     gate(suite.name, problems, note);
   }
   server.close();
+}
+
+/* 9. The standing secrets scan: gitleaks over the history reachable from
+   HEAD, run locally by ops/gitleaks.mjs. Report only — it never joins
+   `results`, so it cannot change the verdict: a finding is a claim to verify
+   (a real secret, a test fixture, or a documented example), and the scan is
+   a local binary over the local history whose output is redacted, so a
+   finding names a file, a line and a rule, never a value. A scan that did
+   not run says so, out loud: it is never a clean scan. */
+{
+  const { gitleaksLines } = await import("./gitleaks.mjs");
+  console.log("");
+  for (const line of gitleaksLines(ROOT)) console.log(line);
 }
 
 const failed = results.filter((r) => !r.ok);

@@ -61,10 +61,14 @@ if (args.includes("--matrix")) {
     for (const p of problems) console.log(`PARTITION FAULT: ${p}`);
     console.log(`gate-shards: the partition is NOT exact — ${problems.length} fault(s) over ${gating.length} gating files`);
     finish(1);
+  } else {
+    /* The success report stands in the else (Q-3328): finish() only sets the exit code
+       and defers the exit until the streams drain, so code after the fault branch still
+       ran — a fault run printed this success line too and finish(0) raced finish(1). */
+    const totals = shards.map((s) => Math.round(s.total));
+    console.log(`gate-shards: exact partition — ${gating.length} gating files in ${TEST_SHARDS} shards (${shards.map((s) => s.files.length).join(" / ")} files, about ${totals.join(" / ")} seconds of measured duration), ${quarantine.files.size} quarantined file(s) in their own lane`);
+    finish(0);
   }
-  const totals = shards.map((s) => Math.round(s.total));
-  console.log(`gate-shards: exact partition — ${gating.length} gating files in ${TEST_SHARDS} shards (${shards.map((s) => s.files.length).join(" / ")} files, about ${totals.join(" / ")} seconds of measured duration), ${quarantine.files.size} quarantined file(s) in their own lane`);
-  finish(0);
 } else {
   const known = gating.map((f) => durations.get(f)).filter((v) => v != null);
   const fallback = known.length ? median(known) : 1;

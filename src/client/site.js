@@ -55,9 +55,19 @@ if (deferredPortraits.length) {
 const nav = document.getElementById("site-nav");
 const phone = matchMedia("(max-width: 860px)"); // the phone layout in layout.css
 const menuOpen = () => !!toggle && toggle.getAttribute("aria-expanded") === "true";
+/* Motion stands down for a visitor who asks for less of it, by system or by the
+   Accessibility panel: entrances and exits alike land at once (Q-1259). */
+const motionOff = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("a11y-motion");
 function setMenu(open, refocus) {
   if (!toggle || !nav) return;
   toggle.setAttribute("aria-expanded", String(open));
+  /* A close lands when it is requested (Q-1259 fix, 13 Dec 2026): the class
+     comes off in the same task, so the menu is closed — not painted, not
+     open — from that moment. An earlier build held .is-open for the exit's
+     144ms under a .nav-exiting state; that hold kept the menu shown against
+     Escape and outside-click closes and failed the menu contract. The kit
+     exit motion still runs on the pop dialogs (data-motion-pop), whose
+     drivers read their own state; menus enter with motion and close at once. */
   nav.classList.toggle("is-open", open);
   /* A closed menu leaves no submenu hanging open inside it (Q-1422): the
      reset paths — breakpoint change, a restored page, Escape, an outside
@@ -72,26 +82,45 @@ if (toggle && nav) {
 }
 
 const menus = [...document.querySelectorAll("details[data-nav]")];
+/* A sub-menu closes when the close is requested (Q-1259 fix, 13 Dec 2026):
+   open comes off in the same task on every close path — summary press,
+   Escape, focus-out, outside click, another menu opening. An earlier build
+   held the menu open for the exit's 144ms under a .sub-exiting state; that
+   hold broke the standing menu contract (Escape closes, focus returns) and
+   swallowed the next Escape, which found this menu still open. The entrance
+   still plays the kit dropdown motion; the exit motion runs on the pop
+   dialogs, whose drivers read their own state. */
+function closeMenu(d) {
+  if (!d.open) return;
+  d.open = false;
+}
 for (const d of menus) {
   d.addEventListener("toggle", () => {
-    if (d.open) for (const other of menus) if (other !== d) other.open = false;
+    if (d.open) {
+      for (const other of menus) if (other !== d) closeMenu(other);
+    }
+  });
+  /* a press on an open summary is a close: hold the native toggle so every
+     close goes through closeMenu, the one door */
+  d.querySelector("summary")?.addEventListener("click", (e) => {
+    if (d.open) { e.preventDefault(); closeMenu(d); }
   });
 }
 document.addEventListener("keydown", (e) => {
   // a dialog, or a control that already used the key, has its own Escape
   if (e.key !== "Escape" || e.defaultPrevented || e.target.closest?.("dialog")) return;
   const open = menus.find((d) => d.open);
-  if (open) { open.open = false; open.querySelector("summary").focus(); }
+  if (open) { closeMenu(open); open.querySelector("summary").focus(); }
   else if (menuOpen()) setMenu(false, true);
 });
 /* Focus leaving an open sub-menu closes it (WF89-70), matching the outside-click rule:
    a menu the visitor has tabbed past does not stay hanging over the page. */
 document.addEventListener("focusout", (e) => {
   if (!e.relatedTarget) return;
-  for (const d of menus) if (d.open && !d.contains(e.relatedTarget)) d.open = false;
+  for (const d of menus) if (d.open && !d.contains(e.relatedTarget)) closeMenu(d);
 });
 document.addEventListener("click", (e) => {
-  for (const d of menus) if (d.open && !d.contains(e.target)) d.open = false;
+  for (const d of menus) if (d.open && !d.contains(e.target)) closeMenu(d);
   if (menuOpen() && !nav.contains(e.target) && !toggle.contains(e.target)) setMenu(false);
 });
 
@@ -201,6 +230,10 @@ if (signinLink && signinPop && typeof signinPop.showModal === "function") {
   let timer = null;
   const callOff = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
   signinLink.addEventListener("click", (e) => {
+    /* A press another control claimed, or a changed press (a modifier key, a
+       button other than the main one), is left to the browser (P18-23), as
+       the Alumni handler below already leaves it. */
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (signinPop.open) return;
     signinPop.showModal();
@@ -265,6 +298,7 @@ const asmLink = document.querySelector("[data-asm-open]");
 const asmPopEl = document.querySelector("[data-asm-pop]");
 if (asmLink && asmPopEl && typeof asmPopEl.showModal === "function") {
   asmLink.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (asmPopEl.open) return;
     asmPopEl.showModal();
@@ -273,3 +307,61 @@ if (asmLink && asmPopEl && typeof asmPopEl.showModal === "function") {
   asmPopEl.addEventListener("click", (e) => { if (e.target === asmPopEl) asmPopEl.close(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted && asmPopEl.open) asmPopEl.close(); });
 }
+
+/* Pop surfaces: the kit's entrance primitive on the site's dialogs
+   (Q-1259, kit v1.5.0 motion-overlay adopted). Every dialog the site opens —
+   the Accessibility panel, the sign-in, Alumni and Students pop-ups, the
+   email pop-up, the resource and ribbon dialogs — grows from the control
+   that opened it, driven by the data-motion-state rules in motion.css. The
+   shim wraps the native methods once, here, so no dialog's own driver
+   changes: an entrance is marked when the dialog opens, and a close lands
+   at once — the native close runs in the same task, with no exit hold
+   (Q-1314, 14 Dec 2026: the land-at-once rule the menus take, applied to
+   the dialogs on Nicholas's ruling). Escape (the dialog's cancel event)
+   is routed through the same close. Reduced motion — the system's or the
+   panel's — skips the entrance state, as it does today. */
+const POP_CLASSES = ["a11y-panel", "signin-pop", "alumni-pop", "asm-pop", "email-pop", "res-dialog", "ribbon-dialog"];
+const isPop = (d) => d instanceof HTMLDialogElement && POP_CLASSES.some((c) => d.classList.contains(c));
+const motionMs = (d, name, fallback) => {
+  const v = parseFloat(getComputedStyle(d).getPropertyValue(name));
+  return Number.isFinite(v) ? v : fallback;
+};
+const rawShowModal = HTMLDialogElement.prototype.showModal;
+const rawShow = HTMLDialogElement.prototype.show;
+const rawClose = HTMLDialogElement.prototype.close;
+function popEnter(d) {
+  const trigger = document.activeElement;
+  d.setAttribute("data-motion-pop", "");
+  try {
+    const dr = d.getBoundingClientRect();
+    const tr = trigger && trigger !== d && trigger.getBoundingClientRect ? trigger.getBoundingClientRect() : null;
+    if (tr && dr.width && dr.height) d.style.setProperty("--motion-origin", `${(((tr.left + tr.width / 2 - dr.left) / dr.width) * 100).toFixed(1)}% ${(((tr.top + tr.height / 2 - dr.top) / dr.height) * 100).toFixed(1)}%`);
+  } catch { /* an origin is a refinement; the entrance plays without it */ }
+  if (!d._popArmed) {
+    d._popArmed = true;
+    d.addEventListener("cancel", (e) => { e.preventDefault(); d.close(); });
+  }
+  if (motionOff()) { d.removeAttribute("data-motion-state"); return; }
+  d.dataset.motionState = "entering";
+  const enter = motionMs(d, "--motion-enter", 200);
+  d._popEnterTimer = setTimeout(() => { if (d.dataset.motionState === "entering") d.removeAttribute("data-motion-state"); }, enter + 40);
+}
+HTMLDialogElement.prototype.showModal = function (...args) {
+  const was = this.open;
+  const r = rawShowModal.apply(this, args);
+  if (!was && this.open && isPop(this)) popEnter(this);
+  return r;
+};
+HTMLDialogElement.prototype.show = function (...args) {
+  const was = this.open;
+  const r = rawShow.apply(this, args);
+  if (!was && this.open && isPop(this)) popEnter(this);
+  return r;
+};
+HTMLDialogElement.prototype.close = function (...args) {
+  if (isPop(this)) {
+    if (this._popEnterTimer) { clearTimeout(this._popEnterTimer); this._popEnterTimer = null; }
+    this.removeAttribute("data-motion-state");
+  }
+  return rawClose.apply(this, args);
+};

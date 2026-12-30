@@ -35,7 +35,7 @@ function shot(ctx, r) {
   return html`<li class="evshot" aria-labelledby="${hid}">
     <div class="photo">${picture(ctx, r.media, { sizes: "(max-width: 760px) calc(50vw - 1.5rem), 17rem" })}</div>
     <div class="evshot-meta"><div class="evcard-date" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span>${p.year !== Number(String(ctx.today).slice(0, 4)) ? html` <span class="yr">${p.year}</span>` : ""}</div>
-    <div><h3 id="${hid}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}</span></h3>${days ? html`<p class="evcard-days" aria-hidden="true">${days.short}</p>` : ""}</div></div>
+    <div><h3 id="${hid}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}</span></h3>${days ? html`<p class="evcard-days" aria-hidden="true">${days.short}</p>` : ""}${r.cancelled ? html`<p class="evcard-cancelled"><span class="cancelled-tag">${ctx.t("schedule.cancelled")}</span></p>` : ""}</div></div>
   </li>`;
 }
 
@@ -59,11 +59,12 @@ function card(ctx, r, { past = false } = {}) {
       <h3 id="${hid}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}${past ? "" : `, ${when}`}</span></h3>
       ${days ? html`<p class="evcard-days" aria-hidden="true">${days.short}</p>` : ""}
       ${r.tagline ? html`<p class="evcard-tag">${r.tagline}</p>` : ""}
+      ${past && r.cancelled ? html`<p class="evcard-cancelled"><span class="cancelled-tag">${ctx.t("schedule.cancelled")}</span></p>` : ""}
       ${r.place && !past ? html`<p class="evcard-where">${icon("pin")}<span><strong>${r.place.name}</strong>${r.place.detail ? ` · ${r.place.detail}` : ""}</span></p>` : ""}
       ${r.note && !past ? html`<p class="evcard-note">${r.note}</p>` : ""}
       ${past ? "" : html`<div class="evcard-row">
         ${!r.cancelled && hasCalendarTimes(r) ? html`<a class="evcard-cal" href="${calendarHref(ctx, r.event)}">${icon("calendar")}<span class="sr-only">${ctx.t("events.calendar")}: ${r.short}</span></a>` : ""}
-        ${r.cancelled ? "" : timeUnconfirmed(r) ? timeContact(ctx) : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}
+        ${r.cancelled ? "" : timeUnconfirmed(r) ? timeContact(ctx) : r.signup === "connect" && r.signupUrl ? link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "arrow" }) : r.signup === "link" && r.signupUrl ? link(ctx, r.signupUrl, html`${ctx.t("schedule.signup.link")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "arrow" }) : r.signup === "link" ? html`<span>${ctx.t("schedule.signup.link")}</span>` : r.signup === "connect" ? html`<span>${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span></span>` : r.place?.href ? link(ctx, r.place.href, html`${ctx.t("schedule.dropIn")}<span class="sr-only">: ${r.short}</span>`, { class: "drop", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}
         ${eventTags(ctx, r)}
       </div>`}
     </div>

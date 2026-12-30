@@ -51,8 +51,12 @@ export function spacingProblems(root) {
     const framed = texts.filter((b) => b.frame);
     const unframedBoxed = texts.filter((b) => !b.frame && b.boxed);
     if (framed.length && unframedBoxed.length) {
-      for (let i = 1; i < texts.length; i++) {
-        const prev = texts[i - 1], next = texts[i];
+      /* Adjacency is read on the unfiltered block sequence: two text sections
+       * with a non-text block between them are not a junction. */
+      const blocks = page.blocks || [];
+      for (let i = 1; i < blocks.length; i++) {
+        const prev = blocks[i - 1], next = blocks[i];
+        if (prev.type !== "text" || next.type !== "text") continue;
         if (prev.frame && next.frame) continue;
         const covered = new RegExp(`body\\[data-page="${page.id}"\\][^{]*(?:#${next.id}|\\[data-block="${next.id}"\\])\\s*\\{[^}]*padding-top`).test(css);
         if (!covered) {

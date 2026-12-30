@@ -22,6 +22,7 @@
 import { BLOCKS, FRAMES } from "../render/registry.mjs";
 import { ICONS } from "../render/icons.mjs";
 import { embedProblems } from "../render/blocks/embed.mjs";
+import { programProblems } from "../render/blocks/program.mjs";
 import { linkProblem } from "./links.mjs";
 
 export const EDITS_SCHEMA = "bss.edits/1";
@@ -150,6 +151,7 @@ export function kindAt(blockType, path, value) {
   if (last === "url" && (blockType === "embed" || String(path[0]) === "embed")) return { kind: "video" };
   if (last === "media" || last === "photo" || (path.length >= 2 && String(path.at(-2)) === "photos" && /^\d+$/.test(last))) return { kind: "media" };
   if (last === "icon") return { kind: "icon", options: ICONS };
+  if (path.length >= 2 && String(path.at(-2)) === "icons" && /^\d+$/.test(last)) return { kind: "icon", options: ICONS };
   if (path.length !== 1) return null;
   if (last === "enabled") return { kind: "boolean" };
   if (last === "startsOn" || last === "endsOn") return { kind: "date" };
@@ -271,6 +273,19 @@ export function applyEdits(edits, { site, pages, text }, { media = null } = {}) 
       const problem = valueProblem(typed.kind, raw, { options: typed.options, media });
       if (problem) { problems.push(`${target}: ${problem}`); continue; }
       if (raw.trim() === typed.value) continue;
+      /* A program block's variant is a rendering promise, not only a choice:
+         the variant's renderer reads fields this block may not have (a gallery
+         reads its photos unguarded), so a variant change the block cannot
+         render is refused here, by the renderer's own check, instead of
+         throwing at render (P18-4). */
+      const tt = parseTarget(target);
+      if (tt?.kind === "page" && tt.path.length === 1 && tt.path[0] === "variant") {
+        const block = pages.find((p) => p.id === tt.page)?.blocks?.find((b) => b.id === tt.block);
+        if (block?.type === "program") {
+          const unrenderable = programProblems({ ...block, variant: raw.trim() });
+          if (unrenderable.length) { problems.push(`${target}: ${unrenderable[0]}`); continue; }
+        }
+      }
       setTyped(target, { site, pages }, typed.kind, raw.trim());
       applied.push(target);
       continue;

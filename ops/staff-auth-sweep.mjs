@@ -26,19 +26,23 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDirect } from "./direct.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_BASE = "https://badgersupports-public.netlify.app";
 const base = (process.argv[2] || DEFAULT_BASE).replace(/\/$/, "");
 
-/* The route table's /api/staff/* entries, read out of the router's own source. The count of staff patterns
- * in the source must equal the count extracted; a new pattern shape that the extraction misses is exit 2,
- * never a smaller sweep. */
-function staffRoutes() {
-  let src;
-  try { src = fs.readFileSync(path.join(root, "netlify", "lib", "router.mjs"), "utf8"); }
-  catch (e) { console.error(`staff-auth-sweep: cannot read netlify/lib/router.mjs (${e.message})`); process.exit(2); }
-  const inSource = (src.match(/pattern:\s*\/\^\\\/api\\\/staff/g) || []).length;
+/* The route table's /api/staff/* entries, read out of the router's own source. The inventory is
+ * built independently of the extraction, line by line, and the extraction must account for
+ * every declaration the inventory counts:
+ *   - a staff-API literal in any escaping (api followed by any run of "\" or "/" then staff)
+ *     on a line that is not an extracted literal-pattern entry — a `new RegExp(...)` pattern
+ *     in either escaping, or a pattern defined on its own line for use by name;
+ *   - a route entry whose pattern is not a regex literal at all (a variable, a
+ *     `new RegExp(...)`, a string), staff or not: the extractor cannot tell where it points,
+ *     so it cannot be waved through as a public route either.
+ * Any of those is an error the caller turns into exit 2, never a smaller sweep. */
+export function staffRoutesFrom(src) {
   const found = [];
   const entry = /\{\s*name:\s*"([^"]+)",\s*method:\s*"([^"]+)",\s*pattern:\s*\/((?:\\.|[^\\/])+)\/,\s*tier:\s*"([^"]+)"/g;
   for (const m of src.matchAll(entry)) {
@@ -46,15 +50,33 @@ function staffRoutes() {
     if (!pattern.startsWith("^\\/api\\/staff")) continue;
     found.push({ name, method, pattern, tier });
   }
-  if (!found.length || found.length !== inSource) {
-    console.error(`staff-auth-sweep: the router names ${inSource} staff pattern(s) and the sweep extracted ${found.length}; the table's shape has changed and a person must look.`);
-    process.exit(2);
+  const staffLiteral = /api[\\/]+staff/;
+  const literalStaffEntry = /\{\s*name:\s*"[^"]+",\s*method:\s*"[^"]+",\s*pattern:\s*\/\^\\\/api\\\/staff/;
+  const routeEntry = /\{\s*name:\s*"[^"]+",\s*method:\s*"[^"]+",\s*pattern:\s*(\S)/;
+  let accounted = 0;
+  const unparseable = [];
+  for (const line of src.split("\n")) {
+    if (literalStaffEntry.test(line)) { accounted++; continue; }
+    if (staffLiteral.test(line)) { unparseable.push(line.trim()); continue; }
+    const e = routeEntry.exec(line);
+    if (e && e[1] !== "/") unparseable.push(line.trim());
+  }
+  if (unparseable.length) throw new Error(`${unparseable.length} route declaration(s) use a shape the sweep cannot parse: ${unparseable[0].slice(0, 80)}`);
+  if (!found.length || found.length !== accounted) {
+    throw new Error(`the router names ${accounted} staff pattern(s) and the sweep extracted ${found.length}; the table's shape has changed and a person must look.`);
   }
   for (const r of found) if (r.tier !== "director") {
-    console.error(`staff-auth-sweep: route ${r.name} is tier "${r.tier}", not "director"; the sweep's premise is gone and a person must look.`);
-    process.exit(2);
+    throw new Error(`route ${r.name} is tier "${r.tier}", not "director"; the sweep's premise is gone and a person must look.`);
   }
   return found;
+}
+
+function staffRoutes() {
+  let src;
+  try { src = fs.readFileSync(path.join(root, "netlify", "lib", "router.mjs"), "utf8"); }
+  catch (e) { console.error(`staff-auth-sweep: cannot read netlify/lib/router.mjs (${e.message})`); process.exit(2); }
+  try { return staffRoutesFrom(src); }
+  catch (e) { console.error(`staff-auth-sweep: ${e.message}`); process.exit(2); }
 }
 
 /* One real path under a route's pattern. The samples are values the pattern itself accepts — a form key, a
@@ -78,12 +100,20 @@ function samplePath(route) {
   return sampled;
 }
 
+/* Every request is bounded through body completion (Q-3330): the fetch carries an
+   abort deadline, and the signal stays attached while res.json() reads the body, so
+   a route that answers its headers and then never finishes its body stalls at most
+   REQUEST_TIMEOUT_MS instead of stalling the whole sweep forever. The bound can be
+   shortened in the environment for a proof against a local server. */
+const REQUEST_TIMEOUT_MS = Number(process.env.STAFF_SWEEP_TIMEOUT_MS || 10_000);
+
+if (isDirect(import.meta.url)) {
 const routes = staffRoutes();
 const failures = [];
 for (const route of routes) {
   const method = route.method === "*" ? "GET" : route.method;
   const pathname = samplePath(route);
-  const init = { method, headers: { accept: "application/json" }, redirect: "manual" };
+  const init = { method, headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
   if (method === "POST") {
     init.headers.origin = new URL(base).origin;
     init.headers["content-type"] = "application/json";
@@ -109,3 +139,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`staff-auth-sweep: all ${routes.length} staff routes refused an unauthenticated caller at ${base}.`);
+}

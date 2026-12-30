@@ -23,7 +23,7 @@ function init(root) {
   const status = root.querySelector("[data-carousel-status]");
   const items = [...track.children];
   if (items.length < 2) return;
-  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("a11y-motion");
   const current = () => {
     const left = track.getBoundingClientRect().left;
     let best = 0, dist = Infinity;
@@ -40,9 +40,16 @@ function init(root) {
     track.scrollTo({ left: items[j].offsetLeft - track.offsetLeft, behavior: reduce() ? "auto" : "smooth" });
   };
   let timer = null, stopped = false, userPaused = false;
+  /* The two advance holds (Q-1424), declared with the rest of the state so
+     play() can read them: the pointer resting on the carousel, and focus
+     anywhere inside it. */
+  let hovering = false, focusing = false;
   const stop = () => { stopped = true; if (timer) { clearTimeout(timer); timer = null; } syncPauseBtn(); };
   const tick = () => {
     timer = null;
+    /* A carousel whose section was replaced is gone (Q-2547): it schedules
+       nothing further and its document listener removes itself below. */
+    if (!root.isConnected) return;
     /* Reduced motion is re-checked at every advance (Q-1424): enabling it
        after the advance was scheduled stops the next one, not just the
        smooth scroll. */
@@ -50,7 +57,7 @@ function init(root) {
     go(current() + 1);
     timer = setTimeout(tick, ADVANCE_MS);
   };
-  const play = () => { if (!userPaused && !stopped && !timer && !reduce() && !document.hidden) timer = setTimeout(tick, ADVANCE_MS); };
+  const play = () => { if (!userPaused && !stopped && !timer && !reduce() && !document.hidden && !hovering && !focusing) timer = setTimeout(tick, ADVANCE_MS); };
   /* The control's state is whether the advance is held, by a pause or by the
      stop (Q-1424): either way it reads pressed and offers Play. */
   const syncPauseBtn = () => {
@@ -83,7 +90,6 @@ function init(root) {
   /* The advance stays paused while either pause condition holds (Q-1424):
      the pointer resting on the carousel, or focus anywhere inside it.
      Leaving one while the other still holds does not resume it. */
-  let hovering = false, focusing = false;
   root.addEventListener("pointerenter", () => { hovering = true; pause(); });
   root.addEventListener("pointerleave", () => { hovering = false; if (!focusing) play(); });
   root.addEventListener("focusin", () => { focusing = true; pause(); });
@@ -92,18 +98,39 @@ function init(root) {
     focusing = false;
     if (!hovering) play();
   });
-  document.addEventListener("visibilitychange", () => (document.hidden ? pause() : play()));
+  /* The visibility listener is the carousel's one document-level hold:
+     when its section has been replaced it removes itself and clears the
+     timer, so a detached carousel neither advances nor accumulates
+     (Q-2547). */
+  const onVisibility = () => {
+    if (!root.isConnected) { document.removeEventListener("visibilitychange", onVisibility); pause(); return; }
+    if (document.hidden) pause(); else play();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  /* Detach cleanup removes the document listener immediately when the
+     carousel leaves the document, not only when a visibility change
+     happens to fire afterwards. */
+  const dispose = () => { document.removeEventListener("visibilitychange", onVisibility); pause(); };
+  disposers.set(root, dispose);
   track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
   update();
   syncPauseBtn();
   play();
 }
 
+const disposers = new WeakMap();
 for (const el of document.querySelectorAll("[data-carousel]")) init(el);
 new MutationObserver((muts) => {
-  for (const m of muts) for (const n of m.addedNodes) {
-    if (n.nodeType !== 1) continue;
-    if (n.matches?.("[data-carousel]")) init(n);
-    n.querySelectorAll?.("[data-carousel]").forEach(init);
+  for (const m of muts) {
+    for (const n of m.removedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches?.("[data-carousel]")) disposers.get(n)?.();
+      n.querySelectorAll?.("[data-carousel]").forEach((el) => disposers.get(el)?.());
+    }
+    for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches?.("[data-carousel]")) init(n);
+      n.querySelectorAll?.("[data-carousel]").forEach(init);
+    }
   }
 }).observe(document.body, { childList: true, subtree: true });

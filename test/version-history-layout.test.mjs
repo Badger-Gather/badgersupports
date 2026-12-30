@@ -83,3 +83,16 @@ test("single-line bullets keep their exact previous accounting", () => {
     ["Fixed", "One line only.", "Unreleased"],
   ]);
 });
+
+/* ---- P19-40 (Q-2669): every relative source link in the history resolves ---- */
+test("version history: every relative link target exists in the tree", async () => {
+  const fs = await import("node:fs");
+  const text = fs.readFileSync(path.join(ROOT, "docs", "VERSION-HISTORY.md"), "utf8");
+  const missing = [];
+  for (const m of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+    const target = m[1];
+    if (/^(https?:|mailto:)/.test(target)) continue;
+    if (!fs.existsSync(path.resolve(ROOT, "docs", target))) missing.push(target);
+  }
+  assert.deepEqual(missing, [], `broken source links: ${missing.join(", ")}`);
+});

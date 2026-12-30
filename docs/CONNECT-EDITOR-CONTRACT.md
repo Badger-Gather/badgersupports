@@ -350,7 +350,7 @@ Reads: `alumni`, `resources`, `courses`, `courseInterests` · analytics: `page` 
 
 ### Photo cards — `cards`
 
-Reads: `events`, `resources` · analytics: `page` · photos load lazy
+Reads: `events`, `eventsState`, `resources` · analytics: `page` · photos load lazy
 
 | Field | Type | |
 |---|---|---|
@@ -394,7 +394,7 @@ Reads: nothing but its own fields · analytics: `none` · photos load lazy · br
 
 ### Badger SPILL — `spill`
 
-Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser module `spill-logo.js`
+Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser modules `spill-logo.js`, `spill-note.js`
 
 | Field | Type | |
 |---|---|---|
@@ -564,6 +564,20 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | `title` | one line of text |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) | **required** |
 
+### Guide page — `guide`
+
+Reads: `events`, `forms` · analytics: `page` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `intro` | one or more paragraphs | **required** |
+| `links` | several links, in order |  |
+| `after` | one or more paragraphs |  |
+| `jump` | several links, in order |  |
+| `now` | the resolved state of each schedule category on the guide: feed (read the published projection), break with its restart date, or unavailable |  |
+| `sections` | the guide's sections, each with its anchor, its heading, its paragraphs and bullets in the copy's marks, and an optional insert (schedule or recruiting) drawn from current records | **required** |
+
 ## Icons
 
 Wherever a field takes an icon, it is one of these, each with its own small move when its link is pointed at or
@@ -622,11 +636,11 @@ A profile that is not public gets no card and no page. The old addresses under e
 | `id` | Connect's opaque id for the profile; never shown |
 | `slug` | permanent; a–z, 0–9 and single hyphens; the page address |
 | `published` | on: the member chose a public profile |
-| `name` | **required** — as the member wants it shown |
+| `name` | optional — as the member wants it shown; with none, the profile still stands |
 | `pronouns` | optional |
-| `classYear, credentials` | optional; a student's class year, or an advisor's credentials |
-| `title` | **required** — the full title, on the card and the page |
-| `role` | **required** — Connect's role word |
+| `classYear` | optional; a student's class year |
+| `title` | optional — the full title, on the card and the page |
+| `role` | optional — Connect's role word |
 | `group` | **required** — one of `directors`, `associate-directors`, `staff`, `volunteers`, `advisors` |
 | `order` | the order within the group |
 | `bio` | paragraphs the member wrote |
@@ -672,6 +686,7 @@ A question has an `id`, a `type`, a `label` and may have:
 | `maxLength, min, max, maxSelected` | tighter limits than the type's own |
 | `maxLinks` | `links` only: 1 to 10 |
 | `confirmText` | `confirm` only: the checkbox's words, when the label is a heading above them |
+| `doc` | `agree` only, and required there: the legal document's identifier (lowercase letters, digits and hyphens, 1 to 60 characters), named once per form — two agreements in one form never name the same document. An agreement is always required and never conditional: neither the question nor its section may carry `showIf`, and no condition may target an agreement |
 | `confidential` | true: the answer goes to Connect only; the site's staff page, logs and analytics leave it out, and backups leave it out too unless `BACKUP_CONFIDENTIAL` is set to `include` |
 
 A ranking arrives in Connect as `["1. Programs", …]` and is kept as option ids, first choice first. A file answer
@@ -685,10 +700,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1347 keys. Keys are permanent. Required text cannot be published empty; a
+1446 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (60)
+### Every page (61)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -741,6 +756,7 @@ the site adds the markup.
 | `a11y.statusSession` | Choices are not being saved in this browser. | The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `popup.label` | Notice | A page pop-up's name, read by screen readers. |  |
+| `spill.noteLabel` | Crisis help | The Badger SPILL band's note fold, when the section carries no label of its own. |  |
 | `popup.close` | Close | A page pop-up: the button that closes it. |  |
 | `proto.title` | Prototype for review — not the live site. | Strip at the top of the prototype only. Never shown on the published site. |  |
 | `proto.body` | Event times were copied from badgersupports.org on 19 October 2026 and are not live data. Anything sent through a form here is a test: nothing is emailed, and nothing reaches the team’s real inbox. | Second sentence of the prototype strip. | optional |
@@ -910,7 +926,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (148)
+### Forms (151)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -926,28 +942,30 @@ the site adds the markup.
 | `form.send.emailList` | Send | The Send button on the email updates form. |  |
 | `form.trap` | Leave this empty | A field only automated spam fills in. People never see it. |  |
 | `form.errors.title` | Unable to send yet | Heading of the box listing answers that need a look. |  |
-| `form.errors.one` | One answer needs a look. Your other answers are kept. | In that box, for one answer. |  |
-| `form.errors.many` | {{n}} answers need a look. Your other answers are kept. | In that box, for more than one. | `{{n}}` |
+| `form.errors.one` | One answer needs a look. Your other answers are saved. | In that box, for one answer. |  |
+| `form.errors.many` | {{n}} answers need a look. Your other answers are saved. | In that box, for more than one. | `{{n}}` |
 | `form.closed.title` | This form is closed | Heading shown instead of a form that is switched off. The sentence under it is each form's own. |  |
 | `form.elsewhere.go` | Fill Out Our Form | Button on a form's page while the form is still on Google Forms (at launch, until Connect shows submissions). It opens the Google Form. |  |
 | `form.closedNow.title` | This form has closed | When a form is switched off while someone has it open. |  |
 | `form.closedNow.body` | Your answers were not sent. They are still on this page if you want to copy them. | Under that heading, with JavaScript. | optional |
 | `form.closedNow.copy` | Your answers were not sent. Here is what you wrote, so you can keep a copy: | Under that heading, without JavaScript, above the person's own answers. |  |
 | `form.updated.title` | This form was updated while it was open | When the questions changed while someone had the form open. |  |
-| `form.updated.body` | Check the answers marked below. The rest of what you wrote is kept. | Under that heading. | optional |
-| `form.updated.ahead` | The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be kept. | Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet. |  |
+| `form.updated.body` | Check the answers marked below. The rest of what you wrote is saved. | Under that heading. | optional |
+| `form.updated.ahead` | The questions on this form have changed since this page loaded. When you press Send, any new questions will appear here and the answers you have given will be saved. | Under that heading, with JavaScript, when someone comes back to a form whose questions have changed but has not pressed Send yet. |  |
 | `form.updated.gone` | These answers are to questions the form no longer asks, so they will not be sent. They are shown here so you can copy anything you need: | Under that heading, with JavaScript, above any answers to questions the updated form no longer asks. |  |
 | `form.sending` | Sending… | While a form is being sent. |  |
-| `form.status.network` | Couldn’t send — check your connection and press Send again. Your answers are kept. | When the connection failed. |  |
-| `form.status.rateLimited` | Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are kept. | When one connection has sent too many. |  |
-| `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are kept. | When the site failed. |  |
+| `form.status.network` | Couldn’t send — check your connection and press Send again. Your answers are saved. | When the connection failed. |  |
+| `form.status.rateLimited` | Unable to send right now — too many requests from this connection. Wait a few minutes, then press Send again. Your answers are saved. | When one connection has sent too many. |  |
+| `form.status.serverError` | Unable to send — something went wrong on our side. Press Send again in a minute; your answers are saved. | When the site failed. |  |
 | `form.done.title` | Received | Heading after sending, when the form gives none of its own. |  |
 | `form.done.ref` | Your reference is {{ref}} | After sending. {{ref}} is the submission's reference. | `{{ref}}` |
 | `form.done.saveCopy` | Save or print a copy | The button on the confirmation panel that prints or saves the reference and the answers sent. |  |
 | `form.done.yourAnswers` | What you sent | Heading above the person's own answers on the confirmation panel. |  |
-| `form.draft.note` | Answers are saved on this device as you type. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
+| `form.draft.note` | Drafts are saved in this browser as you type. A draft older than 7 days from when you first saved it is cleared when you return. Files are not saved — attach them again if you return. | The applications, in the bar with Send, while a draft of the answers is held on the device. |  |
 | `form.draft.clear` | Clear saved answers | The applications, the button beside the draft note: it removes the saved answers and empties the form. |  |
 | `form.draft.cleared` | Saved answers cleared. | The applications, the form's status line after Clear saved answers is pressed. |  |
+| `form.draft.clearFailed` | Your saved answers couldn't be removed from this device. | The applications, the form's status line when Clear saved answers could not remove the stored answers. |  |
+| `form.draft.saveFailed` | Your answers couldn't be saved on this device. | The applications, the form's status line when the browser will not keep the draft. |  |
 | `form.error.thisQuestion` | this question | Stands in for a question's label in an error, if it has none. |  |
 | `form.error.required` | Fill in “{{label}}”. | A required question left empty. | `{{label}}` |
 | `form.error.requiredChoice` | Choose an answer for “{{label}}”. | A required choice left empty. | `{{label}}` |
@@ -1011,6 +1029,7 @@ the site adds the markup.
 | `form.upload.alternativeContact` | Contact the Team | Email action for an alternate PDF form submission route. |  |
 | `form.window.opensAt` | Opens: | Editable form settings and intake window information. |  |
 | `form.window.closesAt` | Closes: | Editable form settings and intake window information. |  |
+| `form.window.closedAt` | Closed: | The form page's intake window line, when the closing time has passed and the form is shown closed. |  |
 | `form.window.deadline` | Deadline: | Editable form settings and intake window information. |  |
 | `form.window.priority` | Priority Deadline: | Editable form settings and intake window information. |  |
 | `form.window.zone` | Central Time | Editable form settings and intake window information. |  |
@@ -1099,7 +1118,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (736)
+### Staff page and edit button (808)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1121,10 +1140,10 @@ the site adds the markup.
 | `staff.readAgain` | For the privacy of the people who wrote in, answers can be read for an hour after signing in. Sign in again to keep reading. | Staff page, in place of the forms, or of one form's answers, once reading needs a fresh sign-in. |  |
 | `staff.publishAgain` | To keep the public site safe, publishing needs a sign-in from the last ten minutes. Sign in again to publish. | Staff page, in place of a publish action, once publishing needs a fresher sign-in. |  |
 | `staff.signInAgain` | Sign in again | Staff page, button under the note that reading answers needs a fresh sign-in. |  |
-| `staff.find.label` | Find a setting | Staff page, the find box above the tools: jumps to the named setting or section. |  |
+| `staff.find.label` | Search settings and tools | Staff page, the find box above the tools: jumps to the named setting or section. |  |
 | `staff.find.none` | No setting matches that. | Staff page, under the find box when nothing matches. |  |
-| `staff.forms.title` | Website Forms | Staff page, heading above the list of forms. |  |
-| `staff.programs.title` | Program Requesting | Staff page, heading above the list of programs and their requesting switches. |  |
+| `staff.forms.title` | Forms | Staff page, heading above the list of forms. |  |
+| `staff.programs.title` | Program Requests | Staff page, heading above the list of programs and their requesting switches. |  |
 | `staff.programs.state.on` | Requesting On | Staff page, label beside a program that takes requests. |  |
 | `staff.programs.state.off` | Requesting Off | Staff page, label beside a program whose requesting is turned off. |  |
 | `staff.programs.switch.off` | Turn Requesting Off | Staff page, button under a program that takes requests. |  |
@@ -1136,7 +1155,7 @@ the site adds the markup.
 | `staff.programs.turningOn` | Turning On… | Staff page, on the button while a program's requesting turns on. |  |
 | `staff.programs.turnedOff` | Requesting is off for {{name}}. Its pages are hidden. | Staff page, under a program once its requesting has turned off. | `{{name}}` |
 | `staff.programs.turnedOn` | Requesting is on for {{name}}. | Staff page, under a program once its requesting has turned on. | `{{name}}` |
-| `staff.programs.how` | Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Website Forms. | Staff page, under Program Requesting, above the list of programs. |  |
+| `staff.programs.how` | Each program’s requesting switch stands here. Under it stands the form people request the program through, with that form’s own state and dates, so whether a program can be requested now can be checked in this one place. A form’s switch and dates are changed under Forms. | Staff page, under Program Requesting, above the list of programs. |  |
 | `staff.programs.now.off` | No one can request this program now: its requesting is turned off. | Staff page, under a program whose requesting is turned off, above the form it is requested through. |  |
 | `staff.programs.now.formOpen` | People can request this program now, through the {{form}} form. | Staff page, under a program that can be requested, above the form it is requested through. | `{{form}}` |
 | `staff.programs.now.formClosed` | No one can request this program now: the {{form}} form is closed. | Staff page, under a program whose requesting is on while its request form is closed. | `{{form}}` |
@@ -1174,7 +1193,7 @@ the site adds the markup.
 | `staff.delivery.waiting` | {{n}} Waiting | Staff page, how many answers have not gone to Connect yet. | `{{n}}` |
 | `staff.delivery.failed` | {{n}} Not Sent Yet | Staff page, how many answers failed to reach Connect. | `{{n}}` |
 | `staff.delivery.stuck` | {{n}} Needs a Person | Staff page, how many answers failed so often that sending them is now a person's to start again. | `{{n}}` |
-| `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are kept here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
+| `staff.delivery.off` | Connect is not set up for this copy of the site, so answers are saved here and sent once it is. | Staff page, above the forms when Connect is not set up. |  |
 | `staff.delivery.heldMail` | {{n}} held: receipts and team notices wait until a verified sender is set | Staff page, on a form's delivery line, when receipts or notices are held for want of a verified sender. | `{{n}}` |
 | `staff.delivery.heldMail.sent` | {{n}} receipt or team notice held | Staff page, on a form's delivery line, when receipts or notices are held for a reason other than the sender. | `{{n}}` |
 | `staff.delivery.mailFailed` | {{n}} receipt or notice could not be sent | Staff page, on a form's delivery line, when a receipt or team notice failed to send. | `{{n}}` |
@@ -1199,6 +1218,9 @@ the site adds the markup.
 | `staff.delivery.detail.label.mail` | Connect mail | Staff page, in the delivery pop-up, the label for the mail Connect queued for an answer. |  |
 | `staff.delivery.detail.label.files` | Files | Staff page, in the delivery pop-up, the label for an answer's files in Connect. |  |
 | `staff.delivery.detail.label.why` | Why | Staff page, in the delivery pop-up, the label for why an answer stopped. |  |
+| `staff.delivery.detail.label.cycle` | Cycle link | Staff page, in the delivery pop-up, the label for the recommendation-cycle link a recommendation letter arrived by. |  |
+| `staff.delivery.detail.cycle.empty` | Empty or unreadable, so Connect files it Unassigned | Staff page, in the delivery pop-up, for a recommendation letter whose cycle link carried an empty or unreadable cycle. |  |
+| `staff.delivery.detail.cycle.none` | No cycle link, so Connect files it by its period | Staff page, in the delivery pop-up, for a recommendation letter that arrived with no cycle link. |  |
 | `staff.delivery.detail.kind.ingest` | Sending | Staff page, in the delivery pop-up, naming the hand-off of an answer to Connect. |  |
 | `staff.delivery.detail.kind.receipt` | Receipt | Staff page, in the delivery pop-up, naming the receipt email this site sends through Connect. |  |
 | `staff.delivery.detail.kind.notice` | Team notice | Staff page, in the delivery pop-up, naming the notice email this site sends through Connect. |  |
@@ -1254,17 +1276,20 @@ the site adds the markup.
 | `staff.receipts.state.stuck` | Needs a Person | Staff page, receipts table: sending failed for the last time; a person starts it again. |  |
 | `staff.answers.openConnect` | Work Through Answers in Connect | Staff page, link under the forms. |  |
 | `staff.answers.inConnect` | Work in Connect | Staff page, on a form's card: opens that form's queue in Connect. |  |
-| `staff.edit.title` | Words on the Site | Staff page, heading above the edit tools. |  |
+| `staff.edit.title` | Edit Text | Staff page, heading above the edit tools. |  |
 | `staff.edit.how` | Open any page of this site and press Edit text in the bottom corner. Every word you can change gets a dotted outline; choose one, change it and save. | Staff page, how to use the edit button. |  |
 | `staff.edit.none` | Every saved change is already on the site. | Staff page, when nothing waits to publish. |  |
 | `staff.edit.waiting.one` | {{n}} saved change is not on the site yet. | Staff page, when one change waits. | `{{n}}` |
 | `staff.edit.waiting.other` | {{n}} saved changes are not on the site yet. | Staff page, when several changes wait. | `{{n}}` |
 | `staff.edit.timing` | Changes can take up to 30 minutes to show. Last update: {{when}}. | Staff page, words on the site, for anyone who may change or publish words. {{when}} is the date and time the pages last took new words. | `{{when}}` |
 | `staff.edit.neverUpdated` | none yet | Staff page: stands for {{when}} in the line above before any change has been published. |  |
-| `staff.edit.updateFailed` | The last update did not reach the site. Saved words are kept; Refresh Now tries again. | Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now. |  |
+| `staff.edit.updateFailed` | The last update did not reach the site. Saved changes are saved; Refresh Now tries again. | Staff page, in place of the line above when the newest words could not be published; also said by screen readers after Refresh Now. |  |
 | `staff.edit.refresh` | Refresh Now | Staff page button: shows the newest words and events on every page at once, instead of within 30 minutes. |  |
 | `staff.edit.refreshing` | Refreshing… | The Refresh Now button while it works. |  |
-| `staff.edit.refreshed` | Refreshed. Every page shows the newest words and events. | Read by screen readers after Refresh Now worked. |  |
+| `staff.edit.refreshed` | Refreshed. Every page shows the newest text and events. | Read by screen readers after Refresh Now worked. |  |
+| `staff.edit.refreshedSearch` | Refreshed. Search results haven't updated yet. | Read by screen readers after Refresh Now, when the search index could not be rebuilt. |  |
+| `staff.edit.stalePages` | Some pages may still show the previous version. | Staff page, after a save's done line, when the old pages could not be cleared. |  |
+| `staff.edit.staleSearch` | Search results haven't updated yet. | Staff page, after a save's done line, when the search index could not be rebuilt. |  |
 | `staff.edit.refreshSoon` | The site was refreshed a moment ago. Try again in a minute. | Staff page, under Refresh Now, when it was pressed too often. |  |
 | `staff.edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Staff page, under Refresh Now, when another editor refreshed the site a moment ago. | `{{when}}` |
 | `staff.edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Staff page, under Refresh Now, when the reader's own refreshes reach the hourly limit. |  |
@@ -1294,7 +1319,7 @@ the site adds the markup.
 | `staff.edit.recordsWaiting.other` | {{n}} saved records are not in the files yet. | Staff page, when several saved records wait to be written into the content files at a publish. | `{{n}}` |
 | `staff.edit.recordsDownload` | Download the Records File | Staff page, button that saves the saved events, rooms, settings and feelings as one file. |  |
 | `staff.edit.recordsPublish` | Save this file in the site as content/records.json and run the write-back (node ops/write-back.mjs) before you publish, or the files keep their older records. | Staff page, under the records download button. |  |
-| `staff.pages.title` | Pages on the Site | Staff page, heading above the page tools. |  |
+| `staff.pages.title` | Pages | Staff page, heading above the page tools. |  |
 | `staff.pages.how` | A new page or a copy starts as a draft, which only staff can see. Open its Preview and use Edit Text there to change its words; someone who may publish then puts it on the site. | Staff page, what a draft is. |  |
 | `staff.pages.loading` | Loading… | Staff page, while the pages or versions load. |  |
 | `staff.pages.add.title` | Add a Page | Staff page, heading of the form that adds a draft page. |  |
@@ -1421,7 +1446,7 @@ the site adds the markup.
 | `staff.rooms.conflict` | Someone saved this room since you opened it. Their words and photos are under each field. Save Room again to replace them with yours. | Under an open room, when someone else saved it after this page was opened; the fields keep what was typed. |  |
 | `staff.rooms.error.words` | {{field}} takes up to {{max}} characters, with no markup or web address, and cannot be left empty. | Under an open room when a word is refused, naming the field and its limit. | `{{field}}` `{{max}}` |
 | `staff.rooms.error.photo` | Choose a photo from the library, or No Photo. | Under an open room when a step's photo is refused. |  |
-| `staff.events.title` | Hub Events | Heading of the Hub Events part of the staff page, for someone who may publish: each Student Mental Health Hub event's own page. |  |
+| `staff.events.title` | Events | Heading of the Hub Events part of the staff page, for someone who may publish: each Student Mental Health Hub event's own page. |  |
 | `staff.events.how` | Each event shown here has its own page at its address, under the event header. Saving an event publishes it, as saving a room does. An event that is not shown has no page, and its address stays its own. | Under the Hub Events heading on the staff page: where a saved event shows, and what hiding one does. |  |
 | `staff.events.open` | Change Event | Button on each event under Hub Events: opens its words, photos, people and programme. |  |
 | `staff.events.openName` | Change Event: {{name}} | The Change Event button's name for screen readers, naming the event. | `{{name}}` |
@@ -1501,6 +1526,9 @@ the site adds the markup.
 | `staff.events.done` | Event saved. | Read out once an event is saved and published. |  |
 | `staff.events.unchanged` | Nothing has changed since you opened this event. | Under an open event when Save Event is pressed with nothing changed. |  |
 | `staff.events.conflict` | Someone saved an event since you opened this one, so the events above are as they now stand. What you typed is still here; Save Event again to save it over them. | Under an open event, when someone else saved an event after this page was opened. |  |
+| `staff.events.conflictMine` | Someone saved this event since you opened it. The newer version is shown under your draft. What you typed is still here: use the newer version instead, or press Save Event again to save your draft over it. | Under an open event, when the event that changed is the one being edited. |  |
+| `staff.events.conflictNewer` | The event as it now stands | Staff page, Events, the heading over the newer version shown beside a draft after a conflict. |  |
+| `staff.events.conflictUseNewer` | Use the newer version instead | Staff page, Events, the button that replaces a draft with the newer version after a conflict. |  |
 | `staff.events.error.title` | The title takes up to {{max}} characters, with no markup or web address, and cannot be left empty. | Under an open event when its title is refused. | `{{max}}` |
 | `staff.events.error.words` | {{field}} takes up to {{max}} characters, with no markup or web address. | Under an open event when one of its words is refused, naming the field and its limit. | `{{field}}` `{{max}}` |
 | `staff.events.error.photo` | Choose a photo from the library, or No Photo. | Under an open event when a photo is refused. |  |
@@ -1509,6 +1537,34 @@ the site adds the markup.
 | `staff.events.error.place` | Choose a room from the list, or No Directions Section. | Under an open event when its room is refused. |  |
 | `staff.events.error.people` | Each person featured needs a name. | Under an open event when a person is refused. |  |
 | `staff.events.error.icon` | Choose a picture from the list, or No Picture. | Under an open event when a highlight point's picture is refused. |  |
+| `staff.ribbons.title` | Ribbons | Heading of the Ribbons part of the staff page, for someone who may publish: the ribbon gallery's whole set. |  |
+| `staff.ribbons.how` | Every ribbon in the Explore Ribbon Meanings gallery, in the order the cards are drawn. A ribbon's artwork is drawn from its colour, so the colour is the choice; there is no picture to pick. Saving the set publishes it, as saving an event does. | On the staff page's Ribbons part: what the set is, and what saving it does. |  |
+| `staff.ribbons.save` | Save Ribbons | On the staff page's Ribbons part: button that saves the whole set. |  |
+| `staff.ribbons.done` | The ribbons are saved. | On the staff page's Ribbons part: what is said when the set is saved. |  |
+| `staff.ribbons.add` | Add a Ribbon | On the staff page's Ribbons part: button that adds a ribbon to the set. |  |
+| `staff.ribbons.remove` | Take Away | On the staff page's Ribbons part: button on a ribbon that takes it out of the set. |  |
+| `staff.ribbons.up` | Move up | On the staff page's Ribbons part: button on a ribbon that draws it before the one above it. |  |
+| `staff.ribbons.down` | Move down | On the staff page's Ribbons part: button on a ribbon that draws it after the one below it. |  |
+| `staff.ribbons.conflict` | The ribbons were saved somewhere else since this page was opened. The set as it stands now is filled in below; look it over, then save again to replace it. | On the staff page's Ribbons part: what is shown when a save is refused because the set changed elsewhere. |  |
+| `staff.ribbons.field.name` | Name | On the staff page's Ribbons part: the ribbon's name, as its card shows it. |  |
+| `staff.ribbons.field.tone` | Artwork Colour | On the staff page's Ribbons part: the colour the ribbon's artwork is drawn in. |  |
+| `staff.ribbons.field.local` | Colors of Support Meaning | On the staff page's Ribbons part: what the ribbon means in Colors of Support, on its line on the page. |  |
+| `staff.ribbons.field.causes` | Causes | On the staff page's Ribbons part: the causes the ribbon's card lists. |  |
+| `staff.ribbons.help.causes` | One cause per line. | On the staff page's Ribbons part: help under the causes box: how the lines are read. |  |
+| `staff.ribbons.field.note` | Note (if any) | On the staff page's Ribbons part: a note the ribbon's card shows under its causes. |  |
+| `staff.ribbons.field.references` | Sources | On the staff page's Ribbons part: the sources the ribbon's meaning rests on. A coloured ribbon needs at least one. |  |
+| `staff.ribbons.help.references` | Each source is the name a visitor reads and the address it leads to. | On the staff page's Ribbons part: help under the sources: what each pair of boxes holds. |  |
+| `staff.ribbons.references.label` | Source Name | On the staff page's Ribbons part: one source's name, as its card shows it. |  |
+| `staff.ribbons.references.href` | Source Address | On the staff page's Ribbons part: the address one source's name leads to. |  |
+| `staff.ribbons.references.add` | Add a Source | On the staff page's Ribbons part: the button that adds a pair of boxes for another source. |  |
+| `staff.ribbons.references.remove` | Remove Source | On the staff page's Ribbons part: the button that takes one source away. |  |
+| `staff.ribbons.tone.plain` | No ribbon — a plain line of text | On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone. |  |
+| `staff.ribbons.error.title` | Every ribbon needs a name, of at most 60 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name. |  |
+| `staff.ribbons.error.local` | A Colors of Support meaning may be at most 300 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long. |  |
+| `staff.ribbons.error.causes` | Every ribbon with artwork needs at least one cause, each of at most 500 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's causes. |  |
+| `staff.ribbons.error.note` | A note may be at most 600 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a note that is too long. |  |
+| `staff.ribbons.error.tone` | Each colour may appear only once, and must be a colour the artwork can be drawn in. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's colour. |  |
+| `staff.ribbons.error.field` | The set could not be saved as it stands. Check each ribbon's words and try again. | On the staff page's Ribbons part: what is shown when a save is refused for a reason with no plainer words. |  |
 | `staff.sections.open` | Sections | Staff page, button that opens a page's sections. |  |
 | `staff.sections.title` | Sections of {{title}} | Staff page, heading of one page's sections. | `{{title}}` |
 | `staff.sections.up` | Move {{name}} up | Staff page, button name for screen readers. | `{{name}}` |
@@ -1575,10 +1631,10 @@ the site adds the markup.
 | `staff.sections.kind.staff` | Staff sign-in and tools | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.resources` | Resource list | Staff page, kind of section in a page's list of sections. |  |
 | `staff.sections.kind.directory` | Directory | Staff page, kind of section in a page's list of sections. |  |
-| `staff.versions.title` | Earlier Versions of the Site | Staff page, heading of the published versions. |  |
+| `staff.versions.title` | Version History | Staff page, heading of the published versions. |  |
 | `staff.versions.how` | Every save is a new version. Bringing one back puts its words and pages on the site again as the newest version; nothing is deleted. | Staff page, what bringing a version back does. |  |
 | `staff.versions.none` | Nothing has been published from this page yet. | Staff page, when there are no versions. |  |
-| `staff.versions.failed` | The earlier versions could not be read. Try again later. | Staff page, when the versions cannot be read. |  |
+| `staff.versions.failed` | Version History could not be read. Try again later. | Staff page, when the versions cannot be read. |  |
 | `staff.versions.words.one` | {{n}} saved word | Staff page, under a published version: how many saved words it carries. | `{{n}}` |
 | `staff.versions.words.other` | {{n}} saved words | Staff page, under a published version: how many saved words it carries. | `{{n}}` |
 | `staff.versions.structure` | includes a pages or structure change | Staff page, under a published version that carries a structure change. |  |
@@ -1589,7 +1645,7 @@ the site adds the markup.
 | `staff.versions.yes` | Yes, Bring It Back | Staff page, button that brings a version back. |  |
 | `staff.versions.done` | Version {{n}} is back on the site as version {{m}}. | Staff page, said after a version comes back. | `{{n}}` `{{m}}` |
 | `staff.versions.conflict` | Something changed since this list was read. The list is fresh now; try again. | Staff page, when a restore is refused as stale. |  |
-| `staff.callers.title` | Who Is Calling | Staff page, heading of the caller list. |  |
+| `staff.callers.title` | Service Activity | Staff page, heading of the caller list. |  |
 | `staff.callers.how` | Every timer and service call of the last 30 days, by caller ID. Unknown callers are flagged. | Staff page, what the caller list shows. |  |
 | `staff.callers.none` | No timer or service call has been recorded yet. | Staff page, when no caller has been recorded. |  |
 | `staff.callers.failed` | The caller list could not be read. Try again later. | Staff page, when the caller list cannot be read. |  |
@@ -1597,14 +1653,19 @@ the site adds the markup.
 | `staff.callers.unknown` | Unknown | Staff page, chip on a caller not in the registry. |  |
 | `staff.callers.item` | {{caller}} · {{action}} · {{n}} calls · last {{when}} | Staff page, one caller and action. | `{{caller}}` `{{action}}` `{{n}}` `{{when}}` |
 | `staff.callers.cadence` | expected every {{n}} minutes | Staff page, under a caller: its expected cadence. | `{{n}}` |
-| `staff.overview.tool.callers` | Who has been calling the site's timers and service doors. | Staff page, the Overview: the Who Is Calling card. |  |
+| `staff.overview.tool.callers` | Which timers and services have been calling the site. | Staff page, the Overview: the Who Is Calling card. |  |
 | `edit.button` | Edit Text | The edit button, bottom corner of every page, for staff who may change words. |  |
 | `edit.buttonWaiting` | Edit Text ({{n}} waiting) | The edit button, when saved changes wait for a publish. | `{{n}}` |
 | `edit.done` | Done Editing | The edit button while words are outlined. |  |
 | `edit.hint` | Choose any outlined words to change them. | Read aloud and shown when the edit button is pressed. |  |
 | `edit.region` | Edit Text | Read aloud for the edit button's corner. |  |
 | `edit.dialog.title` | Change These Words | Heading of the edit box. |  |
+| `edit.dialog.photoTitle` | Photo | Heading of the edit box when the field is a photo. |  |
 | `edit.dialog.label` | Words | Label above the box you type in. |  |
+| `edit.dialog.section` | Section settings | Edit box: the settings view's title, and the row that opens it. |  |
+| `edit.now` | Now: | Edit box, earlier versions: the line naming the words the site says today. Edit box, photo picker: the line naming the photo in place now. |  |
+| `edit.dialog.done` | Done | Edit box, the button that closes a view of the box and saves what the box holds. |  |
+| `edit.dialog.more` | More options | Edit box, the fold holding the original words, the section settings and earlier versions. |  |
 | `edit.save` | Save | Edit box, save button. |  |
 | `edit.cancel` | Cancel | Edit box, cancel button. |  |
 | `edit.revert` | Put Back the Original | Edit box, button that restores the words the site shipped with. |  |
@@ -1626,6 +1687,9 @@ the site adds the markup.
 | `edit.restore` | Restore | Edit box, Earlier versions: saves this version again as the newest. |  |
 | `edit.saving` | Saving… | Edit box, while a change is being saved. |  |
 | `edit.saved` | Saved. Visitors see it now. | After saving, when the page already shows the change. |  |
+| `edit.savedStale` | Saved. Some pages may still show the previous version. | Edit bar, after a save whose old pages could not be cleared. |  |
+| `edit.savedSearch` | Saved. Search results haven't updated yet. | Edit bar, after a save whose search index could not be rebuilt. |  |
+| `edit.refreshSearch` | Refreshed. Search results haven't updated yet. | Read aloud after Refresh Now in the edit bar, when the search index could not be rebuilt. |  |
 | `edit.savedWaiting` | Saved, but not on the site yet. | After saving, when the change waits for a publish. |  |
 | `edit.refresh` | Refresh Now | Edit bar, while saved changes wait: puts them on the site now instead of within 30 minutes. |  |
 | `edit.refreshing` | Refreshing… | The Refresh Now button in the edit bar while it works. |  |
@@ -1634,14 +1698,23 @@ the site adds the markup.
 | `edit.refreshDone` | The site was refreshed at {{when}}. Changes saved before then are on the site now. | Read aloud in the edit bar when another editor refreshed the site a moment ago. | `{{when}}` |
 | `edit.refreshPerson` | You have refreshed the site several times in the last hour. Wait before refreshing again. | Read aloud in the edit bar when the reader's own refreshes reach the hourly limit. |  |
 | `edit.waitingNote` | Saved, but not on the site yet. | Edit box, when the words have a change waiting. |  |
+| `edit.unsaved` | Unsaved changes. | Edit box, under the words while what is typed differs from what is saved. |  |
 | `edit.conflict` | Someone else changed these words while you were editing. Your words are still in the box; the words on the site now are shown under it. | Edit box, when two people edit the same words. |  |
 | `edit.currentNow` | On the site now: {{words}} | Edit box, under the box after a conflict: the words the other editor saved. | `{{words}}` |
-| `edit.savedFailed` | The last update did not reach the site. Saved words are kept; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
+| `edit.savedFailed` | The last update did not reach the site. Saved words are saved; Refresh Now tries again. | Edit bar, after a save whose publish failed; the same words the staff page uses for this state. |  |
+| `edit.refreshPartial` | The refresh did not finish: {{parts}}. Saved words are saved; Refresh Now tries again. | Edit bar, after Refresh Now when part of the refresh failed; the parts that failed are named from the edit.refreshPart words. | `{{parts}}` |
+| `edit.refreshPart.publish` | publishing | Edit bar, naming the part of a refresh that failed: putting the saved words on the site. |  |
+| `edit.refreshPart.purge` | clearing old pages | Edit bar, naming the part of a refresh that failed: clearing the old copies of pages. |  |
+| `edit.refreshPart.searchIndex` | rebuilding search | Edit bar, naming the part of a refresh that failed: rebuilding the search index. |  |
+| `edit.refreshPart.shared` | shared content | Edit bar, naming the part of a refresh that failed: the shared content refresh. |  |
+| `edit.refreshPart.note` | the refresh note | Edit bar, naming the part of a refresh that failed: writing the note that records the refresh. |  |
 | `edit.savedReload` | Saved. Visitors see it now; reload this page to see it here. | Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw. |  |
 | `edit.discard.ask` | You have typed words that are not saved. Discard them? | Edit box and note box, when closing with unsaved words. |  |
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |
 | `edit.photo.choose` | Choose a Photo | Edit box, button that opens the photo library for a photo value. |  |
+| `edit.photo.replace` | Replace photo | Photo edit box, button that opens the photo library to trade the photo in place for another. |  |
+| `edit.photo.now` | Now | Edit box, photo picker: the tag on the photo in place now. |  |
 | `edit.error.empty` | These words cannot be empty. | Edit box, when the box is empty. |  |
 | `edit.error.long` | That is too long. Keep it under 2,000 characters. | Edit box, when the words are too long. |  |
 | `edit.error.markup` | Leave out the angle brackets < and >. | Edit box, when the words contain angle brackets. |  |
@@ -1663,16 +1736,18 @@ the site adds the markup.
 | `edit.notes.copyFailed` | Unable to copy the notes. | Edit bar, the spoken status line, after Copy notes is pressed and the copy does not succeed. |  |
 | `edit.notes.title` | Note {{n}} | Heading of the note box, and the name of a note's pin and of its line in the notes list. | `{{n}}` |
 | `edit.notes.on` | On: | Note box, before the words the note is pinned to. |  |
+| `edit.notes.conflict` | This note changed while you were writing. The box now shows its current words — read them before you save again. | Note box, when a save is refused because the notes changed elsewhere: the box is refilled with the note as it now stands, so the next save starts from the words on screen. |  |
 | `edit.notes.done` | Done | Note box, the button that closes it; with nothing typed it keeps no note. |  |
 | `edit.notes.remove` | Remove | Note box, the button that takes the note off the list. |  |
+| `edit.notes.resolve` | Mark cleared | Note box, the button that marks the note cleared once the fix it asked for has been made. |  |
 | `edit.notes.clearAll` | Clear all | Notes list, the button that takes every note off the list; it is pressed twice. |  |
 | `edit.notes.clearAll.armed` | Clear all? | Notes list, the Clear all button once pressed, asking for the second press. |  |
-| `edit.notes.cleared` | {{n}} cleared | Edit bar and the notes list: notes whose pinned words have changed, counted until the list is opened or the notes are copied. | `{{n}}` |
+| `edit.notes.cleared` | {{n}} cleared | Edit bar and the notes list: notes an editor has marked cleared, and notes whose pinned item is no longer on its page, counted until the list is opened or the notes are copied. | `{{n}}` |
 | `edit.notes.notOnPage` | Not on this page | Notes list, the group of notes whose pinned words are not on the page any more. |  |
 | `edit.notes.notFound` | Location: not found on the page any more | The copied notes, under a note whose pinned words are not on its page any more. |  |
 | `edit.notes.copyHead` | NOTES — Badger Supports (public site) — {{n}} open notes | First line of the copied notes. | `{{n}}` |
 | `edit.notes.copiedBy` | Copied {{when}} by {{name}} | Second line of the copied notes. | `{{when}}` `{{name}}` |
-| `edit.notes.copyIntro` | Fix each note at the location given, then the note clears itself. | Third line of the copied notes. |  |
+| `edit.notes.copyIntro` | Fix each note at the location given, then mark it cleared in the editor. A note whose item is no longer on its page clears itself. | Third line of the copied notes. |  |
 | `edit.notes.pageLine` | {{n}}. Page: {{name}} — {{url}} | The copied notes, the line that opens each note: its number, its page and that page's address. | `{{n}}` `{{name}}` `{{url}}` |
 | `edit.notes.whereLine` | Where: {{snippet}} [{{kind}}: {{id}}] | The copied notes, under the page line: the pinned words and the edit target they belong to. | `{{snippet}}` `{{kind}}` `{{id}}` |
 | `edit.notes.whereSelector` | Where: {{snippet}} [selector: {{selector}}] | The copied notes, under the page line of a note pinned to words with no edit target: the pinned words and the way to find them. | `{{snippet}}` `{{selector}}` |
@@ -1696,6 +1771,7 @@ the site adds the markup.
 | `edit.off` | Off | Edit box option for a section switched off. |  |
 | `edit.error.target` | These words cannot be changed here. | Edit box, when the words are not editable. |  |
 | `edit.error.failed` | Unable to save right now. Try again. | Edit box, when saving fails. |  |
+| `edit.error.reference` | Reference {{ref}}. | Note box, shown with a save failure so the person can quote the reference. | `{{ref}}` |
 | `edit.error.signedOut` | Your sign-in has ended. Your words are still in the box: sign in again in the new tab, then come back here and press Save. | Edit box, when Save finds the sign-in has ended; the words typed stay in the box. |  |
 | `edit.error.ended` | Your sign-in has ended. Sign in again to change words. | Edit button, when the sign-in has ended before Edit text was opened. |  |
 | `edit.signInAgain` | Sign in again | Edit button, the link that opens the sign-in in a new tab once the sign-in has ended. |  |
@@ -1760,7 +1836,9 @@ the site adds the markup.
 | `staff.formSettings.save` | Save Form Settings | Editable form settings and intake window information. |  |
 | `staff.formSettings.saving` | Saving… | Editable form settings and intake window information. |  |
 | `staff.formSettings.saved` | Form settings saved. | Editable form settings and intake window information. |  |
+| `staff.formSettings.drawStale` | The page may still show the previous settings. | Staff page, after the form settings saved line, when the form's page could not be drawn again. |  |
 | `staff.formSettings.conflict` | Someone changed these settings. Your entries are still here. Reload Current Settings to review their changes before saving. | Editable form settings and intake window information. |  |
+| `staff.formSettings.conflictWordsSaved` | Your wording changes were saved. Someone changed the other settings first, so those were not saved. Reload Current Settings to review their changes before saving again. | Staff page, Form Settings, when a conflict is found only after the save's wording changes have already been saved. |  |
 | `staff.formSettings.error.date` | Check the dates: each date must exist in Central Time. | Staff page, Form Settings, when a date cannot be read. |  |
 | `staff.formSettings.error.order` | Check the dates: the stop time must follow the start time. | Staff page, Form Settings, when the stop time is not after the start time. |  |
 | `staff.formSettings.error.url` | Check the Google Form link: it must be a full web address. | Staff page, Form Settings, when the Google Form link cannot be used. |  |
@@ -1783,10 +1861,20 @@ the site adds the markup.
 | `staff.setup.deliveryNote` | This setup changes wording, dates and intake availability. It does not grant access to answers or enable receipt emails and backup services. | Staff page, in a form's Form Settings on its card. |  |
 | `staff.setup.viewForm` | View This Form | Staff page, in a form's Form Settings on its card. |  |
 | `staff.nav.label` | Staff tools | Staff page, signed in: the name of the menu of views, read aloud by screen readers. |  |
-| `staff.nav.overview` | Overview | Staff page, signed in: the first menu item, and the landing view's heading. |  |
-| `staff.nav.scrollBack` | Scroll the menu back | Staff page, signed in: the button at the left end of the menu of views, read aloud by screen readers; it stands there only while the menu can scroll back. |  |
-| `staff.nav.scrollForward` | Scroll the menu forward | Staff page, signed in: the button at the right end of the menu of views, read aloud by screen readers; it stands there only while more of the menu is off its right edge. |  |
-| `staff.overview.how` | What needs attention on the site, and the tool for each job. | Staff page, the Overview: the line under the heading. |  |
+| `staff.nav.overview` | Dashboard | Staff page, signed in: the first menu item, and the landing view's heading. |  |
+| `staff.nav.group.overview` | Overview | Staff page, heading over the Dashboard item in the workspace sidebar. |  |
+| `staff.nav.group.website` | Website | Staff page, heading over the website tools in the workspace sidebar. |  |
+| `staff.nav.group.programs` | Programs | Staff page, heading over the program tools in the workspace sidebar. |  |
+| `staff.nav.group.admin` | Administration | Staff page, heading over the administration tools in the workspace sidebar. |  |
+| `staff.nav.menu` | Workspace menu | Staff page, the button that opens the workspace sidebar menu on a narrow screen. |  |
+| `staff.overview.actions.title` | Frequent actions | Staff page, heading over the dashboard's frequent action links. |  |
+| `staff.overview.action.pages` | Edit a page | Staff page, dashboard frequent action: opens Pages. |  |
+| `staff.overview.action.events` | Update the calendar | Staff page, dashboard frequent action: opens Events. |  |
+| `staff.overview.action.forms` | Manage website forms | Staff page, dashboard frequent action: opens Forms. |  |
+| `staff.overview.action.programs` | Review program availability | Staff page, dashboard frequent action: opens Program Requests. |  |
+| `staff.overview.action.rooms` | Manage rooms and locations | Staff page, dashboard frequent action: opens Rooms. |  |
+| `staff.overview.action.versions` | Review recent changes | Staff page, dashboard frequent action: opens Version History. |  |
+| `staff.overview.attention.title` | Needs attention | Staff page, heading over the dashboard's attention items. |  |
 | `staff.overview.hidden.title` | Not on the public site | Staff page, the Overview: the heading over the links to what visitors cannot see. |  |
 | `staff.overview.hidden.events` | Find Your People — Campus Events Explorer | Staff page, the Overview: the link that opens the Campus Events Explorer, whose home-page section is switched off. |  |
 | `staff.overview.hidden.explore` | Explore Campus | Staff page, the Overview: the link that opens Explore Campus, the switched-off home-page section's second door. |  |
@@ -1806,11 +1894,13 @@ the site adds the markup.
 | `staff.overview.drafts.one` | {{n}} draft page is not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
 | `staff.overview.drafts.other` | {{n}} draft pages are not on the site yet. | Staff page, the Overview: a line under Needs attention; the whole line leads to Pages on the Site. | `{{n}}` |
 | `staff.overview.tool.forms` | Answers to the site’s forms, and opening and closing each one. | Staff page, the Overview: the Website Forms card. |  |
-| `staff.overview.tool.words` | Saved word changes, when the site last updated, and the edits file. | Staff page, the Overview: the Words on the Site card. |  |
+| `staff.overview.tool.words` | Saved text changes, when the site last updated, and the edits file. | Staff page, the Overview: the Words on the Site card. |  |
 | `staff.overview.tool.pages` | The site’s pages and drafts, their sections, and the menu. | Staff page, the Overview: the Pages on the Site card. |  |
 | `staff.overview.tool.rooms` | Each room’s words, its steps and their photos. | Staff page, the Overview: the Rooms card. |  |
-| `staff.overview.tool.events` | Hub Events — each event’s own page: its words, photos, people and programme. | Staff page, the Overview: the Hub Events card. |  |
+| `staff.overview.tool.events` | Events — each event’s own page: its words, photos, people and programme. | Staff page, the Overview: the Hub Events card. |  |
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
+| `staff.overview.tool.ribbons` | The ribbon gallery’s set: each ribbon’s colour, meaning, causes and sources. | Staff page, the Overview: the Ribbons card. |  |
+| `staff.overview.tool.programs` | The programs that take requests, and the switches that turn each one off. | Staff page, the Overview: the Program Requests card. |  |
 | `staff.overview.tool.settings` | The site’s name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 | `staff.rights.title` | Records Requests | Staff page, the Records Requests view's heading and its menu name. |  |
 | `staff.overview.tool.rights` | Requests from visitors to see, correct, or delete what this site holds about them. | Staff page, the Overview card for Records Requests. |  |
@@ -1830,6 +1920,7 @@ the site adds the markup.
 | `staff.rights.detailsLabel` | What they wrote | Staff page, Records Requests, the label above a request's own words. |  |
 | `staff.rights.filedLabel` | Filed | Staff page, Records Requests, the label before when a request was filed. |  |
 | `staff.rights.deliveredLine` | Copies that already left this site: {{refs}} | Staff page, Records Requests, the references of the copies a person must delete elsewhere. | `{{refs}}` |
+| `staff.rights.unknownLine` | Copies that may have left this site — check these outside the site: {{refs}} | Staff page, Records Requests, the references of the copies whose delivery was attempted but never confirmed, so a director checks them outside the site. | `{{refs}}` |
 | `staff.rights.customLabel` | Your words for the notice (optional) | Staff page, Records Requests, the label of the box a director can write the notice in. |  |
 | `staff.rights.customHelp` | Leave it empty to send the standard notice. Anything you write is sent instead, in full. | Staff page, Records Requests, under the notice box. |  |
 | `staff.rights.finish` | Finish and send the notice | Staff page, Records Requests, the button that finishes a request. |  |
@@ -1951,7 +2042,7 @@ the site adds the markup.
 | `search.kind.question` | Question — opens the answer on its page | On the search page: the label on a result that is a question, above its wording. |  |
 | `search.scope` | This searches the words on this website’s pages and its resources. Resources also have their own search, Resource Search, on the Resources page. | On the search page: the note under the results. |  |
 
-### Explore Campus (93)
+### Explore Campus (94)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1972,6 +2063,7 @@ the site adds the markup.
 | `explore.events.retry` | Try Again | On the Campus Events Explorer: the button that tries loading the events again. |  |
 | `explore.events.updated` | Last updated {{when}} | On the Campus Events Explorer: when the listings were last read from their sources. | `{{when}}` |
 | `explore.events.stale` | This list may be out of date. We couldn’t confirm the current listings. | On the Campus Events Explorer: beside the Last updated line when the listings could not be confirmed as current. |  |
+| `explore.events.partial` | This list is incomplete. One of its sources could not be read, so some events are missing. | On the Campus Events Explorer: beside the Last updated line when only some of the event sources could be read. |  |
 | `explore.events.noneTonight.title` | Nothing on tonight | On the Campus Events Explorer: the heading when the Tonight window it opens on is empty and no other filter is set. |  |
 | `explore.events.noneTonight.body` | Try today or all dates to see more. | On the Campus Events Explorer: the line under the Nothing on tonight heading, above buttons that switch the window. |  |
 | `explore.events.count.one` | 1 event | On the Campus Events Explorer: the count when one event matches. |  |
@@ -2110,6 +2202,33 @@ the site adds the markup.
 | `hubevent.peopleTitle` | Featuring | Heading over the people an event features, on a Hub event page whose event does not name its own heading for them. |  |
 | `hubevent.galleryLabel` | More photos from this event | The name screen readers give the row of extra photos on a Hub event page, when the event gives the row no heading of its own. |  |
 
+### For AI Agents guide (22)
+
+| Key | Default | Where it shows | |
+|---|---|---|---|
+| `guide.onThisPage` | On this page | Guide page, the label read by screen readers for the jump list under the introduction. |  |
+| `guide.row.central` | Central | Guide page, schedule rows: after a row's time, naming the time zone the time is given in. |  |
+| `guide.break.resume` | Peer support groups are on break. Groups resume {{date}}. | Guide page, schedule section: shown while peer support groups are on a break with a known restart day. | `{{date}}` |
+| `guide.break.pending` | Groups are on break. We’ll post dates here when the next schedule is ready. | Guide page, schedule section: shown while groups are on a break with no restart day yet. |  |
+| `guide.schedule.unavailable` | We couldn’t load the schedule. Check the program page before you travel. | Guide page, schedule section: shown when the schedule state cannot be read. |  |
+| `guide.schedule.peerHeading` | Peer Support Groups | Guide page, schedule section: the heading over the peer support group rows. |  |
+| `guide.schedule.eventsHeading` | Events and workshops | Guide page, schedule section: the heading over the event and workshop rows. |  |
+| `guide.schedule.trainingHeading` | Public training | Guide page, schedule section: the heading over the public training rows. |  |
+| `guide.schedule.peerEmpty` | No upcoming peer support groups are listed. | Guide page, schedule section: shown when no peer support group is coming up. |  |
+| `guide.schedule.eventsEmpty` | No upcoming public events are listed. | Guide page, schedule section: shown when no public event is coming up. |  |
+| `guide.schedule.trainingEmpty` | No public training sessions are listed. You can request training for your group. | Guide page, schedule section: shown when no public training session is coming up. |  |
+| `guide.apps.unavailable` | We couldn’t check applications. Email hiring@badgersupports.org before applying. | Guide page, leadership section: shown when a form's state cannot be read. |  |
+| `guide.apps.volunteerHeading` | Volunteer applications | Guide page, leadership section: the heading over the volunteer application status. |  |
+| `guide.apps.staffHeading` | Student staff applications | Guide page, leadership section: the heading over the student staff application status. |  |
+| `guide.apps.volunteerOpen` | Volunteer applications are open | Guide page, leadership section: the start of the volunteer status sentence while the form is open. |  |
+| `guide.apps.volunteerClosed` | Volunteer applications are closed. | Guide page, leadership section: the volunteer status sentence while the form is closed. |  |
+| `guide.apps.volunteerApply` | Apply to volunteer | Guide page, leadership section: the link to the volunteer application form, shown while it is open. |  |
+| `guide.apps.staffOpen` | Staff applications are open | Guide page, leadership section: the start of the student staff status sentence while the form is open. |  |
+| `guide.apps.staffClosed` | Staff applications are closed. | Guide page, leadership section: the student staff status sentence while the form is closed. |  |
+| `guide.apps.staffApply` | Apply for a staff position | Guide page, leadership section: the link to the student staff application form, shown while it is open. |  |
+| `guide.apps.openThrough` | {{open}} through {{deadline}} Central. | Guide page, leadership section: an open application's status sentence when the form has a closing date. | `{{open}}` `{{deadline}}` |
+| `guide.apps.openPlain` | {{open}}. | Guide page, leadership section: an open application's status sentence when the form has no closing date. | `{{open}}` |
+
 ## Also edited in Connect
 
 - **Site settings** (`content/site.json`): menus, the header button, the support line, the footer. The site's name, search
@@ -2117,4 +2236,4 @@ the site adds the markup.
   addresses and the language stay a change in the file.
 - **Media library** (`media/manifest.json`): each photo's description (alt text), focal point and provenance. Any slot
   may instead hold a pasted link (see Photos), so a photo can be swapped without adding it to the library.
-- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages.
+- **Mood check-in** (`content/widgets/mood.json`): the moods, their colours and messages, and the line after a tap — its words, the address its link carries, and the words of it that form the link.

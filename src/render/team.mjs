@@ -50,7 +50,14 @@ export function teamProblems(team, { media = null, production = false } = {}) {
     if (!GROUPS.includes(p.group)) out.push(`${at}: group must be one of ${GROUPS.join(", ")}`);
     if (!Array.isArray(p.bio) || p.bio.some((x) => typeof x !== "string")) out.push(`${at}: bio is a list of paragraphs`);
     if (p.contact && !CONTACT_RE.test(String(p.contact).replace(/^mailto:/, ""))) out.push(`${at}: a public contact is a badgersupports.org or wisc.edu address`);
-    if (p.photo) for (const x of photoProblems(p.photo, { media, production })) out.push(`${at}: ${x}`);
+    /* A Connect photo is an object carrying uploadId (and optionally version) — the shape
+       publicPhotoSource and personPhoto serve (Q-3360). It is not a media-library photo, so
+       photoProblems, whose photoRef knows only a string or a { link } object, must not judge
+       it; a malformed Connect shape still falls through to photoProblems and is reported. */
+    const connectPhoto = p.photo && typeof p.photo === "object" && !Array.isArray(p.photo)
+      && typeof p.photo.uploadId === "string" && p.photo.uploadId !== ""
+      && (p.photo.version == null || typeof p.photo.version === "string" || typeof p.photo.version === "number");
+    if (p.photo && !connectPhoto) for (const x of photoProblems(p.photo, { media, production })) out.push(`${at}: ${x}`);
     for (const a of p.aliases || []) if (!/^\/[^\s]*[^/]$/.test(a)) out.push(`${at}: alias ${a}: an old address starts with "/" and has no trailing slash`);
   }
   return out;

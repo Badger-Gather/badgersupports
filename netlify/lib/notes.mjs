@@ -7,7 +7,7 @@
  *   { schema: "bss.notes/1", version: n, notes: [note, …] }
  *
  * A note: { id, page: { name, route }, anchor: { kind, id, text }, selector, pos: { dx, dy },
- * text, author, createdAt, fingerprint, state: "open" | "cleared", clearedAt? }. The anchor's
+ * text, author, authorId, createdAt, fingerprint, state: "open" | "cleared", clearedAt? }. The anchor's
  * first layer is the edits system's own target for the words; the selector is the way back when
  * those words have been re-rendered, and pos places the pin inside the anchor's box.
  *
@@ -114,7 +114,7 @@ function noteText(body) {
 
 /* Create a note, change one's words, or mark one cleared. Changing the words leaves the
    fingerprint as it was made: a reworded note does not clear itself. */
-export async function saveNote(who, body) {
+async function saveNoteInner(who, body) {
   const r = await read();
   const was = r.was;
   refuseStale(body, was);
@@ -156,11 +156,36 @@ export async function saveNote(who, body) {
     pos: { dx, dy },
     text: noteText(body),
     author: who.name || "",
+    /* The stable identity beside the display name (Q-3306): the client tells
+       "my notes" from another editor's by this, so a rename or a shared
+       display name cannot misattribute a note. Notes stored before this
+       field existed carry no authorId and fall back to the name. */
+    authorId: who.sub || "",
     createdAt: new Date().toISOString(),
     fingerprint,
     state: "open",
   };
   return write(r, [...was.notes, note]);
+}
+
+/* A save refusal carries a short reference the person can quote: it rides on the
+   refusal beside the refusal code, and the same pair is logged server-side, so a
+   quoted reference finds the refusal that issued it. */
+export function noteSaveRef() {
+  return `E${crypto.randomInt(100, 1000)}`;
+}
+
+export async function saveNote(who, body) {
+  try {
+    return await saveNoteInner(who, body);
+  } catch (e) {
+    if (e instanceof HttpError) {
+      const ref = noteSaveRef();
+      console.error(`notes save refused: ${e.code} (ref ${ref})`);
+      e.extra = { ...(e.extra || {}), ref };
+    }
+    throw e;
+  }
 }
 
 /* Take one note off the list, whichever state it is in. */

@@ -39,6 +39,13 @@ test("the announcement targets a script focuses wear no ring", () => {
   assert.match(css, /\.done-panel h2:focus, \.done-panel h3:focus\s*\{\s*outline: none;?\s*\}/, "the confirmation heading is announced, not ringed");
 });
 
+test("Q-2571: the resource count keeps a visible indicator when a script moves focus to it", () => {
+  const css = allCss();
+  assert.doesNotMatch(css, /\.res-count:focus\s*\{\s*outline: none;?\s*\}/, "no copy of the bare outline:none rule stands — resources.js moves focus to .res-count on the last reveal");
+  assert.match(css, /\.res-count:focus\s*\{[^}]*text-decoration: underline/, "plain (script-set) focus is underlined, so the move is visible even when :focus-visible does not apply");
+  assert.match(css, /\.res-count:focus-visible\s*\{\s*outline: 3px solid var\(--focus-ring\)/, "keyboard focus on the count keeps the standard ring");
+});
+
 test("keyboard focus keeps its ring: the :focus-visible rules stand", () => {
   const css = allCss();
   assert.match(css, /:focus-visible\s*\{\s*outline: 3px solid var\(--focus-ring\)/, "the global keyboard ring in base.css");

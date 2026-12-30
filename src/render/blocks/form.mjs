@@ -26,7 +26,12 @@ export function formSection(def, inner, { id = `b-form-${def.key}`, title = null
   const dates = ctx && def.intakeWindow ? Object.entries(def.intakeWindow).filter(([,v]) => v).map(([k,v]) => {
     const instant = chicagoInstant(...v.split("T"));
     const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }).format(new Date(instant));
-    return html`<p><strong>${ctx.t(k === "deadline" && def.key === "staff-application" ? "form.window.priority" : `form.window.${k}`)}</strong> ${when} (${ctx.t("form.window.zone")})</p>`;
+    /* A form being shown closed because its closing time has passed says so:
+       the line reads "Closed:", not a "Closes:" still to come. */
+    const label = k === "deadline" && def.key === "staff-application" ? "form.window.priority"
+      : k === "closesAt" && def.state === "closed" && new Date(instant).getTime() <= Date.now() ? "form.window.closedAt"
+      : `form.window.${k}`;
+    return html`<p><strong>${ctx.t(label)}</strong> ${when} (${ctx.t("form.window.zone")})</p>`;
   }) : [];
   return html`<section class="form-page" id="${anchor || id}" aria-labelledby="${id}-h" data-block="${id}"><div class="wrap">
   <header class="${proseText(def.intro).join(" ").length > LONG_INTRO ? "form-head is-long" : "form-head"}">${level === 2 ? html`<h2 class="form-title" id="${id}-h">${title || def.title}</h2>` : html`<h1 id="${id}-h">${title || def.title}</h1>`}${prose(def.intro, { level: level === 2 ? 3 : 2, ctx })}${dates}</header>

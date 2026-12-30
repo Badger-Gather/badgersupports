@@ -45,13 +45,42 @@ export function haversineM(a, b) {
   return 2 * EARTH_M * Math.asin(Math.sqrt(s));
 }
 
-/* GTFS files are simple CSV: no quoted commas in the fields this reads. */
+/* GTFS files are CSV (Q-3300): a field may be quoted, and a quoted field may
+ * carry commas, doubled quotes ("") and line breaks, none of which may shift
+ * the columns after it. The scan below reads those per RFC 4180 basics; an
+ * unquoted file parses exactly as a plain comma split did. */
+/* One CSV row at a time, as a cell array: the header row and every data row
+ * read the same way, and a large file's reader holds one row, not the whole
+ * file as objects. A leading UTF-8 byte order mark is not part of the first
+ * header's name, so it is stripped before the scan. */
+export function* scanCsvRows(text) {
+  let row = [], field = "", inQuotes = false, dirty = false;
+  const src = String(text || "").replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"' && field === "") { inQuotes = true; dirty = true; }
+    else if (c === ",") { row.push(field); field = ""; dirty = true; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (dirty || row.length > 1 || row[0] !== "") yield row;
+      row = []; dirty = false;
+    } else { field += c; dirty = true; }
+  }
+  row.push(field);
+  if (dirty || row.length > 1 || row[0] !== "") yield row;
+}
+
 export function parseCsv(text) {
-  const lines = String(text || "").split(/\r?\n/).filter((l) => l.length);
-  if (!lines.length) return [];
-  const head = lines[0].split(",");
-  return lines.slice(1).map((l) => {
-    const cells = l.split(",");
+  const rows = [...scanCsvRows(text)];
+  if (!rows.length) return [];
+  const head = rows[0];
+  return rows.slice(1).map((cells) => {
     const o = {};
     head.forEach((h, i) => { o[h] = cells[i] ?? ""; });
     return o;
@@ -140,7 +169,7 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     routes.set(r.route_id, {
       id: r.route_id, name: r.route_short_name || r.route_id, long: r.route_long_name || "",
       color: (r.route_color || "").toLowerCase(), textColor: (r.route_text_color || "").toLowerCase(),
-      sort: Number(r.route_sort_order) || 999,
+      sort: r.route_sort_order !== "" && r.route_sort_order != null && Number.isFinite(Number(r.route_sort_order)) ? Number(r.route_sort_order) : 999,
     });
   }
 
@@ -164,22 +193,27 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     });
   }
   /* GTFS names its columns in the header row (T13-M8): read the fields by
-   * header name, never by fixed position, so a reordered file still reads. */
+   * header name, never by fixed position, so a reordered file still reads.
+   * The rows read as CSV like every other file's, one row at a time, so a
+   * quoted field keeps its value instead of shifting the columns after it. */
   let stCols = null;
-  for (const line of String(stopTimesTxt || "").split(/\r?\n/)) {
-    if (!line) continue;
+  for (const cells of scanCsvRows(stopTimesTxt)) {
     if (!stCols) {
-      const head = line.split(",");
-      stCols = { trip: head.indexOf("trip_id"), dep: head.indexOf("departure_time"), stop: head.indexOf("stop_id"), seq: head.indexOf("stop_sequence") };
+      stCols = { trip: cells.indexOf("trip_id"), dep: cells.indexOf("departure_time"), stop: cells.indexOf("stop_id"), seq: cells.indexOf("stop_sequence"), pickup: cells.indexOf("pickup_type"), dropOff: cells.indexOf("drop_off_type") };
       continue;
     }
-    const cells = line.split(",");
     const trip = cells[stCols.trip], dep = cells[stCols.dep], stop = cells[stCols.stop], seq = cells[stCols.seq];
     const t = trips.get(trip);
     if (!t || !stopIdx.has(stop)) continue;
+    /* Boarding and alighting restrictions (Q-3279): a visit where no boarding
+       is available (pickup_type 1) is not a departure, so it never enters a
+       pattern; a visit where no alighting is available (drop_off_type 1) still
+       boards, so its departure stands — the restriction is on getting off,
+       not on leaving. A feed that omits either column reads as unrestricted. */
+    if (stCols.pickup >= 0 && cells[stCols.pickup] === "1") continue;
     const sec = gtfsSeconds(dep);
     if (sec == null) continue;
-    t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec };
+    t.times[Number(seq) || 0] = { stop: stopIdx.get(stop), sec, seq: Number(seq) || 0 };
   }
   for (const t of trips.values()) t.times = t.times.filter(Boolean);
 
@@ -194,12 +228,16 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     if (t.times.length < 2) continue;
     const start = t.times[0].sec;
     const offsets = t.times.map((x) => x.sec - start);
-    const key = [t.route, t.dir, t.headsign, t.times.map((x) => x.stop).join("."), offsets.join(".")].join("|");
+    /* The pattern key and the pattern itself carry the feed's real stop_sequence
+       values (Q-3025): two trips whose stops and offsets agree but whose sequence
+       numbering differs are different patterns, and the live merge matches Trip
+       Updates by those sequences, so inventing them at merge time loses updates. */
+    const key = [t.route, t.dir, t.headsign, t.times.map((x) => x.stop).join("."), offsets.join("."), t.times.map((x) => x.seq).join(".")].join("|");
     let pi = patternIdx.get(key);
     if (pi == null) {
       pi = patterns.length;
       patternIdx.set(key, pi);
-      patterns.push({ route: t.route, dir: t.dir, headsign: headsignIdx(t.headsign), stops: t.times.map((x) => x.stop), offsets, shape: t.shape });
+      patterns.push({ route: t.route, dir: t.dir, headsign: headsignIdx(t.headsign), stops: t.times.map((x) => x.stop), offsets, seqs: t.times.map((x) => x.seq), shape: t.shape });
     }
     tripRows.push({ id: t.id, pattern: pi, service: t.service, start });
   }
@@ -301,7 +339,7 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
        repository's privacy scan reads three bare number runs in a row as a phone
        number, and a timetable's stop indexes and offsets are exactly that. The
        function's index splits them back (netlify/lib/transit-live.mjs). */
-    patterns: patterns.map((p) => ({ route: p.route, dir: p.dir, headsign: p.headsign, stops: p.stops.join("/"), offsets: p.offsets.join("/") })),
+    patterns: patterns.map((p) => ({ route: p.route, dir: p.dir, headsign: p.headsign, stops: p.stops.join("/"), offsets: p.offsets.join("/"), seqs: p.seqs.join("/") })),
     trips: tripRows.filter((t) => t.service >= 0),
   };
   /* Patterns name their route by id in the schedule; the function's index turns

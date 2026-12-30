@@ -212,3 +212,20 @@ test("T13-19: a transit refresh that fails on the second artifact leaves the pai
   assert.equal(client.downloaded, schedule.downloaded, "a successful refresh writes both artifacts as one generation");
   assert.equal(client.feed.version, "FIX");
 });
+
+test("Q-3299: a transit refresh treats a missing calendar file as empty", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bss-transit-optional-"));
+  fs.writeFileSync(path.join(dir, "panels.json"), JSON.stringify({ panels: [{ id: "mid", label: "Alpha Mid", stops: ["a2"] }] }));
+  const noDates = Object.entries(GTFS).filter(([name]) => name !== "calendar_dates.txt");
+  const buf1 = zipStored(noDates);
+  const fetch1 = async () => ({ ok: true, status: 200, arrayBuffer: async () => buf1.buffer.slice(buf1.byteOffset, buf1.byteOffset + buf1.byteLength) });
+  const out1 = await refreshTransit({ fetchImpl: fetch1, dir });
+  assert.equal(out1.schedule.feed.version, "FIX", "a feed with no calendar_dates.txt refreshes");
+  assert.deepEqual(out1.schedule.exceptions, {}, "the missing exception file reads as no exceptions");
+  const noCalendar = Object.entries(GTFS).filter(([name]) => name !== "calendar.txt");
+  const buf2 = zipStored(noCalendar);
+  const fetch2 = async () => ({ ok: true, status: 200, arrayBuffer: async () => buf2.buffer.slice(buf2.byteOffset, buf2.byteOffset + buf2.byteLength) });
+  const out2 = await refreshTransit({ fetchImpl: fetch2, dir });
+  assert.equal(out2.schedule.feed.version, "FIX", "a feed with no calendar.txt refreshes on its dated exceptions alone");
+  assert.ok(out2.schedule.services.length >= 1, "services named only by calendar_dates still stand");
+});

@@ -6,11 +6,15 @@
  * the catalogue as it stands: the resources block rendered at request time, its held-back data
  * (ctx.defer) read back instead of written to a file. The build's file remains the client's
  * fallback, exactly as the campus-events answer treats its build's list (campus-events.mjs).
- * Returns the data file's own shape, { schema, cards }, or null when this build has no
- * Resources page to draw from.
+ * Returns the data file's own shape, { schema, cards }, plus the freshness signal of the
+ * catalogue it was drawn from (Q-3325: `stale`, from shared.resources.stale — a fallback
+ * answer drawn from a kept copy says so, instead of reading as fresh data), or null when
+ * this build has no Resources page to draw from.
  *
  * Q-1330: the rendered answer is held in this process, keyed on the shared catalogue's own
- * key (live-content.mjs combineShared: the hash of the catalogue as read), for the same
+ * key (live-content.mjs combineShared: the hash of the catalogue as read) together with
+ * the published revision the render is composed from (Q-2676: a revision change with an
+ * unchanged catalogue key must re-render at once, not serve the pre-revision render), for the same
  * five minutes the events and campus-events answers are held (SHARED_FRESH_MS). A repeat
  * origin hit inside the window — every CDN expiry used to re-run the revision read, the
  * full site compose and the resources render — is answered from the held promise, and a
@@ -37,9 +41,9 @@ let held = null;
 /* This copy forgets the answer it holds. Tests start each case with nothing held. */
 export function forgetResourcesData() { held = null; }
 
-async function renderResourcesData(snap, shared, today) {
-  const revision = await currentRevision();
-  const site = composeSite(snap, revision?.edits, revision?.structure || null, shared);
+async function renderResourcesData(snap, shared, today, revision) {
+  revision = revision === undefined ? await currentRevision() : revision;
+  const site = composeSite(snap, revision?.edits, revision?.structure || null, shared, today);
   const page = site.pages.find((p) => (p.blocks || []).some((b) => b.type === "resources"));
   if (!page) return null;
   const block = page.blocks.find((b) => b.type === "resources");
@@ -53,16 +57,18 @@ async function renderResourcesData(snap, shared, today) {
   const deferred = ctx.deferred.find((d) => d.file === "resources-data.json");
   if (!deferred) return null;
   const data = JSON.parse(deferred.body);
-  return { schema: data.schema, cards: (data.cards || []).join("") };
+  return { schema: data.schema, cards: (data.cards || []).join(""), stale: shared?.resources?.stale === true };
 }
 
 export async function resourcesDataNow({ today = chicagoDate(), now = Date.now() } = {}) {
   const snap = serverContent().render;
   if (!snap) return null;
   const shared = await sharedNow(snap, { now, kinds: ["resources"] });
-  const key = shared?.key || "";
+  const revision = await currentRevision();
+  const revKey = revision ? `${revision.n ?? ""}:${revision.stamp ?? ""}:${revision.sstamp ?? ""}` : "none";
+  const key = `${shared?.key || ""}|rev:${revKey}`;
   if (held && held.key === key && held.until > now) return held.promise;
-  const promise = renderResourcesData(snap, shared, today).then(
+  const promise = renderResourcesData(snap, shared, today, revision).then(
     (r) => { if (!r && held?.promise === promise) held.until = now + FAILED_MS; return r; },
     (e) => { if (held?.promise === promise) held.until = now + FAILED_MS; throw e; },
   );

@@ -122,6 +122,22 @@ test("spill, staff, wall and words sections carry their anchor as their id, like
   }
 });
 
+test("text sections use the block id when no anchor is configured, in every variant (Q-2565)", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = makeContext({ site: {}, media: { items: [] }, data: {}, text: resolveText(registry), today: "2026-10-20" });
+  const cases = [
+    { id: "b-t-plain", type: "text", title: "Words", body: ["Some words."] },
+    { id: "b-t-era", type: "text", title: "2020 — The First Year", variant: "era", body: ["It began small."] },
+    { id: "b-t-panel", type: "text", title: "Notes", variant: "panel", body: ["One part."] },
+  ];
+  for (const b of cases) {
+    const bare = String(renderBlock(b, ctx));
+    assert.match(bare, new RegExp(`<section[^>]*id="${b.id}"`), `${b.variant || "plain"}: without an anchor the section id is the block id, as idsIn expects`);
+    const anchored = String(renderBlock({ ...b, anchor: "words-here" }, ctx));
+    assert.match(anchored, /<section[^>]*id="words-here"/, `${b.variant || "plain"}: a configured anchor still wins`);
+  }
+});
+
 test("the shipped block stylesheets all belong to a block, and go in after blocks.css in the library's order", () => {
   const files = blockStyles();
   assert.deepEqual(files, Object.values(BLOCKS).filter((b) => b.styles).map((b) => `blocks/${b.styles}`));
@@ -136,7 +152,7 @@ test("Q-1415: the Get Involved questions override and the no-buttons pagehead ru
   assert.match(gi, /\[data-page="pg-get-involved"\] \.qa-head \.go \{ white-space: nowrap; \}\s*\}/, "the pill's nowrap is inside the same query");
   const bare = css.split('.pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }').length - 1;
   const scoped = css.split('@media (min-width: 861px) {\n  .pagehead.has-side:not(:has(.pagehead-actions)) .wrap').length - 1;
-  assert.equal(bare, 6, "all six copies of the no-buttons rule stand");
+  assert.equal(bare, 3, "all three copies of the no-buttons rule stand (Q-1426 reconciled: the duplicated blocks.css section that doubled the count to six is removed, so each of the rule's three standings exists once)");
   assert.equal(scoped, bare, "every copy is inside the wide-screen query, so below 861px the side panel stacks");
 });
 test("Q-1416: the crisis panel and edit controls stay dark in dark mode, and the pressed mood label follows its colour's luminance", () => {
@@ -156,8 +172,9 @@ test("Q-1417: mood bars keep a visible bar at 150% text on a phone, the spacing 
   const mood = fs.readFileSync(path.join(root, "src/styles/blocks/mood.css"), "utf8");
   assert.match(mood, /@media \(max-width: 480px\) \{\s*html\[data-a11y-text="150"\] \.mood-bars li \{ grid-template-columns: minmax\(0, 1fr\) auto; \}/, "at 150% text on a phone the label and count share a row");
   assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.bar \{ grid-column: 1 \/ -1; \}/, "and the bar takes the full row under them");
+  assert.match(mood, /html\[data-a11y-text="150"\] \.mood-bars \.n \{ grid-column: 2; grid-row: 1; \}/, "Q-2572: and the count is placed in the first row beside its label, not auto-placed under the bar");
   const base = fs.readFileSync(path.join(root, "src/styles/base.css"), "utf8");
-  assert.match(base, /html\.a11y-spacing h1, html\.a11y-spacing h2, html\.a11y-spacing \.btn, html\.a11y-spacing \.eyebrow, html\.a11y-spacing \.chip \{ line-height: 1\.5; letter-spacing: \.12em; word-spacing: \.16em; \}/, "the spacing preset reaches headings, buttons, eyebrows and chips");
+  assert.match(base, /html\.a11y-spacing h1, html\.a11y-spacing h2, html\.a11y-spacing h3, html\.a11y-spacing \.btn, html\.a11y-spacing \.eyebrow, html\.a11y-spacing \.chip \{ line-height: 1\.5; letter-spacing: \.12em; word-spacing: \.16em; \}/, "the spacing preset reaches headings, buttons, eyebrows and chips");
   const layout = fs.readFileSync(path.join(root, "src/styles/layout.css"), "utf8");
   const pop = layout.slice(layout.indexOf(".alumni-pop {"), layout.indexOf(".alumni-pop-head"));
   assert.match(pop, /overflow-y: auto;/, "the Alumni popup scrolls within its capped height");
@@ -172,4 +189,63 @@ test("Q-1498 (DS-07): a frame outside the registry's names draws no frame classe
   assert.ok(!unknown.includes("frame--"), "an unknown frame name draws nothing");
   const good = String(renderBlock({ ...base, frame: "quiet" }, ctx));
   assert.match(good, /frame frame--quiet/, "a named frame still frames the section");
+});
+test("Q-2558: the days cards show the unavailable state, not stale events, when the event source is stale", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Peer Group", program: "peer", date: "2026-10-21", start: "18:00", end: "19:00" }], recurring: [], places: {} };
+  const block = { id: "b-days", type: "cards", variant: "days", source: "events", title: "This Week", items: [] };
+  const stale = String(renderBlock(block, ctx({ events, eventsState: { stale: true }, resources: [] })));
+  assert.match(stale, /couldn’t confirm the current event schedule/, "a stale source shows the unavailable state");
+  assert.doesNotMatch(stale, /day-2026-10-21/, "stale events are not presented as the current schedule");
+  const live = String(renderBlock(block, ctx({ events, eventsState: { stale: false }, resources: [] })));
+  assert.match(live, /day-2026-10-21/, "a fresh source still renders its sessions");
+});
+test("Q-2559: the directions next list counts a multi-day event once before taking the next three", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const places = { hub: { id: "hub", name: "The Hub", address: "123 Main St", kind: "hub" } };
+  const events = { dated: [
+    { id: "ev-multi", title: "Retreat", date: "2026-10-21", endDate: "2026-10-23", start: "18:00", end: "19:00", place: "hub" },
+    { id: "ev-one", title: "Social Night", date: "2026-10-24", start: "18:00", end: "19:00", place: "hub" },
+  ], recurring: [], places: {} };
+  const out = String(renderBlock({ id: "b-dir", type: "directions", place: "hub", heading: "h2" }, ctx({ places, events, eventsState: {} })));
+  const items = [...out.matchAll(/<li><div class="dateblock"/g)].length;
+  assert.equal(items, 2, "the three days of one event are one entry, and the next event still shows");
+  assert.equal([...out.matchAll(/Retreat/g)].length, 1, "the multi-day event is named once");
+});
+test("Q-2560: the event hero never offers Drop in for a Connect sign-up event that has no sign-up address", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Peer Group", short: "Peer Group", program: "peer", date: "2026-10-25", start: "18:00", end: "19:00", signup: "connect", place: "hub" }], recurring: [], places: { hub: { name: "The Hub", href: "/visit/hub/" } } };
+  const out = String(renderBlock({ id: "b-hero", type: "eventhero", title: "Peer Support", source: "events", program: "peer" }, ctx({ events, eventsState: {} })));
+  assert.match(out, /Sign Up on Connect/, "the registration event keeps its sign-up words");
+  assert.doesNotMatch(out, /Drop In/, "it is not presented as a walk-in event");
+});
+test("Q-2563: the timetable links a link-signup event to its sign-up address when it has no page of its own", () => {
+  const registry = JSON.parse(fs.readFileSync(new URL("../content/text.json", import.meta.url), "utf8"));
+  const ctx = (data) => makeContext({ site: {}, media: { items: [] }, data, text: resolveText(registry), today: "2026-10-20" });
+  const events = { dated: [{ id: "ev1", title: "Workshop", program: "workshops", date: "2026-10-21", start: "18:00", end: "19:00", signup: "link", signupUrl: "https://example.org/signup" }], recurring: [], places: {} };
+  const out = String(renderBlock({ id: "b-week", type: "schedule", title: "This Week", source: "events" }, ctx({ events, eventsState: {} })));
+  assert.match(out, /href="https:\/\/example\.org\/signup"/, "the registration destination is exposed as a link");
+  assert.match(out, /Sign-Up Needed/, "with the sign-up words");
+});
+
+test("Q-1426: blocks.css carries no duplicated section, and the merged rules keep every declaration that applied", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const css = fs.readFileSync(path.join(root, "src/styles/blocks.css"), "utf8");
+  const lines = css.split("\n");
+  const W = 25;
+  const seen = new Map();
+  for (let i = 0; i + W <= lines.length; i++) {
+    const h = lines.slice(i, i + W).join("\n");
+    assert.ok(!seen.has(h), `a ${W}-line window repeats at lines ${seen.get(h) + 1} and ${i + 1}`);
+    seen.set(h, i);
+  }
+  assert.match(css, /\.res-hint \{ margin: var\(--s1\) 0 var\(--s2\); max-width: none; color: var\(--muted\); font-size: var\(--fs-small\); \}/, "the hint keeps the first copy's max-width: none, which the second copy never contested");
+  assert.match(css, /\.res-scope \{ margin: var\(--s5\) 0 0; max-width: var\(--measure\); color: var\(--muted\); font-size: var\(--fs-small\); \}/, "the scope line keeps the second copy's winning max-width");
+  assert.match(css, /\.res-closing p \{ margin: 0; max-width: none; \}/, "the closing words keep the first copy's max-width: none");
+  assert.equal(css.match(/\.res-scope \{/g).length, 1, "each merged rule exists once");
+  assert.equal(css.match(/\.res-closing p \{/g).length, 1, "each merged rule exists once");
+  assert.equal(css.match(/html\.a11y-dark \.edit-toggle, html\.a11y-dark \.edit-live \{/g).length, 1, "the first copy's Q-1416 dark edit rule stands once");
 });

@@ -79,9 +79,21 @@ export function googleFormUrl(def) {
 /* The definition with every `resource` question given the site's resource list, by name. The
    list is the build's: the resource viewer's own records. A definition with no such question comes
    back unchanged. */
+/* Whether a resource record is offered at all: the resource viewer's own rule
+   (resourceVisible, src/render/blocks/resources.mjs) — a record naming a source
+   shows only under that source's approval. Kept here, in the shared module, so
+   a form's resource question offers exactly what the viewer shows, whoever
+   hands the list in (P18-42). */
+const resourceOffered = (r) => {
+  const s = r?.source;
+  if (!s || typeof s !== "object") return true;
+  if (s.status != null) return s.status === "approved";
+  return s.kind == null || s.kind === "badger-supports";
+};
+
 export function withResources(def, resources) {
   if (!def || !Array.isArray(def.sections) || !def.sections.some((s) => (s.questions || []).some((q) => q.type === "resource"))) return def;
-  const list = (resources || []).filter((r) => r && r.id && r.name).map((r) => ({ id: String(r.id), name: String(r.name) }))
+  const list = (resources || []).filter((r) => r && r.id && r.name && resourceOffered(r)).map((r) => ({ id: String(r.id), name: String(r.name) }))
     .sort((a, z) => a.name.localeCompare(z.name, "en") || a.id.localeCompare(z.id));
   return { ...def, ...(list.length ? {} : { state: "closed" }), sections: def.sections.map((s) => ({ ...s, questions: (s.questions || []).map((q) => (q.type === "resource" ? { ...q, resources: list } : q)) })) };
 }
@@ -90,7 +102,13 @@ export function withResources(def, resources) {
 
 export function allQuestions(def) {
   const out = [];
-  for (const section of def.sections || []) for (const q of section.questions || []) out.push({ section, q });
+  for (const section of Array.isArray(def?.sections) ? def.sections : []) {
+    if (!section || typeof section !== "object") continue;
+    for (const q of Array.isArray(section.questions) ? section.questions : []) {
+      if (!q || typeof q !== "object") continue;
+      out.push({ section, q });
+    }
+  }
   return out;
 }
 
@@ -132,7 +150,11 @@ export function definitionProblems(def) {
     if (!String(section.title || "").trim()) add("section-title-missing", at);
     if (proseProblem(section.intro)) add("prose-shape", `${at}.intro`);
     if (section.showIf) conditionProblems(section.showIf, seen, at, add);
-    for (const q of section.questions || []) {
+    /* A collection whose shape has failed is not walked: a non-array value
+       passes an `|| []` guard and the walk throws instead of returning the
+       recorded diagnostic (P18-9). */
+    if (section.questions != null && !Array.isArray(section.questions)) add("questions-shape", at);
+    for (const q of Array.isArray(section.questions) ? section.questions : []) {
       if (!q || typeof q !== "object") { add("question-shape", at); continue; }
       const qat = `${at}.${q.id}`;
       if (!ID_RE.test(String(q.id || ""))) add("question-id-shape", qat);
@@ -143,13 +165,13 @@ export function definitionProblems(def) {
       if (seen.has(q.id)) add("question-id-duplicate", qat);
       /* Only the registry's own keys are types: a name the object inherits
          (constructor, toString) is not a question type (Q-1406). */
-      const type = Object.hasOwn(QUESTION_TYPES, q.type) ? QUESTION_TYPES[q.type] : undefined;
+      const type = typeof q.type === "string" && Object.hasOwn(QUESTION_TYPES, q.type) ? QUESTION_TYPES[q.type] : undefined;
       if (!type) { add("type-unknown", qat); seen.set(q.id, q); continue; }
       if (!String(q.label || "").trim()) add("label-missing", qat);
       if (type.options) {
         if (!Array.isArray(q.options) || q.options.length === 0) add("options-missing", qat);
         const ids = new Set();
-        for (const o of q.options || []) {
+        for (const o of Array.isArray(q.options) ? q.options : []) {
           if (!o || typeof o !== "object") { add("option-shape", qat); continue; }
           if (!ID_RE.test(String(o.id || ""))) add("option-id-shape", `${qat}.${o.id}`);
           if (ids.has(o.id)) add("option-id-duplicate", `${qat}.${o.id}`);
@@ -160,7 +182,7 @@ export function definitionProblems(def) {
       if (type.list) {
         if (!Array.isArray(q.resources) || (!q.resources.length && def.state !== "closed")) add("resources-missing", qat);
         const ids = new Set();
-        for (const r of q.resources || []) {
+        for (const r of Array.isArray(q.resources) ? q.resources : []) {
           if (!RESOURCE_ID_RE.test(String(r?.id || ""))) add("resource-id-shape", `${qat}.${r?.id}`);
           else if (ids.has(r.id)) add("resource-id-duplicate", `${qat}.${r.id}`);
           if (!String(r?.name || "").trim()) add("resource-name-missing", `${qat}.${r?.id}`);
@@ -170,6 +192,8 @@ export function definitionProblems(def) {
       if (q.allowOther && !["choice", "checkboxes"].includes(q.type)) add("other-not-allowed", qat);
       if (q.type === "number" && q.min != null && q.max != null && q.min > q.max) add("number-range", qat);
       if (q.maxLength != null && !(Number.isInteger(q.maxLength) && q.maxLength > 0)) add("max-length-shape", qat);
+      /* An override may only tighten its type's own maximum, never raise it. */
+      if (q.maxLength != null && Number.isInteger(q.maxLength) && ["short", "long", "email", "tel"].includes(q.type) && type.max != null && q.maxLength > type.max) add("max-length-above-type-max", qat);
       if (proseProblem(q.help)) add("prose-shape", `${qat}.help`);
       if (q.confidential != null && typeof q.confidential !== "boolean") add("confidential-shape", qat);
       // A confirmation's checkbox words, when its label is a heading above it rather than the words.
@@ -202,7 +226,7 @@ export function definitionProblems(def) {
     "email-list": { email: ["email", true] },
   }[def.key];
   if (delivery) {
-    const qs = def.sections.filter((s) => s && typeof s === "object").flatMap((s) => (s.questions || []).filter((q) => q && typeof q === "object").map((q) => ({ q, section: s })));
+    const qs = def.sections.filter((s) => s && typeof s === "object").flatMap((s) => (Array.isArray(s.questions) ? s.questions : []).filter((q) => q && typeof q === "object").map((q) => ({ q, section: s })));
     for (const [id, [type, required]] of Object.entries(delivery)) {
       const row = qs.find(({ q }) => q.id === id);
       if (required && (!row || row.q.required !== true || row.q.showIf || row.section.showIf)) add("delivery-required", id);
@@ -213,6 +237,14 @@ export function definitionProblems(def) {
     if (qs.some(({ q }) => !Object.hasOwn(delivery, q.id))) add("delivery-fields", def.key);
     if (def.anonymous !== (def.key !== "email-list") || def.workflow?.receipt !== "none") add("delivery-anonymous", def.key);
     if (def.key === "wall-note" && (qs.length !== 1 || qs[0]?.q.maxLength !== 280)) add("wall-shape", def.key);
+  }
+
+  /* A requiredUnless waiver must name a real question other than itself,
+     or the waiver can never be satisfied and the question is required in
+     effect while claiming otherwise. Reads the walk's own map, so a
+     malformed entry is a problem row here too, never a throw. */
+  for (const [id, q] of seen) {
+    if (q.requiredUnless != null && (q.requiredUnless === id || !seen.has(q.requiredUnless))) add("required-unless-target", `${def.key}.${id}`);
   }
 
   return problems;
@@ -255,23 +287,32 @@ function conditionProblems(cond, seen, at, add) {
   if (UNCONDITIONAL.has(target.type)) { add("condition-target-type", at); return; }
   const ops = ["equals", "in", "includes"].filter((k) => k in cond);
   if (ops.length !== 1) { add("condition-operator", at); return; }
-  const optionIds = new Set((target.options || []).map((o) => o?.id));
+  const optionIds = new Set((Array.isArray(target.options) ? target.options : []).map((o) => o?.id));
+  /* The Other value is a legal condition value wherever the target allows it:
+     the answer check admits it (typeProblem adds it for allowOther), so the
+     definition check must not refuse a condition written against it. */
+  if (target.allowOther) optionIds.add(OTHER);
   const values = ops[0] === "in" ? cond.in : [cond[ops[0]]];
   if (!Array.isArray(values) || values.length === 0) add("condition-values", at);
   if (QUESTION_TYPES[target.type]?.options) {
-    for (const v of values || []) if (!optionIds.has(v)) add("condition-option-unknown", at);
+    for (const v of Array.isArray(values) ? values : []) if (!optionIds.has(v)) add("condition-option-unknown", at);
   }
   if (ops[0] === "includes" && target.type !== "checkboxes") add("condition-includes-needs-checkboxes", at);
 }
 
 /* ------------------------------------------------------------------ branching */
 
+/* A condition's operand is compared in the cleaned answer's shape: clean() carries every
+   scalar answer as a string, so an operand written as a JSON number (equals: 2) is read as
+   its string form rather than never matching. The answer itself is read as an own property
+   only, so a question id that names an Object prototype member reads as unanswered. */
 export function conditionHolds(cond, answers) {
   if (!cond) return true;
-  const v = answers[cond.question];
-  if ("equals" in cond) return Array.isArray(v) ? v.includes(cond.equals) : v === cond.equals;
-  if ("in" in cond) return Array.isArray(v) ? v.some((x) => cond.in.includes(x)) : cond.in.includes(v);
-  if ("includes" in cond) return Array.isArray(v) && v.includes(cond.includes);
+  const v = Object.hasOwn(answers, cond.question) ? answers[cond.question] : undefined;
+  const operand = (x) => (typeof x === "string" ? x : String(x));
+  if ("equals" in cond) { const e = operand(cond.equals); return Array.isArray(v) ? v.includes(e) : v === e; }
+  if ("in" in cond) { const set = (Array.isArray(cond.in) ? cond.in : []).map(operand); return Array.isArray(v) ? v.some((x) => set.includes(x)) : set.includes(v); }
+  if ("includes" in cond) return Array.isArray(v) && v.includes(operand(cond.includes));
   return false;
 }
 
@@ -288,7 +329,8 @@ export function visibility(def, answers) {
     for (const q of section.questions || []) {
       if (!conditionHolds(q.showIf, live)) continue;
       questions.add(q.id);
-      if (q.id in answers) live[q.id] = answers[q.id];
+      /* A visible question with no answer in the map reads as blank, so a condition on the blank value reads the same whether the caller carried the blank or omitted it. Own properties only: an id like "constructor" is not an answer the caller gave. */
+      live[q.id] = Object.hasOwn(answers, q.id) ? answers[q.id] : "";
     }
   }
   return { sections, questions };
@@ -309,6 +351,21 @@ export function steppedForm(def) {
    on which forms they are. A draft never holds a file or a confirmation — form.js keeps those out. */
 export function draftForm(def) {
   return ["staff-application", "volunteer-application", "workshop-request", "program-request", "programming-feedback", "referral-card-survey"].includes(def.key);
+}
+
+/* The control names a draft must never hold: a confidential question's answers go to
+   Connect and nowhere else, so they are not kept on the visitor's device either. Named
+   here, beside draftForm, so the render can hand the browser the names without handing
+   it the reason — the browser definition never carries the confidential flag itself. */
+export function draftExcluded(def) {
+  const names = [];
+  for (const { q } of allQuestions(def)) {
+    if (!q.confidential) continue;
+    if (q.type === "rank") for (const o of q.options || []) names.push(`${q.id}.${o.id}`);
+    else names.push(q.id);
+    if (q.allowOther) names.push(`${q.id}${OTHER}`);
+  }
+  return names;
 }
 
 /* ------------------------------------------------------------------ reading raw input */
@@ -351,10 +408,16 @@ export function validateAnswers(def, raw) {
   const typed = {};
   const oversize = new Set();
   for (const { q } of allQuestions(def)) {
-    const rv = raw[q.id];
-    if (typeof rv === "string" && rv.length > RAW_ANSWER_MAX) {
+    /* Own properties only: a raw map that never carried an answer for an id like
+       "constructor" must read as unanswered, not as the prototype member. */
+    const rv = Object.hasOwn(raw, q.id) ? raw[q.id] : undefined;
+    /* A links answer is bounded by what the question itself allows — the renderer offers
+       one string of up to maxLinks links of LINK_MAX each — not by the single-value bound,
+       so a full supported links answer is never refused for its size alone. */
+    const bound = q.type === "links" ? Math.max(RAW_ANSWER_MAX, (q.maxLinks || QUESTION_TYPES.links.maxItems) * (LINK_MAX + 2)) : RAW_ANSWER_MAX;
+    if (typeof rv === "string" && rv.length > bound) {
       oversize.add(q.id);
-      typed[q.id] = clean(q, rv.slice(0, RAW_ANSWER_MAX));
+      typed[q.id] = clean(q, rv.slice(0, bound));
     } else typed[q.id] = clean(q, rv);
   }
   /* Visibility is read from the values as the answers will carry them (Q-1406):
@@ -374,7 +437,12 @@ export function validateAnswers(def, raw) {
     const v = typed[q.id];
     if (oversize.has(q.id)) { errors[q.id] = "too-long"; answers[q.id] = v; continue; }
     if (isEmpty(v)) {
-      if (q.required) errors[q.id] = "required";
+      /* A question may name another question that satisfies it instead
+         (requiredUnless): the applications' resume upload is required
+         unless the applicant used the Alternative Submission(s) field
+         (Q-3230). The named question must itself be visible and answered. */
+      const waived = q.requiredUnless != null && vis.questions.has(q.requiredUnless) && !isEmpty(typed[q.requiredUnless]);
+      if (q.required && !waived) errors[q.id] = "required";
       continue;
     }
     const code = typeProblem(q, v);
@@ -382,9 +450,16 @@ export function validateAnswers(def, raw) {
     answers[q.id] = q.type === "rank" ? rankOrder(q, v) : v;
     if (q.allowOther) {
       const picked = Array.isArray(v) ? v.includes(OTHER) : v === OTHER;
-      const other = clean({ type: "short", maxLength: 200 }, raw[`${q.id}${OTHER}`]);
+      const rawOther = Object.hasOwn(raw, `${q.id}${OTHER}`) ? raw[`${q.id}${OTHER}`] : undefined;
+      /* The raw bound the main answer path applies before cleaning applies
+         here too: without it, an over-limit value padded with whitespace
+         cleans down under the limit and is accepted, where the same value in
+         the main field is refused as too long. */
+      const otherOversize = typeof rawOther === "string" && rawOther.length > RAW_ANSWER_MAX;
+      const other = otherOversize ? "" : clean({ type: "short", maxLength: 200 }, rawOther);
       if (picked) {
-        if (!other) errors[q.id] = "other-missing";
+        if (otherOversize) errors[q.id] = "too-long";
+        else if (!other) errors[q.id] = "other-missing";
         else if (other.length > 200) errors[q.id] = "too-long";
         answers[`${q.id}${OTHER}`] = other || "";
       }
@@ -399,9 +474,9 @@ export function validateAnswers(def, raw) {
     let changed = false;
     for (const { q } of allQuestions(def)) {
       if (settled.questions.has(q.id)) continue;
-      if (q.id in answers) { delete answers[q.id]; changed = true; }
-      if (q.id in errors) { delete errors[q.id]; changed = true; }
-      if (`${q.id}${OTHER}` in answers) { delete answers[`${q.id}${OTHER}`]; changed = true; }
+      if (Object.hasOwn(answers, q.id)) { delete answers[q.id]; changed = true; }
+      if (Object.hasOwn(errors, q.id)) { delete errors[q.id]; changed = true; }
+      if (Object.hasOwn(answers, `${q.id}${OTHER}`)) { delete answers[`${q.id}${OTHER}`]; changed = true; }
     }
     if (!changed) break;
   }
@@ -723,9 +798,20 @@ export function walkWording(def, visit) {
   }
 }
 
+/* Whether a form's introduction can be edited as one plain-text field: only
+   when every part of it is a plain string. An introduction carrying list,
+   heading or link blocks has no faithful plain-text form — the flattened
+   text the staff field would show cannot be mapped back onto the parts — so
+   the staff editor is not offered for it, and a save naming it is refused
+   rather than miswritten. */
+export function introIsPlainText(def) {
+  const intro = def?.intro;
+  if (typeof intro === "string") return true;
+  return Array.isArray(intro) && intro.length > 0 && intro.every((p) => typeof p === "string");
+}
+
 /* The form's words as Connect keeps them: { slot: words }, blank and over-long words left out. */
-export function wordingSlots(def) {
-  const slots = {};
+export function wordingSlots(def) {  const slots = {};
   walkWording(def, (slot, words) => { if (words.trim() && words.length <= SLOT_MAX) slots[slot] = words; });
   return slots;
 }

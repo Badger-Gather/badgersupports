@@ -186,6 +186,15 @@ jobs:
               echo "MISSING SHARD LOG: test-shard-$i.log (shard $i of $TOTAL) — its failures are not in this report"
             fi
           done
+          # Name a missing fast-check or quarantine log explicitly too: the
+          # join loop below passes silently over either one, so a report
+          # could read clean over a lane that never uploaded its log.
+          for pair in "fast-check.log:$RUNNER_TEMP/logs/fast-check-log/fast-check.log" \
+                      "quarantine.log:$RUNNER_TEMP/logs/quarantine-log/quarantine.log"; do
+            if [ ! -f "${pair#*:}" ]; then
+              echo "MISSING LOG: ${pair%%:*} — its failures are not in this report"
+            fi
+          done
           for f in "$RUNNER_TEMP"/logs/fast-check-log/fast-check.log \
                    "$RUNNER_TEMP"/logs/test-shard-*-log/test-shard-*.log \
                    "$RUNNER_TEMP"/logs/quarantine-log/quarantine.log; do

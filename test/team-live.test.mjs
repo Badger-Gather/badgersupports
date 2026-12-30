@@ -69,7 +69,13 @@ const cfg = {
     return new Response(JSON.stringify(response), { headers: { "content-type": "application/json" } });
   },
 };
-await build({ production: true, connectConfig: cfg, out: OUT, serverDir: path.join(OUT, "_server"), media: true, today: "2026-11-03" });
+/* Media follows the run's contract: away from the laptop (check --no-media,
+   NO_MEDIA=1 — the CI workflows) the build renders photos from their cached
+   records or placeholders, the mode ops/build.mjs documents for tests. The
+   photo originals live only in the laptop's local/, and a build that demands
+   them there stops before any test in this file runs; no case below reads a
+   local original — the team's photos arrive through the fake Connect above. */
+await build({ production: true, connectConfig: cfg, out: OUT, serverDir: path.join(OUT, "_server"), media: process.env.NO_MEDIA !== "1", today: "2026-11-03" });
 const SERVER = JSON.parse(fs.readFileSync(path.join(OUT, "_server/server.json"), "utf8"));
 const db = await freshPglite();
 useAdapter(db);
@@ -503,8 +509,10 @@ test("existing Refresh Now authorization clears current team pages and photos wi
      rebuilds the index (refreshSearchIndex), and the rebuilt index must replace the cached
      one or Search keeps serving the stale copy. The expectation once named only the page
      and events tags, from before the refresh rebuilt the index; the code is right and the
-     expectation was stale (publish fixes, 28 Nov 2026). */
-  assert.deepEqual(cleared, ["search-index", "page", "events"]);
+     expectation was stale (publish fixes, 28 Nov 2026). The Resources data tag is cleared
+     in the same pass: a refresh that left the held Resources data cached would republish
+     the pages over stale resource content. */
+  assert.deepEqual(cleared, ["search-index", "page", "events", "resources-data"]);
   assert.match(await (await visit(`/about/our-team/${p.slug}/`)).text(), /After Refresh Fictional/);
   const policy = PAGE_CACHE["netlify-cdn-cache-control"];
   assert.ok(Number(policy.match(/s-maxage=(\d+)/)[1]) + Number(policy.match(/stale-while-revalidate=(\d+)/)[1]) <= 1800);

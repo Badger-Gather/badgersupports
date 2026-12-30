@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import { call, serviceConfig } from "../netlify/lib/connect.mjs";
+import { writeFileAtomicSync } from "./atomic-write.mjs";
 import { legalDocuments } from "../netlify/lib/legal.mjs";
 
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
@@ -41,6 +42,6 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
     touched = true;
     console.log(`${f}: ${b.doc} — fallback refreshed to Connect's version ${doc.version}.`);
   }
-  if (touched) { fs.writeFileSync(file, JSON.stringify(page, null, 2) + "\n"); changed++; }
+  if (touched) { writeFileAtomicSync(file, JSON.stringify(page, null, 2) + "\n"); changed++; }
 }
 console.log(`refresh-legal: ${changed} page file(s) updated${standing ? `, ${standing} stored ${standing === 1 ? "copy" : "copies"} left standing` : ""}.`);

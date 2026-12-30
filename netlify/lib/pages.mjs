@@ -121,10 +121,19 @@ async function googleFormsNow(draw = null) {
 
 /* The cache tags a form's switch touches: its state answer (router.mjs) and every page that shows it. When the
    pages cannot be listed, every page. */
+/* A page links to a form when any words it carries name the form's address: the render
+   rewrites such a link to the Google address once the form is switched (src/render/context.mjs),
+   on any page — not only a page that shows the form itself. */
+export function linksToFormPage(page, key) {
+  const at = new RegExp(`^/forms/${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[/?#]|$)`);
+  const walk = (v) => typeof v === "string" ? at.test(v) : Array.isArray(v) ? v.some(walk) : v && typeof v === "object" ? Object.values(v).some(walk) : false;
+  return walk(page);
+}
+
 export async function formTags(key) {
   try {
     const site = await siteNow();
-    return [`form:${key}`, ...(site ? site.pages.filter((p) => formsOn(p).includes(key)).map((p) => `page:${p.id}`) : [])];
+    return [`form:${key}`, ...(site ? site.pages.filter((p) => formsOn(p).includes(key) || linksToFormPage(p, key)).map((p) => `page:${p.id}`) : [])];
   } catch {
     return [`form:${key}`, "page"];
   }
@@ -282,7 +291,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     if (doc) {
       if (!hiddenPaths.size) return new Response(req.method === "HEAD" ? null : JSON.stringify(doc) + "\n", {
         status: 200,
-        headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=300", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
+        headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
       });
       const kept = (doc.pages || []).filter((e) => !hiddenPaths.has(dropSlash(String(e.path || "").split("?")[0])));
       return new Response(req.method === "HEAD" ? null : JSON.stringify({ ...doc, pages: kept }), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
@@ -322,7 +331,16 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     const away = page && !topicOff && forms ? Object.entries(forms).find(([k, f]) => f.googleForm && trimSlash(pathname) === `/forms/${k}`) : null;
     if (away) return new Response(null, { status: 302, headers: { location: away[1].googleForm, ...base, ...PAGE_CACHE, "netlify-cache-tag": `form:${away[0]},page:${page.id}` } });
     const shownForms = forms && offPrograms.size ? Object.fromEntries(Object.entries(forms).map(([k, f]) => [k, withoutProgramOptions(f, offPrograms)])) : forms;
-    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    /* A page drawn from a kept copy with its own expiry (the roster fallback
+       carries one) must not be cached past it: the shared lifetime is capped
+       at the time the copy has left, and a copy already at its bound is not
+       cached at all. */
+    const sharedExpiry = Math.min(...Object.values(shared || {}).map((r) => (Number.isFinite(r?.expiresAt) ? r.expiresAt : Infinity)));
+    const expiryLeftSec = Number.isFinite(sharedExpiry) ? Math.floor((sharedExpiry - now) / 1000) : null;
+    const cappedCache = expiryLeftSec == null ? null
+      : expiryLeftSec <= 0 ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" }
+      : { ...PAGE_CACHE, "netlify-cdn-cache-control": `public, durable, s-maxage=${Math.min(1200, expiryLeftSec)}, stale-while-revalidate=${Math.min(300, expiryLeftSec)}` };
+    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : cappedCache ?? (snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE)), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {

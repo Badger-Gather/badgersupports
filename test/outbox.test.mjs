@@ -9,7 +9,7 @@ import { handle } from "../netlify/lib/router.mjs";
 import { useConnect } from "../netlify/lib/connect.mjs";
 import { serverContent, useContent } from "../netlify/lib/content.mjs";
 import { useAdapter, many, q, one } from "../netlify/lib/db.mjs";
-import { deliverOnce, deliverDue, deliveriesSettled, runOutbox, deliveryCounts, MAX_WAIT_MINUTES, MAX_ATTEMPTS, spoilOutboxNote } from "../netlify/lib/deliver.mjs";
+import { deliverOnce, deliverDue, deliveriesSettled, runOutbox, deliveryCounts, MAX_WAIT_MINUTES, MAX_ATTEMPTS, spoilOutboxNote, OUTBOX_NOTE_MAX_AGE_MS } from "../netlify/lib/deliver.mjs";
 import { useBackup, workbookPlan, COLOURS } from "../netlify/lib/backup.mjs";
 import { noteSet, noteGet } from "../netlify/lib/published.mjs";
 
@@ -369,13 +369,129 @@ test("a submission landing while the next-due note is computed is not overwritte
 
 /* Q-1474 (T14-M14, lifetime): a "nothing due" note used to hold forever, so if one ever landed over
    work (or the world changed under it) every later scheduled run reported no work. An empty note
-   now carries when it was written and is trusted for at most an hour. */
+   now carries when it was written and is trusted for at most twenty-four hours (Q-2961). */
+test("the nothing-due note trust window is twenty-four hours", () => {
+  assert.equal(OUTBOX_NOTE_MAX_AGE_MS, 24 * 60 * 60_000);
+});
+
 test("a nothing-due note older than its lifetime no longer keeps the scheduled run asleep", async () => {
   const connect = fakeConnect();
   await waiting(1, { connect });
-  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString() });
+  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 25 * 60 * 60_000).toISOString() });
   const out = await runOutbox();
   assert.equal(out.woke, true, "the stale empty note is not trusted: the run checks the database");
   assert.equal(out.ingest.sent, 1, "and the waiting row is sent");
   assert.deepEqual(await runOutbox(), { woke: false }, "the fresh note the run leaves behind is trusted again");
+});
+
+test("a nothing-due note two hours old is still trusted and the run stays asleep", async () => {
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await noteSet("outbox-next", { at: null, kinds: ["connect.ingest"], writtenAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString() });
+  assert.deepEqual(await runOutbox(), { woke: false }, "inside the trust window the run does not wake the database");
+});
+
+test("P19-15: the receipt loop stops starting rows at the delivery budget", async () => {
+  const mailed = new Map();
+  const realNow = Date.now;
+  let t = realNow();
+  const connect = {
+    cfg: {
+      url: "https://connect.example.test", keyId: "outbox-test-key", secret: "o".repeat(40), ssoSecret: "s".repeat(40),
+      fetch: async (url, init) => {
+        const body = JSON.parse(init.body);
+        if (body.action === "publicReceipt") { t += 41_000; mailed.set(body.dedupeKey, body); return { json: async () => ({ ok: true, messageId: "m-x" }) }; }
+        if (body.action === "publicFormIngest") return { json: async () => ({ ok: true, ref: body.ref, stored: "new" }) };
+        if (body.action === "publicNotify") return { json: async () => ({ ok: true, messageId: "n-x" }) };
+        return { json: async () => ({ ok: false }) };
+      },
+    },
+  };
+  const shipped = serverContent().forms["workshop-request"];
+  await waiting(3, { connect, forms: { "workshop-request": { ...shipped, workflow: { ...shipped.workflow, receipt: "on" } } } });
+  process.env.RECEIPT_SENDER = "directors@badgersupports.org";
+  Date.now = () => t;
+  try { await deliverOnce({ force: true }); } finally { Date.now = realNow; }
+  assert.equal(mailed.size, 1, "only the receipt started inside the budget was sent");
+  const states = (await rows("mail.receipt")).map((r) => r.state).sort();
+  assert.deepEqual(states, ["pending", "pending", "sent"], "the rows the budget cut off stay pending for the next run, not failed or lost");
+});
+
+/* Q-3027 (PF-4): the receipt loop's budget-deadline break returned without releasing
+   the claims of the rows it never started, unlike the ingest loop's identical break,
+   so unstarted receipts stayed claimed for up to CLAIM_SECONDS (120). The loop now
+   releases this run's claims on the way out, as ingest does. */
+test("Q-3027: the receipt loop releases the claims of rows the budget cut off", async () => {
+  const realNow = Date.now;
+  let t = realNow();
+  const connect = {
+    cfg: {
+      url: "https://connect.example.test", keyId: "outbox-test-key", secret: "o".repeat(40), ssoSecret: "s".repeat(40),
+      fetch: async (url, init) => {
+        const body = JSON.parse(init.body);
+        if (body.action === "publicReceipt") { t += 41_000; return { json: async () => ({ ok: true, messageId: "m-x" }) }; }
+        if (body.action === "publicFormIngest") return { json: async () => ({ ok: true, ref: body.ref, stored: "new" }) };
+        if (body.action === "publicNotify") return { json: async () => ({ ok: true, messageId: "n-x" }) };
+        return { json: async () => ({ ok: false }) };
+      },
+    },
+  };
+  const shipped = serverContent().forms["workshop-request"];
+  await waiting(3, { connect, forms: { "workshop-request": { ...shipped, workflow: { ...shipped.workflow, receipt: "on" } } } });
+  process.env.RECEIPT_SENDER = "directors@badgersupports.org";
+  Date.now = () => t;
+  try { await deliverOnce({ force: true }); } finally { Date.now = realNow; }
+  const claims = await many("SELECT state, claim_until, claim_token FROM outbox WHERE kind = 'mail.receipt' ORDER BY id");
+  const unstarted = claims.filter((r) => r.state === "pending");
+  assert.equal(unstarted.length, 2, "the two receipts the budget cut off stay pending");
+  assert.ok(unstarted.every((r) => r.claim_until === null && r.claim_token === null), "their claims are released at once, not left to run out over 120 seconds");
+});
+
+/* Q-3014 (PF-1): a failed outbox-note read was treated as "no note" and the note was
+   overwritten unconditionally, so a spoil (at: 0) landing during the query could be
+   erased and the scheduled run stayed asleep behind the stale note. With the read
+   failing, noteNextDue must write nothing at all, and the spoil must survive. */
+test("Q-3014: a failed outbox-note read writes nothing and the spoil survives", async () => {
+  const { useStore, memoryStore } = await import("../netlify/lib/published.mjs");
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await spoilOutboxNote();
+  const inner = memoryStore();
+  await inner.set("notes/outbox-next", { at: 0, kinds: null });
+  const writes = [];
+  useStore({
+    ...inner,
+    getEntry: async () => { throw new Error("note store read failed"); },
+    set: async (k, v) => { writes.push(k); await inner.set(k, v); },
+    setEntry: async (k, v, c) => { writes.push(k); return inner.setEntry(k, v, c); },
+  });
+  try {
+    await deliverOnce();
+    assert.equal((await rows("connect.ingest"))[0].state, "sent", "the delivery itself still runs");
+    assert.deepEqual(writes.filter((k) => k === "notes/outbox-next"), [], "no note write was attempted from a blind read");
+    const note = await inner.get("notes/outbox-next");
+    assert.deepEqual(note, { at: 0, kinds: null }, "the spoil survives a failed note read");
+  } finally { useStore(memoryStore()); }
+});
+
+test("P19-16: the next-due note is written conditionally on the copy read", async () => {
+  const { useStore, memoryStore } = await import("../netlify/lib/published.mjs");
+  const connect = fakeConnect();
+  await waiting(1, { connect });
+  await deliverOnce();
+  const inner = memoryStore();
+  let spoiled = false;
+  useStore({
+    ...inner,
+    setEntry: async (k, v, c) => {
+      if (!spoiled && k === "notes/outbox-next") { spoiled = true; await inner.set(k, { at: 0, kinds: null }); }
+      return inner.setEntry(k, v, c);
+    },
+  });
+  try {
+    await deliverOnce();
+    assert.equal(spoiled, true, "the race the conditional write guards against was staged");
+    const note = await noteGet("outbox-next");
+    assert.ok(note && note.at !== 0 && Array.isArray(note.kinds), "the spoiled note was not overwritten by the stale computation; the recomputation landed instead");
+  } finally { useStore(memoryStore()); }
 });

@@ -25,7 +25,11 @@
    script, always sees the words standing still. */
 @media (prefers-reduced-motion: no-preference) {
   .words-anim .word-cloud > * { opacity: 0; }
-  .words-anim.words-in .word-cloud > * { animation: word-rise .55s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  /* The fill is backwards, not both: a forwards fill would keep the final keyframe's
+     translate: 0 0 in force forever and override the pill hover/selected lift. With
+     backwards the entrance still covers the stagger delay, and the resting opacity
+     comes from the rule below once the animation ends. */
+  .words-anim.words-in .word-cloud > * { animation: word-rise .55s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); opacity: 1; }
 }
 @keyframes word-rise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
 
@@ -51,7 +55,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .words-panel.words-swap { animation: word-card-in .25s var(--ease-out) both; }
   .words-panel.words-swap .words-quote { animation: word-quote-in .25s var(--ease-out) both; }
-  .words-panel.words-swap .words-panel-topic { animation: word-tag-pop .25s var(--ease-out) both; }
+  /* the tag trails the swap by the kit's badge-trail token (Q-1259): the card and
+     its quote start together, the tag settles a beat after them */
+  .words-panel.words-swap .words-panel-topic { animation: word-tag-pop .25s var(--ease-out) var(--motion-badge-trail) both; }
 }
 @keyframes word-card-in { from { scale: .985; } to { scale: 1; } }
 @keyframes word-quote-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }

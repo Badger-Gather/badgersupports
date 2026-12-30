@@ -35,8 +35,8 @@ export default {
     const body = Array.isArray(b.body) ? b.body : [b.body];
     if (b.variant === "era" && b.title) return era(b, body, ctx);
     if (b.variant === "panel" && b.title) return panel(b, body, ctx);
-    const { paras, rest } = inlineLinks(body, b.links, ctx);
-    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${factsList(b)}${linksRow(b, ctx, rest)}</div></div></section>`;
+    const { paras, rest } = inlineLinks(body, b.links, ctx, b.pillLinks);
+    return html`<section${attrs({ class: (b.title && b.heading !== "h1" ? "text-block band has-side" : "text-block band") + (b.boxed ? " is-boxed" : ""), id: b.anchor || b.id || null, "aria-labelledby": b.title ? `${b.id}-h` : null, "data-block": b.id })}><div class="wrap">${b.title ? (b.heading === "h1" ? html`<h1 id="${b.id}-h">${b.title}</h1>` : html`<h2 id="${b.id}-h">${b.title}</h2>`) : ""}<div class="text-body">${paras}${factsList(b)}${linksRow(b, ctx, rest)}</div></div></section>`;
   },
 };
 
@@ -53,29 +53,36 @@ function linksRow(b, ctx, links = b.links) {
    that sentence, as an underlined text link, as the legal documents draw theirs; only a
    link the words do not name stands under them as a pill. Each named link is spliced into
    the first paragraph that names it, once. */
-function inlineLinks(body, links, ctx) {
+function inlineParts(body, links, ctx, pillLinks = false) {
   const used = new Set();
   const paras = body.map((p) => {
-    if (typeof p !== "string") return html`<p>${p}</p>`;
+    if (typeof p !== "string") return [p];
     const hits = (links || []).filter((l) => l.label && p.includes(l.label) && !used.has(l));
-    if (!hits.length) return html`<p>${p}</p>`;
+    if (!hits.length) return [p];
     let parts = [p];
     for (const l of hits) {
       let inserted = false;
       parts = parts.flatMap((part) => {
-        if (typeof part !== "string") return [part];
+        /* Each link is spliced in once: once it stands in the paragraph, the
+           remaining parts pass through unchanged for that link. */
+        if (inserted || typeof part !== "string") return [part];
         const i = part.indexOf(l.label);
         if (i < 0) return [part];
         inserted = true;
-        return [part.slice(0, i), link(ctx, l.href, l.label), part.slice(i + l.label.length)];
+        return [part.slice(0, i), pillLinks ? go(ctx, l.href, l.label, l.icon || "arrow") : link(ctx, l.href, l.label), part.slice(i + l.label.length)];
       });
       /* A link counts as used only when it was actually spliced in: an earlier splice can
          take the words this one's label stood in, and then it still stands as a pill. */
       if (inserted) used.add(l);
     }
-    return html`<p>${parts}</p>`;
+    return parts;
   });
   return { paras, rest: (links || []).filter((l) => !used.has(l)) };
+}
+
+function inlineLinks(body, links, ctx, pillLinks = false) {
+  const { paras, rest } = inlineParts(body, links, ctx, pillLinks);
+  return { paras: paras.map((parts) => html`<p>${parts}</p>`), rest };
 }
 
 /* Labelled facts under a block's words, in the shape a person's profile draws theirs
@@ -100,21 +107,24 @@ function era(b, body, ctx) {
   const lead = sm ? sm[1] : null;
   const rest = sm ? [sm[2], ...others] : body;
   const fold = lead && words(rest) > FOLD_AFTER;
+  /* The era's words take their named links inline, like every other variant;
+     only a link the words do not name stands as a pill below. */
+  const linked = inlineParts(lead ? [lead, ...rest] : body, b.links, ctx);
   const shown = lead
-    ? html`<p class="era-lead">${lead}</p>${fold
-      ? html`<details class="era-more"><summary><span aria-hidden="true">${ctx.t("history.more")}</span><span class="sr-only">${ctx.t("history.moreAbout", { title: b.title })}</span>${icon("plus")}</summary><div class="era-more-body">${rest.map((p) => html`<p>${p}</p>`)}</div></details>`
-      : rest.map((p) => html`<p>${p}</p>`)}`
-    : body.map((p) => html`<p>${p}</p>`);
-  return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
+    ? html`<p class="era-lead">${linked.paras[0]}</p>${fold
+      ? html`<details class="era-more"><summary><span aria-hidden="true">${ctx.t("history.more")}</span><span class="sr-only">${ctx.t("history.moreAbout", { title: b.title })}</span>${icon("plus")}</summary><div class="era-more-body">${linked.paras.slice(1).map((parts) => html`<p>${parts}</p>`)}</div></details>`
+      : linked.paras.slice(1).map((parts) => html`<p>${parts}</p>`)}`
+    : linked.paras.map((parts) => html`<p>${parts}</p>`);
+  return html`<section${attrs({ class: photo ? "text-block band is-era has-photo" : "text-block band is-era", id: b.anchor || b.id || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap">
   <h2 id="${b.id}-h" class="era-head">${m ? html`<span class="era-when">${m[1]}</span> <span class="era-title">${m[2]}</span>` : html`<span class="era-title">${b.title}</span>`}</h2>
-  <div class="era-card">${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 760px) calc(100vw - 4rem), 34rem" })}</div>` : ""}<div class="text-body">${shown}${factsList(b)}${b.links?.length ? html`<ul class="more-links">${b.links.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div>
+  <div class="era-card">${photo ? html`<div class="photo">${picture(ctx, photo, { sizes: "(max-width: 760px) calc(100vw - 4rem), 34rem" })}</div>` : ""}<div class="text-body">${shown}${factsList(b)}${linked.rest.length ? html`<ul class="more-links">${linked.rest.map((l) => html`<li>${go(ctx, l.href, l.label, l.icon || "arrow")}</li>`)}</ul>` : ""}</div></div>
 </div></section>`;
 }
 
 function panel(b, body, ctx) {
   const icons = Array.isArray(b.icons) ? b.icons : [];
   const { paras, rest } = inlineLinks(body, b.links, ctx);
-  return html`<section${attrs({ class: "text-block band is-panel", id: b.anchor || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap"><div class="note-panel">
+  return html`<section${attrs({ class: "text-block band is-panel", id: b.anchor || b.id || null, "aria-labelledby": `${b.id}-h`, "data-block": b.id })}><div class="wrap"><div class="note-panel">
   <h2 id="${b.id}-h">${b.title}</h2>
   <div class="note-parts">${paras.map((p, i) => html`<div class="note-part">${icons[i] ? html`<span class="note-ic">${icon(icons[i])}</span>` : ""}${p}</div>`)}</div>
   ${factsList(b)}

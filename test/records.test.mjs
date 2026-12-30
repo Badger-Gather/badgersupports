@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { applyRecords, writeBackProblems, staleRecords, RECORDS_SCHEMA } from "../src/shared/records.mjs";
 import { cleanHubEvent } from "../src/shared/structure.mjs";
-import { writeBack, readTree, recordsStandingProblems, stringifyLike } from "../ops/write-back.mjs";
+import { writeBack, readTree, recordsStandingProblems, stringifyLike, preserveStandingBundle } from "../ops/write-back.mjs";
 import { freshServer, ORIGIN } from "./helpers.mjs";
 import { useContent } from "../netlify/lib/content.mjs";
 import { q } from "../netlify/lib/db.mjs";
@@ -288,4 +288,33 @@ test("Q-1414: a room value a save would refuse is a write-back problem, so no re
   assert.match(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { steps: { "s-1": { text: "x".repeat(601) } } } } }, CTX).join("\n"), /room "room-a": the saved words do not pass the check a save would run \(room\.text\)/, "step words past their limit are refused");
   assert.match(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { steps: { "s-1": { photo: "m-nope" } } } } }, CTX).join("\n"), /room "room-a": the saved words do not pass the check a save would run \(room\.photo\)/, "a step photo outside the library is refused");
   assert.deepEqual(writeBackProblems(files, { schema: RECORDS_SCHEMA, rooms: { "room-a": { name: "Fine", steps: { "s-1": { text: "Fine.", photo: null } } } } }, CTX), [], "values within the checks still write");
+});
+
+/* ---- P19-11 (Q-2666): a different pending bundle standing is preserved ---- */
+test("an unproved write-back never overwrites a different bundle already standing", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "records-standing-"));
+  const bundlePath = path.join(dir, "external.json");
+  const standingPath = path.join(dir, "records.json");
+  fs.writeFileSync(bundlePath, '{"bundle":"current"}\n');
+  fs.writeFileSync(standingPath, '{"bundle":"other"}\n');
+  assert.equal(preserveStandingBundle(bundlePath, standingPath, '{"bundle":"current"}\n'), "different-preserved");
+  assert.equal(fs.readFileSync(standingPath, "utf8"), '{"bundle":"other"}\n', "the different standing bundle is unchanged");
+  fs.writeFileSync(standingPath, '{"bundle":"current"}\n');
+  assert.equal(preserveStandingBundle(bundlePath, standingPath, '{"bundle":"current"}\n'), "copied", "an identical standing bundle is no obstacle");
+  fs.rmSync(standingPath);
+  assert.equal(preserveStandingBundle(bundlePath, standingPath, '{"bundle":"current"}\n'), "copied");
+  assert.equal(fs.readFileSync(standingPath, "utf8"), '{"bundle":"current"}\n', "with nothing standing, the bundle is left where the build looks");
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("Q-3280: a bundle copy that fails is not reported as copied", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "records-copy-fail-"));
+  const bundlePath = path.join(dir, "external.json");
+  fs.writeFileSync(bundlePath, '{"bundle":"current"}\n');
+  const standingPath = path.join(dir, "no-such-folder", "records.json");
+  const result = preserveStandingBundle(bundlePath, standingPath, '{"bundle":"current"}\n');
+  assert.notEqual(result, "copied", "a copy into a folder that does not exist cannot be reported as copied");
+  assert.equal(result, "copy-failed");
+  assert.ok(!fs.existsSync(standingPath), "nothing stands at the standing path");
+  fs.rmSync(dir, { recursive: true, force: true });
 });

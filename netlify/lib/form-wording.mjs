@@ -11,7 +11,6 @@
  */
 import { call, serviceConfigNow, canonicalJson, sha256Hex } from "./connect.mjs";
 import { wordingSlots, withWording } from "../../src/shared/forms.mjs";
-import { one } from "./db.mjs";
 import { serverContent } from "./content.mjs";
 import { HttpError } from "./http.mjs";
 
@@ -98,13 +97,11 @@ const WORD_MAX = 4000;    /* one slot's bound: SLOT_MAX in src/shared/forms.mjs,
 
 const wordsBad = () => new HttpError(400, "settings.words");
 
-/* The current definition before any wording is laid on: the shipped file, or the newer version
-   published from Connect — the resolution currentForm (intake.mjs) makes before wordedForm. */
+/* The current definition before any wording is laid on: the shipped file, as currentForm
+   (intake.mjs) resolves it. The form_versions archive is read-only history and never
+   decides the base a save is built on. */
 async function baseForm(key) {
-  const shipped = serverContent().forms[key] || null;
-  const published = await one("SELECT definition FROM form_versions WHERE form_key = $1 ORDER BY version DESC LIMIT 1", [key]);
-  let def = shipped;
-  if (published && (!shipped || published.definition.version > shipped.version)) def = published.definition;
+  const def = serverContent().forms[key] || null;
   if (!def) throw new HttpError(404, "form.unknown");
   return def;
 }

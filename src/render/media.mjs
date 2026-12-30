@@ -91,7 +91,7 @@ export function photoProblems(ref, { media = null, production = false } = {}) {
   return out;
 }
 
-/* Every photo slot in a record: keys photo and media hold one, photos holds a list. */
+/* Every photo slot in a record: keys photo, media and arrivePhoto (a room's arrival photo) hold one, photos holds a list. */
 export function photoSlots(obj, at = "") {
   const out = [];
   const walk = (v, where) => {
@@ -99,7 +99,7 @@ export function photoSlots(obj, at = "") {
     if (!v || typeof v !== "object") return;
     for (const [k, x] of Object.entries(v)) {
       const here = where ? `${where}.${k}` : k;
-      if ((k === "photo" || k === "media") && x != null && (typeof x === "string" || typeof x.link === "string")) out.push({ ref: x, at: here });
+      if ((k === "photo" || k === "media" || k === "arrivePhoto") && x != null && (typeof x === "string" || typeof x.link === "string")) out.push({ ref: x, at: here });
       else if (k === "photos" && Array.isArray(x)) x.forEach((p, i) => out.push({ ref: p, at: `${here}[${i}]` }));
       else walk(x, here);
     }

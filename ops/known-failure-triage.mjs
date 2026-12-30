@@ -94,7 +94,11 @@ function main() {
   let verdictLines = 0;
   for (const line of lines) {
     const t = line.trim();
-    if (!/^(gating lane|full gate):/.test(t)) continue;
+    /* Only a completed verdict counts: the runner's finished line carries its
+     * tally ("N of M files passed; P tests passed, F failed"). A line with the
+     * prefix but no tally is a partial or unfinished verdict — it counts
+     * toward nothing and its files are not classified from it. */
+    if (!/^(gating lane|full gate): \d+ of \d+ files passed; \d+ tests passed, \d+ failed\b/.test(t)) continue;
     verdictLines++;
     const m = /— FAILED: (.+)$/.exec(t);
     if (m) for (const f of m[1].split(/,\s*/)) if (f.trim()) failedFiles.add(f.trim());

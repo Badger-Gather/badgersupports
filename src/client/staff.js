@@ -58,7 +58,12 @@ async function call(url, { method = "GET", body } = {}) {
     headers: { accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  return { status: res.status, body: await res.json().catch(() => ({})) };
+  const parsed = await res.json().catch(() => null);
+  /* An unparseable body on a success status is not an empty success (Q-3355): callers key on
+     status alone, so it is reported on the failure path (status 0, like offline) instead. An
+     unparseable body on an error status keeps its status; the status already signals failure. */
+  if (parsed === null) return res.ok ? { status: 0, body: { error: "unreadable" } } : { status: res.status, body: {} };
+  return { status: res.status, body: parsed };
 }
 
 const noteBox = (words, ...more) => el("div", { className: "staff-note" }, el("p", { textContent: words }), ...more);
@@ -236,6 +241,10 @@ function formSettingsControl(f, connect, saved) {
        to Connect's wording store, which is the one place a form's words live. */
     const switched = date || k === "googleFormUrl";
     if (!switched && !connect) continue;
+    /* An introduction carrying structured blocks is not offered as a text
+       field: its flattened text cannot be mapped back onto its parts, so any
+       change the field appeared to accept would be refused at the save. */
+    if (k === "introduction" && f.introEditable === false) continue;
     const value = switched ? f.settings[k] : f.settings[k] ?? f.defaults[k];
     const input = el(date || k === "title" || k === "googleFormUrl" ? "input" : "textarea", { ...(date ? { type: "datetime-local" } : k === "title" ? { type: "text", maxLength: 200 } : k === "googleFormUrl" ? { type: "text", maxLength: 2000 } : { rows: 4, maxLength: 8000 }), value: value || "" });
     input.id = `settings-${f.key}-${k}`; inputs[k] = input; initial[k] = input.value;
@@ -290,7 +299,7 @@ function formSettingsControl(f, connect, saved) {
       error.hidden = false;
       const code = r.body.error || "";
       const fieldKey = (FIELD_FOR[code] || []).find(k => inputs[k]);
-      error.textContent = t(code === "settings.conflict" ? "staff.formSettings.conflict" : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
+      error.textContent = t(code === "settings.conflict" ? (r.body.wordsSaved ? "staff.formSettings.conflictWordsSaved" : "staff.formSettings.conflict") : FIELD_FOR[code] ? `staff.formSettings.error.${code.split(".")[1]}` : code.startsWith("settings.") ? "staff.formSettings.invalid" : r.status === 403 ? "staff.forbidden" : "staff.loadError");
       reloadBox.hidden = code !== "settings.conflict";
       if (code === "settings.conflict") {
         const rb = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.formSettings.reload") });
@@ -302,7 +311,7 @@ function formSettingsControl(f, connect, saved) {
       return;
     }
     saved(r.body.forms.find(x => x.key === f.key));
-    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : ""));
+    say(t("staff.formSettings.saved") + (r.body.purgeError ? " " + t("staff.switch.slow") : "") + (r.body.drawError ? " " + t("staff.formSettings.drawStale") : ""));
   });
   box.append(form); return box;
 }
@@ -345,7 +354,9 @@ function receiptsTable(r) {
 const DETAIL_STATUS = { new: "new", seen: "seen", done: "done", archived: "archived", sent: "sent", pending: "pending", subscribed: "subscribed", not_joined: "notJoined" };
 let detailBox = null;
 function openDeliveryDetail(f) {
-  if (!detailBox) {
+  /* A dialog the pagehide cleanup removed is recreated (Q-2557): a detached
+     node is never re-appended by showModal on the stale reference. */
+  if (!detailBox || !detailBox.box.isConnected) {
     const body = el("div", { className: "staff-detail" });
     /* The pop-up's actions share one row at its foot: Send Waiting Answers Now stands beside
        Close from the start, hidden until the fetched detail says a stopped delivery can be
@@ -394,7 +405,8 @@ async function loadDeliveryDetail(f, body) {
 
 /* The pop-up's insides: the form's name, then one block per stopped answer. Each block is
    the answer's reference over a facts list — short labelled rows in the site's label-and-value
-   pattern: when it arrived, where it stands here, where it stands in Connect, its files and
+   pattern: when it arrived, the cycle link it arrived by (recommendation letters), where it
+   stands here, where it stands in Connect, its files and
    Connect's mail where there are any, and why it stopped where a reason is recorded (this
    site's reason in plain words; Connect's recorded reason word for word). A row with no fact
    behind it is not shown. At the foot, what would fix it, one line per fix. The view also
@@ -424,6 +436,8 @@ function deliveryDetailView(d, f) {
     const rows = [];
     const fact = (label, ...value) => rows.push(el("dt", { textContent: label }), el("dd", {}, ...value));
     fact(t("staff.delivery.detail.received"), when(a.receivedAt));
+    if (a.cycle) fact(t("staff.delivery.detail.label.cycle"),
+      a.cycle.state === "cycle" ? a.cycle.id : t(`staff.delivery.detail.cycle.${a.cycle.state}`));
     if (here.length) fact(t("staff.delivery.detail.label.here"), ...stack(here));
     const c = d.connect?.[a.ref];
     if (d.connect) {
@@ -574,7 +588,7 @@ function formsSection(me, onData) {
     guide.hidden = !r.forms.some(f => f.settings && (f.canEdit || f.canSwitch));
     if (!r.forms.length) list.replaceChildren(el("li", { textContent: t("staff.forms.empty") }));
     off.hidden = r.connect;
-    retry.hidden = !r.connect || !r.forms.some((f) => f.delivery.pending || f.delivery.failed || f.delivery.stuck);
+    retry.hidden = !r.connect || !r.forms.some((f) => f.delivery?.pending || f.delivery?.failed || f.delivery?.stuck);
     /* The overview hears what the forms are carrying: answers waiting, failed or stuck, or no Connect at all. */
     onData?.({ connect: !!r.connect, pending: r.forms.reduce((n, f) => n + (f.delivery?.pending || 0), 0), failed: r.forms.reduce((n, f) => n + (f.delivery?.failed || 0), 0), stuck: r.forms.reduce((n, f) => n + (f.delivery?.stuck || 0), 0),
       heldMail: r.forms.reduce((n, f) => n + (f.delivery?.heldMail || 0), 0), senderVerified: !!r.deliveryState?.senderVerified,
@@ -669,7 +683,7 @@ function programSwitchControl(p, chip, onChange) {
     }
     draw();
     onChange?.();
-    const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : ""].filter(Boolean).join(" ");
+    const words = [t(p.requesting ? "staff.programs.turnedOn" : "staff.programs.turnedOff", { name: p.name }), r.body.purgeError ? t("staff.switch.slow") : "", r.body.searchIndexError ? t("staff.edit.staleSearch") : ""].filter(Boolean).join(" ");
     box.append(el("p", { textContent: words }));
     shown().focus();
     say(words);
@@ -763,9 +777,15 @@ function readAgainSection() {
 
 /* ---------- words ---------- */
 
-/* When the pages were last drawn with new words, or why the last update did not reach them. */
-const updateLine = (me) => (me.publishError ? t("staff.edit.updateFailed")
+/* When the pages were last drawn with new words, or why the last update did not reach them.
+   Any of the reply's failure fields means the update did not fully reach the site. */
+const updateLine = (me) => (me.publishError || me.purgeError || me.searchIndexError || me.sharedError || me.noteError ? t("staff.edit.updateFailed")
   : t("staff.edit.timing", { when: me.published ? when(me.published.at) : t("staff.edit.neverUpdated") }));
+
+/* A save's spoken result: the done line, plus the partial failure the reply
+   names — a save is never reported complete while a step it needed failed. */
+const publishNote = (body, done) => (body.publishError ? t("staff.edit.updateFailed")
+  : [done, body.purgeError ? t("staff.edit.stalePages") : "", body.searchIndexError ? t("staff.edit.staleSearch") : ""].filter(Boolean).join(" "));
 
 function editSection(me) {
   const line = el("p", { textContent: me.waiting ? t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting }) : t("staff.edit.none") });
@@ -784,11 +804,10 @@ function editSection(me) {
     done();
     if (!refresh.isConnected) return;
     if (r.status !== 200) {
-      /* A refused refresh says why, from the answer (WF89-86): another editor's refresh a
-         moment ago already covers everything saved before it, so it is named with its time;
-         the per-person cap names itself; the plain line stands for the rest. */
+      /* A refused refresh says why, from the answer: the per-person cap names itself; a site
+         refusal carries no timestamp (Q-3332), so the plain retry line stands for it. */
       const soon = r.status === 429
-        ? (r.body.lastRefreshedAt ? t("staff.edit.refreshDone", { when: when(r.body.lastRefreshedAt) }) : r.body.scope === "person" ? t("staff.edit.refreshPerson") : t("staff.edit.refreshSoon"))
+        ? (r.body.scope === "person" ? t("staff.edit.refreshPerson") : t("staff.edit.refreshSoon"))
         : null;
       const [box, words] = soon ? [noteBox(soon), soon] : refused(r);
       problem.replaceChildren(box);
@@ -798,7 +817,14 @@ function editSection(me) {
     }
     problem.hidden = true;
     update.textContent = updateLine(r.body);
-    say(r.body.publishError || r.body.purgeError ? t("staff.edit.updateFailed") : t("staff.edit.refreshed"));
+    /* The waiting count is refreshed with the update line: the reply carries
+       the count as it now stands, and the overview reads the same me.waiting
+       when it next draws. On failure both stand as they were. */
+    me.waiting = r.body.waiting;
+    line.textContent = me.waiting ? t(me.waiting === 1 ? "staff.edit.waiting.one" : "staff.edit.waiting.other", { n: me.waiting }) : t("staff.edit.none");
+    say(r.body.publishError || r.body.purgeError || r.body.noteError || r.body.sharedError ? t("staff.edit.updateFailed")
+      : r.body.searchIndexError ? t("staff.edit.refreshedSearch")
+      : t("staff.edit.refreshed"));
   });
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-edit-h", textContent: t("staff.edit.title") }),
@@ -937,7 +963,24 @@ function sectionsBox(me, changed) {
   const named = (x) => x.name || t(`staff.sections.kind.${x.type}`);
   const show = (words) => { problem.replaceChildren(noteBox(words)); problem.hidden = false; say(words); };
 
-  async function load(focus) {
+  /* The editor's unsaved sections work, captured before a conflict reload and laid back
+     over the fresh state (Q-3355): the reordering in `order` and the add-section form's
+     typed values, in field order. */
+  const captureDraft = () => ({
+    orderIds: order.map((x) => x.id),
+    addValues: [...addWrap.querySelectorAll("input, textarea, select")].map((f) => f.value),
+  });
+  const restoreDraft = (draft) => {
+    if (!draft) return;
+    const byId = new Map(order.map((x) => [x.id, x]));
+    const kept = draft.orderIds.filter((id) => byId.has(id)).map((id) => byId.get(id));
+    order = [...kept, ...order.filter((x) => !draft.orderIds.includes(x.id))];
+    draw();
+    const fields = [...addWrap.querySelectorAll("input, textarea, select")];
+    draft.addValues.forEach((v, i) => { if (fields[i]) fields[i].value = v; });
+    for (const f of fields) if (f.tagName === "SELECT") f.dispatchEvent(new Event("change"));
+  };
+  async function load(focus, draft = null) {
     const asked = page;
     const r = await call(`/api/staff/sections/${asked.id}`).catch(offline);
     if (!box.isConnected) return;
@@ -948,7 +991,7 @@ function sectionsBox(me, changed) {
     if (r.status !== 200) { const [b] = refused(r); list.replaceChildren(el("li", {}, b)); return; }
     now = r.body;
     order = [...now.sections];
-    draw(focus);
+    if (draft) restoreDraft(draft); else draw(focus);
   }
   async function send(button, change, done, focus) {
     if (isBusy(button)) return false;
@@ -957,7 +1000,7 @@ function sectionsBox(me, changed) {
     undo();
     if (!box.isConnected) return false;
     if (r.status !== 200) {
-      if (r.status === 409) { show(t("staff.pages.conflict")); await load(); return false; }
+      if (r.status === 409) { show(t("staff.pages.conflict")); await load(null, captureDraft()); return false; }
       if (r.status === 422 || r.status === 400 || r.status === 404) { show(t(`staff.sections.error.${SECTION_ERRORS[r.body.error] || "changed"}`)); return false; }
       const [b, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r);
       problem.replaceChildren(b); problem.hidden = false; say(words);
@@ -965,7 +1008,7 @@ function sectionsBox(me, changed) {
     }
     problem.hidden = true;
     confirm.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : done);
+    say(publishNote(r.body, done));
     published();
     changed();
     await load(focus);
@@ -1088,7 +1131,48 @@ function pagesSection(me, onData) {
     const r = await call("/api/staff/pages").catch(offline);
     if (!section.isConnected || r.status !== 200 || !now) return;
     now.version = r.body.version;
+    /* The refreshed record lands in place (Q-2557): the page objects the
+       cards already hold take the server's fields, and every other open
+       drawer is closed, so no drawer keeps stale fields to send under the
+       refreshed version. The drawer in use keeps its typing (Q-1408) and
+       reopens against the refreshed record. */
+    if (Array.isArray(r.body.pages) && Array.isArray(now.pages)) {
+      for (const fresh of r.body.pages) { const held = now.pages.find((x) => x.id === fresh.id); if (held && held !== fresh) Object.assign(held, fresh); }
+    }
+    for (const d of section.querySelectorAll(".staff-drawer")) {
+      if (!d.hidden && !(document.activeElement && d.contains(document.activeElement))) d.hidden = true;
+    }
   }
+  /* Open drawers and what they hold, captured before a post-save redraw and
+     restored after it: a save on one page must not discard another page's
+     open drawer and its unsaved words (the 409 path already keeps them, via
+     refreshVersion). A drawer is named by the card it stands on and the
+     action that opened it; its fields are carried by position, as the
+     rebuilt drawer offers the same fields in the same order. */
+  const drawerFields = (drawer) => [...drawer.querySelectorAll("input, textarea, select")];
+  const snapshotDrawers = (exceptButton) => {
+    const except = exceptButton?.closest?.(".staff-drawer");
+    const snaps = [];
+    body.querySelectorAll("ul.staff-forms > li").forEach((cardEl, ci) => {
+      const drawer = cardEl.querySelector(".staff-drawer");
+      if (!drawer || drawer.hidden || drawer === except || !drawer.dataset.opener) return;
+      snaps.push({ ci, opener: drawer.dataset.opener, values: drawerFields(drawer).map((f) => (f.type === "checkbox" ? f.checked : f.value)) });
+    });
+    return snaps;
+  };
+  const restoreDrawers = (snaps) => {
+    const cards = body.querySelectorAll("ul.staff-forms > li");
+    for (const snap of snaps) {
+      const cardEl = cards[snap.ci];
+      const opener = cardEl && [...cardEl.querySelectorAll("button")].find((b) => b.textContent === snap.opener);
+      if (!opener) continue;
+      opener.click();
+      const drawer = cardEl.querySelector(".staff-drawer");
+      if (!drawer || drawer.hidden) continue;
+      drawerFields(drawer).forEach((f, i) => { if (i < snap.values.length) { if (f.type === "checkbox") f.checked = snap.values[i]; else f.value = snap.values[i]; } });
+    }
+  };
+
   /* Send one change; on success the list is drawn again from the server. Returns whether it saved. */
   async function send(button, change, done) {
     if (isBusy(button)) return false;
@@ -1097,10 +1181,12 @@ function pagesSection(me, onData) {
     undo();
     if (!section.isConnected) return false;
     if (r.status !== 200) { failed(r); if (r.status === 409) await refreshVersion(); return false; }
+    const snaps = snapshotDrawers(button);
     problem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : done);
+    say(publishNote(r.body, done));
     published();
     await load();
+    restoreDrawers(snaps);
     return true;
   }
 
@@ -1116,7 +1202,10 @@ function pagesSection(me, onData) {
 
   function card(p) {
     const drawer = el("div", { className: "staff-drawer", hidden: true });
-    const open = (...kids) => { drawer.replaceChildren(...kids); drawer.hidden = false; drawer.querySelector("input, select, button")?.focus(); };
+    /* The action that opened the drawer is remembered on it, so a post-save
+       redraw can reopen the same drawer on the rebuilt card (snapshotDrawers). */
+    let lastOpener = "";
+    const open = (...kids) => { drawer.replaceChildren(...kids); drawer.hidden = false; drawer.dataset.opener = lastOpener; drawer.querySelector("input, select, button")?.focus(); };
     const cancel = () => el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.pages.cancel"), onclick: () => { drawer.hidden = true; } });
     const form = (fields, words, make, done) => {
       const go = el("button", { type: "submit", className: "btn", textContent: words });
@@ -1128,8 +1217,8 @@ function pagesSection(me, onData) {
     const groups = [["", t("staff.pages.menu.top")], ...now.menu.filter((x) => x.children).map((x) => [x.id, x.label])];
     const actions = [];
     const side = [];
-    const button = (words, onclick) => actions.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick }));
-    const sideButton = (words, onclick) => side.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick }));
+    const button = (words, onclick) => actions.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick: () => { lastOpener = words; onclick(); } }));
+    const sideButton = (words, onclick) => side.push(el("button", { type: "button", className: "btn btn--quiet", textContent: words, onclick: () => { lastOpener = words; onclick(); } }));
     if (p.state !== "retired") button(t("staff.pages.preview"), () => preview.show(p));
     if (p.state !== "retired" && p.sections && me.canEdit) button(t("staff.sections.open"), () => sections.show(p));
     if (!p.fixed && me.canEdit) sideButton(t("staff.pages.copy"), () => {
@@ -1163,11 +1252,11 @@ function pagesSection(me, onData) {
     });
     return el("li", { className: "staff-form" },
       el("h3", {}, p.title, el("span", { className: `staff-chip ${STATE_CHIP[p.state]}`, textContent: t(`staff.pages.state.${p.state}`) })),
-      el("p", { textContent: p.path }), actions.length && el("div", { className: "staff-actions" }, ...actions),
+      el("p", { textContent: p.path }), actions.length ? el("div", { className: "staff-actions" }, ...actions) : null,
       /* The page's own actions stand on the card itself (Q-1409): they were
          inserted into the sections box's bar only when Sections was opened,
          so a card never opened that way carried none of them in the DOM. */
-      side.length && el("div", { className: "staff-actions" }, ...side), drawer);
+      side.length ? el("div", { className: "staff-actions" }, ...side) : null, drawer);
   }
 
   /* The menu, reordered here and saved once. Up and Down move an entry within its level; an entry taken off is listed
@@ -1327,10 +1416,15 @@ function settingsSection(me) {
   async function saveSettings(again = true) {
     if (isBusy(settingsSave)) return;
     const settings = Object.fromEntries(SETTINGS.map(([k, input]) => [k, input.value]));
+    /* The fields stand disabled while the save is out: the answer refills
+       them from the server's state (fillSettings, below), and words typed
+       against a request already carrying the earlier values would be
+       discarded by that refill without a word. */
+    for (const [, input] of SETTINGS) input.disabled = true;
     const undo = busy(settingsSave, t("staff.pages.saving"));
+    const release = () => { undo(); for (const [, input] of SETTINGS) input.disabled = false; };
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings, expected: seen.version } }).catch(offline);
-    undo();
-    if (!section.isConnected) return;
+    if (!section.isConnected) { release(); return; }
     if (r.status === 409 && r.body.site && r.body.current) {
       const theirs = valuesOf(r.body.site);
       const known = sameValues(theirs, seen.values);
@@ -1338,20 +1432,22 @@ function settingsSection(me) {
       for (const [k] of SETTINGS) showSince(k, theirs[k] === started[k] ? null : theirs[k]);
       const differs = SETTINGS.some(([k]) => theirs[k] !== started[k]);
       if (known || !differs) {
-        if (again) return saveSettings(false);
+        if (again) { release(); return saveSettings(false); }
         show(noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed"), settingsProblem);
       } else show(noteBox(t("staff.settings.conflict")), t("staff.settings.conflict"), settingsProblem);
       await load();
       pagesChanged();
+      release();
       return;
     }
-    if (r.status !== 200) { failed(r, settingsProblem); return; }
+    if (r.status !== 200) { failed(r, settingsProblem); release(); return; }
     settingsProblem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.settings.done"));
+    say(publishNote(r.body, t("staff.settings.done")));
     published();
     pagesChanged();
     await load();
     fillSettings();
+    release();
   }
   settingsForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1412,7 +1508,9 @@ function settingsSection(me) {
       const f = row.mood;
       let id = row.dataset.id || moodSlug(f.label.value);
       const base = id; let n = 2;
-      while (used.has(id)) id = `${base}_${n++}`;
+      /* The collision suffix is reserved before it is appended (Q-2557):
+         the shared limit is 40 characters however many collisions precede. */
+      while (used.has(id)) { const suffix = `_${n++}`; id = `${base.slice(0, 40 - suffix.length)}${suffix}`; }
       used.add(id);
       return { id, emoji: f.emoji.value.trim(), label: f.label.value.trim(), color: f.color.value,
         messages: f.messages.value.split("\n").map((x) => x.trim()).filter(Boolean) };
@@ -1457,9 +1555,9 @@ function settingsSection(me) {
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: moodSeen ? moodSeen.version : seen.version } }).catch(offline);
     undo();
     if (!section.isConnected) return false;
-    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) await load(); return false; }
+    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); if (now) moodSeen = { version: now.version, values: JSON.stringify(now.moodCheckin?.moods || []) }; } return false; }
     moodProblem.hidden = true;
-    say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.mood.done"));
+    say(publishNote(r.body, t("staff.mood.done")));
     published();
     pagesChanged();
     await load();
@@ -1608,7 +1706,7 @@ function roomsSection() {
           : r.body.error === "room.photo" ? t("staff.rooms.error.photo") : t("staff.pages.error.failed"));
       }
       if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); return say2(words); }
-      say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.rooms.done"));
+      say(publishNote(r.body, t("staff.rooms.done")));
       published();
       pagesChanged();
       await load();
@@ -1854,14 +1952,34 @@ function eventsSection() {
       primary: primaryLabel.value.trim() || primaryHref.value.trim() ? { label: primaryLabel.value.trim(), href: primaryHref.value.trim(), ...(ev?.primary?.icon ? { icon: ev.primary.icon } : {}) } : null,
       links: moreLinks.read(), peopleTitle: peopleTitle.value.trim(), people: people.read(),
       highlights: hiTitle.value.trim() ? { title: hiTitle.value.trim(), body: lines(hiBody), items: hiItems.read(), photos: [his1.value, his2.value, ev?.highlights?.photos?.[2]].filter(Boolean) } : null,
-      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), topics: topics.read(), photos: [ps1.value, ps2.value, ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
+      programme: prTitle.value.trim() ? { program: program.value, title: prTitle.value.trim(), body: ev?.programme?.body || [], topics: topics.read(), photos: [ps1.value, ev?.programme?.photos?.[1], ev?.programme?.photos?.[2]].filter(Boolean), links: prLinks.read() } : null,
       gallery: gallerySelects.map((s) => s.value).filter(Boolean),
       place: place.value || null, directionsTitle: directionsTitle.value.trim() });
     let started = null, seenVersion = list.version, startedRecord = ev ? JSON.stringify(ev) : null;
     const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     started = read();
+    /* The newer record a same-event conflict showed beside this draft: while
+       it stands, pressing Save Event again is the publisher's explicit choice
+       to save this draft over it, so the send adopts the fresh version first.
+       Choosing the newer version instead replaces this draft with a form
+       opened on it. Until either choice, the draft is kept as it stands. */
+    let conflictFresh = null;
+    const showConflict = (fresh) => {
+      conflictFresh = fresh;
+      const newer = el("div", {},
+        el("p", {}, el("strong", { textContent: t("staff.events.conflictNewer") })),
+        el("p", { textContent: [fresh.title, fresh.label, fresh.path].filter(Boolean).join(" · ") }),
+        fresh.description ? el("p", { textContent: fresh.description }) : null);
+      const useNewer = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.events.conflictUseNewer") });
+      useNewer.addEventListener("click", () => { open = eventForm(fresh); draw(); open.first.focus(); });
+      box.replaceChildren(noteBox(t("staff.events.conflictMine")), newer, el("div", { className: "staff-actions" }, useNewer));
+      box.hidden = false;
+      say(t("staff.events.conflictMine"));
+    };
     async function send() {
       if (isBusy(save)) return;
+      const editorAtSend = open;
+      if (conflictFresh) { seenVersion = list.version; conflictFresh = null; }
       const rec = read();
       if (sameAs(rec, started)) return say2(t("staff.events.unchanged"));
       const undo = busy(save, t("staff.pages.saving"));
@@ -1869,9 +1987,19 @@ function eventsSection() {
       undo();
       if (!section.isConnected) return;
       if (r.status === 409 && r.body.current) {
-        seenVersion = r.body.current;
+        /* The fresh version is adopted only when this event is not the one
+           that changed (Q-2557): adopting it over a changed record would
+           send this retained draft's stale fields under the new version
+           with no reconciliation. When this event is the one that changed,
+           the newer record stands beside the draft and the publisher chooses:
+           take the newer version, or press Save Event again to save this
+           draft over it (send() adopts the fresh version on that press). */
+        const fresh = Array.isArray(r.body.events) ? r.body.events.find((x) => x.id === ev?.id) : null;
+        const mineChanged = !!(ev?.id && fresh && JSON.stringify(fresh) !== startedRecord);
+        if (!ev?.id || (fresh && JSON.stringify(fresh) === startedRecord)) seenVersion = r.body.current;
         if (Array.isArray(r.body.events)) { list = { ...list, version: r.body.current, events: r.body.events }; }
-        say2(t("staff.events.conflict"));
+        if (mineChanged) showConflict(fresh);
+        else say2(t("staff.events.conflict"));
         draw();
         return;
       }
@@ -1889,11 +2017,14 @@ function eventsSection() {
         return say2(t("staff.pages.error.failed"));
       }
       if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); return say2(words); }
-      say(r.body.publishError ? t("staff.edit.updateFailed") : t("staff.events.done"));
+      say(publishNote(r.body, t("staff.events.done")));
       published();
       pagesChanged();
       const id = r.body.event || ev?.id;
       await load();
+      /* Q-3338: reopen only if this editor is still the open one; an editor opened
+         for another event during the await must not be replaced. */
+      if (open !== editorAtSend) return;
       const fresh = list.events.find((x) => x.id === id);
       if (fresh) { open = eventForm(fresh); draw(); }
     }
@@ -1908,11 +2039,21 @@ function eventsSection() {
     const i = list.events.indexOf(ev);
     const other = list.events[i + dir];
     if (!other) return;
-    const a = { ...ev, order: other.order }, b = { ...other, order: ev.order };
-    const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events: [a, b], expected: list.version } }).catch(offline);
+    /* A swap of order values is a no-op when the two orders tie or are absent (the server
+       breaks ties by id), so in that case every event takes a distinct rank from its new
+       position and all of them are sent (Q-3355). */
+    let events;
+    if ((ev.order ?? null) === (other.order ?? null) || ev.order == null || other.order == null) {
+      const swapped = [...list.events];
+      [swapped[i], swapped[i + dir]] = [swapped[i + dir], swapped[i]];
+      events = swapped.map((e, j) => ({ ...e, order: j + 1 }));
+    } else {
+      events = [{ ...ev, order: other.order }, { ...other, order: ev.order }];
+    }
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "event", events, expected: list.version } }).catch(offline);
     if (!section.isConnected) return;
     if (r.status !== 200) { const [, words] = r.status === 0 ? [null, t("staff.pages.error.failed")] : refused(r); say(words); await load(); return; }
-    say(t("staff.events.done"));
+    say(publishNote(r.body, t("staff.events.done")));
     published();
     pagesChanged();
     await load();
@@ -1959,6 +2100,176 @@ function eventsSection() {
   return section;
 }
 
+
+/* ---------- ribbons ---------- */
+
+/* A refused ribbon save, said in the set's own words: the code the server sent, and the words
+   for it. */
+const RIBBON_ERROR_WORDS = { "ribbon.title": "staff.ribbons.error.title", "ribbon.local": "staff.ribbons.error.local",
+  "ribbon.causes": "staff.ribbons.error.causes", "ribbon.note": "staff.ribbons.error.note",
+  "ribbon.tone": "staff.ribbons.error.tone", "ribbon.references": "staff.ribbons.error.field",
+  "ribbon.field": "staff.ribbons.error.field" };
+
+/* The Ribbons part: the ribbon gallery's whole set — each ribbon's name, its artwork's colour,
+   the Colors of Support meaning its line carries, the causes its card lists, and the sources
+   its meaning rests on — in the order the cards are drawn. The set is saved whole, as one
+   change that publishes, the way the Feeling Check-In's set is saved. A ribbon's artwork is
+   drawn, not a photo: its colour is the choice. The sources are edited here, not carried
+   unseen: a coloured ribbon cannot be saved without at least one (the set's own rule), so a
+   ribbon added on this part has to be able to gain one here. */
+function ribbonsSection() {
+  const body = el("div", {}, el("p", { textContent: t("staff.pages.loading") }));
+  const section = el("section", { className: "staff-part" },
+    el("h2", { id: "staff-ribbons-h", textContent: t("staff.ribbons.title") }), el("p", { textContent: t("staff.ribbons.how") }), body);
+  section.setAttribute("aria-labelledby", "staff-ribbons-h");
+  let list = null;
+
+  const rowsBox = el("div", {});
+  const problem = el("div", { hidden: true });
+  const addBtn = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.add") });
+  const saveBtn = el("button", { type: "submit", className: "btn", textContent: t("staff.ribbons.save") });
+  const form = el("form", { className: "staff-form", noValidate: true }, problem, rowsBox,
+    el("div", { className: "staff-actions" }, addBtn, saveBtn));
+  const lines = (ta) => ta.value.split("\n").map((x) => x.trim()).filter(Boolean);
+  const toneName = (tone) => tone.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+
+  function row(r = {}) {
+    const title = textInput(r.title || "");
+    const tone = el("select", {}, el("option", { value: "", textContent: t("staff.ribbons.tone.plain") }),
+      ...(list?.tones || []).map((n) => el("option", { value: n, textContent: toneName(n) })));
+    tone.value = r.tone || "";
+    const local = textInput(r.local || "");
+    const causes = el("textarea", { rows: 4 });
+    causes.value = (r.causes || []).join("\n");
+    const note = textInput(r.note || "");
+    const localF = field(t("staff.ribbons.field.local"), local);
+    const causesF = field(t("staff.ribbons.field.causes"), causes, t("staff.ribbons.help.causes"));
+    const noteF = field(t("staff.ribbons.field.note"), note);
+    /* The sources, one pair of boxes each — the name a visitor reads and the address it
+       leads to — with room to add up to the set's own limit and to take one away. A pair
+       with both halves empty is not a source and is not sent. */
+    const refsBox = el("div", {});
+    const addRef = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.references.add") });
+    const syncRefs = () => { addRef.disabled = refsBox.children.length >= (list?.limits?.references || 4); };
+    const refRow = (ref = {}) => {
+      const label = textInput(ref.label || "");
+      const href = textInput(ref.href || "");
+      const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.references.remove") });
+      const pair = el("div", { className: "staff-form" },
+        field(t("staff.ribbons.references.label"), label), field(t("staff.ribbons.references.href"), href),
+        el("div", { className: "staff-actions" }, drop));
+      pair.refInputs = { label, href };
+      drop.addEventListener("click", () => { pair.remove(); syncRefs(); });
+      return pair;
+    };
+    addRef.addEventListener("click", () => { const pair = refRow(); refsBox.append(pair); syncRefs(); pair.refInputs.label.focus(); });
+    for (const ref of r.references || []) refsBox.append(refRow(ref));
+    const refsF = field(t("staff.ribbons.field.references"), el("div", {}, refsBox, addRef), t("staff.ribbons.help.references"));
+    const readRefs = () => [...refsBox.children].map((pair) => ({ label: pair.refInputs.label.value.trim(), href: pair.refInputs.href.value.trim() }))
+      .filter((ref) => ref.label || ref.href);
+    const up = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.up") });
+    const down = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.down") });
+    const away = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.remove") });
+    const box = el("div", { className: "staff-form" },
+      field(t("staff.ribbons.field.name"), title), field(t("staff.ribbons.field.tone"), tone),
+      localF, causesF, noteF, refsF,
+      el("div", { className: "staff-actions" }, up, down, away));
+    box.ribbon = { title, tone, local, causes, note, readRefs };
+    const sync = () => {
+      const plain = !tone.value;
+      localF.hidden = causesF.hidden = noteF.hidden = refsF.hidden = plain;
+      syncRefs();
+      const rows = [...rowsBox.children];
+      up.disabled = rows.indexOf(box) <= 0;
+      down.disabled = rows.indexOf(box) === rows.length - 1;
+      away.disabled = rows.length <= 1;
+    };
+    box.ribbon.sync = sync;
+    tone.addEventListener("change", sync);
+    up.addEventListener("click", () => { box.previousElementSibling?.before(box); syncAll(); });
+    down.addEventListener("click", () => { box.nextElementSibling?.after(box); syncAll(); });
+    away.addEventListener("click", () => { box.remove(); syncAll(); });
+    return box;
+  }
+  const syncAll = () => { for (const b of rowsBox.children) b.ribbon.sync(); addBtn.disabled = rowsBox.children.length >= (list?.limits?.count || 60); };
+  const collect = () => [...rowsBox.children].map((b) => {
+    const f = b.ribbon;
+    const out = { tone: f.tone.value || null, title: f.title.value.trim(), local: f.local.value.trim(),
+      causes: lines(f.causes), references: f.readRefs() };
+    const note = f.note.value.trim();
+    if (note) out.note = note;
+    return out;
+  });
+  const fill = (ribbons) => { rowsBox.replaceChildren(...ribbons.map(row)); syncAll(); };
+  addBtn.addEventListener("click", () => {
+    const used = new Set(collect().map((r) => r.tone));
+    const free = (list?.tones || []).find((n) => !used.has(n));
+    const box = row(free ? { tone: free, title: toneName(free) } : {});
+    rowsBox.append(box);
+    syncAll();
+    box.ribbon.title.focus();
+  });
+  /* The ribbons as this editor loaded them, and the version a conflict has
+     already shown them: a second save press adopts that version knowingly. */
+  let startedRibbons = null;
+  let conflictVersion = null;
+  const send = async (retried = false) => {
+    if (isBusy(saveBtn)) return;
+    const undo = busy(saveBtn, t("staff.pages.saving"));
+    const expected = conflictVersion || list.version;
+    conflictVersion = null;
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "ribbons", ribbons: collect(), expected } }).catch(offline);
+    undo();
+    if (!section.isConnected) return;
+    if (r.status === 409 && r.body.current) {
+      const theirs = Array.isArray(r.body.ribbons) ? r.body.ribbons : null;
+      /* The version is the whole structure document's, so a conflict here is
+         usually an unrelated save. When the ribbons themselves are as this
+         editor loaded them, the draft is resubmitted against the fresh
+         version at once. When the ribbons are the thing that changed, the
+         draft stays in the form and the conflict is shown: pressing Save
+         again adopts the fresh version and saves this draft over theirs
+         knowingly — the draft is never replaced unseen. */
+      if (!retried && theirs && startedRibbons != null && JSON.stringify(theirs) === startedRibbons) {
+        list = { ...list, version: r.body.current };
+        return send(true);
+      }
+      if (theirs) conflictVersion = r.body.current;
+      problem.replaceChildren(noteBox(t("staff.ribbons.conflict")));
+      problem.hidden = false;
+      say(t("staff.ribbons.conflict"));
+      return;
+    }
+    if (r.status === 422 || r.status === 400) {
+      const key = RIBBON_ERROR_WORDS[r.body.error || ""] || "staff.pages.error.failed";
+      problem.replaceChildren(noteBox(t(key)));
+      problem.hidden = false;
+      say(t(key));
+      return;
+    }
+    if (r.status !== 200) { const [box, words] = r.status === 0 ? [noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed")] : refused(r); problem.replaceChildren(box); problem.hidden = false; say(words); return; }
+    problem.hidden = true;
+    say(publishNote(r.body, t("staff.ribbons.done")));
+    published();
+    pagesChanged();
+    await load();
+    if (form.isConnected && (!document.activeElement || document.activeElement === document.body)) saveBtn.focus();
+  };
+  form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
+  async function load() {
+    const r = await call("/api/staff/ribbons").catch(offline);
+    if (!section.isConnected) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    list = r.body;
+    startedRibbons = JSON.stringify(list.ribbons || []);
+    conflictVersion = null;
+    body.replaceChildren(form);
+    fill(list.ribbons);
+  }
+  load();
+  return section;
+}
+
 /* ---------- earlier versions ---------- */
 
 function versionsSection(me) {
@@ -1990,6 +2301,14 @@ function versionsSection(me) {
           const back = await call(`/api/staff/versions/${v.n}/restore`, { method: "POST", body: { expected } }).catch(offline);
           undo();
           if (!section.isConnected) return;
+          /* A restored version is announced only when every step it needed
+             reached the site: a publication failure in the reply stands in
+             the confirm box instead of the done line (as publishNote does). */
+          if (back.status === 200 && (back.body.publishError || back.body.purgeError || back.body.searchIndexError)) {
+            confirm.replaceChildren(noteBox(t("staff.edit.updateFailed")));
+            say(t("staff.edit.updateFailed"));
+            return;
+          }
           if (back.status === 200) return load(t("staff.versions.done", { n: v.n, m: back.body.published?.n ?? "—" }));
           const words2 = back.status === 409 ? t("staff.versions.conflict") : refused(back)[1];
           if (back.status === 409) return load(words2);
@@ -2063,17 +2382,17 @@ export function mount(me, shell) {
    report what they find as they load (answers waiting or failed, pages still drafts) through the
    two notes returned here, and the list is drawn again whenever one lands. An account with no tool
    at all gets the standing note instead, where it stood before. */
-function overviewSection(me, go, offered, bare) {
+function overviewSection(me, go, offered, bare, searchNode) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
-    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title" };
+    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title", ribbons: "staff.ribbons.title", programs: "staff.programs.title" };
   const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
-    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers") };
+    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers"), ribbons: t("staff.overview.tool.ribbons"), programs: t("staff.overview.tool.programs") };
   const found = { deliveries: null, drafts: null };
   const needs = el("div", { className: "staff-needs" });
   const draw = () => {
     if (bare) { needs.replaceChildren(el("p", { className: "staff-note", textContent: t("staff.nothing") })); return; }
     const items = [];
-    if (me.publishError) items.push(["words", t("staff.edit.updateFailed")]);
+    if (me.publishError || me.purgeError || me.searchIndexError || me.sharedError || me.noteError) items.push(["words", t("staff.edit.updateFailed")]);
     const d = found.deliveries;
     if (d && !d.connect) items.push(["forms", t("staff.delivery.off")]);
     else if (d) {
@@ -2114,9 +2433,26 @@ function overviewSection(me, go, offered, bare) {
     el("div", { className: "staff-needs" },
       hiddenLink("/explore/events/", t("staff.overview.hidden.events")),
       hiddenLink("/explore/", t("staff.overview.hidden.explore"))));
+  /* Frequent actions: the jobs staff come here for most, each the whole way into the view it
+     names, and only where this account may use that view (the same `offered` list the tool
+     cards below are drawn from, so the two can never disagree about who gets what). */
+  const ACTIONS = [["pages", "staff.overview.action.pages"], ["events", "staff.overview.action.events"],
+    ["forms", "staff.overview.action.forms"], ["programs", "staff.overview.action.programs"],
+    ["rooms", "staff.overview.action.rooms"], ["versions", "staff.overview.action.versions"]];
+  const actionLinks = ACTIONS.filter(([id]) => offered.some(([v]) => v === id)).map(([id, key]) => {
+    const a = el("a", { className: "staff-action", href: `#${id}`, textContent: t(key) });
+    a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
+    return a;
+  });
+  const actions = actionLinks.length ? el("div", { className: "staff-actions-block" },
+    el("h3", { textContent: t("staff.overview.actions.title") }),
+    el("div", { className: "staff-action-list" }, ...actionLinks)) : null;
   const part = el("section", { className: "staff-part" },
     el("h2", { id: "staff-overview-h", textContent: t("staff.nav.overview") }),
-    el("p", { textContent: t("staff.overview.how") }), needs, cards, hidden);
+    ...(searchNode ? [searchNode] : []),
+    ...(actions ? [actions] : []),
+    el("h3", { className: "staff-attention-h", textContent: t("staff.overview.attention.title") }),
+    needs, cards, hidden);
   part.setAttribute("aria-labelledby", "staff-overview-h");
   draw();
   return { part, noteForms: (d) => { found.deliveries = d; draw(); }, notePages: (d) => { found.drafts = d.drafts; draw(); } };
@@ -2153,6 +2489,10 @@ function rightsSection(me) {
     ];
     if (req.reason && REASON[req.reason]) kids.push(el("p", { textContent: t(REASON[req.reason]) }));
     if (req.outcome && req.outcome.deliveredRefs && req.outcome.deliveredRefs.length) kids.push(el("p", { textContent: t("staff.rights.deliveredLine", { refs: req.outcome.deliveredRefs.join(", ") }) }));
+    /* References whose delivery was attempted but never confirmed stand on
+       their own line, labelled as needing a check outside the site: they are
+       not read as delivered, and not dropped from the card. */
+    if (req.outcome && req.outcome.unknownRefs && req.outcome.unknownRefs.length) kids.push(el("p", { textContent: t("staff.rights.unknownLine", { refs: req.outcome.unknownRefs.join(", ") }) }));
     if (req.details) kids.push(el("div", {}, el("p", {}, el("strong", { textContent: t("staff.rights.detailsLabel") })), el("p", { textContent: req.details })));
     kids.push(field(t("staff.rights.customLabel"), custom, t("staff.rights.customHelp")), problem,
       el("div", { className: "staff-actions" }, finish));
@@ -2187,13 +2527,13 @@ function rightsSection(me) {
 
 function showTools(me) {
   shellApi.enter();
-  /* One view at a time under the section menu, the shape Connect's app uses: the tools open on the
-     overview, every job lives in its own view, and the menu stays above whichever view is open, so
-     nothing is a scroll through the other jobs. The view named by the address's hash opens when
-     this account may use it; the menu and the overview's cards write the hash as they go, so a
-     reload, and a kept page checking again on pageshow, lands back where the person was working.
-     Every part still loads as it is built: the menu only shows and hides views, so no part's state
-     — typed words, an open card, a stale token — is ever rebuilt by moving between views. */
+  /* One view at a time beside the workspace sidebar: the tools open on the dashboard, every job
+     lives in its own view, and the sidebar stays beside whichever view is open, so nothing is a
+     scroll through the other jobs. The view named by the address's hash opens when this account
+     may use it; the sidebar and the dashboard's cards write the hash as they go, so a reload,
+     and a kept page checking again on pageshow, lands back where the person was working.
+     Every part still loads as it is built: the sidebar only shows and hides views, so no part's
+     state — typed words, an open card, a stale token — is ever rebuilt by moving between views. */
   let overview = null;
   const forms = me.canRead || me.canSwitch || me.canEdit ? formsSection(me, (d) => overview?.noteForms(d)) : me.readAgain && readAgainSection();
   const pages = me.canEdit || me.canPublish;
@@ -2205,6 +2545,7 @@ function showTools(me) {
   add("pages", pages && pagesSection(me, (d) => overview?.notePages(d)), "staff.pages.title");
   add("rooms", me.canPublish && roomsSection(), "staff.rooms.title");
   add("events", me.canPublish && eventsSection(), "staff.events.title");
+  add("ribbons", me.canPublish && ribbonsSection(), "staff.ribbons.title");
   add("versions", pages && versionsSection(me), "staff.versions.title");
   add("settings", me.canPublish && settingsSection(me), "staff.settings.title");
   add("rights", me.canPublish && rightsSection(me), "staff.rights.title");
@@ -2268,36 +2609,50 @@ function showTools(me) {
         })
       : [el("p", { textContent: t("staff.find.none") })]));
   });
-  overview = overviewSection(me, (id) => show(id, true), views.map(([id, , titleKey]) => [id, titleKey]), !views.length);
+  overview = overviewSection(me, (id) => show(id, true), views.map(([id, , titleKey]) => [id, titleKey]), !views.length, views.length ? findBox : null);
   const all = [["overview", overview.part], ...views.map(([id, node]) => [id, node])];
   const links = {};
-  const list = el("ul", {}, ...[["overview", t("staff.nav.overview")], ...views.map(([id, , titleKey]) => [id, t(titleKey)])].map(([id, label]) => {
-    const a = el("a", { className: "secnav-item", href: `#${id}`, textContent: label });
-    a.addEventListener("click", (e) => { e.preventDefault(); show(id, true); });
-    links[id] = a;
-    return el("li", {}, a);
-  }));
-  /* The menu scrolls sideways when its words run wider than the bar — on a phone the last views
-     sit off the right edge with nothing to say they are there. A button stands at each end while
-     the menu can scroll that way, and a press scrolls one comfortable step; at an end, and
-     whenever the whole menu fits, that button is not there, so a wide screen's bar is unchanged. */
-  const scrollBtn = (words, dir) => {
-    const b = el("button", { type: "button", className: "btn staff-nav-scroll", ariaLabel: words },
-      el("span", { ariaHidden: "true", textContent: dir < 0 ? "‹" : "›" }));
-    b.addEventListener("click", () => list.scrollBy({ left: dir * Math.max(list.clientWidth * 0.8, 160), behavior: "smooth" }));
-    return b;
-  };
-  const backBtn = scrollBtn(t("staff.nav.scrollBack"), -1);
-  const fwdBtn = scrollBtn(t("staff.nav.scrollForward"), 1);
-  const nav = el("nav", { className: "secnav staff-nav", ariaLabel: t("staff.nav.label") }, backBtn, list, fwdBtn);
-  const fitScrollBtns = () => {
-    const max = list.scrollWidth - list.clientWidth;
-    backBtn.hidden = !(max > 1 && list.scrollLeft > 1);
-    fwdBtn.hidden = !(max > 1 && list.scrollLeft < max - 1);
-  };
-  list.addEventListener("scroll", fitScrollBtns, { passive: true });
-  new ResizeObserver(fitScrollBtns).observe(list);
-  document.fonts?.ready.then(fitScrollBtns);
+  /* The workspace sidebar: the views this account may use (the `views` list above, built by the
+     same permission gates as before — the sidebar only orders and groups them), standing in a
+     fixed column beside the open view. Groups with no view this account may use are not drawn.
+     On a narrow screen the groups sit behind a labelled menu button; the button is hidden and
+     the groups always shown at sidebar widths (the stylesheet carries that half). */
+  const GROUPS = [
+    ["staff.nav.group.overview", ["overview"]],
+    ["staff.nav.group.website", ["pages", "words", "ribbons", "versions"]],
+    ["staff.nav.group.programs", ["events", "rooms", "forms", "programs"]],
+    ["staff.nav.group.admin", ["settings", "rights", "callers"]],
+  ];
+  const titleOf = (id) => id === "overview" ? t("staff.nav.overview") : t(views.find(([v]) => v === id)[2]);
+  const groupNodes = GROUPS.map(([groupKey, ids]) => {
+    const present = ids.filter((id) => id === "overview" || views.some(([v]) => v === id));
+    if (!present.length) return null;
+    const list = el("ul", { className: "staff-side-list" }, ...present.map((id) => {
+      const a = el("a", { className: "staff-side-item", href: `#${id}`, textContent: titleOf(id) });
+      a.addEventListener("click", (e) => { e.preventDefault(); show(id, true); });
+      links[id] = a;
+      return el("li", {}, a);
+    }));
+    return el("div", { className: "staff-side-group" },
+      el("h3", { className: "staff-side-heading", textContent: t(groupKey) }), list);
+  }).filter(Boolean);
+  const sideGroups = el("div", { className: "staff-side-groups", id: "staff-side-groups" }, ...groupNodes);
+  const menuBtn = el("button", { type: "button", className: "btn btn--quiet staff-side-toggle",
+    ariaLabel: t("staff.nav.menu"), ariaExpanded: "true", ariaControls: "staff-side-groups" },
+    el("span", { textContent: t("staff.nav.menu") }));
+  menuBtn.addEventListener("click", () => {
+    const open = sideGroups.hidden;
+    sideGroups.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+  if (window.matchMedia?.("(max-width: 860px)").matches) {
+    sideGroups.hidden = true;
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
+  const onward = shellApi.back !== "/staff/" && el("p", { className: "staff-side-return" },
+    el("a", { className: "btn", href: shellApi.back, textContent: t("staff.returnTo") }));
+  const nav = el("nav", { className: "staff-nav staff-sidebar", ariaLabel: t("staff.nav.label") },
+    menuBtn, sideGroups, ...(onward ? [onward] : []));
   function show(id, focus = false) {
     const current = id === "overview" || views.some(([v]) => v === id) ? id : "overview";
     for (const [v, node] of all) node.hidden = v !== current;
@@ -2305,10 +2660,10 @@ function showTools(me) {
     history.replaceState(null, "", `#${current}`);
     if (focus) { const h = all.find(([v]) => v === current)[1].querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); } }
   }
-  const onward = shellApi.back !== "/staff/" && el("p", {}, el("a", { className: "btn", href: shellApi.back, textContent: t("staff.returnTo") }));
-  app.replaceChildren(...[onward, whoBar(me), views.length ? findBox : null, nav, ...all.map(([, node]) => node)].filter(Boolean));
+  const main = el("div", { className: "staff-main" }, ...all.map(([, node]) => node));
+  const workspace = el("div", { className: "staff-workspace" }, nav, main);
+  app.replaceChildren(whoBar(me), workspace);
   show(location.hash.slice(1));
-  requestAnimationFrame(fitScrollBtns);
   app.hidden = false;
   say(me.name ? t("staff.signedInAs", { name: me.name }) : t("staff.signedIn"));
 }

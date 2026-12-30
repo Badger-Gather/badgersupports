@@ -20,6 +20,16 @@ npm run check     # the gates in order, ending in a one-line verdict
 
 A gate's result is its printed line, not its exit code. Read the output.
 
+**Recreating a persisted local database (PGlite 0.6).** The dev server and the tests run on
+PGlite; a developer who sets `LOCAL_DB_DIR` keeps a database on disk between runs. PGlite 0.6
+bundles PostgreSQL 19, and it cannot open a directory written by the PostgreSQL 18 engine in
+0.5 — the server refuses to start and leaves the directory untouched. To recreate it: stop
+the dev server, move the `LOCAL_DB_DIR` folder aside (keep the moved copy — it is the only
+copy of that local data, and putting it back is the rollback), then start the dev server
+again. A fresh database is created at the same path and every migration runs on boot. Local
+data that must survive has to be exported with the old version before the upgrade and
+imported into the fresh database after it; nothing carries over by itself.
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/trail-dark.svg"><img alt="" src="assets/trail-light.svg" width="100%"></picture>
 
 ## What is in the repo
@@ -69,10 +79,16 @@ has fallen behind the machinery it describes (ops/instruction-drift.mjs).
    (owner ruling, 28 November 2026): failures are named so they can be fixed, and no failure
    stops a landing or a publish. A contributor's pull request is the one exception — it merges
    only when the contributor gate reports no new failures (see
-   [CONTRIBUTING.md](CONTRIBUTING.md)). The test step's standing
+   [CONTRIBUTING.md](CONTRIBUTING.md)). The pull-request workflows
+   (`.github/workflows/pr-gate.yml` and `checks.yml`) and the nightly workflow
+   install the Playwright Chromium browser before running the check, because
+   the accessibility gate launches Chromium; `test/ci-browser-install.test.mjs`
+   pins that step in each of them. The test step's standing
    failures are registered and triaged rather than re-proved at each publish, and a publish
    set branch runs the same gate sharded in CI, reporting only — the machinery is written up
-   in [docs/VERIFICATION-RHYTHM.md](docs/VERIFICATION-RHYTHM.md).
+   in [docs/VERIFICATION-RHYTHM.md](docs/VERIFICATION-RHYTHM.md). The outside review tools
+   (Greptile, Semgrep, CodeQL and the gitleaks secrets scan inside `npm run check`) are
+   written up in [docs/REVIEW-TOOLS.md](docs/REVIEW-TOOLS.md).
 4. **Where things live.** The repository is `Badger-Gather/badgersupports` on GitHub. The
    Netlify site is the one linked in `.netlify/state.json`; the database is that site's
    Netlify Database, its structure in `netlify/database/migrations/`. Photo originals live in

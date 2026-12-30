@@ -126,6 +126,9 @@ export async function currentRevision() {
 }
 
 export const VERSIONS_LIMIT = 50;
+/* How long a claimed revision number may stand uncompleted before a later publish
+   treats its publisher as gone and recovers the reservation (P19-2). */
+export const ABANDONED_RESERVATION_MS = 5 * 60 * 1000;
 
 /* One published revision by number, or null. */
 export async function readRevision(n) {
@@ -167,7 +170,12 @@ export async function publishRevision(who, { now = new Date() } = {}) {
     const edits = await revisionEdits(doc);
     // A save that read the words before a later one has nothing newer to say, and the same words are not
     // published twice.
-    if (was && was.stamp >= stamp && (was.sstamp || 0) >= sstamp) return { n: was.n, at: was.at, kept: true };
+    /* Kept requires the words to match, not only the stamp (Q-3295): a save whose history row
+       carries a lower id than a later save's can commit after a publish read the stamp, so that
+       publish counted its id in the stamp while its words never reached the revision. A stamp
+       alone would then tell every later publish there is nothing new and strand those words;
+       a stamp strictly ahead of the rows (a recovered reservation) still keeps, as before. */
+    if (was && was.stamp >= stamp && (was.sstamp || 0) >= sstamp && (was.stamp > stamp || sameJson(was.edits || {}, edits))) return { n: was.n, at: was.at, kept: true };
     const revision = { schema: REVISION_SCHEMA, n: (was?.n || 0) + 1, at: now.toISOString(), by: who?.name || "", stamp, edits, ...(sstamp ? { sstamp, structure: doc } : {}) };
     if (!conditional) {
       /* A store with no conditional seam (a test double) keeps the plain write; both real stores —
@@ -189,7 +197,31 @@ export async function publishRevision(who, { now = new Date() } = {}) {
         const sameSnapshot = existing && existing.n === revision.n && existing.stamp === revision.stamp
           && (existing.sstamp || 0) === (revision.sstamp || 0) && sameJson(existing.edits, revision.edits)
           && sameJson(existing.structure ?? null, revision.structure ?? null);
+        if (sameSnapshot) {
+          /* The reserved record IS this snapshot (Q-3295): current moves to that record itself,
+             so the revision visitors are drawn from and the record under revisions/<n> stay the
+             same document — its own at/by included — never this publish's re-dated copy of it. */
+          if (!(await s.setIf("current", existing, tag))) {
+            if (attempt >= 50) throw Object.assign(new Error("publish kept racing another publisher"), { code: "publish.unavailable" });
+            await new Promise((r) => setTimeout(r, 25));
+            continue;
+          }
+          return { n: existing.n, at: existing.at };
+        }
         if (!sameSnapshot) {
+          /* The reservation may be abandoned: its publisher claimed the number and died
+             before moving "current", so no retry of ours can ever claim the number or
+             pass it. A publish lands in well under a second, so a reservation still
+             uncompleted long past that bound (ABANDONED_RESERVATION_MS) has no live
+             publisher to complete it; a fresher one may merely be paused mid-landing
+             and is left to finish, exactly as before. Recover an abandoned reservation
+             by completing its publish — "current" moves to the reserved revision, but
+             only while it still holds the revision this publish read — and let the loop
+             re-decide from there: the kept check above takes the recovered revision
+             when it is the newer snapshot, and this publish takes the next number when
+             it is not (P19-2). */
+          const abandoned = Number.isFinite(Date.parse(existing.at)) && now.getTime() - Date.parse(existing.at) > ABANDONED_RESERVATION_MS;
+          if (abandoned) { try { await s.setIf("current", existing, tag); } catch { /* the retry below re-reads either way */ } }
           if (attempt >= 50) throw Object.assign(new Error("publish kept racing another publisher"), { code: "publish.unavailable" });
           await new Promise((r) => setTimeout(r, 25));
           continue;
@@ -276,6 +308,34 @@ export async function spoilOutboxNote() {
    stands in meanwhile. */
 export const searchIndexGet = () => current().get("search-index");
 export const searchIndexSet = (doc) => current().set("search-index", doc);
+
+/* The stored index as an entry ({ value, etag }), or null when no index is stored;
+   a read error throws, never reports as absent. Stores a test installs without
+   getEntry are read plainly and carry no etag. */
+export async function searchIndexGetEntry() {
+  const s = current();
+  if (typeof s.getEntry === "function") return s.getEntry("search-index");
+  const value = await s.get("search-index");
+  return value == null ? null : { value, etag: undefined };
+}
+
+/* Replace the stored index only while the store still holds the entry the caller
+   read and judged (P19-30): the revision check and the replacement are one atomic
+   step on both production stores, so a newer index landing between a rebuild's
+   check and its write is never overwritten by the older rebuild. Returns true
+   when the write landed. A store without conditional writes is checked by value
+   on a fresh read instead. */
+export async function searchIndexSetIf(doc, entry) {
+  const s = current();
+  if (typeof s.setEntry === "function") {
+    if (entry?.etag !== undefined) return (await s.setEntry("search-index", doc, { onlyIfMatch: entry.etag })).modified;
+    if (entry == null) return (await s.setEntry("search-index", doc, { onlyIfNew: true })).modified;
+  }
+  const was = await s.get("search-index");
+  if (JSON.stringify(was ?? null) !== JSON.stringify(entry?.value ?? null)) return false;
+  await s.set("search-index", doc);
+  return true;
+}
 
 /* The editors' notes document (lib/notes.mjs): a work record kept beside the revision in the same
    store, never part of one — no note can change what a visitor sees, and publishing neither reads

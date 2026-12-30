@@ -1,7 +1,9 @@
 /* Elements, the page ground, and the few utilities every block shares. */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--s3)); }
+/* The bottom scroll padding matches the floating buttons' height plus their offset and
+   a step more, so a jump target near the page foot never rests under them. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--s3)); scroll-padding-bottom: calc(48px + var(--s5)); }
 body {
   margin: 0;
   color: var(--ink);
@@ -49,7 +51,7 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 /* Placeholder words are words (DM-13): pinned to the muted token at full strength. */
 ::placeholder { color: var(--muted); opacity: 1; }
 
-.wrap { width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
+.wrap { width: 93%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
 .band { padding-block: var(--s7); }
 
 /* Two plain sections in a row share one section space between them (spacing audit,
@@ -151,7 +153,11 @@ a:hover { color: var(--link-deep); text-decoration-thickness: 2px; }
 .proto strong { color: var(--cream); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  /* the two pseudos are named because *::before / *::after do not reach them: Q-1259's
+     motion adoption put a height transition on ::details-content and entrance/exit
+     animations on dialog ::backdrop, and unnamed they kept running for exactly the
+     visitors this switch exists for (public-set-13 fix pass, 14 Dec 2026) */
+  *, *::before, *::after, ::backdrop, ::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
 /* ---------- the Accessibility panel's choices (src/render/layout.mjs, src/client/accessibility.js) ----------
@@ -175,10 +181,15 @@ html.a11y-spacing body { line-height: 1.5; letter-spacing: .12em; word-spacing: 
 /* The preset reaches the texts that set their own spacing too (Q-1417):
    headings, buttons, eyebrows and chips carry their own line-height and
    letter-spacing, which the inherited preset above never moves. */
-html.a11y-spacing h1, html.a11y-spacing h2, html.a11y-spacing .btn, html.a11y-spacing .eyebrow, html.a11y-spacing .chip { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
+html.a11y-spacing h1, html.a11y-spacing h2, html.a11y-spacing h3, html.a11y-spacing .btn, html.a11y-spacing .eyebrow, html.a11y-spacing .chip { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
 html.a11y-underline a { text-decoration-line: underline; text-decoration-thickness: 2px; }
 html.a11y-focus :focus-visible { outline-width: 5px; outline-offset: 3px; }
-html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after, html.a11y-motion ::backdrop, html.a11y-motion ::details-content { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+/* a theme switch lands at once (Q-1259, the kit's switchTheme pattern): while
+   accessibility.js lays a new theme on, transitions stand down for that frame
+   only — the class is always taken off again on the next frame, so no choice
+   the visitor made (reduced motion, focus rings) is ever permanently stilled */
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
 /* Dark-mode fix, 30 Nov 2026 (DM-01/DM-02): the old text-flip patch is retired. Filled
    buttons, badges and the selection now take --accent-fill/--accent-fill-deep, whose
    cream words pass in both modes, and the Safety Exit keeps its cream words on the

@@ -77,6 +77,22 @@ test("trips on one pattern collapse; a different timing is its own pattern", () 
   assert.deepEqual(starts, [28800, 32400], "both trips ride the pattern at their own starts");
 });
 
+test("Q-3025: the schedule pattern carries the feed's real stop_sequence values", () => {
+  const stepped = buildTransitData({
+    stopsTxt, routesTxt, tripsTxt, shapesTxt, calendarTxt, calendarDatesTxt, feedInfoTxt,
+    stopTimesTxt: [
+      "trip_id,arrival_time,departure_time,stop_id,stop_sequence",
+      "t1,08:00:00,08:00:00,a1,10", "t1,08:05:00,08:05:00,a2,20", "t1,08:09:00,08:09:00,a3,30",
+      "t2,09:00:00,09:00:00,a1,10", "t2,09:05:00,09:05:00,a2,20", "t2,09:09:00,09:09:00,a3,30",
+      "t4,11:00:00,11:00:00,b1,5", "t4,11:06:00,11:06:00,a2,15",
+    ].join("\n"),
+    panels: [{ id: "mid", label: "Alpha Mid", stops: ["a2"] }],
+  });
+  const seqs = stepped.schedule.patterns.map((p) => p.seqs).sort();
+  assert.ok(seqs.includes("10/20/30"), `the stepped numbering is preserved, not renumbered from 1 (got ${seqs.join(", ")})`);
+  assert.ok(seqs.includes("5/15"), "a pattern numbered from another base keeps its base");
+});
+
 test("services carry their week and their dated exceptions", () => {
   const wd = schedule.services.find((s) => s.id === "wd");
   assert.deepEqual(wd.days, [1, 1, 1, 1, 1, 0, 0]);
@@ -197,4 +213,40 @@ test("Q-1458 T13-17: one reference latitude projects a whole shape", () => {
   const pts = [43, 44, 45].map((lat) => ({ lat, lon: -89 + (lat - 43) / refCos }));
   const out = simplifyShape(pts, 15);
   assert.equal(out.length, 2, "points collinear under one consistent projection thin to the endpoints");
+});
+
+test("Q-3279: a no-boarding stop visit yields no departure; a no-alighting visit still boards", () => {
+  const restricted = [
+    "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type",
+    "t1,08:00:00,08:00:00,a1,1,0,1", "t1,08:05:00,08:05:00,a2,2,1,0", "t1,08:09:00,08:09:00,a3,3,0,0",
+    "t2,09:00:00,09:00:00,a1,1,0,1", "t2,09:05:00,09:05:00,a2,2,1,0", "t2,09:09:00,09:09:00,a3,3,0,0",
+    "t4,11:00:00,11:00:00,b1,1,0,0", "t4,11:06:00,11:06:00,a2,2,1,0",
+  ].join("\n");
+  const out = buildTransitData({
+    stopsTxt, routesTxt, tripsTxt, stopTimesTxt: restricted, shapesTxt, calendarTxt, calendarDatesTxt, feedInfoTxt,
+    panels: [{ id: "mid", label: "Alpha Mid", stops: ["a2"] }],
+  });
+  const aStops = new Set(out.schedule.patterns.filter((p) => p.route === "RA").flatMap((p) => p.stops.split("/").map(Number)));
+  assert.ok(!aStops.has(1), "the no-boarding visit at a2 (stop index 1) is in no departure pattern");
+  assert.ok(aStops.has(0), "the origin visit stands: drop_off_type 1 there restricts alighting, not boarding");
+  assert.ok(aStops.has(2), "an unrestricted visit stands");
+  assert.equal(out.schedule.trips.filter((t) => t.id === "t4").length, 0, "a trip left with a single boarding visit forms no pattern");
+});
+
+test("Q-3300: parseCsv reads quoted fields without shifting the columns after them", () => {
+  const quotedStops = [
+    "stop_id,stop_code,stop_name,stop_lat,stop_lon",
+    'a1,0001,"Alpha, West",43.0700,-89.4100',
+    'a2,0002,"Alpha ""Mid"" Stop",43.0750,-89.4050',
+    "a3,0003,Alpha East,43.0752,-89.4000",
+    "b1,0004,Beta South,43.0600,-89.4050",
+  ].join("\n");
+  const out = buildTransitData({
+    stopsTxt: quotedStops, routesTxt, tripsTxt, stopTimesTxt, shapesTxt, calendarTxt, calendarDatesTxt, feedInfoTxt,
+    panels: [{ id: "mid", label: "Alpha Mid", stops: ["a2"] }],
+  });
+  assert.equal(out.client.stops[0].name, "Alpha, West", "the comma inside the quotes stays in the field");
+  assert.equal(out.client.stops[0].lat, 43.07, "the columns after a quoted field keep their places");
+  assert.equal(out.client.stops[1].name, 'Alpha "Mid" Stop', "a doubled quote reads as one quote, and the quotes themselves are not kept");
+  assert.equal(out.client.stops[2].name, "Alpha East", "unquoted rows parse as before");
 });

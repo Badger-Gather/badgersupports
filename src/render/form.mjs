@@ -15,7 +15,7 @@
 
 import { randomUUID } from "node:crypto";
 import { html, attrs, jsonIsland, breakAtSign } from "./html.mjs";
-import { QUESTION_TYPES, OTHER, LINK_MAX, errorText, allQuestions, steppedForm, draftForm, chicagoDatePlus } from "../shared/forms.mjs";
+import { QUESTION_TYPES, OTHER, LINK_MAX, errorText, allQuestions, steppedForm, draftForm, draftExcluded, chicagoDatePlus } from "../shared/forms.mjs";
 import { hiringContext } from "../shared/identifiers.mjs";
 import { icon } from "./icons.mjs";
 import { go } from "./context.mjs";
@@ -137,7 +137,9 @@ function control(q, value, otherValue, aria, t) {
 }
 
 function field(def, q, values, errors, t, ctx) {
-  const code = errors[q.id];
+  /* Own properties only: a question id that names an Object prototype member is not a
+     value or an error the caller supplied. */
+  const code = Object.hasOwn(errors, q.id) ? errors[q.id] : undefined;
   const help = q.help ? html`<div class="field-help" id="${hid(q)}">${prose(q.help, { ctx })}</div>` : "";
   const err = code ? html`<p class="field-error" id="${eid(q)}">${errorText(code, q, t)}</p>` : "";
   const aria = { describedBy: [q.help ? hid(q) : null, code ? eid(q) : null].filter(Boolean).join(" ") || null, invalid: !!code };
@@ -145,7 +147,7 @@ function field(def, q, values, errors, t, ctx) {
   const label = html`${q.label}${q.required ? "" : html` <span class="optional">${t("form.optional")}</span>`}`;
   const cls = code ? "field has-error" : "field";
   const common = { class: cls, "data-q": q.id, "data-show-if": q.showIf ? JSON.stringify(q.showIf) : null };
-  const input = control(q, values[q.id], values[`${q.id}${OTHER}`], aria, t);
+  const input = control(q, Object.hasOwn(values, q.id) ? values[q.id] : undefined, Object.hasOwn(values, `${q.id}${OTHER}`) ? values[`${q.id}${OTHER}`] : undefined, aria, t);
   if (group) return html`<fieldset${attrs({ ...common, "aria-describedby": aria.describedBy })}><legend class="q-label">${label}</legend>${help}${err}${input}</fieldset>`;
   // A confirmation's label is its checkbox's words; a heading-like label above it says what it is about.
   if (q.type === "agree") return html`<div${attrs(common)}>${help}${err}${input}</div>`;
@@ -182,7 +184,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   const inner = level + 1;
   const anyErrors = Object.keys(errors).length > 0;
   const needsUpload = !preview && allQuestions(def).some(({ q }) => q.type === "file");
-  const ordered = allQuestions(def).filter(({ q }) => errors[q.id]);
+  const ordered = allQuestions(def).filter(({ q }) => Object.hasOwn(errors, q.id) && errors[q.id]);
   const shown = notice || (preview ? { title: t("form.preview.title"), text: t("form.preview.body") } : null);
   const alternate = needsUpload ? html`<noscript><div class="closed-panel upload-alternative" data-upload-alternative>
     ${inner === 3 ? html`<h3>${t("form.upload.alternativeTitle")}</h3>` : html`<h2>${t("form.upload.alternativeTitle")}</h2>`}<p>${t("form.upload.alternativeBody")}</p>
@@ -197,7 +199,13 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   const stepNav = stepped ? html`<nav class="form-steps" data-step-nav hidden aria-label="${t("form.steps.label")}"><p class="step-now"><span class="step-now-count" data-step-now-count></span><span class="step-now-name" data-step-now-name></span></p><div class="step-progress" aria-hidden="true"><span data-step-progress></span></div><ol>${def.sections.map((s, i) => html`<li data-step-item="${s.id}"><button type="button" class="step-link" data-step-link="${s.id}"><span class="step-dot" aria-hidden="true">${i + 1}</span><span class="step-name sr-only">${s.title}</span></button></li>`)}<li data-step-item="__review"><button type="button" class="step-link" data-step-link="__review"><span class="step-dot" aria-hidden="true">${def.sections.length + 1}</span><span class="step-name sr-only">${t("form.review.title")}</span></button></li></ol></nav>` : "";
   const review = stepped ? html`<div class="form-review" data-review hidden>${inner === 3 ? html`<h3>${t("form.review.title")}</h3>` : html`<h2>${t("form.review.title")}</h2>`}<p>${t("form.review.intro")}</p><div data-review-list></div></div>` : "";
   // Server validation chooses applicable conditional questions with and without client scripting.
-  return html`${alternate}<form${attrs({ class: needsUpload ? "bss-form has-uploads" : "bss-form", method: "post", novalidate: true, action: `/api/forms/${def.key}/submit`, "data-form": def.key, "data-version": def.version, "data-level": level > 1 ? String(level) : null, "data-preview": preview ? "" : null, "data-stepped": stepped ? "" : null })}>
+  /* A preview form carries no method and no action (Q-3357), and its Send control
+     starts disabled: a native submission — no JavaScript, or before the enhancement
+     runs — would otherwise be a GET to the page's own address and carry the typed
+     answers in its query string. enhance() enables Send once its submit handler is
+     installed, which also covers Enter-key submission, since implicit submission
+     goes through the same control. */
+  return html`${alternate}<form${attrs({ class: needsUpload ? "bss-form has-uploads" : "bss-form", method: preview ? null : "post", novalidate: true, action: preview ? null : `/api/forms/${def.key}/submit`, "data-form": def.key, "data-version": def.version, "data-level": level > 1 ? String(level) : null, "data-preview": preview ? "" : null, "data-stepped": stepped ? "" : null })}>
   <input type="hidden" name="_form" value="${def.key}"><input type="hidden" name="_version" value="${def.version}"><input type="hidden" name="_key" value="${idemKey}" data-idem><input type="hidden" name="_nonce" value="${formNonce}">
   ${def.key === "recommendation-letter" && Object.hasOwn(submissionContext, "hiringCycleId") ? html`<input type="hidden" name="_cycle" value="${hiringContext(def.key, { _cycle: submissionContext.hiringCycleId }).hiringCycleId}">` : ""}
   <div class="hp" aria-hidden="true"><label>${t("form.trap")} <input type="text" name="_website" tabindex="-1" autocomplete="off" value=""></label></div>
@@ -210,7 +218,7 @@ export function renderForm(def, { t, values = {}, errors = {}, notice = null, id
   ${stepNav}
   ${def.sections.map((s) => section(def, s, values, errors, t, ctx, inner))}
   ${review}
-  <div class="form-actions">${stepped ? html`<button type="button" class="btn btn--quiet" data-step-back hidden>${t("form.step.back")}</button><button type="button" class="btn" data-step-next hidden>${t("form.step.continue")}</button>` : ""}<p class="form-status" role="status" aria-live="polite" data-form-status></p><button type="submit" class="btn" data-submit>${def.submitLabel || t(SEND_KEYS[def.key] || "form.send")}</button></div>
+  <div class="form-actions">${stepped ? html`<button type="button" class="btn btn--quiet" data-step-back hidden>${t("form.step.back")}</button><button type="button" class="btn" data-step-next hidden>${t("form.step.continue")}</button>` : ""}<p class="form-status" role="status" aria-live="polite" data-form-status></p><button type="submit" class="btn" data-submit${preview ? " disabled" : ""}>${def.submitLabel || t(SEND_KEYS[def.key] || "form.send")}</button></div>
   ${def.after ? html`<div class="form-after">${prose(def.after, { level: inner, ctx })}</div>` : ""}
   ${jsonIsland(`form-def-${def.key}`, publicDefinition(def))}
 </form>`;
@@ -241,10 +249,10 @@ export function renderDone(def, ref, t, { level = 1 } = {}) {
 /* What the browser is given: enough to show and hide branches and to check answers before
    sending. Words already on the page (help, intros) and internal notes (review, proposed,
    workflow, source) stay out. */
-const Q_KEYS = ["id", "type", "label", "required", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays", "confirmText"];
+const Q_KEYS = ["id", "type", "label", "required", "requiredUnless", "options", "resources", "allowOther", "showIf", "maxLength", "min", "max", "maxSelected", "maxLinks", "emailDomain", "minAheadDays", "confirmText"];
 export function publicDefinition(def) {
   return {
-    schema: def.schema, key: def.key, version: def.version, title: def.title, state: def.state, stepped: steppedForm(def), draft: draftForm(def),
+    schema: def.schema, key: def.key, version: def.version, title: def.title, state: def.state, stepped: steppedForm(def), draft: draftForm(def), noDraft: draftExcluded(def),
     sections: def.sections.map((s) => ({
       id: s.id, title: s.title, showIf: s.showIf,
       questions: (s.questions || []).map((q) => Object.fromEntries(Q_KEYS.filter((k) => q[k] !== undefined).map((k) => [k, k === "options" ? q.options.map((o) => ({ id: o.id, label: o.label })) : k === "resources" ? q.resources.map((r) => ({ id: r.id, name: r.name })) : q[k]]))),

@@ -17,7 +17,11 @@
    The builder lives here, apart from the build, because the published site rebuilds the same
    index at every publish from the site as composed then (netlify/lib/search-index.mjs;
    workflow audit PF-3) — one builder, so the two can never drift. It reads a content-shaped
-   object: { pages, places, team, resources: { resources }, site }. */
+   object: { pages, places, team, resources: { resources }, site, legal }. A legal page's
+   words are its document's: the published document when Connect has published one, the
+   block's stored copy otherwise — the same choice the block itself makes when it draws
+   (src/render/blocks/legal.mjs), because the stored copy is structural to the edit
+   machinery and never reaches the index through pageStrings. */
 
 import { liveBlocks } from "./registry.mjs";
 import { pageStrings } from "../shared/edits.mjs";
@@ -54,6 +58,15 @@ export function searchIndex(content, { today } = {}) {
         const p = publicPeople(content.team).find((x) => x.slug === b.person);
         if (p) rest.push(p.name || "", p.title || "", p.role || "", ...(p.bio || []));
       }
+      if (b.type === "legal") {
+        /* The choice is the renderer's: a published document stands in for the stored
+           copy by existing, not by having words — a document published blank draws
+           blank, and the stored copy is not shown beside it, so it is not indexed
+           either. Only with no document at all does the stored copy stand in. */
+        const doc = content.legal?.[b.doc];
+        const words = doc ? (typeof doc.words === "string" ? doc.words : "") : (typeof b.fallback === "string" ? b.fallback : "");
+        if (words.trim()) rest.push(words.replace(/^## /gm, ""));
+      }
       /* One entry per question (WF89-63): addressed to the page plus the question's own
          hash, so the site script opens the matched answer on arrival. */
       if (b.type === "questions") {
@@ -65,7 +78,7 @@ export function searchIndex(content, { today } = {}) {
       }
     }
     const text = [...parts, ...rest].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
-    out.push({ path: page.path, title: bareTitle(page.title, [content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
+    out.push({ path: page.path, title: bareTitle(page.title, [content.site.built?.name, content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
   }
   /* The resources land on an indexable page whose resources block a visitor would see
      today — the same tests as the index itself, not the first page carrying the block. */

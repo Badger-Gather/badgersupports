@@ -13,7 +13,8 @@
    original from Connect again. */
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
 import { mapTeam, TEAM_EXPORT } from "../../ops/connect-feed.mjs";
-import { PHOTO_CACHE_FRESH_MS, PHOTO_CACHE_MAX_MS, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt } from "./team-photo-cache.mjs";
+import { PHOTO_CACHE_FRESH_MS, PHOTO_CACHE_MAX_MS, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt, invalidateCachedCopy } from "./team-photo-cache.mjs";
+import { purgeTags } from "./published.mjs";
 
 export const PHOTO_ID = /^p[0-9a-f]{24}$/;
 const VERSION = /^[0-9a-f]{32}$/;
@@ -222,7 +223,10 @@ export async function teamPhoto(req, id) {
      removal took, or a later versioned ask would serve it without re-checking Connect.
      cachedPhoto already suppresses a copy a recorded removal predates. */
   const kept = await cachedPhoto(id);
-  const usable = kept && kept.version === version ? kept : null;
+  /* An unversioned ask is never answered from the kept copies (team-photo-cache.mjs):
+     it names no version to match, so `usable` exists only for a versioned ask whose
+     version the kept copy carries. */
+  const usable = kept && version && kept.version === version ? kept : null;
   if (usable && Date.now() - usable.at < PHOTO_CACHE_FRESH_MS) return servePhoto(req, id, version, width, usable);
   if (!version && (gonePhotos.get(id) || 0) > Date.now()) return photoFailure(404);
   if (!version) {
@@ -234,24 +238,50 @@ export async function teamPhoto(req, id) {
   const startedAt = Date.now();
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
-    gonePhotos.delete(id);
-    if (version) {
-      const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
-      /* A removal landed while this read was in flight (T14-MF8/DS-14): the fill was not
-         kept, and the photo is answered as gone rather than restored by this ask. */
-      if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return photoFailure(404); }
+    let keptFill = true;
+    if (version) keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
+    /* The removal state is checked after every successful read, versioned or not,
+       before the photo is served or the gone memory cleared: a removal that landed
+       while this read was in flight (T14-MF8/DS-14) answers the photo as gone rather
+       than restored by this ask. An unversioned read has no fill to refuse it, so the
+       check runs for it on the read's own evidence. Only a confirmed marker newer
+       than the read refuses the bytes: the read itself is Connect's current answer,
+       and an unreadable marker leaves that answer standing. */
+    if (!version || !keptFill) {
+      const removedAt = await photoRemovedAt(id);
+      if (removedAt !== undefined && removedAt > startedAt) { rememberGone(id); return photoFailure(404); }
     }
+    gonePhotos.delete(id);
     return servePhoto(req, id, version, width, got);
   }
   if (got.outcome === "gone") {
     await dropCachedPhoto(id);
     rememberGone(id);
+    /* The edge may still hold this photo under the team-photo tag (servePhoto answers
+       carry s-maxage=300 under it): learning here that the photo is gone purges the
+       tag, as the refresh door does, instead of leaving the withdrawn photo servable
+       from the edge until the tag's lifetime runs out. A failed purge is logged,
+       never hidden, and does not change the 404. */
+    await purgeTags(["team-photo"]).catch((e) => { console.error(`team photo: the CDN tag could not be cleared (${e.code || "purge.unavailable"})`); });
     return photoFailure(404);
   }
   /* The last-good fallback has an absolute bound (DS-15): a kept copy older than
      PHOTO_CACHE_MAX_MS is never served after a failed verification, and a stale answer
-     inside the bound is served no-store so it earns no new public CDN lifetime. */
-  if (usable && Date.now() - usable.at < PHOTO_CACHE_MAX_MS) { console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`); return servePhoto(req, id, version, width, usable, { stale: true }); }
+     inside the bound is served no-store so it earns no new public CDN lifetime. The
+     removal state is checked again here, as the ok path checks it: a removal that
+     landed while the failed read was in flight suppresses the stale copy instead of
+     the fallback serving the withdrawn photo. */
+  if (usable && Date.now() - usable.at < PHOTO_CACHE_MAX_MS) {
+    const removedAt = await photoRemovedAt(id);
+    /* An unreadable marker is unknown, not absent: the stale copy is refused while the
+       removal state cannot be confirmed, and the ask fails as the read did. */
+    if (removedAt === undefined) console.error("team photo: the removal state could not be read; the copy this site keeps was not served");
+    else if (removedAt && removedAt >= usable.at) { rememberGone(id); return photoFailure(404); }
+    else {
+      console.error(`team photo: Connect could not be read (${got.outcome}); answering with the copy this site keeps`);
+      return servePhoto(req, id, version, width, usable, { stale: true });
+    }
+  }
   return photoFailure(got.outcome === "unavailable" ? 503 : 502);
 }
 
@@ -264,9 +294,20 @@ export async function refreshTeamPhoto(id, version = null) {
   const got = await fetchFromConnect(id, version);
   if (got.outcome === "ok") {
     gonePhotos.delete(id);
-    const keptFill = await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt });
+    /* An unversioned refresh keeps nothing: a version-null copy could be served from
+       the fresh cache by a later unversioned ask, and an unversioned ask is never
+       answered from the kept copies (team-photo-cache.mjs). The read itself is the
+       refresh; there is simply no copy to keep from it. The versioned copy the
+       read supersedes is forgotten instead: this read has seen the current
+       photo, so a copy kept under an older version must not stand to be served
+       as current by a later versioned ask. */
+    const keptFill = version ? await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt }) : await invalidateCachedCopy(id);
     /* A removal landed while this read was in flight: the fill was not kept (T14-MF8/DS-14). */
     if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return "gone"; }
+    /* The refreshed photo was not stored for any other reason — the store refused
+       the fill — so the refresh failed (P19-24): the door must not report success
+       while this site still keeps the old copy, or none. */
+    if (!keptFill) return "bad";
   }
   else if (got.outcome === "gone") {
     /* A drop that fails is its own outcome, never folded into "gone" (T14-MF7/DS-24):
