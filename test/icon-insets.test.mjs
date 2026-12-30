@@ -20,7 +20,12 @@ import { build, ROOT } from "../ops/build.mjs";
 const OUT = path.join(ROOT, "local/test-build-icon-insets");
 const MIN = 7.5; /* the standard is 8px (var(--s1)); half a pixel of rounding is allowed */
 
-await build({ production: false, out: OUT, media: true, log: () => {} });
+/* Media follows the run's contract: away from the laptop (check --no-media,
+   NO_MEDIA=1 — the CI workflows) the build renders photos from their cached
+   records or placeholders, the mode ops/build.mjs documents for tests. The
+   photo originals live only in the laptop's local/, and a build that demands
+   them there stops before any test in this file runs. */
+await build({ production: false, out: OUT, media: process.env.NO_MEDIA !== "1", log: () => {} });
 
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2", ".avif": "image/avif" };
 /* Containment (Q-1446, CWE-22): a decoded URL path may name a file only under

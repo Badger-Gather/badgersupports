@@ -69,7 +69,13 @@ const cfg = {
     return new Response(JSON.stringify(response), { headers: { "content-type": "application/json" } });
   },
 };
-await build({ production: true, connectConfig: cfg, out: OUT, serverDir: path.join(OUT, "_server"), media: true, today: "2026-11-03" });
+/* Media follows the run's contract: away from the laptop (check --no-media,
+   NO_MEDIA=1 — the CI workflows) the build renders photos from their cached
+   records or placeholders, the mode ops/build.mjs documents for tests. The
+   photo originals live only in the laptop's local/, and a build that demands
+   them there stops before any test in this file runs; no case below reads a
+   local original — the team's photos arrive through the fake Connect above. */
+await build({ production: true, connectConfig: cfg, out: OUT, serverDir: path.join(OUT, "_server"), media: process.env.NO_MEDIA !== "1", today: "2026-11-03" });
 const SERVER = JSON.parse(fs.readFileSync(path.join(OUT, "_server/server.json"), "utf8"));
 const db = await freshPglite();
 useAdapter(db);
