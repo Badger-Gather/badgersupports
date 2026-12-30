@@ -54,6 +54,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The release checks report more truly: the staff sweep counts every route declaration shape and refuses one it cannot parse, migration waivers stay on their own line, and the register, row and accessibility scans name what they actually found.
 
+- Comments in the code no longer carry dated decisions or their owners' names; a comment states the rule it guards, and the decision itself lives in the commit and the decision record.
+
 ### Fixed
 
 - Campus events match every day an event spans, the calendar heading names the month on display, links from the events feed are used only when they are web addresses, and a failed events read replaces the empty state instead of leaving it blank.
@@ -127,6 +129,24 @@ Work checked into the repository and not yet published. A publication date will 
 - Corrections from the same review landed across the site: menu entries keep their build order and a hidden page leaves the menu even when it is linked with a fragment; form conditions accept the Other answer they allow, and an over-long answer is refused on every path; the bus-routes page clears stale departures and failure notes; the events list's no-script state no longer offers buttons only a script can work; the photo gallery keeps its list meaning while its strip scrolls; search results carry the same titles the pages show; and a corrupt transit feed file no longer breaks the routes build.
 
 - A test failure the project has already quarantined no longer rejects a contributor's pull request as though it were new.
+
+- Editing notes are no longer cleared when the note fingerprint's style list changes: the fingerprint format is versioned, so a change to the list no longer reads as a change to the notes themselves.
+
+- A due notification can no longer be erased by the outbox's conditional write: the note write compares the version of every entry it read before it writes.
+
+- A mood save that retries after meeting a conflict advances its token only when the standing moods are the ones it read, so the retry can no longer overwrite another publisher's changes.
+
+- On a loop route, one visit can no longer be given another visit's live prediction: the stop fallback never takes an update recorded for a different visit of the same trip, and an update whose sequence names no visit still falls back by stop.
+
+- The editable-text check no longer skips a template that follows a regular expression after a return statement, so text in those templates is checked and offered for editing like any other.
+
+- The accessibility panel's Reset now verifies that the stored choices were removed, and says plainly when a store has kept them instead of reporting a reset that did not happen.
+
+- Staff forms stand locked while a save is in flight and unlock when it settles, so words typed during the save can no longer be discarded by the redraw that follows it; the site settings fields likewise stand disabled until their save has been answered and handled.
+
+- The legal documents' kept copy can no longer be replaced by superseded text when a write is retried across instances: the retry is refused while the copy that stands carries newer documents.
+
+- A contributor's pull request now runs the accessibility gate against the browser it needs: the pull-request workflows install Chromium before the checks, as the nightly run already did.
 
 ### Security
 
