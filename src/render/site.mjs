@@ -136,7 +136,7 @@ export function renderSitePage(snap, composed, page, today, forms = null, { form
   const ctx = makeContext({
     site: composed.site, media: snap.media, builtPaths: composed.builtPaths || snap.builtPaths, programs: new Map([...composed.programs, ...sectionPrograms(page)]),
     routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, now,
-    googleForms: googleForms || {}, buildInfo: snap.buildInfo || null,
+    googleForms: googleForms || {}, buildInfo: snap.buildInfo || null, moves: composed.moves || null,
   });
   return String(renderPage(ctx, page));
 }
