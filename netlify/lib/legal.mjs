@@ -51,6 +51,21 @@ export function legalNow(opts = {}) {
   return flight;
 }
 
+/* True when the kept copy carries a document this read does not carry, a
+   newer version of one it does, or different words at the same version:
+   in each case the kept copy is not this read's to replace. */
+function storeCarriesNewer(keptValue, value) {
+  const keptDocs = keptValue?.documents;
+  if (!keptDocs || typeof keptDocs !== "object") return false;
+  for (const [id, kept] of Object.entries(keptDocs)) {
+    const mine = value?.[id];
+    if (!mine) return true;
+    if (Number(kept.version || 0) > Number(mine.version || 0)) return true;
+    if (Number(kept.version || 0) === Number(mine.version || 0) && kept.sha256 !== mine.sha256) return true;
+  }
+  return false;
+}
+
 async function readLegal({ now = Date.now() } = {}) {
   const gen = legalGen;
   const cfg = serviceConfigNow();
@@ -86,17 +101,18 @@ async function readLegal({ now = Date.now() } = {}) {
           if (res.modified) storedJson = json;
           else if (gen === legalGen) {
             const fresh = await noteGetEntry(STORE).catch(() => null);
-            /* The retry is rebased on the copy that now stands: if it holds
-               different documents — a newer read's — this read's older
-               documents are not written over them. The write is retried only
-               when the standing copy is this read's own documents (a race on
-               the stamp alone); otherwise the standing copy is adopted as
-               the stored state and the next changed read writes again. */
-            if (fresh && JSON.stringify(fresh.value?.documents) === json) {
-              const res2 = await noteSetEntry(STORE, doc, { onlyIfMatch: fresh.etag, expected: fresh.value });
+            /* The retry is refused when the copy that now stands carries
+               newer documents than this read's (Q-4021): this read's older
+               documents are never written over them. In every other case —
+               a race on the stamp alone, an older standing copy, or no
+               standing copy at all — the write is retried against the copy
+               that now stands. (The audit release's formulation retried
+               only when the standing copy held this read's own documents
+               and adopted any other copy; that left an older standing copy
+               in place against a newer read, which this rule corrects.) */
+            if (!storeCarriesNewer(fresh?.value, value)) {
+              const res2 = await noteSetEntry(STORE, doc, fresh ? { onlyIfMatch: fresh.etag, expected: fresh.value } : { onlyIfNew: true });
               if (res2.modified) storedJson = json;
-            } else if (fresh) {
-              storedJson = JSON.stringify(fresh.value.documents);
             }
           }
         }
