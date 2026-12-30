@@ -1555,7 +1555,7 @@ function settingsSection(me) {
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings: { moodCheckin: { moods: collectMood() } }, expected: moodSeen ? moodSeen.version : seen.version } }).catch(offline);
     undo();
     if (!section.isConnected) return false;
-    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); if (now) moodSeen = { version: now.version, values: JSON.stringify(now.moodCheckin?.moods || []) }; } return false; }
+    if (r.status !== 200) { failed(r, moodProblem); if (r.status === 409) { await load(); /* The conflict path advances moodSeen only under the syncMood rule (Q-3114): while the server's moods still match the set the draft started from, the version is another part's change and the token may move; when another publisher changed the moods themselves, the token stays where it was, so pressing Save again meets the same refusal instead of sending these rows under the new version over their changes — the changed moods are shown by the reload and reconciled first. */ if (now && moodSeen && JSON.stringify(now.moodCheckin?.moods || []) === moodSeen.values) moodSeen = { ...moodSeen, version: now.version }; } return false; }
     moodProblem.hidden = true;
     say(publishNote(r.body, t("staff.mood.done")));
     published();

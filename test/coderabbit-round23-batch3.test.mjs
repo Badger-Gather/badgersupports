@@ -38,7 +38,9 @@ test("Q-2557: empty page action groups render nothing, not 0", () => {
 test("Q-2557: a mood 409 refreshes the token the retry sends", () => {
   const src = read("src/client/staff.js");
   const send = src.slice(src.indexOf("async function sendMood"), src.indexOf("if (await sendMood())"));
-  assert.match(send, /r\.status === 409\) \{ await load\(\); if \(now\) moodSeen = \{ version: now\.version/, "the retry's expected token comes from the reloaded record");
+  /* Q-3114 narrowed this: the token advances from the reloaded record only
+     while the reloaded moods still match the set the draft started from. */
+  assert.match(send, /r\.status === 409\) \{ await load\(\);[\s\S]*?if \(now && moodSeen && JSON\.stringify\(now\.moodCheckin\?\.moods \|\| \[\]\) === moodSeen\.values\) moodSeen = \{ \.\.\.moodSeen, version: now\.version \}/, "the retry's expected token comes from the reloaded record, under the Q-3114 match guard");
 });
 
 test("Q-2557: an events 409 adopts the fresh version only when this event did not change", () => {

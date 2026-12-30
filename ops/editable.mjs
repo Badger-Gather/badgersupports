@@ -82,6 +82,12 @@ export function htmlTemplates(src) {
     }
     while (i < src.length && /[a-z]/i.test(src[i])) i++; // flags
   }
+  /* Keywords after which a value — and so a regex literal — may start
+     (Q-3120): a word like `return` is not an operand, so the slash after it
+     opens a regex, where treating the word as an operand would take the
+     slash as division, the regex's quote as a string opener, and swallow a
+     later template into that string. */
+  const EXPR_START = new Set(["return", "typeof", "case", "delete", "void", "in", "of", "instanceof", "new", "throw", "yield", "await", "else", "do"]);
   function readCode(depth) {
     // A slash opens a regex literal only where a value cannot stand before it;
     // after an operand (name, number, string, template, closing bracket) it divides.
@@ -96,7 +102,8 @@ export function htmlTemplates(src) {
       if (c === "{") { depth++; operand = false; i++; continue; }
       if (c === "}") { depth--; operand = true; i++; continue; }
       if (c === ")" || c === "]") { operand = true; i++; continue; }
-      if (/[A-Za-z0-9_$]/.test(c)) { operand = true; i++; continue; }
+      if (/[A-Za-z_$]/.test(c)) { let j = i + 1; while (j < src.length && /[A-Za-z0-9_$]/.test(src[j])) j++; operand = !EXPR_START.has(src.slice(i, j)); i = j; continue; }
+      if (/[0-9]/.test(c)) { operand = true; i++; continue; }
       if (!/\s/.test(c)) operand = false;
       i++;
     }

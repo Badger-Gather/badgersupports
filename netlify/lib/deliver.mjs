@@ -326,6 +326,15 @@ async function noteNextDue() {
       r = kinds.length ? await one("SELECT min(greatest(next_at, coalesce(claim_until, next_at))) AS at FROM outbox WHERE state IN ('pending', 'failed') AND kind = ANY($1::text[])", [kinds]) : null;
       after = await noteGetEntry("outbox-next");
     } catch { return; }
+    /* Entry versions are compared across the query as well as values (Q-3112):
+       a spoil that rewrites the note with the identical { at: 0, kinds: null }
+       value while the query runs changes only the entry's etag, so a
+       value-only comparison passes over it and the conditional write below —
+       keyed to the newer etag — would land over that spoil and erase the
+       notification it recorded. An etag that moved restarts the computation
+       from the newer state, exactly as a changed value does; entries that
+       carry no etag fall back to the value comparison alone. */
+    if ((before?.etag ?? null) !== (after?.etag ?? null)) continue;
     if (JSON.stringify(before?.value ?? null) !== JSON.stringify(after?.value ?? null)) continue;
     const value = { at: r?.at ? new Date(r.at).toISOString() : null, kinds, writtenAt: new Date().toISOString() };
     /* The write itself is conditional on the copy just read (P19-16): a spoil landing

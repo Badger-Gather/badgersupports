@@ -138,7 +138,13 @@ async function saveNoteInner(who, body) {
   const anchorId = str(anchor.id ?? "", 300);
   const anchorText = str(anchor.text ?? "", 80);
   const selector = str(body.selector, 600);
-  const fingerprint = typeof body.fingerprint === "string" && /^(|[0-9a-f]{16,64})$/.test(body.fingerprint) ? body.fingerprint : null;
+  /* A fingerprint is the empty string (no digest was available), a bare hash
+     written before the format was versioned, or the versioned form
+     "fp<n>:<hash>" the edit client now writes (Q-3110): the marker names the
+     format the hash was computed under, and a stored fingerprint of any of
+     these shapes is kept as written — an older format is never rewritten or
+     refused for being old. */
+  const fingerprint = typeof body.fingerprint === "string" && /^(|[0-9a-f]{16,64}|fp[0-9]+:[0-9a-f]{16,64})$/.test(body.fingerprint) ? body.fingerprint : null;
   const dx = frac(pos.dx), dy = frac(pos.dy);
   /* The staff page is not a note target (DS-32): its DOM is staff-only, so a note pinned there
      would make every other editors browser resolve its selector against activity the notes
