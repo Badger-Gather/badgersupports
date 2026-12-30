@@ -142,9 +142,9 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
-## [1.0.0] — The next publish, declared 28 November 2026
+## [1.0.0] - 2026-12-30
 
-The site's first version under the versioning convention the owner adopted on 28 November 2026: the number stands in package.json, and this entry is its record. The publish that carries it — the work below, standing on the live commit 87d8057 when the version was declared — takes the version when it ships; the heading then takes the publish date, PUBLISHES.md takes its line, and the shipped commit takes the v1.0.0 tag. Nothing below is published yet.
+The site's first version under the versioning convention the owner adopted on 28 November 2026: the number stands in package.json, and this entry is its record. The publish that carries it — the work below, standing on the live commit 87d8057 when the version was declared — takes the version when it ships; the heading then takes the publish date, PUBLISHES.md takes its line, and the shipped commit takes the v1.0.0 tag. The publish that carried it is the audit release of 30 December 2026: commit cd9d433, Netlify deploy 6b34d98bed45c0fc9d8e1abb.
 
 ### Added
 
