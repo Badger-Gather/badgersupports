@@ -267,8 +267,12 @@ if (root) {
     /* The previous stop's departures leave with it (P18-2): the chip and
        variant handlers already clear the held answer and show the loading
        line; without the same here, the old stop's rows stood under the new
-       stop's name, and a failed read re-rendered them as its answer. */
+       stop's name, and a failed read re-rendered them as its answer. The
+       alerts go with them, as they do on a route change: they were the
+       previous read's, and a failed read would leave them standing as
+       though they were this stop's. */
     routeBody = null; renderRouteRows();
+    if (routeAlerts) renderAlerts([], routeAlerts);
     renderStrip(); renderFrom(); loadRouteDeps(); drawRoute();
   }
   function renderStrip() {
@@ -438,10 +442,13 @@ if (root) {
     try {
       const res = await fetch(`/api/transit/vehicles?route=${encodeURIComponent(routeName)}`, { headers: { accept: "application/json" }, signal: limit.signal });
       if (superseded()) return "buses-superseded";
-      if (!res.ok) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
+      /* A failed read clears the markers with the note: vehicles from an
+         earlier read left standing under "could not be read" would read as
+         current positions the feed no longer stands behind. */
+      if (!res.ok) { busLayer.clearLayers(); noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       const body = await res.json();
       if (superseded()) return "buses-superseded";
-      if (!body.live) { noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
+      if (!body.live) { busLayer.clearLayers(); noteBuses(t("explore.bus.busesUnavailable")); return "buses-down"; }
       busLayer.clearLayers();
       if (!(body.vehicles || []).length) { noteBuses(t("explore.bus.noBusesMap")); return fingerprint(body); }
       mapNote.hidden = true;
@@ -455,7 +462,7 @@ if (root) {
         L.marker([veh.lat, veh.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: "bus-vehwrap", html: '<span class="bus-veh"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(busLayer);
       }
       return fingerprint(body);
-    } catch { if (!superseded()) { mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; } return "buses-down"; }
+    } catch { if (!superseded()) { busLayer.clearLayers(); mapNote.textContent = t("explore.bus.busesUnavailable"); mapNote.hidden = false; } return "buses-down"; }
     finally { limit.clear(); }
   }
 

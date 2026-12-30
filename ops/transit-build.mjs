@@ -34,7 +34,11 @@ export function unzipText(buf, name) {
   const count = buf.readUInt16LE(eocd + 10);
   let at = buf.readUInt32LE(eocd + 16);
   for (let n = 0; n < count; n++) {
-    if (buf.readUInt32LE(at) !== 0x02014b50) break;
+    /* A record that does not carry the directory signature means the archive
+       is corrupt, not that the wanted entry is absent: the two must not read
+       the same, or an unreadable calendar is taken for a missing one and the
+       schedule is written with no trips. */
+    if (buf.readUInt32LE(at) !== 0x02014b50) throw new Error("the zip directory is corrupt");
     const method = buf.readUInt16LE(at + 10);
     const size = buf.readUInt32LE(at + 20);
     const nameLen = buf.readUInt16LE(at + 28);

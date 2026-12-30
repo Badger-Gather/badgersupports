@@ -111,7 +111,14 @@ export function scheduleIndex(schedule) {
        matches nothing in its Trip Updates. Schedules built before the sequence was
        carried have no seqs and fall back to index + 1, as before. */
     const seqs = p.seqs != null ? nums(p.seqs) : [];
+    /* The pattern's boardable visits, when the schedule carries them: a visit
+       where no boarding is available is never a departure, so it is not
+       indexed under its stop — the live merge still walks it in the trip's
+       own outcome pass, where its delay propagates. Schedules built before
+       the marks were carried index every visit, as before. */
+    const boards = p.boards != null ? nums(p.boards) : [];
     stops.forEach((stopIdx, i) => {
+      if (boards.length && boards[i] === 0) return;
       const list = byStop.get(stopIdx) || [];
       /* The stop's sequence in its trip, as the feed numbers it: a trip that
          visits one stop twice is told apart by sequence, not by stop alone (P19-32). */
@@ -170,8 +177,12 @@ function tripOutcomes(index, trip, date, tu) {
       if (tu.relationship === 3) cancelled = true;
       let stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.seq != null && s.seq === seq);
       if (stuIdx < 0) {
+        /* The stop-id fallback pairs only updates that carry no sequence: an
+           update naming a different visit of this same stop by sequence
+           belongs to that visit, and consuming it here would both apply the
+           wrong time and take it from the visit it names. */
         const stopId = index.schedule.stops[si];
-        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.stopId === stopId);
+        stuIdx = updates.findIndex((s, ui) => !used.has(ui) && s.seq == null && s.stopId === stopId);
       }
       const stu = stuIdx >= 0 ? updates[stuIdx] : null;
       if (stu) used.add(stuIdx);
@@ -285,7 +296,11 @@ export function alertsFor(alerts, { routes = new Set(), stops = new Set(), now =
  * reset by a failure, so stale serving still ends at its window. */
 const rtHeld = { trips: null, vehicles: null, alerts: null };
 const rtFailedAt = { trips: 0, vehicles: 0, alerts: 0 };
-export function forgetRt() { for (const k of Object.keys(rtHeld)) { rtHeld[k] = null; rtFailedAt[k] = 0; } }
+/* One read per kind in flight at a time: requests that arrive while a feed is
+   being fetched and decoded share that read instead of each starting their
+   own upstream fetch. */
+const rtPending = { trips: null, vehicles: null, alerts: null };
+export function forgetRt() { for (const k of Object.keys(rtHeld)) { rtHeld[k] = null; rtFailedAt[k] = 0; rtPending[k] = null; } }
 async function rtFeed(kind, fetchImpl) {
   const now = Date.now();
   const held = rtHeld[kind];
@@ -293,18 +308,24 @@ async function rtFeed(kind, fetchImpl) {
   if (now - rtFailedAt[kind] < FRESH_MS[kind]) {
     return held && now - held.at < STALE_OK_MS ? held.data : null;
   }
-  try {
-    const res = await fetchImpl(RT_URLS[kind], { signal: AbortSignal.timeout(8_000), headers: { "user-agent": "BadgerSupportsWebsite/1.0" } });
-    if (!res.ok) throw new Error(`the ${kind} feed answered ${res.status}`);
-    const data = decodeFeed(Buffer.from(await res.arrayBuffer()));
-    rtHeld[kind] = { at: now, data };
-    rtFailedAt[kind] = 0;
-    return data;
-  } catch {
-    rtFailedAt[kind] = now;
-    if (held && now - held.at < STALE_OK_MS) return held.data;
-    return null;
-  }
+  if (rtPending[kind]) return rtPending[kind];
+  rtPending[kind] = (async () => {
+    try {
+      const res = await fetchImpl(RT_URLS[kind], { signal: AbortSignal.timeout(8_000), headers: { "user-agent": "BadgerSupportsWebsite/1.0" } });
+      if (!res.ok) throw new Error(`the ${kind} feed answered ${res.status}`);
+      const data = decodeFeed(Buffer.from(await res.arrayBuffer()));
+      rtHeld[kind] = { at: now, data };
+      rtFailedAt[kind] = 0;
+      return data;
+    } catch {
+      rtFailedAt[kind] = now;
+      if (held && now - held.at < STALE_OK_MS) return held.data;
+      return null;
+    } finally {
+      rtPending[kind] = null;
+    }
+  })();
+  return rtPending[kind];
 }
 
 const stopList = (param) => [...new Set(String(param || "").split(",").map((s) => s.trim()).filter(Boolean))].slice(0, 48);

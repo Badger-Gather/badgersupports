@@ -13,7 +13,7 @@
    original from Connect again. */
 import { call, serviceConfigNow, sha256Hex } from "./connect.mjs";
 import { mapTeam, TEAM_EXPORT } from "../../ops/connect-feed.mjs";
-import { PHOTO_CACHE_FRESH_MS, PHOTO_CACHE_MAX_MS, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt } from "./team-photo-cache.mjs";
+import { PHOTO_CACHE_FRESH_MS, PHOTO_CACHE_MAX_MS, cachedPhoto, cachePhoto, dropCachedPhoto, photoRemovedAt, invalidateCachedCopy } from "./team-photo-cache.mjs";
 import { purgeTags } from "./published.mjs";
 
 export const PHOTO_ID = /^p[0-9a-f]{24}$/;
@@ -297,8 +297,11 @@ export async function refreshTeamPhoto(id, version = null) {
     /* An unversioned refresh keeps nothing: a version-null copy could be served from
        the fresh cache by a later unversioned ask, and an unversioned ask is never
        answered from the kept copies (team-photo-cache.mjs). The read itself is the
-       refresh; there is simply no copy to keep from it. */
-    const keptFill = version ? await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt }) : true;
+       refresh; there is simply no copy to keep from it. The versioned copy the
+       read supersedes is forgotten instead: this read has seen the current
+       photo, so a copy kept under an older version must not stand to be served
+       as current by a later versioned ask. */
+    const keptFill = version ? await cachePhoto(id, { version, type: got.type, body: got.body, at: startedAt }) : await invalidateCachedCopy(id);
     /* A removal landed while this read was in flight: the fill was not kept (T14-MF8/DS-14). */
     if (!keptFill && (await photoRemovedAt(id) || 0) > startedAt) { rememberGone(id); return "gone"; }
     /* The refreshed photo was not stored for any other reason — the store refused

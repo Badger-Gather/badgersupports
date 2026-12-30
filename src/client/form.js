@@ -575,7 +575,10 @@ function formDraft(form, def) {
   /* The draft instance this tab holds: a token written with the record, so a
      lifecycle drop (a successful send, a version mismatch) removes only the
      draft this tab itself restored or wrote — never a newer draft another
-     tab saved in the same shared slot meanwhile. */
+     tab saved in the same shared slot meanwhile. Every save writes under a
+     freshly minted token and adopts it only once the write is held: two
+     tabs that restored the same draft diverge at their first saves, so one
+     tab's drop can never match the record the other tab has since saved. */
   let instance = null;
   const show = () => { row.hidden = !held; };
 
@@ -627,8 +630,9 @@ function formDraft(form, def) {
         const prev = store.read();
         savedAt = prev && !draftExpired(prev.savedAt) ? prev.savedAt : new Date().toISOString();
       }
-      if (!instance) instance = newKey();
-      held = store.write({ version: def.version, savedAt, answers, instance });
+      const fresh = newKey();
+      held = store.write({ version: def.version, savedAt, answers, instance: fresh });
+      if (held) instance = fresh;
       if (!held && !saveWarned) {
         saveWarned = true;
         if (status) { status.textContent = t("form.draft.saveFailed"); status.classList.add("is-error"); }

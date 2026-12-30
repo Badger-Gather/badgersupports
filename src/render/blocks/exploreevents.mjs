@@ -176,7 +176,7 @@ export default {
   <p class="ce-more-row" data-ce-more-row hidden><button type="button" class="btn ce-more-btn" data-ce-more>${ctx.t("explore.events.showMore")}</button></p>
   <div class="cecal" data-ce-cal hidden></div>
   <div class="ce-none" data-ce-none ${tonight.length ? "hidden" : ""}>
-    ${tonight.length ? html`<h3>${ctx.t("explore.events.none.title")}</h3><p>${ctx.t("explore.events.none.body")}</p>` : html`<h3>${ctx.t("explore.events.noneTonight.title")}</h3><p>${ctx.t("explore.events.noneTonight.body")}</p><p class="ce-none-actions"><button type="button" class="btn btn--quiet" data-ce-goto="today">${ctx.t("explore.events.window.today")}</button> <button type="button" class="btn btn--quiet" data-ce-goto="all">${ctx.t("explore.events.window.all")}</button></p>`}
+    ${tonight.length ? html`<h3>${ctx.t("explore.events.none.title")}</h3><p>${ctx.t("explore.events.none.body")}</p>` : html`<h3>${ctx.t("explore.events.noneTonight.title")}</h3><p>${ctx.t("explore.events.noneTonight.body")}</p><p class="ce-none-actions" data-ce-actions hidden><button type="button" class="btn btn--quiet" data-ce-goto="today">${ctx.t("explore.events.window.today")}</button> <button type="button" class="btn btn--quiet" data-ce-goto="all">${ctx.t("explore.events.window.all")}</button></p>`}
   </div>
 </div></section>`;
   },

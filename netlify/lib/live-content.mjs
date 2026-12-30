@@ -205,6 +205,10 @@ async function teamCatalogue(now, token) {
        failure, so no held copy claims it landed. */
     if (gen !== teamGen || seq !== teamSeq || seq <= teamCommittedSeq) return false;
     if (entrySeen === undefined) entrySeen = await entryPromise;
+    /* Ownership is judged again after the entry read (the check above ran
+       before the await): a refresh or newer read that landed while the entry
+       was being read owns the kept copy, and this write must not proceed. */
+    if (gen !== teamGen || seq !== teamSeq || seq <= teamCommittedSeq) return false;
     const kept = entrySeen?.value;
     if (entrySeen !== undefined && kept && kept.source === source && JSON.stringify(kept.value) === json
         && Number.isFinite(kept.at) && now - kept.at <= TEAM_FALLBACK_MS / 2) return true;
@@ -274,7 +278,12 @@ async function teamCatalogue(now, token) {
       /* The held fallback keeps its own expiry (P19-22): the five-minute window must
          not extend a kept roster past its 24-hour bound, so the expiry the fallback
          was judged by rides in the held copy and the held check above honours it. */
-      if (attemptSettled && attemptFailed) teamHeld = { valueJson: result.unavailable ? undefined : JSON.stringify(result.value), value: result.value, until: now + SHARED_FRESH_MS, token, stale: result.stale, unavailable: result.unavailable, ...(result.expiresAt != null ? { expiresAt: result.expiresAt } : {}) };
+      /* The fallback is held only by the attempt that still owns the roster:
+         a superseded attempt's fallback must not replace a newer read's held
+         copy or revive an unavailable state over it — the same ownership
+         check the success path applies before it holds its value. The result
+         is still returned to this caller either way. */
+      if (attemptSettled && attemptFailed && gen === teamGen && seq === teamSeq && seq > teamCommittedSeq) teamHeld = { valueJson: result.unavailable ? undefined : JSON.stringify(result.value), value: result.value, until: now + SHARED_FRESH_MS, token, stale: result.stale, unavailable: result.unavailable, ...(result.expiresAt != null ? { expiresAt: result.expiresAt } : {}) };
       return result;
     }
   })();

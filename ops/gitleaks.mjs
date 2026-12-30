@@ -65,7 +65,20 @@ export function gitleaksReport(root) {
       "--report-format", "json", "--report-path", reportPath, root,
     ], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 60 * 60 * 1000 });
     let raw = [];
-    try { raw = JSON.parse(fs.readFileSync(reportPath, "utf8")) || []; } catch { /* no report file: gitleaks writes none when it finds nothing */ }
+    let reportBroken = false;
+    const reportExists = fs.existsSync(reportPath);
+    try { raw = JSON.parse(fs.readFileSync(reportPath, "utf8")) || []; }
+    catch {
+      /* No report file: gitleaks writes none when it finds nothing. A report
+       * file that exists but cannot be read is a different thing: the run's
+       * result is unknown, and unknown is not clean. */
+      reportBroken = reportExists;
+    }
+    /* An exit of 1 says findings were found; with no readable report they
+       cannot be named, so the run is not trusted either. */
+    if (reportBroken || (r.status === 1 && !reportExists)) {
+      return { available: true, failed: true, version: found.version, findings: [], note: "gitleaks reported findings but its report could not be read, so this run's result is not trusted: a scan whose findings cannot be read is not a clean scan" };
+    }
     if (r.status !== 0 && r.status !== 1) {
       const why = r.error && r.error.code === "ETIMEDOUT"
         ? "gitleaks did not finish inside the one-hour bound, so this run's result is not trusted: a scan that did not finish is not a clean scan"

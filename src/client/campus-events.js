@@ -411,6 +411,11 @@ for (const box of document.querySelectorAll("[data-campus-events]")) {
     setWindow(b.dataset.ceGoto);
     render();
   });
+  /* The server-rendered window buttons work only through the handler above,
+     so they stand hidden until this script wires them: without the script
+     they are not presented as actions that do nothing. */
+  const serverActions = none.querySelector("[data-ce-actions]");
+  if (serverActions) serverActions.hidden = false;
   for (const input of [q, cat, src]) input.addEventListener("input", () => { poke(); render(); });
   for (const input of [from, to]) input.addEventListener("input", () => { poke(); if (state.window) setWindow(null); render(); });
   if (tools) tools.hidden = false;

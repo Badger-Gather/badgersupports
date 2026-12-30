@@ -4576,6 +4576,11 @@
       "text": "On:",
       "where": "Note box, before the words the note is pinned to."
     },
+    "edit.notes.conflict": {
+      "group": "staff",
+      "text": "This note changed while you were writing. The box now shows its current words — read them before you save again.",
+      "where": "Note box, when a save is refused because the notes changed elsewhere: the box is refilled with the note as it now stands, so the next save starts from the words on screen."
+    },
     "edit.notes.done": {
       "group": "staff",
       "text": "Done",

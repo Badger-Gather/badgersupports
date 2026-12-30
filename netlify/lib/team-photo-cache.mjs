@@ -275,10 +275,35 @@ async function cachePhotoNow(id, entry) {
       console.error("team photo cache: a fill that started before a removal was not kept");
       return false;
     }
-    /* The marker this fill read is cleared, conditionally on it still being that
-       marker: a removal recorded since the read keeps its marker, and its copy is
-       suppressed on every read until that removal's own delete lands. */
-    if (markerEntry) { try { await photoDeleteEntry(goneKey(id), markerEntry); } catch { /* the marker check runs on every read */ } }
+    /* The marker this fill read is cleared, conditionally on it still being
+       that marker, and the clear is verified: the store offers no conditional
+       delete, so the entry is re-read immediately before the delete and read
+       again after it. A removal that lands during the clear leaves a marker
+       this fill must not clear — one newer than the fill suppresses it: the
+       copy just kept is dropped again and the fill reports suppression, the
+       same end as a removal read before the write. A marker no newer than
+       the fill that replaces the cleared one is cleared in its turn. */
+    if (markerEntry) {
+      try {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const fresh = await removalMarkerEntry(id);
+          if (!fresh) break;
+          if (Number(fresh.value.at) > Number(entry.at)) {
+            if (keptEntry) { try { await photoDeleteEntry(id, keptEntry); } catch { /* the marker still suppresses the copy on every read */ } }
+            console.error("team photo cache: a fill that started before a removal was not kept");
+            return false;
+          }
+          if (!(await photoDeleteEntry(goneKey(id), fresh))) continue;
+          const after = await removalMarkerEntry(id);
+          if (!after) break;
+          if (Number(after.value.at) > Number(entry.at)) {
+            if (keptEntry) { try { await photoDeleteEntry(id, keptEntry); } catch { /* the marker still suppresses the copy on every read */ } }
+            console.error("team photo cache: a fill that started before a removal was not kept");
+            return false;
+          }
+        }
+      } catch { /* the marker check runs on every read */ }
+    }
     return true;
   } catch (e) { console.error(`team photo cache: a copy could not be kept (${e.code || "error"})`); return false; }
 }
@@ -291,11 +316,44 @@ async function cachePhotoNow(id, entry) {
    reported to the caller, never swallowed (T14-MF7/DS-24). */
 export async function dropCachedPhoto(id) {
   let marked = false;
-  try { await current().set(goneKey(id), { version: null, type: "", body: Buffer.alloc(0), at: Date.now() }); marked = true; }
+  try {
+    /* The marker's time is a barrier later fills are judged against, so it
+       must never move backwards: an older removal whose write lands after a
+       newer one — a delayed retry, a skewed clock — would reopen the window
+       the newer removal closed and let a fill that started before it through.
+       The write is conditional on the marker read, carries the newest time
+       of the two, and is retried against whatever marker then stands. */
+    for (let attempt = 0; attempt < 3 && !marked; attempt++) {
+      const entry = await removalMarkerEntry(id);
+      const now = Date.now();
+      if (entry && Number(entry.value.at) >= now) { marked = true; break; }
+      const value = { version: null, type: "", body: Buffer.alloc(0), at: Math.max(now, Number(entry?.value?.at) || 0) };
+      marked = (await photoSetEntry(goneKey(id), value, entry)).modified;
+    }
+    if (!marked) {
+      const existing = await removalMarker(id).catch(() => null);
+      await current().set(goneKey(id), { version: null, type: "", body: Buffer.alloc(0), at: Math.max(Date.now(), Number(existing?.at) || 0) });
+      marked = true;
+    }
+  }
   catch (e) { console.error(`team photo cache: a removal could not be marked (${e.code || "error"})`); }
   try { await current().delete(id); }
   catch (e) { console.error(`team photo cache: a copy could not be dropped (${e.code || "error"})`); }
   return marked;
+}
+
+/* Forget one kept copy without recording a removal: the copy is deleted,
+   conditionally on the entry read, and no marker is written — the photo is
+   not gone, only no longer kept, so the next ask reads Connect again. Used
+   when a refresh has read the current photo without learning its version:
+   the versioned copy it supersedes must not stand to be served as current.
+   Returns true when no copy stands afterwards. */
+export async function invalidateCachedCopy(id) {
+  try {
+    const entry = await photoGetEntry(id);
+    if (!entry) return true;
+    return await photoDeleteEntry(id, entry);
+  } catch (e) { console.error(`team photo cache: a copy could not be forgotten (${e.code || "error"})`); return false; }
 }
 
 /* This copy forgets everything it keeps. Tests start each case with nothing kept. */

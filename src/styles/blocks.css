@@ -1286,8 +1286,12 @@ html.a11y-dark .ws-tab:not([aria-selected="true"]) { color: var(--accent-on-tint
 [data-page="pg-home"] [data-block="b-home-workshops"] .ws-head h2,
 [data-page="pg-home"] [data-block="b-home-workshops"] .ws-head .lead { color: var(--cream); }
 /* the focus ring is the workshops blue itself, so on the blue ground the ring takes
-   the cream the footer wears on its red (--focus-on-red), as the team panel does */
-[data-page="pg-home"] [data-block="b-home-workshops"] :focus-visible { outline-color: var(--focus-on-red); }
+   the cream the footer wears on its red (--focus-on-red), as the team panel does.
+   The cream ring belongs only to what stands on that ground — the head and the
+   tabs: the panel and the cards inside it are light grounds, where the ring
+   stays the blue itself, so the blanket form of this rule is not used. */
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-head :focus-visible,
+[data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab:focus-visible { outline-color: var(--focus-on-red); }
 html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] {
   --tex-block:
     linear-gradient(color-mix(in srgb, var(--workshops-fill) 50%, transparent), color-mix(in srgb, var(--workshops-fill) 50%, transparent)),
@@ -1698,6 +1702,12 @@ html.a11y-dark .net-btn[aria-expanded="true"] { box-shadow: 0 0 0 4px var(--fiel
 html.a11y-dark .hub-you, html.a11y-dark .still { color: var(--accent-fill-deep); }
 html.a11y-dark .hero .btn, html.a11y-dark .hero .btn:hover { color: var(--accent-fill-deep); }
 html.a11y-dark .cta .btn, html.a11y-dark .cta .btn:hover, html.a11y-dark .dir-head .btn, html.a11y-dark .dir-head .btn:hover { color: var(--accent-fill-deep); }
+/* The hover swap to --paper is a light-mode move: --paper flips dark while
+   these controls' words stay the deep fill shade, so in dark the hover keeps
+   the cream ground the control rests on. */
+html.a11y-dark .hero .btn:hover, html.a11y-dark .cta .btn:hover, html.a11y-dark .dir-head .btn:hover,
+html.a11y-dark [data-program="peer"] .visit-event .btn:hover, html.a11y-dark [data-program="peer"] .visit-event .go:hover { background: var(--cream); border-color: var(--cream); }
+html.a11y-dark .still:hover { background: var(--cream); }
 html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-mid); }
 .pagehead-words > .lead { font-weight: 600; }
 .pagehead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s5); }
@@ -3285,7 +3295,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    word for the words box only — every other field kind's box is untouched. */
 .edit-dialog--minimal { inline-size: min(31rem, calc(100vw - (var(--s4) * 2))); }
 .edit-dialog--minimal h2 { font-size: 1.375rem; padding-right: 3rem; }
-.edit-dialog--minimal .edit-x { position: absolute; top: var(--s4); right: var(--s4); inline-size: 2.375rem; block-size: 2.375rem; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.edit-dialog--minimal .edit-x { position: absolute; top: var(--s4); right: var(--s4); inline-size: 2.375rem; block-size: 2.375rem; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink-fixed); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .edit-dialog--minimal .edit-x .ic { width: 1.125rem; height: 1.125rem; }
 .edit-dialog--minimal .edit-form textarea { border: 0; border-bottom: 2px solid var(--line); border-radius: 0; background: transparent; padding-inline: 0; min-height: 4.5rem; }
 .edit-dialog--minimal .edit-actions { justify-content: space-between; align-items: center; }
@@ -3303,7 +3313,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    photo box only — every other field kind's box is untouched. */
 .edit-dialog--photo { inline-size: min(31rem, calc(100vw - (var(--s4) * 2))); }
 .edit-dialog--photo h2 { font-size: 1.375rem; padding-right: 3rem; }
-.edit-dialog--photo .edit-x { position: absolute; top: var(--s4); right: var(--s4); inline-size: 2.375rem; block-size: 2.375rem; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.edit-dialog--photo .edit-x { position: absolute; top: var(--s4); right: var(--s4); inline-size: 2.375rem; block-size: 2.375rem; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink-fixed); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .edit-dialog--photo .edit-x .ic { width: 1.125rem; height: 1.125rem; }
 .edit-dialog--photo .photo-pick-chosen { flex-direction: column; align-items: stretch; }
 .edit-dialog--photo .photo-pick-img { inline-size: 100%; block-size: auto; max-block-size: none; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
@@ -3323,7 +3333,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    box's corner, shown only while the view is up. */
 .edit-dialog { position: relative }
 .edit-dialog--settings { width: min(31rem, calc(100vw - (2 * var(--s4)))) }
-.edit-dialog--settings .edit-x { position: absolute; top: var(--s3); right: var(--s3); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--cream); color: var(--ink-2); cursor: pointer }
+.edit-dialog--settings .edit-x { position: absolute; top: var(--s3); right: var(--s3); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--cream); color: var(--ink-fixed); cursor: pointer }
 .edit-dialog--settings .edit-x svg { width: 1.05rem; height: 1.05rem }
 .edit-x[hidden] { display: none }
 .edit-section-open { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-top: var(--s4); padding: var(--s3) 0; border: 0; border-top: var(--hairline); background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left }
@@ -3332,9 +3342,9 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .edit-settings-rows { margin-top: var(--s2) }
 .edit-set-row { display: flex; align-items: center; gap: var(--s4); width: 100%; padding-block: var(--s3); border: 0; border-bottom: var(--hairline); background: none; font: inherit; color: var(--ink); cursor: pointer; text-align: left }
 .edit-set-name { flex: 0 0 8rem; font-weight: 600 }
-.edit-set-val { flex: 1 1 auto; min-width: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.edit-set-thumb { width: 3.5rem; height: 2.5rem; object-fit: cover; border-radius: var(--r2) }
-.edit-set-chev { color: var(--ink-3); font-size: 1.25rem; line-height: 1 }
+.edit-set-val { flex: 1 1 auto; min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.edit-set-thumb { width: 3.5rem; height: 2.5rem; object-fit: cover; border-radius: var(--r-card) }
+.edit-set-chev { color: var(--muted); font-size: 1.25rem; line-height: 1 }
 .edit-settings-actions { justify-content: flex-end }
 .edit-settings-actions .btn { border-radius: 999px; padding-inline: var(--s5) }
 
@@ -3344,7 +3354,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    view's Done is the filled pill. The round-close rules are scoped to this view so
    the minimal boxes' close keeps its own styling (the Q-1434 treatment). */
 .edit-dialog--versions { width: min(31rem, calc(100vw - (2 * var(--s4)))) }
-.edit-dialog--versions .edit-x { position: absolute; top: var(--s3); right: var(--s3); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--cream); color: var(--ink-2); cursor: pointer }
+.edit-dialog--versions .edit-x { position: absolute; top: var(--s3); right: var(--s3); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--cream); color: var(--ink-fixed); cursor: pointer }
 .edit-dialog--versions .edit-x svg { width: 1.05rem; height: 1.05rem }
 .edit-x[hidden] { display: none }
 .edit-history-open { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-top: var(--s4); padding: var(--s3) 0; border: 0; border-top: var(--hairline); background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left }
@@ -3370,7 +3380,7 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .photo-picker[hidden] { display: none }
 .photo-pick-chosen[hidden] { display: none }
 .photo-pick-now { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3) }
-.photo-pick-now-img { width: 3rem; height: 2.25rem; object-fit: cover; border-radius: var(--r2) }
+.photo-pick-now-img { width: 3rem; height: 2.25rem; object-fit: cover; border-radius: var(--r-card) }
 .photo-tile { position: relative }
 .photo-tile-now { display: none; position: absolute; top: var(--s2); left: var(--s2); padding: 0 var(--s2); border-radius: 999px; background: var(--accent); color: var(--cream); font-size: .875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.7 }
 .photo-tile.is-chosen .photo-tile-now { display: block }

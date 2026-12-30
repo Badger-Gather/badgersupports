@@ -56,5 +56,10 @@ for (const net of document.querySelectorAll("[data-network]")) {
   };
   button.addEventListener("click", () => { paused = !paused; show(); });
   reduce.addEventListener("change", show);
+  /* The site's own Reduce motion choice can change during the visit, from the
+     Accessibility panel: the root's class is watched for it, as the media
+     query is watched above — without this, a choice made after load left the
+     drift running and the pause button standing until the next page. */
+  new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   show();
 }

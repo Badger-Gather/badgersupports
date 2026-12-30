@@ -52,10 +52,13 @@ export const DB_AWAKE_GUARD = {
    * suspend window — two callers at six each could start twelve episodes an
    * hour. This ceiling bounds episode starts across ALL guarded callers.
    * Eight starts with a five-minute maximum episode length cover at most
-   * forty minutes of an hour, so the database is guaranteed suspend time
-   * however the callers interleave. Legitimate cadence is far below it: the
-   * outbox's own timer starts at most four episodes an hour, and a refusal
-   * only defers work to the caller's next call — nothing is dropped. */
+   * forty minutes of an hour — and because a new episode may not start
+   * until a full episode gap has passed with no calls (an episode that ran
+   * its length refuses further calls until then), episodes cannot abut:
+   * the database is guaranteed suspend time however the callers interleave.
+   * Legitimate cadence is far below it: the outbox's own timer starts at
+   * most four episodes an hour, and a refusal only defers work to the
+   * caller's next call — nothing is dropped. */
   maxEpisodesPerHourAllCallers: 8,
   windowMs: 60 * 60 * 1000,
   episodeGapMs: 5 * 60 * 1000,
@@ -145,6 +148,17 @@ export async function guardEpisode({ callerId, action, now } = {}) {
         if (await writeDoc(s, key, doc, prior)) return { allowed: true, guarded: true, episodes: doc.episodes.length, breaches: doc.breaches || 0 };
         continue;
       }
+      /* An episode that has run its full length closes the door behind it:
+       * a new episode may start only after a full gap with no calls, so the
+       * database gets the suspend window the ceiling's arithmetic promises.
+       * Without this, a caller calling just inside the gap would roll
+       * straight into a new episode at the length limit, episodes would
+       * abut with no idle time between them, and the database would never
+       * suspend however few starts were spent. A call inside the gap after
+       * its episode ended is refused, as a budget refusal is. */
+      const episodeRanOut = episodeStart !== null && doc.lastCallAt !== null && doc.lastCallAt !== undefined
+        && t >= doc.lastCallAt && t - doc.lastCallAt < DB_AWAKE_GUARD.episodeGapMs
+        && t - episodeStart >= DB_AWAKE_GUARD.maxEpisodeMs;
       /* The aggregate ceiling: a new episode also spends from the shared
        * all-callers list. The spend is keyed by this episode's start time, so
        * a conditional-write retry that finds its own start already recorded
@@ -154,7 +168,7 @@ export async function guardEpisode({ callerId, action, now } = {}) {
       aggDoc.episodes = (aggDoc.episodes || []).filter((at) => t - at < DB_AWAKE_GUARD.windowMs);
       const aggCounted = aggDoc.episodes.includes(t);
       const overAggregate = !aggCounted && aggDoc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHourAllCallers;
-      if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour || overAggregate) {
+      if (doc.episodes.length >= DB_AWAKE_GUARD.maxEpisodesPerHour || overAggregate || episodeRanOut) {
         doc.breaches = (doc.breaches || 0) + 1;
         doc.lastBreachAt = t;
         pendingBreach = { episodes: overAggregate ? aggDoc.episodes.length : doc.episodes.length, breaches: doc.breaches, aggregate: overAggregate };

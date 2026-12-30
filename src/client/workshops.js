@@ -74,8 +74,25 @@ for (const act of document.querySelectorAll('[data-act="network"]')) {
     b.addEventListener("click", (e) => { e.preventDefault(); open(b); });
     b.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); open(b); } });
   }
+  /* A fragment naming an element inside an area's panel opens that area, as
+     the workshop tabs open the panel holding their fragment target: the
+     first area is the default only when the fragment names nothing here,
+     and a fragment change after load opens the area it names. */
+  const areaForHash = () => {
+    let hashId = "";
+    try { hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : ""; } catch { return null; }
+    const target = hashId ? document.getElementById(hashId) : null;
+    if (!target) return null;
+    return btns.find((b) => { const p = panel(b); return p && (p === target || p.contains(target)); }) || null;
+  };
   act.classList.add("is-live");
-  open(btns[0]);
+  open(areaForHash() || btns[0]);
+  window.addEventListener("hashchange", () => {
+    const b = areaForHash();
+    if (!b) return;
+    open(b);
+    panel(b).scrollIntoView();
+  });
 }
 
 /* bingo: three in a row, across, down or corner to corner */
@@ -124,6 +141,22 @@ for (const act of document.querySelectorAll('[data-act="scenarios"]')) {
   act.addEventListener("change", () => show(at, false));
   next.addEventListener("click", () => show(at + 1, true));
   again.addEventListener("click", () => { for (const i of act.querySelectorAll("input:checked")) i.checked = false; show(0, true); });
+  /* A fragment naming a scene, or an element inside one, opens that scene,
+     as the workshop tabs open the panel holding their fragment target: the
+     first scene is the default only when the fragment names nothing here. */
+  const sceneForHash = () => {
+    let hashId = "";
+    try { hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : ""; } catch { return -1; }
+    const target = hashId ? document.getElementById(hashId) : null;
+    if (!target) return -1;
+    return scenes.findIndex((s) => s === target || s.contains(target));
+  };
   act.classList.add("is-live");
-  show(0, false);
+  show(Math.max(0, sceneForHash()), false);
+  window.addEventListener("hashchange", () => {
+    const i = sceneForHash();
+    if (i < 0) return;
+    show(i, false);
+    scenes[i].scrollIntoView();
+  });
 }

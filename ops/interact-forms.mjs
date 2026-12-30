@@ -341,7 +341,12 @@ await part("draft honesty and the send lock (Q-3263, Q-3264)", async () => {
       const page = await openPage(ctx);
       await page.evaluate((k) => {
         const def = JSON.parse(document.getElementById("form-def-programming-feedback").textContent);
-        localStorage.setItem(k, JSON.stringify({ version: def.version, savedAt: "2026-12-25T09:00:00.000Z", answers: { general_comment: "Fictional saved words." } }));
+        /* The saved draft's first-save time is relative to this run: a fixed
+           date would age past the seven-day draft limit and the restore
+           below would find no draft, failing a sound scenario on the
+           calendar alone. */
+        const savedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        localStorage.setItem(k, JSON.stringify({ version: def.version, savedAt, answers: { general_comment: "Fictional saved words." } }));
         sessionStorage.setItem("bss-test-stuck", "1");
       }, draftKey);
       await page.reload({ waitUntil: "networkidle" });

@@ -288,6 +288,10 @@ function conditionProblems(cond, seen, at, add) {
   const ops = ["equals", "in", "includes"].filter((k) => k in cond);
   if (ops.length !== 1) { add("condition-operator", at); return; }
   const optionIds = new Set((Array.isArray(target.options) ? target.options : []).map((o) => o?.id));
+  /* The Other value is a legal condition value wherever the target allows it:
+     the answer check admits it (typeProblem adds it for allowOther), so the
+     definition check must not refuse a condition written against it. */
+  if (target.allowOther) optionIds.add(OTHER);
   const values = ops[0] === "in" ? cond.in : [cond[ops[0]]];
   if (!Array.isArray(values) || values.length === 0) add("condition-values", at);
   if (QUESTION_TYPES[target.type]?.options) {
@@ -446,9 +450,16 @@ export function validateAnswers(def, raw) {
     answers[q.id] = q.type === "rank" ? rankOrder(q, v) : v;
     if (q.allowOther) {
       const picked = Array.isArray(v) ? v.includes(OTHER) : v === OTHER;
-      const other = clean({ type: "short", maxLength: 200 }, Object.hasOwn(raw, `${q.id}${OTHER}`) ? raw[`${q.id}${OTHER}`] : undefined);
+      const rawOther = Object.hasOwn(raw, `${q.id}${OTHER}`) ? raw[`${q.id}${OTHER}`] : undefined;
+      /* The raw bound the main answer path applies before cleaning applies
+         here too: without it, an over-limit value padded with whitespace
+         cleans down under the limit and is accepted, where the same value in
+         the main field is refused as too long. */
+      const otherOversize = typeof rawOther === "string" && rawOther.length > RAW_ANSWER_MAX;
+      const other = otherOversize ? "" : clean({ type: "short", maxLength: 200 }, rawOther);
       if (picked) {
-        if (!other) errors[q.id] = "other-missing";
+        if (otherOversize) errors[q.id] = "too-long";
+        else if (!other) errors[q.id] = "other-missing";
         else if (other.length > 200) errors[q.id] = "too-long";
         answers[`${q.id}${OTHER}`] = other || "";
       }
@@ -787,9 +798,20 @@ export function walkWording(def, visit) {
   }
 }
 
+/* Whether a form's introduction can be edited as one plain-text field: only
+   when every part of it is a plain string. An introduction carrying list,
+   heading or link blocks has no faithful plain-text form — the flattened
+   text the staff field would show cannot be mapped back onto the parts — so
+   the staff editor is not offered for it, and a save naming it is refused
+   rather than miswritten. */
+export function introIsPlainText(def) {
+  const intro = def?.intro;
+  if (typeof intro === "string") return true;
+  return Array.isArray(intro) && intro.length > 0 && intro.every((p) => typeof p === "string");
+}
+
 /* The form's words as Connect keeps them: { slot: words }, blank and over-long words left out. */
-export function wordingSlots(def) {
-  const slots = {};
+export function wordingSlots(def) {  const slots = {};
   walkWording(def, (slot, words) => { if (words.trim() && words.length <= SLOT_MAX) slots[slot] = words; });
   return slots;
 }

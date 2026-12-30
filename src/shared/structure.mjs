@@ -495,6 +495,15 @@ export function cleanHubEvent(raw, ctx = {}) {
   return ev;
 }
 
+/* The id and address rules a save applies to an event, as a problem sentence
+   or null. The records-file check holds a bundle to the same rules, so a
+   record the editor could never have saved is named there too. */
+export function hubEventAddressProblem(ev) {
+  if (typeof ev?.id !== "string" || !EVENT_ID_RE.test(ev.id) || ev.id.length > 40) return "its id is not one a save would accept";
+  if (typeof ev?.path !== "string" || !PATH_RE.test(ev.path) || RESERVED.has(ev.path.split("/")[1])) return "its address is not one a save would accept";
+  return null;
+}
+
 /* A new event's id, from its title: the title's own words, hyphenated, skipping every id the build
    or a saved event already holds, so an id is never given twice. */
 function newEventId(title, known) {
@@ -515,7 +524,13 @@ function eventChange(doc, change, ctx) {
   const list = change.events;
   if (!Array.isArray(list) || !list.length || list.length > 50) fail("event.field");
   const seed = ctx.hubEvents || [];
-  const known = new Set([...seed.map((e) => e.id), ...Object.keys(doc.events || {}),
+  /* Two different questions share this set's neighbourhood: whether an explicit
+     id names an event that exists (event ids only — a page's suffix is not an
+     event, and admitting one would let a save mint an event whose composed
+     page id collides with that page), and which ids a new event must avoid
+     (event ids and page suffixes alike, since its page is composed pg-<id>). */
+  const knownEvents = new Set([...seed.map((e) => e.id), ...Object.keys(doc.events || {})]);
+  const known = new Set([...knownEvents,
     /* Ordinary page ids are reserved too (Q-3336): a hub event's page is composed as
        pg-<event id>, so an existing page pg-foo reserves the event id foo. */
     ...(ctx.pages || []).flatMap((pg) => (typeof pg?.id === "string" && pg.id.startsWith("pg-") ? [pg.id.slice(3)] : []))]);
@@ -527,10 +542,10 @@ function eventChange(doc, change, ctx) {
   for (const raw of list) {
     if (raw?.id !== undefined && raw?.id !== null && raw?.id !== "") {
       if (typeof raw.id !== "string" || !EVENT_ID_RE.test(raw.id) || raw.id.length > 40) fail("event.id");
-      if (!known.has(raw.id)) fail("event.unknown");
+      if (!knownEvents.has(raw.id)) fail("event.unknown");
     }
     const ev = cleanHubEvent(raw, ctx);
-    if (!ev.id) { ev.id = newEventId(ev.title, known); known.add(ev.id); }
+    if (!ev.id) { ev.id = newEventId(ev.title, known); known.add(ev.id); knownEvents.add(ev.id); }
     if (!ev.path) ev.path = seed.find((e) => e.id === ev.id)?.path || out[ev.id]?.path || `/initiatives/${ev.id}/`;
     if (typeof ev.path !== "string" || !PATH_RE.test(ev.path) || RESERVED.has(ev.path.split("/")[1])) fail("event.path");
     const holder = taken.get(linkKey(ev.path));
@@ -557,6 +572,12 @@ export function layHubEvents(seed, saved, { media = null, places = null } = {}) 
     try { cleaned = cleanHubEvent(rec, { media, places }); } catch { cleaned = null; }
     if (cleaned) byId.set(id, cleaned);
     else if (!byId.has(id)) byId.delete(id);
+    /* A saved record that no longer passes its check keeps the build's record —
+       except its hidden state: the saved record is the only place a staff
+       hiding lives, so a build record standing in for a failed saved record
+       must not publish an event staff hid. The saved record's hidden flag is
+       carried onto the build's record whole. */
+    else if (rec.hidden === true) byId.set(id, { ...byId.get(id), hidden: true });
   }
   return sortHubEvents([...byId.values()]);
 }
@@ -680,7 +701,7 @@ export function bareTitle(value, names, { first = false } = {}) {
 }
 
 /* Every address a page holds or held, and every id ever listed, across the composed pages and this document. */
-function inUse(doc, pages) {
+function inUse(doc, pages, hubEvents = []) {
   const paths = new Set(), ids = new Set();
   for (const p of pages) { ids.add(p.id); if (p.path) paths.add(trimSlash(p.path)); }
   for (const [id, r] of Object.entries(doc.pages)) {
@@ -697,26 +718,45 @@ function inUse(doc, pages) {
      page given the same id would be laid over the event's page by
      layStructure, which applies a record by id to every page carrying it. */
   for (const id of Object.keys(doc.events || {})) ids.add(`pg-${id}`);
+  /* The build's own events reserve the same way: an event the build carries
+     that staff have never saved is in neither the composed pages (while
+     hidden) nor doc.events, so without this a new page could take its address
+     and its pg-<id> page id, and the two would collide the moment the event
+     is composed. */
+  for (const ev of hubEvents || []) {
+    if (ev?.path) paths.add(trimSlash(ev.path));
+    if (ev?.id) ids.add(`pg-${ev.id}`);
+  }
   return { paths, ids };
 }
 
 /* A new page's address: lower-case words joined by "-", one to four folders, a final "/", in no reserved folder,
    and held by no page, old address or redirect line. `redirected(path)` says whether a redirect line takes it. */
-function newPath(value, doc, pages, redirected, { except = null } = {}) {
+function newPath(value, doc, pages, redirected, { except = null, hubEvents = [] } = {}) {
   const p = String(value ?? "").trim();
   if (!PATH_RE.test(p)) fail("page.path");
   if (RESERVED.has(p.split("/")[1])) fail("page.path.reserved");
   if (redirected(p)) fail("page.path.taken");
-  const { paths } = inUse(doc, pages.filter((x) => x.id !== except));
+  const { paths } = inUse(doc, pages.filter((x) => x.id !== except), hubEvents);
   const mine = except ? doc.pages[except] : null;
   const own = new Set([...(mine?.oldPaths || []), mine?.path, mine?.page?.path].filter(Boolean).map(trimSlash));
+  /* The page's own old addresses are its own only while no other page holds
+     one now: an address another page currently stands on is taken, however it
+     came to be in this page's history. */
+  const heldNow = new Set();
+  for (const x of pages) if (x.id !== except && x.path) heldNow.add(trimSlash(x.path));
+  for (const [id, r] of Object.entries(doc.pages)) {
+    if (id === except) continue;
+    for (const q of [r.path, r.page?.path]) if (q) heldNow.add(trimSlash(q));
+  }
+  if (heldNow.has(trimSlash(p))) fail("page.path.taken");
   if (paths.has(trimSlash(p)) && !own.has(trimSlash(p))) fail("page.path.taken");
   return p;
 }
 
 /* An id from the address's last folder, never one listed before: pg-press, then pg-press-2. */
-function newId(path, doc, pages) {
-  const { ids } = inUse(doc, pages);
+function newId(path, doc, pages, hubEvents = []) {
+  const { ids } = inUse(doc, pages, hubEvents);
   const slug = path.split("/").filter(Boolean).at(-1).slice(0, 40).replace(/-+$/, "");
   let id = `pg-${slug}`;
   for (let n = 2; ids.has(id); n++) id = `pg-${slug}-${n}`;
@@ -1020,8 +1060,8 @@ export function applyChange(current, change, ctx) {
     case "copy": {
       const t = title(change.title);
       const from = change.action === "copy" ? find(changeable(change.page)) : null;
-      const path = newPath(change.path, doc, pages, redirected);
-      const id = newId(path, doc, pages);
+      const path = newPath(change.path, doc, pages, redirected, { hubEvents: ctx.hubEvents });
+      const id = newId(path, doc, pages, ctx.hubEvents);
       const page = from
         ? { ...structuredClone(from), id, path, title: t, blocks: copyBlocks(from.blocks || [], id) }
         : { schema: "bss.page/1", id, path, title: t, description: description(change.description ?? site.description), analytics: "public",
@@ -1038,7 +1078,7 @@ export function applyChange(current, change, ctx) {
       if (change.description !== undefined) r.description = description(change.description);
       if (change.path !== undefined) {
         const was = find(id).path;
-        const path = newPath(change.path, doc, pages, redirected, { except: id });
+        const path = newPath(change.path, doc, pages, redirected, { except: id, hubEvents: ctx.hubEvents });
         if (path !== was) {
           r.oldPaths = [...new Set([...(r.oldPaths || []), was])].filter((p) => trimSlash(p) !== trimSlash(path));
           r.path = path;
@@ -1188,13 +1228,22 @@ function layMenu(nav, s, { live, moves, gone }) {
   if (s.menu) {
     const named = new Set(s.menu.flatMap((x) => [x.id, ...kids(x)]));
     tree = s.menu.filter((x) => flat.has(x.id)).map((x) => ({ ...flat.get(x.id), ...(Array.isArray(x.children) ? { children: x.children.filter((c) => flat.has(c)).map((c) => flat.get(c)) } : {}) }));
-    // what a later build added, where the build put it
+    // what a later build added, where the build put it: a new entry takes the
+    // place the build gives it among the entries already standing — after the
+    // nearest earlier build sibling the tree holds, else before the nearest
+    // later one — never simply the end.
+    const place = (list, buildList, entry) => {
+      const at = buildList.findIndex((x) => x.id === entry.id);
+      for (let i = at - 1; i >= 0; i--) { const j = list.findIndex((x) => x.id === buildList[i].id); if (j >= 0) { list.splice(j + 1, 0, entry); return; } }
+      for (let i = at + 1; i < buildList.length; i++) { const j = list.findIndex((x) => x.id === buildList[i].id); if (j >= 0) { list.splice(j, 0, entry); return; } }
+      list.push(entry);
+    };
     for (const top of nav) {
-      if (!named.has(top.id) && !removed.has(top.id)) tree.push({ ...top, ...(top.children ? { children: [] } : {}) });
+      if (!named.has(top.id) && !removed.has(top.id)) place(tree, nav, { ...top, ...(top.children ? { children: [] } : {}) });
       for (const c of kids(top)) {
         if (named.has(c.id) || removed.has(c.id)) continue;
         const g = tree.find((x) => x.id === top.id && x.children);
-        if (g) g.children.push(c);
+        if (g) place(g.children, kids(top), c);
       }
     }
   } else {
