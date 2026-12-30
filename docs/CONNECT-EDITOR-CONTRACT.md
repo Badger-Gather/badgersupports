@@ -700,7 +700,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1437 keys. Keys are permanent. Required text cannot be published empty; a
+1438 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (61)
@@ -1118,7 +1118,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (799)
+### Staff page and edit button (800)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1730,6 +1730,7 @@ the site adds the markup.
 | `edit.notes.copyFailed` | Unable to copy the notes. | Edit bar, the spoken status line, after Copy notes is pressed and the copy does not succeed. |  |
 | `edit.notes.title` | Note {{n}} | Heading of the note box, and the name of a note's pin and of its line in the notes list. | `{{n}}` |
 | `edit.notes.on` | On: | Note box, before the words the note is pinned to. |  |
+| `edit.notes.conflict` | This note changed while you were writing. The box now shows its current words — read them before you save again. | Note box, when a save is refused because the notes changed elsewhere: the box is refilled with the note as it now stands, so the next save starts from the words on screen. |  |
 | `edit.notes.done` | Done | Note box, the button that closes it; with nothing typed it keeps no note. |  |
 | `edit.notes.remove` | Remove | Note box, the button that takes the note off the list. |  |
 | `edit.notes.resolve` | Mark cleared | Note box, the button that marks the note cleared once the fix it asked for has been made. |  |
