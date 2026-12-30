@@ -28,7 +28,7 @@ import { deliverDue } from "./deliver.mjs";
 import { startRequest, exchange, sessionFor, sessionForToken, fileRequest, filedRefForSession, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
 import { startSignIn, finishSignIn, refuseJunkCallback, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
-import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
+import { editSource, editEntry, editHistory, saveEdit, editScope, editsFile, waitingCount } from "./edits.mjs";
 import { listNotes, saveNote, removeNote, clearNotes, markCopied } from "./notes.mjs";
 import { forgetSharedEverywhere, teamPhotoResponse, teamPhotoRefreshResponse } from "./live-content.mjs";
 import { eventSections, calendarFile, forgetEventsEverywhere } from "./live-events.mjs";
@@ -328,6 +328,12 @@ async function staffMe(req, _m, _c, who) {
        staff page says so by the publish actions, as it does for readAgain, rather than letting
        the first publish fail. */
     publishAgain: canPublish && (who.authAge ?? 0) > PUBLISH_FRESH_MINUTES,
+    /* What the step-up's clock rests on (connect.mjs): "auth_time" when Connect's note carried
+       the moment the person proved themselves, "iat" while it carries only the handoff's
+       moment — the age above is then a handoff's age, not a fresh proof of credentials, and
+       this answer says so rather than letting publishAgain imply otherwise. Null for a
+       session minted before the basis was recorded. */
+    authBasis: who.authBasis ?? null,
     connectUrl: connectConfig()?.url || null,
     waiting: canEdit || canPublish ? await waitingCount() : 0,
     recordsWaiting: canPublish ? await recordsWaiting() : 0,
@@ -400,11 +406,11 @@ async function rightsExchange(req, _m, context) {
   await rateLimit(`rights:${connectionHash(req, context)}`, 30, 3600);
   const out = await exchange(rightsField(body, "token"), { origin: new URL(req.url).origin });
   if (!out) return json(400, { ok: false, error: "rights.session" });
-  if (out.kind === "swap") return json(200, { ok: true, state: "swapped" });
-  /* A blocked swap changed nothing and spent nothing: the answer names the
-     block so the page offers a retry of the same link instead of the
-     correction's confirmation. */
+  /* A blocked swap changed nothing and spent nothing: the answer names the block, so the
+     visitor is told to try again later rather than that the address changed. The link
+     stays live, and the page's own recovery treats the answer as a try that did not land. */
   if (out.kind === "blocked") return json(200, { ok: true, state: "blocked" });
+  if (out.kind === "swap") return json(200, { ok: true, state: "swapped" });
   return json(200, { ok: true, state: "form" }, { "set-cookie": `${RIGHTS_COOKIE}=${encodeURIComponent(out.session)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${RIGHTS_SESSION_SECONDS}` });
 }
 async function rightsSession(req) {
@@ -436,14 +442,23 @@ async function rightsFile(req, _m, context) {
   afterReply(context, () => processRequest(filed.id, { origin }));
   return json(200, { ok: true, ref: filed.ref });
 }
-async function staffRights(_req, _m, _c, who) {
+/* Both rights routes are publish-level acts, as every other site.publish route in this file
+   is: the list hands over visitors' addresses and request words, and completing a request
+   sends a notice from the site's verified sender and can purge the requester's sessions
+   and links. They pass the publish gate (staff.mjs publishCheck) like the rest — Connect's
+   word now, and a recent authentication — and the completion takes JSON only, as the other
+   staff mutations do. */
+async function staffRights(req, _m, _c, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   await processPendingRights().catch(() => {});
   return json(200, { ok: true, ...(await listForStaff()) });
 }
 async function staffRightsComplete(req, _m, _c, who) {
   need(who, "site.publish");
+  who = await publishCheck(req, who);
   const body = await readBody(req);
+  if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
   const done = await completeRequest(Number(rightsField(body, "id")), who, { customNotice: rightsField(body, "customNotice") });
   return json(200, { ok: true, id: done.id });
 }
@@ -668,6 +683,15 @@ async function editSave(req, _m, context, who) {
   need(who, "site.edit");
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
+  /* A save publishes at once, so a target that changes what visitors can reach — the
+     site's shared parts, a live block's switch or dates, a ribbons block's fields
+     (edits.mjs, editScope) — is a publish-level save: it takes site.publish and passes
+     the publish gate, and the gated person is the one the save and its publish are
+     written for. Words on a page stay the edit scope's, as they were. */
+  if ((await editScope(body?.target)) === "site.publish") {
+    need(who, "site.publish");
+    who = await publishCheck(req, who);
+  }
   const r = await saveEdit(who, body);
   let published = null, publishError = null, purgeError = null, searchIndexError = null;
   if (r.changed) {

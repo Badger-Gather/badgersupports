@@ -67,9 +67,18 @@ export async function currentForm(key, { now = Date.now(), draw = null } = {}) {
   const manualState = sw ? sw.state : def.state;
   // A form asking for agreement to a document Connect has not published (or cannot be read) does not open.
   const unavailable = !allQuestions(def).length || allQuestions(def).some(({ q }) => (q.type === "resource" && !q.resources?.length) || (q.type === "agree" && !q.current));
+  /* A required question whose every choice belongs to a switched-off program is a question
+     nobody can answer: with those choices taken out — the stripping submit applies before
+     it validates — the form would stand open and unsubmittable, its required question
+     failing every send. It closes as unavailable instead, the same answer as a resource
+     question with no resources. Only the state is decided here, from the switches as the
+     draw state holds them or as the rows read live; the definition returned is the
+     unstripped one, as it was. */
+  const off = draw ? new Set(draw.programsOff || []) : await programsOff().catch(() => new Set());
+  const emptied = off.size > 0 && allQuestions(withoutProgramOptions(def, off)).some(({ q }) => q.required && Array.isArray(q.options) && !q.options.length);
   const settings = draw ? settingsFromRow(draw.settings[key] ?? null, def) : await readFormSettings(key, def);
   const result = effectiveForm(def, settings, manualState, now);
-  if (result.state === "open" && unavailable) { result.state = "closed"; result.stateReason = "unavailable"; }
+  if (result.state === "open" && (unavailable || emptied)) { result.state = "closed"; result.stateReason = "unavailable"; }
   return { ...result, closedMessage: def.closedMessage };
 }
 
@@ -273,11 +282,18 @@ export async function submit(key, input, { now = new Date() } = {}) {
       }
     }
     if (!row) throw new Error("could not mint a unique reference");
+    /* The archive takes the SHIPPED definition of this version, never the runtime one
+       above: the runtime definition carries this moment's overlays — Connect's wording
+       and resources as they stood at this submission, and the switched-off programs'
+       choices already stripped — and the first submission of a version would freeze
+       that transient state as the version's definition for every later read
+       (deliver.mjs, definitionFor). The shipped file is the version's definition; the
+       overlays are how it was asked, not what it is. */
     await t.query(
       `INSERT INTO form_versions (form_key, version, definition, published_by)
        VALUES ($1, $2, $3::jsonb, 'intake')
        ON CONFLICT (form_key, version) DO NOTHING`,
-      [def.key, def.version, JSON.stringify(def)]);
+      [def.key, def.version, JSON.stringify(serverContent().forms[def.key])]);
     await claimFiles(t, row.id, files.ids);
     await t.query("INSERT INTO submission_events (submission_id, actor, kind, detail) VALUES ($1, 'public', 'received', $2::jsonb)",
       [row.id, JSON.stringify({ version: def.version, versionSeen })]);

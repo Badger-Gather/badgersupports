@@ -47,15 +47,19 @@ export const MAX_ATTEMPTS = 5;
 export const CLAIM_SECONDS = 120;
 let inflight = Promise.resolve();
 
-/* The definition a submission was checked against: the archived version it names (form_versions
-   keeps the versions a form has had, for exactly this read), or the shipped file when that is
-   the same version. The archive never decides the live form — currentForm (intake.mjs) reads
-   the shipped file alone. */
+/* The definition a submission was checked against: the shipped file when it is the version
+   named — form_versions archives the shipped definition of each version (intake.mjs), so
+   the two agree for a version the files still carry, and the file is the one source — or
+   the archived version when the shipped file has moved past it. The preference order is
+   the backup workbook's (backup.mjs, columnsFor: the shipped file first, then the archived
+   versions), so no reader of a form's versions can disagree with another about which
+   definition a version names. The archive never decides the live form — currentForm
+   (intake.mjs) reads the shipped file alone. */
 export async function definitionFor(key, version) {
-  const row = (await many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [key, version]))[0];
-  if (row) return row.definition;
   const shipped = serverContent().forms[key];
-  return shipped?.version === Number(version) ? shipped : null;
+  if (shipped?.version === Number(version)) return shipped;
+  const row = (await many("SELECT definition FROM form_versions WHERE form_key = $1 AND version = $2", [key, version]))[0];
+  return row ? row.definition : null;
 }
 
 /* What Connect stores: every column the form can have, and each answer as the words the person

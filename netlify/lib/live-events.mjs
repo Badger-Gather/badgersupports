@@ -110,7 +110,7 @@ function context(c, page, events, today, publishedSite, now, stale = false) {
   return makeContext({
     site: publishedSite?.site || c.site, media: c.media, builtPaths: c.builtPaths, programs: new Map([...ev.programs, ...page.sections]),
     routes: c.routes, data: { events: publishedSite ? withRoomPlaces(events, publishedSite.places, publishedSite.roomIds) : events, eventsState: { stale }, places: publishedSite?.places || ev.places }, text: publishedSite?.text || c.text, today, now, prototype: c.prototype, assets: c.assets,
-    liveEvents: ev.source === "connect", path: page.path || null,
+    liveEvents: ev.source === "connect", path: page.path || null, moves: publishedSite?.moves || null,
   });
 }
 

@@ -17,7 +17,7 @@ import { freshPglite, useAdapter, q } from "../netlify/lib/db.mjs";
 import { useStore, memoryStore, purged, usePurger, noteGet } from "../netlify/lib/published.mjs";
 import { handlePage, useDist } from "../netlify/lib/pages.mjs";
 import { handle } from "../netlify/lib/router.mjs";
-import { submit, setSwitch } from "../netlify/lib/intake.mjs";
+import { submit, setSwitch, currentForm } from "../netlify/lib/intake.mjs";
 import { saveFormSettings } from "../netlify/lib/form-settings.mjs";
 import { programsForStaff, setProgramState } from "../netlify/lib/programs.mjs";
 import { composeSite, hidePrograms } from "../src/render/site.mjs";
@@ -320,6 +320,20 @@ test("P19-27/28/29: Refresh invalidates the held catalogues before rebuilding th
     assert.equal(r.sharedError, "note.unavailable", "a failed catalogue invalidation is reported in the reply");
     assert.equal(await noteGet("last-refresh"), null, "and the refresh is not recorded as completed");
   } finally { console.error = was; }
+});
+
+test("with every program behind its topics question off, the workshop form closes instead of standing open and unsubmittable", async () => {
+  await given();
+  await setProgramState("housing", "off", "test-director");
+  const oneOff = await currentForm("workshop-request");
+  assert.equal(oneOff.state, "open", "one program off leaves the other program's choices, and the form open");
+  await setProgramState("workshops", "off", "test-director");
+  const bothOff = await currentForm("workshop-request");
+  assert.deepEqual([bothOff.state, bothOff.stateReason], ["closed", "unavailable"],
+    "both off: the required topics question has no choice left, so the form closes as unavailable rather than refusing every send");
+  const res = await handle(post("/api/forms/workshop-request/submit", workshopAnswers({ _key: "k-both-off" })), { ip: "203.0.113.9" });
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).error, "form.closed", "a send to the closed form is refused as closed, not as an unanswerable question");
 });
 
 test("Refresh now records last-refresh only after a completed refresh, and a failed note write is reported (Q-1486, T14-7)", async () => {

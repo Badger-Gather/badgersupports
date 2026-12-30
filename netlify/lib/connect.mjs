@@ -170,11 +170,17 @@ export function verifyAssertion(cfg, assertion, sig, { nonce, sub, now = Date.no
      The publish step-up (staff.mjs, H-P1) reads it. A note from a Connect that does not send it
      (Connect's assertion carries only iat/exp until its H-C5 work lands) falls back to `iat`:
      the moment of this handoff, the closest word available. A malformed claim is ignored the
-     same way, never a reason to refuse the note. */
-  const authTime = Number.isFinite(assertion.auth_time) && assertion.auth_time > 0 && assertion.auth_time <= assertion.exp
-    ? assertion.auth_time : assertion.iat;
+     same way, never a reason to refuse the note: one that is not a finite, positive time, or
+     that sits after the note itself was minted (beyond the skew the iat check above allows),
+     is not evidence of anything and the fallback stands. `authBasis` says which of the two
+     the returned time is, so a step-up measured from a handoff is never presented as a fresh
+     proof of credentials; it is recorded on the session (staff.mjs) and named in the staff
+     page's answer. */
+  const authClaim = Number.isFinite(assertion.auth_time) && assertion.auth_time > 0 && assertion.auth_time <= assertion.iat + 60
+    ? assertion.auth_time : null;
+  const authTime = authClaim ?? assertion.iat;
   return { sub: assertion.sub.slice(0, 200), name: assertion.name.slice(0, 80), scopes: assertion.scopes.slice(0, 50), active: assertion.active,
-           method: assertion.method === "google" ? "google" : "password", authTime };
+           method: assertion.method === "google" ? "google" : "password", authTime, authBasis: authClaim === null ? "iat" : "auth_time" };
 }
 
 /* Asks whether the person behind a session is still active here, and with what; the note is
