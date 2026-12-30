@@ -54,8 +54,6 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The release checks report more truly: the staff sweep counts every route declaration shape and refuses one it cannot parse, migration waivers stay on their own line, and the register, row and accessibility scans name what they actually found.
 
-- Comments in the code no longer carry dated decisions or their owners' names; a comment states the rule it guards, and the decision itself lives in the commit and the decision record.
-
 ### Fixed
 
 - Campus events match every day an event spans, the calendar heading names the month on display, links from the events feed are used only when they are web addresses, and a failed events read replaces the empty state instead of leaving it blank.
@@ -130,6 +128,28 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A test failure the project has already quarantined no longer rejects a contributor's pull request as though it were new.
 
+### Security
+
+- Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
+
+- Server reads are bounded: an undeclared body is bounded while it is read, a realtime field past the buffer end is rejected, and the database-awake guard refuses an unsettled breach.
+
+- A publication gate now examines the assembled site itself before a release: a file outside the named publish list, internal or development material, credential-shaped text, or a changed publish configuration each stop the release, and planted examples of each are refused in the gate's own tests.
+
+- Changing what visitors can reach — the site-wide support line and its switch, the menu, header and footer destinations, whether a page block shows, and the ribbons — now takes the publisher grant with its fresh sign-in check. Editing words, including a menu entry's name, still takes only the editor grant.
+
+- The staff screens that list and complete privacy requests now take the same fresh sign-in check as the site's other publisher screens, and the publish check asks the sign-in system about a revocation in time for the answer to matter: a publisher whose access was revoked shortly after signing in can no longer publish on the strength of the earlier check.
+
+- Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
+
+## [1.0.1]
+
+### Changed
+
+- Comments in the code no longer carry dated decisions or their owners' names; a comment states the rule it guards, and the decision itself lives in the commit and the decision record.
+
+### Fixed
+
 - Editing notes are no longer cleared when the note fingerprint's style list changes: the fingerprint format is versioned, so a change to the list no longer reads as a change to the notes themselves.
 
 - A due notification can no longer be erased by the outbox's conditional write: the note write compares the version of every entry it read before it writes.
@@ -147,20 +167,6 @@ Work checked into the repository and not yet published. A publication date will 
 - The legal documents' kept copy can no longer be replaced by superseded text when a write is retried across instances: the retry is refused while the copy that stands carries newer documents.
 
 - A contributor's pull request now runs the accessibility gate against the browser it needs: the pull-request workflows install Chromium before the checks, as the nightly run already did.
-
-### Security
-
-- Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
-
-- Server reads are bounded: an undeclared body is bounded while it is read, a realtime field past the buffer end is rejected, and the database-awake guard refuses an unsettled breach.
-
-- A publication gate now examines the assembled site itself before a release: a file outside the named publish list, internal or development material, credential-shaped text, or a changed publish configuration each stop the release, and planted examples of each are refused in the gate's own tests.
-
-- Changing what visitors can reach — the site-wide support line and its switch, the menu, header and footer destinations, whether a page block shows, and the ribbons — now takes the publisher grant with its fresh sign-in check. Editing words, including a menu entry's name, still takes only the editor grant.
-
-- The staff screens that list and complete privacy requests now take the same fresh sign-in check as the site's other publisher screens, and the publish check asks the sign-in system about a revocation in time for the answer to matter: a publisher whose access was revoked shortly after signing in can no longer publish on the strength of the earlier check.
-
-- Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
 ## [1.0.0] — The next publish, declared 28 November 2026
 
