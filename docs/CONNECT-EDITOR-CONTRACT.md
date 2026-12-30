@@ -700,7 +700,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1437 keys. Keys are permanent. Required text cannot be published empty; a
+1445 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (61)
@@ -1118,7 +1118,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (799)
+### Staff page and edit button (807)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1552,6 +1552,12 @@ the site adds the markup.
 | `staff.ribbons.field.causes` | Causes | On the staff page's Ribbons part: the causes the ribbon's card lists. |  |
 | `staff.ribbons.help.causes` | One cause per line. | On the staff page's Ribbons part: help under the causes box: how the lines are read. |  |
 | `staff.ribbons.field.note` | Note (if any) | On the staff page's Ribbons part: a note the ribbon's card shows under its causes. |  |
+| `staff.ribbons.field.references` | Sources | On the staff page's Ribbons part: the sources the ribbon's meaning rests on. A coloured ribbon needs at least one. |  |
+| `staff.ribbons.help.references` | Each source is the name a visitor reads and the address it leads to. | On the staff page's Ribbons part: help under the sources: what each pair of boxes holds. |  |
+| `staff.ribbons.references.label` | Source Name | On the staff page's Ribbons part: one source's name, as its card shows it. |  |
+| `staff.ribbons.references.href` | Source Address | On the staff page's Ribbons part: the address one source's name leads to. |  |
+| `staff.ribbons.references.add` | Add a Source | On the staff page's Ribbons part: the button that adds a pair of boxes for another source. |  |
+| `staff.ribbons.references.remove` | Remove Source | On the staff page's Ribbons part: the button that takes one source away. |  |
 | `staff.ribbons.tone.plain` | No ribbon — a plain line of text | On the staff page's Ribbons part: the artwork choice for a line that is drawn as words alone. |  |
 | `staff.ribbons.error.title` | Every ribbon needs a name, of at most 60 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a ribbon's name. |  |
 | `staff.ribbons.error.local` | A Colors of Support meaning may be at most 300 characters. | On the staff page's Ribbons part: what is shown when a save is refused for a meaning that is too long. |  |
@@ -1892,6 +1898,8 @@ the site adds the markup.
 | `staff.overview.tool.rooms` | Each room’s words, its steps and their photos. | Staff page, the Overview: the Rooms card. |  |
 | `staff.overview.tool.events` | Events — each event’s own page: its words, photos, people and programme. | Staff page, the Overview: the Hub Events card. |  |
 | `staff.overview.tool.versions` | The versions the site has published, and bringing one back. | Staff page, the Overview: the Earlier Versions card. |  |
+| `staff.overview.tool.ribbons` | The ribbon gallery’s set: each ribbon’s colour, meaning, causes and sources. | Staff page, the Overview: the Ribbons card. |  |
+| `staff.overview.tool.programs` | The programs that take requests, and the switches that turn each one off. | Staff page, the Overview: the Program Requests card. |  |
 | `staff.overview.tool.settings` | The site’s name, its search description and its accessibility email. | Staff page, the Overview: the Site Settings card. |  |
 | `staff.rights.title` | Records Requests | Staff page, the Records Requests view's heading and its menu name. |  |
 | `staff.overview.tool.rights` | Requests from visitors to see, correct, or delete what this site holds about them. | Staff page, the Overview card for Records Requests. |  |

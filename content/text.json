@@ -3686,6 +3686,36 @@
       "text": "Note (if any)",
       "where": "On the staff page's Ribbons part: a note the ribbon's card shows under its causes."
     },
+    "staff.ribbons.field.references": {
+      "group": "staff",
+      "text": "Sources",
+      "where": "On the staff page's Ribbons part: the sources the ribbon's meaning rests on. A coloured ribbon needs at least one."
+    },
+    "staff.ribbons.help.references": {
+      "group": "staff",
+      "text": "Each source is the name a visitor reads and the address it leads to.",
+      "where": "On the staff page's Ribbons part: help under the sources: what each pair of boxes holds."
+    },
+    "staff.ribbons.references.label": {
+      "group": "staff",
+      "text": "Source Name",
+      "where": "On the staff page's Ribbons part: one source's name, as its card shows it."
+    },
+    "staff.ribbons.references.href": {
+      "group": "staff",
+      "text": "Source Address",
+      "where": "On the staff page's Ribbons part: the address one source's name leads to."
+    },
+    "staff.ribbons.references.add": {
+      "group": "staff",
+      "text": "Add a Source",
+      "where": "On the staff page's Ribbons part: the button that adds a pair of boxes for another source."
+    },
+    "staff.ribbons.references.remove": {
+      "group": "staff",
+      "text": "Remove Source",
+      "where": "On the staff page's Ribbons part: the button that takes one source away."
+    },
     "staff.ribbons.tone.plain": {
       "group": "staff",
       "text": "No ribbon — a plain line of text",
@@ -6563,6 +6593,16 @@
       "group": "staff",
       "text": "The versions the site has published, and bringing one back.",
       "where": "Staff page, the Overview: the Earlier Versions card."
+    },
+    "staff.overview.tool.ribbons": {
+      "group": "staff",
+      "text": "The ribbon gallery’s set: each ribbon’s colour, meaning, causes and sources.",
+      "where": "Staff page, the Overview: the Ribbons card."
+    },
+    "staff.overview.tool.programs": {
+      "group": "staff",
+      "text": "The programs that take requests, and the switches that turn each one off.",
+      "where": "Staff page, the Overview: the Program Requests card."
     },
     "staff.overview.tool.settings": {
       "group": "staff",

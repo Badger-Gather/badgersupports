@@ -2100,10 +2100,12 @@ const RIBBON_ERROR_WORDS = { "ribbon.title": "staff.ribbons.error.title", "ribbo
   "ribbon.field": "staff.ribbons.error.field" };
 
 /* The Ribbons part: the ribbon gallery's whole set — each ribbon's name, its artwork's colour,
-   the Colors of Support meaning its line carries, and the causes its card lists — in the order
-   the cards are drawn. The set is saved whole, as one change that publishes, the way the
-   Feeling Check-In's set is saved. A ribbon's artwork is drawn, not a photo: its colour is the
-   choice, and the sources kept with the meanings travel through a save unseen. */
+   the Colors of Support meaning its line carries, the causes its card lists, and the sources
+   its meaning rests on — in the order the cards are drawn. The set is saved whole, as one
+   change that publishes, the way the Feeling Check-In's set is saved. A ribbon's artwork is
+   drawn, not a photo: its colour is the choice. The sources are edited here, not carried
+   unseen: a coloured ribbon cannot be saved without at least one (the set's own rule), so a
+   ribbon added on this part has to be able to gain one here. */
 function ribbonsSection() {
   const body = el("div", {}, el("p", { textContent: t("staff.pages.loading") }));
   const section = el("section", { className: "staff-part" },
@@ -2132,17 +2134,40 @@ function ribbonsSection() {
     const localF = field(t("staff.ribbons.field.local"), local);
     const causesF = field(t("staff.ribbons.field.causes"), causes, t("staff.ribbons.help.causes"));
     const noteF = field(t("staff.ribbons.field.note"), note);
+    /* The sources, one pair of boxes each — the name a visitor reads and the address it
+       leads to — with room to add up to the set's own limit and to take one away. A pair
+       with both halves empty is not a source and is not sent. */
+    const refsBox = el("div", {});
+    const addRef = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.references.add") });
+    const syncRefs = () => { addRef.disabled = refsBox.children.length >= (list?.limits?.references || 4); };
+    const refRow = (ref = {}) => {
+      const label = textInput(ref.label || "");
+      const href = textInput(ref.href || "");
+      const drop = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.references.remove") });
+      const pair = el("div", { className: "staff-form" },
+        field(t("staff.ribbons.references.label"), label), field(t("staff.ribbons.references.href"), href),
+        el("div", { className: "staff-actions" }, drop));
+      pair.refInputs = { label, href };
+      drop.addEventListener("click", () => { pair.remove(); syncRefs(); });
+      return pair;
+    };
+    addRef.addEventListener("click", () => { const pair = refRow(); refsBox.append(pair); syncRefs(); pair.refInputs.label.focus(); });
+    for (const ref of r.references || []) refsBox.append(refRow(ref));
+    const refsF = field(t("staff.ribbons.field.references"), el("div", {}, refsBox, addRef), t("staff.ribbons.help.references"));
+    const readRefs = () => [...refsBox.children].map((pair) => ({ label: pair.refInputs.label.value.trim(), href: pair.refInputs.href.value.trim() }))
+      .filter((ref) => ref.label || ref.href);
     const up = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.up") });
     const down = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.down") });
     const away = el("button", { type: "button", className: "btn btn--quiet", textContent: t("staff.ribbons.remove") });
     const box = el("div", { className: "staff-form" },
       field(t("staff.ribbons.field.name"), title), field(t("staff.ribbons.field.tone"), tone),
-      localF, causesF, noteF,
+      localF, causesF, noteF, refsF,
       el("div", { className: "staff-actions" }, up, down, away));
-    box.ribbon = { title, tone, local, causes, note, references: r.references || [] };
+    box.ribbon = { title, tone, local, causes, note, readRefs };
     const sync = () => {
       const plain = !tone.value;
-      localF.hidden = causesF.hidden = noteF.hidden = plain;
+      localF.hidden = causesF.hidden = noteF.hidden = refsF.hidden = plain;
+      syncRefs();
       const rows = [...rowsBox.children];
       up.disabled = rows.indexOf(box) <= 0;
       down.disabled = rows.indexOf(box) === rows.length - 1;
@@ -2159,7 +2184,7 @@ function ribbonsSection() {
   const collect = () => [...rowsBox.children].map((b) => {
     const f = b.ribbon;
     const out = { tone: f.tone.value || null, title: f.title.value.trim(), local: f.local.value.trim(),
-      causes: lines(f.causes), references: f.references };
+      causes: lines(f.causes), references: f.readRefs() };
     const note = f.note.value.trim();
     if (note) out.note = note;
     return out;
@@ -2329,9 +2354,9 @@ export function mount(me, shell) {
    at all gets the standing note instead, where it stood before. */
 function overviewSection(me, go, offered, bare, searchNode) {
   const TITLES = { forms: "staff.forms.title", words: "staff.edit.title", pages: "staff.pages.title",
-    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title" };
+    rooms: "staff.rooms.title", events: "staff.events.title", versions: "staff.versions.title", settings: "staff.settings.title", rights: "staff.rights.title", callers: "staff.callers.title", ribbons: "staff.ribbons.title", programs: "staff.programs.title" };
   const LINES = { forms: t("staff.overview.tool.forms"), words: t("staff.overview.tool.words"), pages: t("staff.overview.tool.pages"),
-    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers") };
+    rooms: t("staff.overview.tool.rooms"), events: t("staff.overview.tool.events"), versions: t("staff.overview.tool.versions"), settings: t("staff.overview.tool.settings"), rights: t("staff.overview.tool.rights"), callers: t("staff.overview.tool.callers"), ribbons: t("staff.overview.tool.ribbons"), programs: t("staff.overview.tool.programs") };
   const found = { deliveries: null, drafts: null };
   const needs = el("div", { className: "staff-needs" });
   const draw = () => {
@@ -2564,7 +2589,7 @@ function showTools(me) {
      the groups always shown at sidebar widths (the stylesheet carries that half). */
   const GROUPS = [
     ["staff.nav.group.overview", ["overview"]],
-    ["staff.nav.group.website", ["pages", "words", "versions"]],
+    ["staff.nav.group.website", ["pages", "words", "ribbons", "versions"]],
     ["staff.nav.group.programs", ["events", "rooms", "forms", "programs"]],
     ["staff.nav.group.admin", ["settings", "rights", "callers"]],
   ];
