@@ -700,10 +700,10 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1446 keys. Keys are permanent. Required text cannot be published empty; a
+1447 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
-### Every page (61)
+### Every page (62)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -753,6 +753,7 @@ the site adds the markup.
 | `a11y.savedNote` | Your choices are saved on this device. | The Accessibility settings panel: the line at its foot saying where the choices are kept. |  |
 | `a11y.statusSaved` | Saved on this device. | The Accessibility settings panel: the status line after a choice is changed and saved. |  |
 | `a11y.statusReset` | Back to the defaults. | The Accessibility settings panel: the status line after Reset to defaults is pressed. |  |
+| `a11y.statusResetFailed` | The saved choices could not be removed from this device. | The Accessibility settings panel: the status line after Reset to defaults is pressed and the stored choices are still there when read back. |  |
 | `a11y.statusSession` | Choices are not being saved in this browser. | The Accessibility settings panel: the status line when the browser will not store the choices, so they last only for the visit. |  |
 | `announce.label` | Announcement | The announcement strip's name, read by screen readers. |  |
 | `popup.label` | Notice | A page pop-up's name, read by screen readers. |  |
