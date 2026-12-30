@@ -14,7 +14,7 @@ import { call, connectConfig } from "./connect.mjs";
 import { deliveryCounts, receiptSender } from "./deliver.mjs";
 import { backupConfig } from "./backup.mjs";
 import { can } from "./staff.mjs";
-import { proseText } from "../../src/shared/forms.mjs";
+import { proseText, introIsPlainText } from "../../src/shared/forms.mjs";
 
 const NONE = { pending: 0, sent: 0, failed: 0, held: 0, cancelled: 0, stuck: 0, lastError: null, kinds: {}, heldMail: 0, mailFailed: 0, mailStuck: 0, backupFailed: 0, backupStuck: 0 };
 
@@ -42,7 +42,7 @@ export async function formsFor(who) {
     forms.push({
       key, title: f?.def.title || key, state: f?.settings?.googleFormUrl ? "elsewhere" : (f?.state || "closed"), canRead, canSwitch,
       manualState: f?.manualState || "closed", stateReason: f?.stateReason || null, canEdit, firstOpen: !switched.has(key),
-      ...((canSwitch && f) ? { settings: f.settings, definitionVersion: f.def.version, workflow: { owner: f.def.workflow?.owner || "", destination: ["resource-problem", "resource-update", "resource-suggestion"].includes(key) ? "resources" : key === "wall-note" ? "wall" : "forms" }, defaults: { title: f.def.title, introduction: proseText(f.def.intro).join("\n\n"), closedMessage: f.closedMessage } } : {}),
+      ...((canSwitch && f) ? { settings: f.settings, definitionVersion: f.def.version, introEditable: introIsPlainText(f.def), workflow: { owner: f.def.workflow?.owner || "", destination: ["resource-problem", "resource-update", "resource-suggestion"].includes(key) ? "resources" : key === "wall-note" ? "wall" : "forms" }, defaults: { title: f.def.title, introduction: proseText(f.def.intro).join("\n\n"), closedMessage: f.closedMessage } } : {}),
       total: c?.n || 0, latest: c ? new Date(c.latest).toISOString() : null,
       delivery: (canRead && delivery[key]) || NONE,
     });

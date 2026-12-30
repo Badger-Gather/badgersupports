@@ -331,7 +331,16 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     const away = page && !topicOff && forms ? Object.entries(forms).find(([k, f]) => f.googleForm && trimSlash(pathname) === `/forms/${k}`) : null;
     if (away) return new Response(null, { status: 302, headers: { location: away[1].googleForm, ...base, ...PAGE_CACHE, "netlify-cache-tag": `form:${away[0]},page:${page.id}` } });
     const shownForms = forms && offPrograms.size ? Object.fromEntries(Object.entries(forms).map(([k, f]) => [k, withoutProgramOptions(f, offPrograms)])) : forms;
-    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    /* A page drawn from a kept copy with its own expiry (the roster fallback
+       carries one) must not be cached past it: the shared lifetime is capped
+       at the time the copy has left, and a copy already at its bound is not
+       cached at all. */
+    const sharedExpiry = Math.min(...Object.values(shared || {}).map((r) => (Number.isFinite(r?.expiresAt) ? r.expiresAt : Infinity)));
+    const expiryLeftSec = Number.isFinite(sharedExpiry) ? Math.floor((sharedExpiry - now) / 1000) : null;
+    const cappedCache = expiryLeftSec == null ? null
+      : expiryLeftSec <= 0 ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" }
+      : { ...PAGE_CACHE, "netlify-cdn-cache-control": `public, durable, s-maxage=${Math.min(1200, expiryLeftSec)}, stale-while-revalidate=${Math.min(300, expiryLeftSec)}` };
+    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : cappedCache ?? (snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE)), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {

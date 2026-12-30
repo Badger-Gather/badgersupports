@@ -290,6 +290,15 @@ function photoControl(entry) {
   }
   pick.append(chosen, toggleRow, picker);
   Object.defineProperty(pick, "value", { get: () => current, set: (v) => { current = v || ""; draw(); } });
+  /* The wrapper disables like the input it replaces: save() sets .disabled on
+     the control while a save is in flight, and on a plain element that sets
+     nothing — the picker's buttons would stay live and a pick made against a
+     request already carrying the earlier photo would be discarded when the
+     box closes on its answer. */
+  Object.defineProperty(pick, "disabled", {
+    get: () => toggle.disabled,
+    set: (on) => { for (const b of [toggle, pickerDone, ...tiles.map(([, tile]) => tile)]) b.disabled = !!on; },
+  });
   pick.replaceButton = toggle;
   draw();
   return pick;
@@ -809,6 +818,10 @@ const missingHere = () => openNotes().filter((n) => n.page.route === here() && !
 /* The way back to an element: a path of tags and classes from the nearest ancestor with an id,
    with a position among its same-tag siblings where the tag alone is not enough. */
 function selectorOf(elm) {
+  /* The body itself is named, not left selector-less: an empty selector is
+     one the server accepts but no lookup can resolve, so the note would be
+     marked cleared at the next check as though its item had vanished. */
+  if (elm === document.body) return "body";
   const parts = [];
   let n = elm;
   while (n && n !== document.body && parts.length < 8) {
@@ -1103,6 +1116,22 @@ async function saveNote() {
   }
   d.save.disabled = false;
   d.value.disabled = false;
+  if (r.status === 409 && mine.note) {
+    /* The save was refused as stale, and notesWrite has already reloaded the
+       document: the box is refilled with the note as it now stands and the
+       opening is rebased onto it. A second Save press then sends the words
+       on screen — it can never carry the stale draft over a change the
+       editor has not seen, which the bare version advance would have let
+       it do. */
+    const now = (notesDoc.notes || []).find((n) => n.id === mine.note.id);
+    if (now) {
+      mine.note = now;
+      mine.initial = now.text;
+      d.value.value = now.text;
+      d.status.textContent = t("edit.notes.conflict");
+      return;
+    }
+  }
   if (r.status === 401) { d.status.replaceChildren(t("edit.error.signedOut"), " ", signInAgain(true)); return; }
   d.status.textContent = r.body?.ref ? `${t("edit.error.failed")} ${t("edit.error.reference", { ref: r.body.ref })}` : t("edit.error.failed");
 }

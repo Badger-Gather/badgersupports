@@ -59,6 +59,11 @@ html.a11y-dark .nav a:hover, html.a11y-dark .nav summary:hover { background: var
    hover word would be dark red on a dark tint; the dark hover takes the ink instead,
    the same pairing the dark nav hover uses above. Light is unchanged. */
 html.a11y-dark .site-header .nav a[aria-current="page"]:hover { color: var(--ink); }
+/* The section-marked links take the same dark hover: their light hover is the
+   same red-deep on the same tint, unreadable on the dark tint for the same
+   reason. */
+html.a11y-dark .site-header .nav a.has-current:hover,
+html.a11y-dark .site-header .nav summary.has-current:hover { color: var(--ink); }
 .site-header .nav .sub a[aria-current="page"] { border-radius: var(--r-card); }
 /* The section you are in, on a closed sub-menu's summary (WF89-68): the same bubble as
    the leaf's mark, without the leaf's current-page semantics. */

@@ -32,7 +32,7 @@ const CREDENTIALS = [
   [/\bgh[pousr]_[A-Za-z0-9]{30,}\b/, "a GitHub token"],
   [/\bsk-(?:live|proj)-[A-Za-z0-9_-]{16,}\b/, "a secret API key"],
   [/\bpostgres(?:ql)?:\/\/[^:\s/]+:[^@\s/]{4,}@/, "a database URL carrying a password"],
-  [/\b(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{20,}["']/i, "a credential assignment"],
+  [/\b(?:api[_-]?key|secret|password|passwd|token)["']?\s*[:=]\s*["'][A-Za-z0-9+/=_-]{20,}["']/i, "a credential assignment"],
   [/\b(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*[A-Za-z0-9+/=_-]{24,}\b/i, "an unquoted credential assignment"],
   [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/, "a JSON Web Token"],
   [/\bxox[bpa]-[A-Za-z0-9-]{10,}\b/, "a Slack token"],
@@ -82,9 +82,23 @@ export function deploymentConfigProblems(root, files, readText) {
   let toml = "";
   try { toml = fs.readFileSync(path.join(root, "netlify.toml"), "utf8"); }
   catch { return ["deployment: netlify.toml cannot be read — the gate cannot verify the publish directory"]; }
-  const publish = toml.match(/^\s*publish\s*=\s*"([^"]*)"/m)?.[1];
+  /* The values that govern a production deploy are the effective ones:
+     [build]'s, overridden by [context.production]'s where it sets them.
+     Reading only the first assignment in the file blesses a configuration
+     whose production override points somewhere else entirely. */
+  const tableOf = (name) => {
+    const m = new RegExp(`^\\[${name.replace(/\./g, "\\.")}\\][^\\S\\n]*$`, "m").exec(toml);
+    if (!m) return "";
+    const rest = toml.slice(m.index + m[0].length);
+    const next = rest.search(/^\[/m);
+    return next < 0 ? rest : rest.slice(0, next);
+  };
+  const valueIn = (table, key) => table.match(new RegExp(`^\\s*${key}\\s*=\\s*"([^"]*)"`, "m"))?.[1];
+  const buildTable = tableOf("build");
+  const productionTable = tableOf("context.production");
+  const publish = valueIn(productionTable, "publish") ?? valueIn(buildTable, "publish") ?? toml.match(/^\s*publish\s*=\s*"([^"]*)"/m)?.[1];
   if (publish !== "dist") problems.push(`deployment: netlify.toml publish directory is ${JSON.stringify(publish ?? null)}, not the dedicated build directory "dist"`);
-  const functions = toml.match(/^\s*functions\s*=\s*"([^"]*)"/m)?.[1];
+  const functions = valueIn(productionTable, "functions") ?? valueIn(buildTable, "functions") ?? toml.match(/^\s*functions\s*=\s*"([^"]*)"/m)?.[1];
   if (functions !== "netlify/functions") problems.push(`deployment: netlify.toml functions directory is ${JSON.stringify(functions ?? null)}, not "netlify/functions"`);
   for (const f of files.filter((x) => x === "_redirects" || x === "_headers")) {
     const text = readText(f);

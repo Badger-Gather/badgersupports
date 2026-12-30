@@ -15,7 +15,7 @@ import { personPages } from "./team.mjs";
 import { formPreviewPages } from "./blocks/form.mjs";
 import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
-import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, layRibbons, trimSlash } from "../shared/structure.mjs";
+import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, layRibbons, trimSlash, linkKey } from "../shared/structure.mjs";
 import { programForPage } from "../shared/programs.mjs";
 
 /* The colour each page wears, so a link to it (a circle in the hero, a door) can wear it too ... */
@@ -45,6 +45,19 @@ export function siteSnapshot({ floor, builtEdits = {}, textRegistry, textEdits =
    published, no stored copy — leaves the page as it was authored, and so does one that is not live: switched
    off, or outside its startsOn/endsOn window on `today` (the same rule liveBlocks applies at render), because
    a block that will not draw must not strip the page it sits on. */
+/* A spread drops the properties a layer set as non-enumerable (a page's
+   section order and retired sections, the site's built record): the copy a
+   transform returns must carry them, or the parts that read them downstream
+   silently lose them. */
+const carryHidden = (from, to) => {
+  for (const k of Object.getOwnPropertyNames(from)) {
+    if (Object.prototype.propertyIsEnumerable.call(from, k)) continue;
+    const d = Object.getOwnPropertyDescriptor(from, k);
+    if (d) Object.defineProperty(to, k, d);
+  }
+  return to;
+};
+
 function withLegal(pages, legal, today) {
   const live = (b) => b.enabled !== false && (!today || ((!b.startsOn || b.startsOn <= today) && (!b.endsOn || today <= b.endsOn)));
   const draws = (b) => b.type === "legal" && live(b) && (!!legal?.[b.doc] || (typeof b.fallback === "string" && b.fallback.trim() !== ""));
@@ -53,7 +66,7 @@ function withLegal(pages, legal, today) {
     if (!blocks.some(draws)) return p;
     // The head keeps its title only: its lead and words belong to a version of the text that no longer stands here.
     const head = (b) => { const { lead, body, ...rest } = b; return rest; };
-    return { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || draws(b)).map((b) => (b.type === "pagehead" ? head(b) : b)) };
+    return carryHidden(p, { ...p, blocks: blocks.filter((b) => b.type === "pagehead" || draws(b)).map((b) => (b.type === "pagehead" ? head(b) : b)) });
   });
 }
 
@@ -110,7 +123,7 @@ export function hidePrograms(composed, off) {
   const moves = new Map(composed.moves);
   for (const p of hidden) moves.set(trimSlash(p.path || ""), { to: null, page: p.id });
   const drop = (items) => (items || []).map((item) => {
-    if (item.href && gone.has(trimSlash(item.href))) return null;
+    if (item.href && gone.has(linkKey(item.href))) return null;
     if (item.children) {
       const children = drop(item.children).filter(Boolean);
       return children.length || item.href ? { ...item, children } : null;
@@ -119,7 +132,7 @@ export function hidePrograms(composed, off) {
   }).filter(Boolean);
   return {
     ...composed,
-    site: { ...composed.site, nav: drop(composed.site.nav) },
+    site: carryHidden(composed.site, { ...composed.site, nav: drop(composed.site.nav) }),
     pages,
     all: composed.all.filter((p) => !gone.has(trimSlash(p.path || ""))),
     moves,

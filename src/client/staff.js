@@ -241,6 +241,10 @@ function formSettingsControl(f, connect, saved) {
        to Connect's wording store, which is the one place a form's words live. */
     const switched = date || k === "googleFormUrl";
     if (!switched && !connect) continue;
+    /* An introduction carrying structured blocks is not offered as a text
+       field: its flattened text cannot be mapped back onto its parts, so any
+       change the field appeared to accept would be refused at the save. */
+    if (k === "introduction" && f.introEditable === false) continue;
     const value = switched ? f.settings[k] : f.settings[k] ?? f.defaults[k];
     const input = el(date || k === "title" || k === "googleFormUrl" ? "input" : "textarea", { ...(date ? { type: "datetime-local" } : k === "title" ? { type: "text", maxLength: 200 } : k === "googleFormUrl" ? { type: "text", maxLength: 2000 } : { rows: 4, maxLength: 8000 }), value: value || "" });
     input.id = `settings-${f.key}-${k}`; inputs[k] = input; initial[k] = input.value;
@@ -1412,10 +1416,15 @@ function settingsSection(me) {
   async function saveSettings(again = true) {
     if (isBusy(settingsSave)) return;
     const settings = Object.fromEntries(SETTINGS.map(([k, input]) => [k, input.value]));
+    /* The fields stand disabled while the save is out: the answer refills
+       them from the server's state (fillSettings, below), and words typed
+       against a request already carrying the earlier values would be
+       discarded by that refill without a word. */
+    for (const [, input] of SETTINGS) input.disabled = true;
     const undo = busy(settingsSave, t("staff.pages.saving"));
+    const release = () => { undo(); for (const [, input] of SETTINGS) input.disabled = false; };
     const r = await call("/api/staff/pages", { method: "POST", body: { action: "settings", settings, expected: seen.version } }).catch(offline);
-    undo();
-    if (!section.isConnected) return;
+    if (!section.isConnected) { release(); return; }
     if (r.status === 409 && r.body.site && r.body.current) {
       const theirs = valuesOf(r.body.site);
       const known = sameValues(theirs, seen.values);
@@ -1423,20 +1432,22 @@ function settingsSection(me) {
       for (const [k] of SETTINGS) showSince(k, theirs[k] === started[k] ? null : theirs[k]);
       const differs = SETTINGS.some(([k]) => theirs[k] !== started[k]);
       if (known || !differs) {
-        if (again) return saveSettings(false);
+        if (again) { release(); return saveSettings(false); }
         show(noteBox(t("staff.pages.error.failed")), t("staff.pages.error.failed"), settingsProblem);
       } else show(noteBox(t("staff.settings.conflict")), t("staff.settings.conflict"), settingsProblem);
       await load();
       pagesChanged();
+      release();
       return;
     }
-    if (r.status !== 200) { failed(r, settingsProblem); return; }
+    if (r.status !== 200) { failed(r, settingsProblem); release(); return; }
     settingsProblem.hidden = true;
     say(publishNote(r.body, t("staff.settings.done")));
     published();
     pagesChanged();
     await load();
     fillSettings();
+    release();
   }
   settingsForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2173,16 +2184,32 @@ function ribbonsSection() {
     syncAll();
     box.ribbon.title.focus();
   });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  /* The ribbons as this editor loaded them, and the version a conflict has
+     already shown them: a second save press adopts that version knowingly. */
+  let startedRibbons = null;
+  let conflictVersion = null;
+  const send = async (retried = false) => {
     if (isBusy(saveBtn)) return;
     const undo = busy(saveBtn, t("staff.pages.saving"));
-    const r = await call("/api/staff/pages", { method: "POST", body: { action: "ribbons", ribbons: collect(), expected: list.version } }).catch(offline);
+    const expected = conflictVersion || list.version;
+    conflictVersion = null;
+    const r = await call("/api/staff/pages", { method: "POST", body: { action: "ribbons", ribbons: collect(), expected } }).catch(offline);
     undo();
     if (!section.isConnected) return;
     if (r.status === 409 && r.body.current) {
-      list = { ...list, version: r.body.current, ribbons: Array.isArray(r.body.ribbons) ? r.body.ribbons : list.ribbons };
-      fill(list.ribbons);
+      const theirs = Array.isArray(r.body.ribbons) ? r.body.ribbons : null;
+      /* The version is the whole structure document's, so a conflict here is
+         usually an unrelated save. When the ribbons themselves are as this
+         editor loaded them, the draft is resubmitted against the fresh
+         version at once. When the ribbons are the thing that changed, the
+         draft stays in the form and the conflict is shown: pressing Save
+         again adopts the fresh version and saves this draft over theirs
+         knowingly — the draft is never replaced unseen. */
+      if (!retried && theirs && startedRibbons != null && JSON.stringify(theirs) === startedRibbons) {
+        list = { ...list, version: r.body.current };
+        return send(true);
+      }
+      if (theirs) conflictVersion = r.body.current;
       problem.replaceChildren(noteBox(t("staff.ribbons.conflict")));
       problem.hidden = false;
       say(t("staff.ribbons.conflict"));
@@ -2202,12 +2229,15 @@ function ribbonsSection() {
     pagesChanged();
     await load();
     if (form.isConnected && (!document.activeElement || document.activeElement === document.body)) saveBtn.focus();
-  });
+  };
+  form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
   async function load() {
     const r = await call("/api/staff/ribbons").catch(offline);
     if (!section.isConnected) return;
     if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
     list = r.body;
+    startedRibbons = JSON.stringify(list.ribbons || []);
+    conflictVersion = null;
     body.replaceChildren(form);
     fill(list.ribbons);
   }

@@ -286,6 +286,27 @@ async function noteNoticeSent(ref) {
   }
 }
 
+/* Scrub the requests whose access copies a cancellation has just taken. A
+ * cancelled copy is never sent, so the notice flow that scrubs a finished
+ * request after its send can never reach these rows: without this, a completed
+ * erasure (or a correction) would leave the access request's address and
+ * free-text fields in storage indefinitely. Runs inside the cancelling
+ * transaction, over the copies it cancelled; the request's notice state goes
+ * back to 'none', as no notice is outstanding for it any more. */
+async function scrubCancelledCopyRequests(tr, address) {
+  const rows = await tr.many(
+    `SELECT DISTINCT payload->>'requestRef' AS ref FROM outbox
+      WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1 AND state = 'cancelled'`, [address]);
+  for (const { ref } of rows) {
+    if (!ref) continue;
+    const req = await tr.one("SELECT id, address FROM rights_requests WHERE ref = $1 AND state = 'done'", [ref]);
+    if (req?.address) {
+      await tr.query("UPDATE rights_requests SET address = NULL, address_hash = $2, outcome = outcome - 'newAddress', details = '', notice_custom = NULL, notice_state = 'none' WHERE id = $1",
+        [req.id, tombstone(req.address)]);
+    }
+  }
+}
+
 /* ------------------------------------------------------------------ the flow */
 
 /* The email step. Answers nothing about the address: the router replies before this runs, and
@@ -331,7 +352,12 @@ export async function exchange(rawToken, { origin } = {}) {
    * loser of a verify race removes the session it just created, and the loser of a swap
    * race is refused the same way a spent link is. */
   if (row.purpose === "swap") {
-    await applySwap(row);
+    /* A swap blocked by a live claim has changed nothing: the token is NOT
+       spent and the answer names the block, so the visitor is told to try
+       again later rather than that the address changed. The request stays
+       'processing' with its link live, and the retry re-runs the swap. */
+    const blocked = await applySwap(row);
+    if (blocked) return { kind: "blocked" };
     const spent = await one("UPDATE rights_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL RETURNING id", [row.id]);
     if (!spent) return null;
     return { kind: "swap" };
@@ -378,6 +404,19 @@ export async function sessionFor(cookieValue) {
     return null;
   }
   return s;
+}
+
+/* Whether the live session the cookie names belongs to the address a link
+ * names: the recovery a failed exchange makes. The form files under the
+ * session's address, so a session from an earlier trade for a different
+ * address must never verify this link — the check binds the session to the
+ * token's own address, whether the token stands spent (its trade landed)
+ * or not. */
+export async function sessionForToken(cookieValue, rawToken) {
+  const s = await sessionFor(cookieValue);
+  if (!s || !rawToken || typeof rawToken !== "string") return false;
+  const row = await one("SELECT address FROM rights_tokens WHERE token_hash = $1", [sha256(rawToken)]);
+  return !!row && row.address === s.address;
 }
 
 /* File one request under a session. The address is the session's; the kind is one of the
@@ -531,7 +570,7 @@ export async function processRequest(id, { origin } = {}) {
       await tr.many(
         `SELECT id FROM outbox
           WHERE submission_id = ANY($1::bigint[])
-             OR (kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $2)
+             OR (kind = 'mail.rights' AND payload->>'template' IN ('copy', 'link', 'swap') AND payload->>'to' = $2)
           ORDER BY id FOR UPDATE`, [ids, locked.address]);
       /* Live-claimed receipt and notify sends count here too (Q-3326): they name no
        * payload snapshot, but the purge below deletes their outbox rows by submission,
@@ -541,7 +580,7 @@ export async function processRequest(id, { origin } = {}) {
         `SELECT count(*)::int AS n FROM outbox
           WHERE claim_until > now()
             AND ((submission_id = ANY($1::bigint[]) AND kind IN ('connect.ingest', 'sheets.backup', 'mail.receipt', 'mail.notify'))
-              OR (kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $2
+              OR (kind = 'mail.rights' AND payload->>'template' IN ('copy', 'link', 'swap') AND payload->>'to' = $2
                   AND state NOT IN ('sent', 'cancelled')))`, [ids, locked.address]);
       if (claimed.n) return { waiting: true };
       const deliveredRefs = ids.length ? (await tr.many(
@@ -560,11 +599,18 @@ export async function processRequest(id, { origin } = {}) {
         `SELECT DISTINCT s.ref FROM outbox o JOIN submissions s ON s.id = o.submission_id
           WHERE o.submission_id = ANY($1::bigint[]) AND o.kind IN ('connect.ingest', 'sheets.backup')
             AND o.state IN ('pending', 'failed', 'stuck') AND (o.attempts > 0 OR o.claim_token IS NOT NULL)`, [ids])).map((x) => x.ref) : [];
+      /* The verification and swap mails for this address are cancelled and
+       * scrubbed with the copy: they name no submission, so the
+       * submission-scoped purge below never sees them, and an unsent one
+       * would otherwise keep the address and its raw link in a held, failed
+       * or stuck row after erasure reported done. A live claim on one makes
+       * the request wait, under the same check as the copy's. */
       await tr.query(
         `UPDATE outbox SET state = 'cancelled', claim_until = NULL, claim_token = NULL,
-                payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
-          WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
+                payload = jsonb_build_object('template', payload->>'template', 'requestRef', payload->'requestRef')
+          WHERE kind = 'mail.rights' AND payload->>'template' IN ('copy', 'link', 'swap') AND payload->>'to' = $1
             AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
+      await scrubCancelledCopyRequests(tr, locked.address);
       /* The deletes re-check ownership at delete time, per submission and under its
        * own form's email keys — the same matching the selection made: a record a
        * correction has re-addressed since the selection no longer carries this
@@ -687,8 +733,8 @@ async function applySwap(tokenRow) {
      * addressed to the old address, and would still send them there after the swap.
      * The copy rows are locked here, the same order the deletion branch locks them:
      * a copy a sender holds a live claim on blocks the swap (the request stays
-     * 'processing' and the swap link's spend leaves it to the swapExpired path,
-     * rather than scrubbing a payload out from under its sender); an unclaimed
+     * 'processing' and its link unspent, so the visitor can retry it, rather
+     * than scrubbing a payload out from under its sender); an unclaimed
      * unsent copy is cancelled and scrubbed below, with the swap itself. The other
      * kinds carry no payload snapshot, but a worker that has claimed one holds the
      * answers in memory — a live claim on any of them blocks the swap below. */
@@ -708,8 +754,7 @@ async function applySwap(tokenRow) {
      * to the old address after the re-addressing. Unclaimed rows are reconciled by the
      * swap itself — their sends read the answers when they are claimed, and claiming
      * serialises on the row locks this transaction's updates hold. The request stays
-     * 'processing'; the swap link's spend leaves it to the swapExpired path, as with a
-     * claimed copy. */
+     * 'processing' and its link unspent, as with a claimed copy. */
     const subIds = subs.map((s) => s.id);
     if (subIds.length) {
       const claimedDelivery = await tr.one(
@@ -753,6 +798,7 @@ async function applySwap(tokenRow) {
               payload = jsonb_build_object('template', 'copy', 'requestRef', payload->'requestRef')
         WHERE kind = 'mail.rights' AND payload->>'template' = 'copy' AND payload->>'to' = $1
           AND state NOT IN ('sent', 'cancelled')`, [locked.address]);
+    await scrubCancelledCopyRequests(tr, locked.address);
     await insertMail(noticeMail(locked, null), tr.query);
     await tr.query("UPDATE rights_requests SET state = 'done', acted_at = now(), notice_state = 'queued', outcome = $2::jsonb WHERE id = $1",
       [locked.id, JSON.stringify({ ...(locked.outcome || {}), swap: "done", changed })]);

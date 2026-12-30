@@ -581,9 +581,12 @@ html.a11y-contrast { --muted: var(--ink); --line: var(--rule-strong); --field-bo
    the crumpled paper under its accent at 50%, a light band the coldpress under its wash at 70%. Use as
    `background: var(--tex-block); background-blend-mode: normal, multiply;`. */
 :root, [data-program] {
+  /* The ground is built from the fill shade, never the accent itself: the
+     accent lightens for text in dark mode while the fill shade does not flip,
+     and the words these blocks carry are cream in both modes. */
   --tex-block:
-    linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent), color-mix(in srgb, var(--accent) 50%, transparent)),
-    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent);
+    linear-gradient(color-mix(in srgb, var(--accent-fill) 50%, transparent), color-mix(in srgb, var(--accent-fill) 50%, transparent)),
+    var(--tex-crumpled) 0 0 / var(--tex-size) var(--accent-fill);
   --tex-wash:
     linear-gradient(color-mix(in srgb, var(--accent-wash) 70%, transparent), color-mix(in srgb, var(--accent-wash) 70%, transparent)),
     var(--tex-paper) 0 0 / var(--tex-size) var(--accent-wash);

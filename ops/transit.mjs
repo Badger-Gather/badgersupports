@@ -169,7 +169,7 @@ export function buildTransitData({ stopsTxt, routesTxt, tripsTxt, stopTimesTxt, 
     routes.set(r.route_id, {
       id: r.route_id, name: r.route_short_name || r.route_id, long: r.route_long_name || "",
       color: (r.route_color || "").toLowerCase(), textColor: (r.route_text_color || "").toLowerCase(),
-      sort: Number(r.route_sort_order) || 999,
+      sort: r.route_sort_order !== "" && r.route_sort_order != null && Number.isFinite(Number(r.route_sort_order)) ? Number(r.route_sort_order) : 999,
     });
   }
 

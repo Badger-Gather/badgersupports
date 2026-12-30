@@ -25,7 +25,7 @@ import { recordMood, moodCounts } from "./mood.mjs";
 import { serverContent } from "./content.mjs";
 import { connectConfig, signinQuotes } from "./connect.mjs";
 import { deliverDue } from "./deliver.mjs";
-import { startRequest, exchange, sessionFor, fileRequest, filedRefForSession, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
+import { startRequest, exchange, sessionFor, sessionForToken, fileRequest, filedRefForSession, processRequest, processPendingRights, listForStaff, completeRequest, rightsWaiting, RIGHTS_COOKIE, RIGHTS_SESSION_SECONDS } from "./rights.mjs";
 import { startSignIn, finishSignIn, refuseJunkCallback, sessionFrom, signOut, can, returnPath, publishCheck, PUBLISH_FRESH_MINUTES } from "./staff.mjs";
 import { deliveryDetail, formsFor, latestReceipts } from "./answers.mjs";
 import { editSource, editEntry, editHistory, saveEdit, editsFile, waitingCount } from "./edits.mjs";
@@ -401,6 +401,10 @@ async function rightsExchange(req, _m, context) {
   const out = await exchange(rightsField(body, "token"), { origin: new URL(req.url).origin });
   if (!out) return json(400, { ok: false, error: "rights.session" });
   if (out.kind === "swap") return json(200, { ok: true, state: "swapped" });
+  /* A blocked swap changed nothing and spent nothing: the answer names the
+     block so the page offers a retry of the same link instead of the
+     correction's confirmation. */
+  if (out.kind === "blocked") return json(200, { ok: true, state: "blocked" });
   return json(200, { ok: true, state: "form" }, { "set-cookie": `${RIGHTS_COOKIE}=${encodeURIComponent(out.session)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${RIGHTS_SESSION_SECONDS}` });
 }
 async function rightsSession(req) {
@@ -411,6 +415,16 @@ async function rightsSession(req) {
    * can recover the confirmation instead of leaving a dead retry. */
   const filedRef = session ? null : await filedRefForSession(cookie);
   return json(200, { ok: true, verified: !!session, ...(filedRef ? { filedRef } : {}) });
+}
+/* The exchange recovery check: the session counts only when it belongs to
+ * the address the presented link names, so a live session from an earlier
+ * trade cannot open the form under its own address for this link. */
+async function rightsSessionForToken(req, _m, context) {
+  const body = await readBody(req);
+  if (!/^[A-Za-z0-9_-]{32}$/.test(String(rightsField(body, "token") || ""))) return json(400, { ok: false, error: "rights.session" });
+  await rateLimit(`rights:${connectionHash(req, context)}`, 30, 3600);
+  const verified = await sessionForToken(rightsCookieValue(req), rightsField(body, "token"));
+  return json(200, { ok: true, verified });
 }
 async function rightsFile(req, _m, context) {
   const body = await readBody(req);
@@ -607,16 +621,19 @@ async function formSettings(req, [key], context, who) {
   try {
     saved = await saveFormSettings(key, body, who.sub);
   } catch (e) {
-    /* A conflict that lands only inside the settings save — a save by someone else
-     * during the awaited wording write above — arrives after the words have committed
-     * to Connect, where this save cannot take them back. The edit is partly landed:
-     * the form's cache tags are still cleared, so the cached pages stop serving the
-     * old words, and the reply names the conflict as words-saved, distinct from a
-     * conflict that refused everything, so the editor can say what actually happened. */
-    if (!wordsSaved || e?.code !== "settings.conflict") throw e;
+    /* A failure that lands only inside the settings save — a conflict from a
+     * save by someone else during the awaited wording write above, or any
+     * other failure — arrives after the words have committed to Connect,
+     * where this save cannot take them back. The edit is partly landed
+     * whatever the failure: the form's cache tags are still cleared, so the
+     * cached pages stop serving the old words, and the reply names the words
+     * as saved, so the editor can say what actually happened instead of
+     * reporting a clean refusal. */
+    if (!wordsSaved) throw e;
     let purgeError = null;
     try { await clearTags(context, await formTags(key)); } catch (pe) { purgeError = pe.code || "purge.unavailable"; }
-    throw new HttpError(409, "settings.conflict", { wordsSaved: true, ...(purgeError ? { purgeError } : {}) });
+    if (e?.code === "settings.conflict") throw new HttpError(409, "settings.conflict", { wordsSaved: true, ...(purgeError ? { purgeError } : {}) });
+    throw new HttpError(e?.status || 500, e?.code || "settings.failed", { wordsSaved: true, ...(purgeError ? { purgeError } : {}) });
   }
   let purgeError = null;
   /* The delayed second clear, as in formSwitch (Q-3307). */
@@ -1028,6 +1045,7 @@ export const ROUTES = [
   { name: "rightsStart", method: "POST", pattern: /^\/api\/rights\/start$/, tier: "public", run: rightsStart },
   { name: "rightsExchange", method: "POST", pattern: /^\/api\/rights\/exchange$/, tier: "public", run: rightsExchange },
   { name: "rightsSession", method: "GET", pattern: /^\/api\/rights\/session$/, tier: "public", run: rightsSession },
+  { name: "rightsSessionForToken", method: "POST", pattern: /^\/api\/rights\/session$/, tier: "public", run: rightsSessionForToken },
   { name: "rightsFile", method: "POST", pattern: /^\/api\/rights\/file$/, tier: "public", run: rightsFile },
   { name: "staffMe", method: "GET", pattern: /^\/api\/staff\/me$/, tier: "director", run: staffMe },
   { name: "staffRights", method: "GET", pattern: /^\/api\/staff\/rights$/, tier: "director", run: staffRights },

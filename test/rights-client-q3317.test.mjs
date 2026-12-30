@@ -1,7 +1,11 @@
 /* Rights page client (src/client/rights.js): Q-3317 — (1) the start form validates
    the email shape client-side before the call and the 'started' state, using the
-   same shape the server checks; (2) a status-0 exchange checks /api/rights/session
-   and recovers a live session before the token is restored for retry.
+   same shape the server checks; (2) a status-0 exchange recovers a live session
+   for the link's own token before the token is restored for retry. The recovery
+   is bound to the token (CR-2026-12-29): a session an earlier verification left
+   standing belongs to that verification's address, and opening this link's form
+   under it would show the wrong person's form, so the plain session check now
+   serves only the no-link arrival.
    Source-level checks, in the Q-1395 style: this script runs only in a browser,
    so its contract is held on its text. All addresses here are made up. */
 
@@ -35,10 +39,12 @@ test("Q-3317: a status-0 exchange recovers the session before restoring the toke
   assert.match(src, /const checkSession = async \(\) => \{/, "the session check is one shared helper");
   assert.match(src, /"\/api\/rights\/session", \{ headers: \{ accept: "application\/json" \}, signal: limit\.signal \}/,
     "the helper reads the session endpoint under the deadline");
+  assert.match(src, /const checkSessionForToken = async \(token\) => \{/, "the recovery check is bound to the link's token");
+  assert.match(src, /post\("\/api\/rights\/session", \{ token \}\)/, "it offers the token to the session endpoint");
   const exchange = src.indexOf('post("/api/rights/exchange"');
-  const recovery = src.indexOf("await checkSession().catch", exchange);
+  const recovery = src.indexOf("await checkSessionForToken(match[1]).catch", exchange);
   const restore = src.indexOf("#t=${match[1]}", exchange);
-  assert.ok(recovery > exchange, "the status-0 branch checks the session after the failed exchange");
+  assert.ok(recovery > exchange, "the status-0 branch checks the token's session after the failed exchange");
   assert.ok(restore > recovery, "the token is restored only after the session check");
   assert.match(src, /if \(j\.verified\) show\("form"\);\s*\n\s*else \{/,
     "a live session recovers the verified state; only without one is the token restored");

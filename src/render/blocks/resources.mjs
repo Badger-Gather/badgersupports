@@ -233,11 +233,21 @@ export default {
   loading: "lazy",
   render(b, ctx) {
     const all = (ctx.data.resources || []).filter((r) => r && r.id && r.name && resourceVisible(r));
-    if (!all.length) return html`<section class="resources band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
+    if (!all.length) {
+      /* An empty catalogue still registers its data payload: the data route
+         answers from this registration, and without it the route 404s and the
+         page's script falls back to the build's file, restoring cards the
+         catalogue no longer holds. */
+      ctx.defer({
+        file: "resources-data.json",
+        body: JSON.stringify({ schema: "bss.resources-data/1", cards: [] }) + "\n",
+      });
+      return html`<section class="resources band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
       <h2 id="${b.id}-h">${b.title}</h2>
       <p>${ctx.t(ctx.data.resourcesState?.stale ? "resources.unavailable" : "resources.empty")}</p>
       <p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("resources.contact"))}</p>
     </div></section>`;
+    }
     const topics = (b.topics || []).filter((tp) => all.some((r) => (r.categories || []).includes(tp.category)));
     /* Q-1271 chunking (approved by Nicholas 12 Dec 2026): the 16 topics in
        four labelled groups; labels are editor text keys. Any topic not in a

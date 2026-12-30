@@ -78,7 +78,7 @@ export function searchIndex(content, { today } = {}) {
       }
     }
     const text = [...parts, ...rest].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
-    out.push({ path: page.path, title: bareTitle(page.title, [content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
+    out.push({ path: page.path, title: bareTitle(page.title, [content.site.built?.name, content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
   }
   /* The resources land on an indexable page whose resources block a visitor would see
      today — the same tests as the index itself, not the first page carrying the block. */

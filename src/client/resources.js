@@ -307,10 +307,13 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       const r = await fetch(url, { headers: { accept: "application/json" }, signal: limit.signal });
       if (!r.ok) throw new Error(String(r.status));
       const got = await r.json();
-      /* The live answer carries its cards as one joined string (Q-1330); the build file
-         carries the same cards as a list of strings. Either shape parses the same. */
+      /* A well-formed answer carrying no cards is an empty catalogue, not a
+         failed read: it clears the list like any other current answer, and
+         must not fall back to the build's file and restore cards the
+         catalogue no longer holds. Only a payload that is not the resources
+         data at all is refused, and falls back. */
+      if (!got || got.schema !== "bss.resources-data/1") throw new Error("shape");
       const doc = new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html");
-      if (!doc.body.querySelector("[data-res]")) throw new Error("empty");
       return doc;
     } finally { limit.clear(); }
   };

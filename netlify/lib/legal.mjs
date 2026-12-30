@@ -86,8 +86,18 @@ async function readLegal({ now = Date.now() } = {}) {
           if (res.modified) storedJson = json;
           else if (gen === legalGen) {
             const fresh = await noteGetEntry(STORE).catch(() => null);
-            const res2 = await noteSetEntry(STORE, doc, fresh ? { onlyIfMatch: fresh.etag, expected: fresh.value } : { onlyIfNew: true });
-            if (res2.modified) storedJson = json;
+            /* The retry is rebased on the copy that now stands: if it holds
+               different documents — a newer read's — this read's older
+               documents are not written over them. The write is retried only
+               when the standing copy is this read's own documents (a race on
+               the stamp alone); otherwise the standing copy is adopted as
+               the stored state and the next changed read writes again. */
+            if (fresh && JSON.stringify(fresh.value?.documents) === json) {
+              const res2 = await noteSetEntry(STORE, doc, { onlyIfMatch: fresh.etag, expected: fresh.value });
+              if (res2.modified) storedJson = json;
+            } else if (fresh) {
+              storedJson = JSON.stringify(fresh.value.documents);
+            }
           }
         }
       }

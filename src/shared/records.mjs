@@ -15,7 +15,7 @@
  * the bundle is made by netlify/lib/structure.mjs (recordsFile).
  */
 
-import { ROOM_LIMITS, SETTINGS_KEYS, SETTING_CHECKS, cleanHubEvent, cleanRibbons, layRibbons, checkRoomValues } from "./structure.mjs";
+import { ROOM_LIMITS, SETTINGS_KEYS, SETTING_CHECKS, cleanHubEvent, cleanRibbons, layRibbons, checkRoomValues, hubEventAddressProblem } from "./structure.mjs";
 
 export const RECORDS_SCHEMA = "bss.records/1";
 
@@ -165,10 +165,22 @@ export function writeBackProblems(files, bundle, { media = null, places = null }
     try { checkRoomValues(saved, { media }); }
     catch (e) { problems.push(`room "${id}": the saved words do not pass the check a save would run (${e.code || e.message})`); }
   }
+  const eventPaths = new Map();
+  for (const e of files.hub?.events || []) if (e?.id && e?.path) eventPaths.set(String(e.path).replace(/\/+$/, ""), e.id);
   for (const [id, rec] of Object.entries(bundle.events || {})) {
     if (!isRecord(rec) || rec.id !== id) { problems.push(`event "${id}": the saved record does not carry its own id`); continue; }
-    try { cleanHubEvent(rec, { media, places }); }
-    catch (e) { problems.push(`event "${id}": the saved record no longer passes its check (${e.code || e.message}), so it cannot be written into content/hub-events.json`); }
+    let cleaned = null;
+    try { cleaned = cleanHubEvent(rec, { media, places }); }
+    catch (e) { problems.push(`event "${id}": the saved record no longer passes its check (${e.code || e.message}), so it cannot be written into content/hub-events.json`); continue; }
+    /* The save's own id and address rules, which the field check above does not
+       apply: a bundle record is promised to be exactly what a save would have
+       written, so an id or address no save could produce is a problem here,
+       and so is an address another event already holds. */
+    const addressProblem = hubEventAddressProblem(cleaned);
+    if (addressProblem) { problems.push(`event "${id}": ${addressProblem}, so it cannot be written into content/hub-events.json`); continue; }
+    const holder = eventPaths.get(String(cleaned.path).replace(/\/+$/, ""));
+    if (holder !== undefined && holder !== id) { problems.push(`event "${id}": its address is already held by event "${holder}", so it cannot be written into content/hub-events.json`); continue; }
+    eventPaths.set(String(cleaned.path).replace(/\/+$/, ""), id);
   }
   if (bundle.ribbons !== undefined) {
     if (!files.ribbonPage || !(files.ribbonPage.blocks || []).some((b) => b.type === "ribbons")) problems.push("the ribbons: there is no ribbons block in content/pages/ribbons.json, so the saved set has nowhere to be written");

@@ -142,7 +142,12 @@ if (process.argv.includes("--list")) {
   } else {
     const built = await runStage("production-data build — node ops/build.mjs --connect", [path.join(HERE, "build.mjs"), "--connect"]);
     if (!built.ok) {
-      results.push({ name: STAGES[1], ok: false, ran: false, seconds: 0, why: "the production-data build failed — see its stage in the log", unverified: true });
+      /* A build that ran and failed is a failure, not an unverified stage:
+         only a stage that never ran for want of its configuration is
+         unverified. Counting the failed build as unverified would let the
+         run exit 0 claiming every stage that ran passed, over a log whose
+         build stage shows the failure. */
+      results.push({ name: STAGES[1], ok: false, ran: false, seconds: 0, why: "the production-data build failed — see its stage in the log" });
     } else {
       const port = await freePort();
       process.env.LOCAL_DB = "pglite";

@@ -72,6 +72,15 @@ if (form) {
     } finally { limit.clear(); }
   };
 
+  /* The recovery check after a failed trade: the session counts only when it
+     belongs to this link's address. A live session from an earlier trade for
+     a different address must not open the form here — the form files under
+     the session's address, not the link's. */
+  const checkSessionForToken = async (token) => {
+    const r = await post("/api/rights/session", { token }).catch(() => null);
+    return r && r.status === 200 ? r.body : {};
+  };
+
   /* The filed state, with the reference the visitor is told to keep. */
   const showSent = (ref) => {
     const node = states.sent.querySelector("[data-rights-ref]");
@@ -138,10 +147,11 @@ if (form) {
     else {
       /* The trade may already have landed on the server, spending the token and
          setting the session cookie, before its answer was lost. The session is
-         checked first (Q-3317): a live session recovers the verified state
-         here, instead of restoring a spent token whose retry could only be
-         refused as expired. */
-      const j = await checkSession().catch(() => ({}));
+         checked against this link first (Q-3317): a live session for this
+         link's own address recovers the verified state here, instead of
+         restoring a spent token whose retry could only be refused as
+         expired — and a session belonging to another address does not. */
+      const j = await checkSessionForToken(match[1]).catch(() => ({}));
       if (j.verified) show("form");
       else {
         /* No session either: the trade did not land. The token goes back into

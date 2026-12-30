@@ -54,7 +54,7 @@ test("P27-21 + P29-8: the send-success drop is instance-owned and a failed drop 
   assert.match(form, /const draftGone = draft \? draft\.drop\(\) : true;/, "the drop's result is read on a successful send");
   assert.match(form, /if \(!draftGone && host && seat >= 0\) \{[\s\S]*?form\.draft\.clearFailed[\s\S]*?draft\.forceDrop\(\)/, "a failed drop puts the draft-clear warning and its clear control on the confirmation panel");
   assert.match(form, /let instance = null;/, "the draft instance token is held per tab");
-  assert.match(form, /store\.write\(\{ version: def\.version, savedAt, answers, instance \}\)/, "the instance is written with the record");
+  assert.match(form, /store\.write\(\{ version: def\.version, savedAt, answers, instance: fresh \}\)/, "the instance is written with the record");
   assert.match(form, /drop: \(\) => remove\(true\), forceDrop: \(\) => remove\(false\)/, "lifecycle drops are owned-only; the explicit clear is not");
   assert.match(form, /if \(saved\.version !== def\.version\) \{ if \(!saved\.instance\) store\.drop\(\); return; \}/, "a version-mismatch drop leaves another tab's instance in place");
 });

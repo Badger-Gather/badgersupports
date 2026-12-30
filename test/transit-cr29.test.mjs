@@ -167,7 +167,7 @@ test("an address refresh completion is ignored when its state was replaced", () 
 });
 
 test("route and variant changes clear the previous route's alerts", () => {
-  assert.equal((busSrc.match(/renderAlerts\(\[\], routeAlerts\)/g) || []).length, 2, "both change handlers clear the alerts box alongside the held departures");
+  assert.equal((busSrc.match(/renderAlerts\(\[\], routeAlerts\)/g) || []).length, 3, "route and variant changes and a stop selection clear the alerts box alongside the held departures");
 });
 
 test("vehicle reads are keyed by route, so a new route starts its own read", () => {
