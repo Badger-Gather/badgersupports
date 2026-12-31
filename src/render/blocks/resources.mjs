@@ -142,6 +142,24 @@ function reportLink(ctx, form, r, label, ic) {
   return html`<a${attrs({ href, "aria-label": name, title: name, "data-pending": to.pending ? "" : null })}>${icon(ic, "res-report-ic")}</a>`;
 }
 
+/* The facts a card itself prints beyond its summary, its best-for line and its topics, as
+   words for the site-wide index (src/render/search-index.mjs): the cost and where tags,
+   and the Additional Details rows (the next step, the limitations, who it suits, its
+   hours, where it is). The index carries them so the site search hears the same card the
+   list's own search reads. A fact the card does not print is not carried: the record's
+   languages and accessibility notes appear nowhere on the card, and the contact block
+   stands outside a card's searchable words in the list's search too. The email row of
+   the details is likewise left out — the index is for subjects, not addresses. */
+export function resourceFacts(r, t) {
+  const out = [];
+  const cost = COST[r.cost?.code];
+  if (cost && cost !== "unknown") out.push(t(`resources.cost.${cost}`));
+  const where = WHERE[r.location?.campus];
+  if (where) out.push(t(`resources.where.${where}`));
+  for (const v of [r.nextStep, r.limitations, r.eligibility, r.hours, r.location?.where]) if (typeof v === "string" && v.trim()) out.push(v);
+  return out;
+}
+
 /* Whether a record shows at all: one naming a source shows only under Connect's approval
    (EXPLORE-C). No source, no condition: the record is one of the list's own, as before. */
 export const resourceVisible = (r) => {
