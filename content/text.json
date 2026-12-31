@@ -6094,6 +6094,11 @@
       "text": "No upcoming peer support group is listed in the next seven days.",
       "where": "Peer-group first-visit action from the current event source."
     },
+    "program.groupsOnBreak": {
+      "group": "events",
+      "text": "Groups on break",
+      "where": "Peer Support Groups page, opening — the meeting bubble's headline while groups are on an academic break, under the feed's own break label."
+    },
     "program.groupUnavailable": {
       "group": "events",
       "text": "We couldn’t confirm the current schedule. Please email us before you visit.",
