@@ -4,8 +4,8 @@
     {
       "frame": "panel",
       "id": "b-pgp-head",
-      "lead": "The same words, the same reel and the same next-meeting states in three arrangements. The opening on the Peer Support Groups page itself is unchanged until one option is chosen.",
-      "title": "Three Options for the Groups Opening",
+      "lead": "The same words, the same reel and the same next-meeting states in four arrangements. The opening on the Peer Support Groups page itself is unchanged until one option is chosen.",
+      "title": "Four Options for the Groups Opening",
       "type": "pagehead"
     },
     {
@@ -115,12 +115,48 @@
         "source": "events"
       },
       "variant": "feature"
+    },
+    {
+      "body": [
+        "The opening carries only the heading, one line, the next meeting and the action. The fuller words and the reel follow below as ordinary page content, so nothing is lost — the opening itself is mostly open space."
+      ],
+      "frame": "quiet",
+      "id": "b-pgp-label-d",
+      "title": "Option D — The Lean Opening",
+      "type": "text"
+    },
+    {
+      "body": [
+        "No sign-ups — just walk in, alone or with friends. All are welcome."
+      ],
+      "embed": {
+        "title": "Badger Supports on Instagram: peer support groups",
+        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
+      },
+      "frame": "panel",
+      "heading": "h2",
+      "heroLayout": "d",
+      "id": "b-pg-intro-d",
+      "lead": "A free, student-led hour to talk, listen and connect with other UW–Madison students.",
+      "primary": {
+        "href": "/join/peer-support-groups/#b-pg-days",
+        "icon": "calendar",
+        "label": "Find a Group This Week"
+      },
+      "program": "peer",
+      "title": "Drop In to a Peer Support Group",
+      "type": "program",
+      "upcoming": {
+        "program": "peer",
+        "source": "events"
+      },
+      "variant": "feature"
     }
   ],
-  "description": "Local preview of three layouts for the Peer Support Groups opening, with identical content. Not linked from the site.",
+  "description": "Local preview of four layouts for the Peer Support Groups opening, with identical content. Not linked from the site.",
   "id": "pg-pg-intro-preview",
   "noindex": true,
   "path": "/preview/pg-intro/",
   "schema": "bss.page/1",
-  "title": "Peer Support Groups Opening — Three Options"
+  "title": "Peer Support Groups Opening — Four Options"
 }

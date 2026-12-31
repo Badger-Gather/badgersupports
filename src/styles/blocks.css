@@ -1086,13 +1086,15 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .reel { max-width: 19rem; }
 }
 
-/* The three preview layouts for the groups opening (program.mjs heroLayout; only
+/* The four preview layouts for the groups opening (program.mjs heroLayout; only
    the preview page carries one, until a layout is picked for the page itself).
    A: the reel stands narrower, so the meeting card under the heading is the
    column's first weight. B: the next meeting is one compact row spanning both
    columns under the words and the reel. C: the wrap is one column — a shallow
    introduction, the meetings as a horizontal strip of dated cards, the reel
-   after, at a reading width. */
+   after, at a reading width. D: the opening is one narrow column — heading,
+   lead, meeting card and action — with the fuller words and the reel below
+   it as ordinary content, so the opening reads as open space. */
 .program--feature.pg-hero-a:has(.program-reel) .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); }
 .program--feature.pg-hero-a .reel { max-width: 16rem; }
 .program--feature.pg-hero-b .visit-compact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; padding: var(--s3) var(--s4); background: var(--accent-tint); border-radius: var(--r-card); font-weight: 600; }
@@ -1102,6 +1104,11 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .program--feature.pg-hero-c .pg-hero-c-intro { max-width: 44rem; }
 .program--feature.pg-hero-c .program-reel { max-width: 30rem; }
 .program--feature.pg-hero-c .reel { max-width: 30rem; justify-self: start; }
+.program--feature.pg-hero-d .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.program--feature.pg-hero-d .pg-hero-d-main { max-width: 44rem; }
+.program--feature.pg-hero-d .pg-hero-d-rest { margin-top: var(--s6); }
+.program--feature.pg-hero-d .program-reel { max-width: 21rem; }
+.program--feature.pg-hero-d .reel { max-width: 21rem; justify-self: start; }
 .visit-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); list-style: none; margin: 0; padding: 0; }
 .visit-strip-item { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); }
 .visit-strip-item > div:last-child { display: grid; gap: var(--s1); }
