@@ -2062,6 +2062,13 @@ test("item 15: a retired section leaves the page and comes back where it was; th
   const housingSaved = await saveWord(publisher, housingLink.target, housingLink.current, "/initiatives/housing-hub/#resources");
   assert.equal(housingSaved.changed, true, JSON.stringify(housingSaved));
   assert.deepEqual((await retireFrom("pg-housing-hub", "b-hh-resources")).body.error, "section.linked", "another page links to its anchor");
+  // REFINE-20 removed the FAQ head's jump links, including its own link to the
+  // operations section, so no shipped link lands on it any more. Establish the
+  // landing link explicitly (the pattern used above): one of the FAQ page's own
+  // question links is saved pointing at the section's anchor.
+  const faqLink = (await sourceOf(publisher, "pg-about-faq")).find((e) => e.kind === "link");
+  assert.ok(faqLink, "the FAQ page carries a link to establish with");
+  assert.equal((await saveWord(publisher, faqLink.target, faqLink.current, "#b-faq-ops")).changed, true);
   const own = await linkTo("pg-about-faq", "#b-faq-ops");
   assert.ok(own, "the FAQ links to its own section");
   assert.equal((await saveWord(publisher, own.target, own.current, "/about/")).changed, true);
@@ -2670,6 +2677,14 @@ test("FAQ saved answers, question-section copies and page copies work through st
 
 test("FAQ grouping and peer expectations links protect their sections through the staff API", async t => {
   const { as } = await pagesSite(t), publisher = await as(["site.edit", "site.publish"]);
+  // REFINE-20 removed the FAQ head's jump links to the groups section's own
+  // anchors, which were what landed on it. Establish the landing link
+  // explicitly (the pattern used in item 15): the 404 page's Home link is
+  // saved pointing at the FAQ with the groups section's anchor. The peer
+  // groups section is still landed on as shipped, by the FAQ questions' links.
+  const homeLink = (await sourceOf(publisher, "pg-not-found")).find((e) => e.kind === "link" && e.current === "/");
+  assert.ok(homeLink, "the 404 page links home");
+  assert.equal((await saveWord(publisher, homeLink.target, homeLink.current, "/about/faq/#b-faq-groups-first-visit")).changed, true);
   for (const [page, section] of [["pg-about-faq", "b-faq-groups"], ["pg-peer-groups", "b-pg-how"]]) {
     const state = await sectionsOf(publisher, page);
     const r = await change(publisher, { action: "sectionRetire", expected: state.body.version, page, section });
@@ -2727,7 +2742,10 @@ test("Workshop comparison saves, restores and previews new and old fields throug
   const { as } = await pagesSite(t), editor = await as(["site.edit"]);
   const id = "pg-request-a-workshop", address = "/join/request-a-workshop/";
   const source = await sourceOf(editor, id);
-  const targets = ["b-rw-networks/body/0", "b-rw-networks/audience", "b-rw-networks/items/0/text", "b-rw-networks/links/0/label", "b-rw-head/links/0/label"];
+  // REFINE-25-30 removed the workshop head's topic jump links and kept its
+  // primary, so the head's primary label stands in the list in the jump
+  // link's place.
+  const targets = ["b-rw-networks/body/0", "b-rw-networks/audience", "b-rw-networks/items/0/text", "b-rw-networks/links/0/label", "b-rw-head/primary/label"];
   for (const [i, path] of targets.entries()) {
     const target = `page:${id}:${path}`, row = source.find(e => e.target === target);
     assert.ok(row, target);
@@ -2747,6 +2765,13 @@ test("Workshop comparison saves, restores and previews new and old fields throug
     assert.deepEqual(after.versions.slice(1), before.versions);
   }
   const publisher = await as(["site.edit", "site.publish"], "Avery Example");
+  // The head's jump links were also what landed on the networks section.
+  // Establish the landing link explicitly (the pattern used in item 15):
+  // the 404 page's Home link is saved pointing at the workshop page with
+  // the networks section's anchor.
+  const homeLink = (await sourceOf(publisher, "pg-not-found")).find((e) => e.kind === "link" && e.current === "/");
+  assert.ok(homeLink, "the 404 page links home");
+  assert.equal((await saveWord(publisher, homeLink.target, homeLink.current, "/join/request-a-workshop/#b-rw-networks")).changed, true);
   let now = await pagesNow(publisher);
   const linked = await change(publisher, { action: "sectionRetire", page: id, section: "b-rw-networks", expected: now.version });
   assert.equal(linked.body.error, "section.linked");
@@ -2755,8 +2780,9 @@ test("Workshop comparison saves, restores and previews new and old fields throug
   assert.equal(copied.status, 200, JSON.stringify(copied.body));
   const r = await preview(editor, copied.body.page), html = await r.text();
   assert.equal(r.status, 200); assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
-  for (const part of ["networks", "selfcare", "advocacy", "housing"]) {
-    assert.match(html, new RegExp(`href="#b-rw-${part}"`));
+  // The copy carries the topic sections under their own anchors; the head
+  // jump links that once pointed at them were removed by REFINE-25-30.
+  for (const part of ["networks", "selfcare", "advocacy", "housing", "training"]) {
     assert.match(html, new RegExp(`id="b-rw-${part}"`));
     assert.doesNotMatch(html, new RegExp(`id="b-rw-${part}-preview"`));
   }
@@ -2768,7 +2794,9 @@ test("Workshop comparison saves, restores and previews new and old fields throug
 test("History saves, previews and restores narrative and links with existing permissions", async (t) => {
   const {as}=await pagesSite(t), editor=await as(["site.edit"]), id="pg-about-history";
   const source=await sourceOf(editor,id);
-  const paths=["b-history-head/title","b-history-head/lead","b-history-head/links/0/label","b-history-head/links/0/href","b-history-era-1/title","b-history-era-6/body/1","b-history-era-8/links/0/label","b-history-era-8/links/0/href"];
+  // REFINE-9-20 removed the history head's one link; link label and address
+  // saves stand in the list through the era-8 links below.
+  const paths=["b-history-head/title","b-history-head/lead","b-history-era-1/title","b-history-era-6/body/1","b-history-era-8/links/0/label","b-history-era-8/links/0/href"];
   for(const [i,path] of paths.entries()) {
     const target=`page:${id}:${path}`,row=source.find(e=>e.target===target);assert.ok(row,target);
     const value=path.endsWith("/href")?"/join/craft-nights/":`Example history wording ${i}`;

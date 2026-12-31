@@ -24,12 +24,23 @@ const photoIds = (page) => {
   return ids;
 };
 
+/* Recorded exceptions, each an approved refinement whose repeat is the
+   design: REFINE-35 restores the three referral cards as the referral page's
+   head fan, so the fan and the cards block show the same three cards;
+   REFINE-36-39 sets the ribbons head photo to m-ribbons-table, which the
+   pickup block also carries. No other repeat on any page is permitted. */
+const REPEATABLE = {
+  "referral-cards.json": ["m-referral-card-wish", "m-referral-card-housing", "m-referral-card-basic-needs"],
+  "ribbons.json": ["m-ribbons-table"],
+};
+
 test("no photo repeats within a page, and every named photo exists", () => {
   assert.ok(pageFiles.length > 20, "page files found");
   for (const f of pageFiles) {
     const page = JSON.parse(fs.readFileSync(new URL(`../content/pages/${f}`, import.meta.url)));
     const ids = photoIds(page);
-    const dups = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
+    const allowed = new Set(REPEATABLE[f] || []);
+    const dups = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))].filter((x) => !allowed.has(x));
     assert.deepEqual(dups, [], `${f}: repeated photo ids`);
     for (const id of ids) assert.ok(known.has(id), `${f}: ${id} is not in the media manifest`);
   }

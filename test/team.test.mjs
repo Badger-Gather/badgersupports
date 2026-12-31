@@ -90,13 +90,16 @@ test("a public contact is a badgersupports.org or wisc.edu address, never a pers
   assert.deepEqual(teamProblems(FIXTURE), []);
 });
 
-test("What We Do and the FAQ open with one heading and one big button", () => {
-  for (const [p, id, h] of [["about/what-we-do/index.html", "b-wwd-head", "What We Do"], ["about/faq/index.html", "b-faq-head", "Frequently Asked Questions"]]) {
+test("What We Do opens with one heading and one big button; the FAQ opens with one heading and no hero actions", () => {
+  // REFINE-20 removed all four of the FAQ head's hero actions (its primary and its
+  // three jump links); its questions, anchors and later calls to action stay. What
+  // We Do's head keeps its one big button.
+  for (const [p, id, h, buttons] of [["about/what-we-do/index.html", "b-wwd-head", "What We Do", 1], ["about/faq/index.html", "b-faq-head", "Frequently Asked Questions", 0]]) {
     const page = read(p);
     assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1, p);
     const head = section(page, id);
     assert.match(head, new RegExp(`<h1 id="${id}-h">${h}</h1>`), p);
-    assert.equal([...head.matchAll(/class="btn btn--big"/g)].length, 1, p);
+    assert.equal([...head.matchAll(/class="btn btn--big"/g)].length, buttons, p);
   }
   assert.match(section(read("about/what-we-do/index.html"), "b-wwd-craft"), /class="[^"]*\bis-flip\b/);
 });

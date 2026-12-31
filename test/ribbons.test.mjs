@@ -49,7 +49,9 @@ test("explicit color edits use that color's reference group and all cause markup
 
 test("old item and link paths plus every new reference target use the existing editor grammar", () => {
   const p=page(),strings=pageStrings(p),values=pageValues(p),targets=new Set([...strings,...values].map(x=>x.target));
-  for(const path of ["b-rb-head/body/0","b-rb-head/body/1","b-rb-head/links/0/label","b-rb-making/title","b-rb-pickup/primary/label",...Array.from({length:14},(_,i)=>`b-rb-causes/items/${i}/text`)])assert.ok(targets.has(key(path)),path);
+  // REFINE-36-39 removed the head's two secondary links and kept its primary, so
+  // the head's surviving action path stands in the list in the links path's place.
+  for(const path of ["b-rb-head/body/0","b-rb-head/body/1","b-rb-head/primary/label","b-rb-making/title","b-rb-pickup/primary/label",...Array.from({length:14},(_,i)=>`b-rb-causes/items/${i}/text`)])assert.ok(targets.has(key(path)),path);
   for(const target of targets)assert.ok(parseTarget(target),target);
   assert.ok(targets.has(key("b-rb-causes/meanings/teal_purple/causes/0")));
   assert.ok(targets.has(key("b-rb-causes/meanings/two_tone_blue/references/0/href")));
@@ -79,11 +81,15 @@ test("a multicolor cause saves, rejects stale writes, renders, and restores thro
   } finally { await db.end(); }
 });
 
-test("pickup remains an availability inquiry, station hosting is quieter, and all photos remain", () => {
+test("pickup remains an availability inquiry, station hosting is quieter, and the approved photos stand", () => {
   const p=page(),head=p.blocks[0],station=p.blocks.find(b=>b.id==="b-rb-pickup");
-  assert.equal(head.primary.href,"mailto:hello@badgersupports.org");assert.equal(head.links[0].href,"/directions/sac-mhh/");
+  assert.equal(head.primary.href,"mailto:hello@badgersupports.org");
+  // REFINE-36-39: both secondary hero buttons are gone; the primary stands alone.
+  assert.equal(head.links,undefined);
   assert.ok(head.body.some(t=>/current pickup locations/.test(t)));
   assert.ok(p.blocks.every(b=>!/coming soon|Free ribbons are available/.test(JSON.stringify(b))));
   assert.equal(station.primary.href,"/forms/resource-request/");assert.equal(station.quiet,true);
-  assert.deepEqual(p.blocks.flatMap(b=>b.photos||[]),["m-peer-ribbon","m-openhouse-ribbon-bowls","m-ribbons-bowls","m-ribbons-table"]);
+  // The head photo is m-ribbons-table (REFINE-36-39); its repeat at the pickup
+  // block is the recorded intentional one.
+  assert.deepEqual(p.blocks.flatMap(b=>b.photos||[]),["m-ribbons-table","m-openhouse-ribbon-bowls","m-ribbons-bowls","m-ribbons-table"]);
 });
