@@ -1188,6 +1188,67 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .visit-strip { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* j: the reset opening. The section takes the program's full colour on the
+   crumpled paper (the ground the home hero and a program's own event hero
+   already use at full colour), so it carries no panel and no meeting card:
+   the heading stands at display size across the top, the reel — the
+   opening's one picture — rises at the right into the heading's row inside
+   a cream mat, and one column under the heading carries the lead, the
+   walk-in words, the next meeting set as type, and the section's one filled
+   button. The reading order is the welcome, the meeting, the reel, then the
+   action, on wide screens and narrow alike. The meeting's own actions are
+   the site's go pills thinned to a hairline ring in cream, so nothing
+   beside the primary competes with it. */
+.program--feature.pg-hero-j { background: var(--tex-block); background-blend-mode: normal, multiply; color: var(--cream); }
+.program--feature.pg-hero-j h1, .program--feature.pg-hero-j h2 { color: var(--cream); }
+.program--feature.pg-hero-j h1 { font-size: var(--fs-h1); max-width: 42rem; }
+.program--feature.pg-hero-j .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); grid-template-areas: "head head" "body reel" "visit reel" "foot reel"; column-gap: var(--s6); row-gap: var(--s4); align-items: start; }
+.pgj-head { grid-area: head; min-width: 0; }
+.pgj-head .lead { margin-bottom: 0; max-width: 36rem; font-size: var(--fs-lead); }
+.pgj-body { grid-area: body; min-width: 0; max-width: 40rem; }
+.pgj-body > p:first-child { margin-top: 0; font-size: var(--fs-lead); font-weight: 600; }
+.program--feature.pg-hero-j .program-reel { grid-area: reel; margin-top: -8rem; scroll-margin-bottom: 6rem; }
+.program--feature.pg-hero-j .reel { max-width: 20rem; justify-self: end; }
+.pg-hero-j .reel-frame { box-shadow: 0 0 0 8px var(--cream); }
+/* Before the embed loads — and if it never loads — the reserved frame stands
+   in the program's deep shade inside its cream mat, so a failed embed reads
+   as a quiet panel with the Watch on Instagram link beneath it, not as a
+   blank white slab. The loaded embed paints its own ground over this. */
+.program--feature.pg-hero-j .reel.is-playing .reel-frame { background: var(--accent-fill-deep); }
+.pg-hero-j .reel figcaption { color: var(--cream); }
+.pg-hero-j .reel figcaption a { color: var(--cream); }
+.program--feature.pg-hero-j .feature-foot { grid-area: foot; margin-top: 0; scroll-margin-bottom: 6rem; }
+.program--feature.pg-hero-j .btn--big { background: var(--cream); border-color: var(--cream); color: var(--accent-fill-deep); }
+.program--feature.pg-hero-j .btn--big:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-fill-deep); }
+.program--feature.pg-hero-j :focus-visible { outline-color: var(--focus-on-red); }
+.pgj-visit { grid-area: visit; min-width: 0; padding-top: var(--s4); border-top: 2px solid color-mix(in srgb, var(--cream) 45%, transparent); }
+.pgj-visit article { display: block; }
+.pgj-visit p { margin: 0 0 var(--s2); }
+.pgj-visit-label { font: 700 var(--fs-small)/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
+.pgj-visit-when { font-size: var(--fs-lead); line-height: 1.3; }
+.pgj-visit-when strong { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h2); line-height: 1.1; }
+.pgj-visit-place { font-weight: 600; }
+.pgj-visit-status { font: 700 var(--fs-lead)/1.35 var(--font-body); max-width: 34rem; }
+.pgj-visit-status strong { display: block; margin-bottom: var(--s1); }
+.pgj-visit-time { white-space: nowrap; }
+.pgj-visit .visit-notice { margin-top: 0; }
+.pgj-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s3); }
+.pg-hero-j .go { border-color: color-mix(in srgb, var(--cream) 45%, transparent); color: var(--cream); background: transparent; font-weight: 600; }
+.pg-hero-j .go:hover { border-color: var(--cream); }
+.pg-hero-j .go .go-ic { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cream) 70%, transparent); }
+.pg-hero-j .cancelled-tag { background: var(--cream); color: var(--accent-fill-deep); }
+@media (max-width: 1099px) {
+  .program--feature.pg-hero-j .program-reel { margin-top: -4rem; }
+}
+@media (max-width: 860px) {
+  /* One column in the page's own order: the welcome, the meeting, the reel,
+     then the action. */
+  .program--feature.pg-hero-j .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "body" "visit" "reel" "foot"; row-gap: var(--s4); }
+  .program--feature.pg-hero-j .program-reel { margin-top: 0; }
+  .program--feature.pg-hero-j .reel { max-width: 19rem; justify-self: start; }
+  .program--feature.pg-hero-j h1 { max-width: none; }
+}
+
 /* Peer Support Groups on a phone: the sections stand in the page's own order — the hero's words,
    then its reel, then the week's schedule — the same order a screen reader and the tab key meet
    them. An earlier block ordered the week between the words and the reel on screen alone

@@ -216,6 +216,39 @@ function visitLine(b, ctx) {
   return html`<div class="pg-line" data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
 }
 
+/* The next meeting's own actions for the stage (heroLayout "j"): the same
+   destinations visitActions offers — directions (or the confirm-the-time
+   mailto when the time is unconfirmed, or ask-about-the-place when the room
+   has no directions page), the calendar link, the state tags — but set as
+   the site's quiet go pills, so the section's one filled button is its
+   primary action and nothing beside it competes. */
+function visitStageActions(ctx, next) {
+  return html`<div class="pgj-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? go(ctx, next.place.href, ctx.t("schedule.directions"), "pin") : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>`;
+}
+
+/* The visit states for the stage (heroLayout "j"): the same states, in the
+   same words, as the other layouts answer — a meeting, a cancellation, an
+   unreadable feed, a verified break, a program with nothing in the window —
+   set as type on the section's own colour, with no card around any of it. */
+function visitStage(b, ctx) {
+  const st = visitState(b, ctx);
+  if (st.kind === "absent") return "";
+  if (st.kind === "next") {
+    const next = st.row, p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
+    return html`<div class="pgj-visit" data-live="visit"><article${attrs({ class: eventClass("ev", next, ctx.now), "data-starts": next.startsAt, "data-ends": next.endsAt, "data-date": next.date })}>
+    <p class="pgj-visit-label">${visitLabel(b, ctx, next)}</p>
+    <p class="pgj-visit-when"><strong>${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}</strong> · <span class="pgj-visit-time">${timeRange(next.start, next.end, ctx.t)}</span></p>
+    ${next.place ? html`<p class="pgj-visit-place">${next.place.name}${next.place.detail ? ` · ${next.place.detail}` : ""}</p>` : ""}
+    ${visitStageActions(ctx, next)}
+  </article></div>`;
+  }
+  if (st.kind === "stale") return html`<div class="pgj-visit" data-live="visit"><p class="visit-notice">${ctx.t("program.groupUnavailable")}</p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askSchedule"), "mail")}</div>`;
+  if (st.kind === "cancelled") { const cp = dateParts(st.row.date, ctx.t); return html`<div class="pgj-visit" data-live="visit"><p class="visit-notice">${ctx.t("schedule.cancelled")}: ${cp.dowLong}, ${cp.monLong} ${cp.dom}</p><p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p></div>`; }
+  if (st.kind === "break") return html`<div class="pgj-visit" data-live="visit"><p class="pgj-visit-status">${breakLine(ctx, st.brk)}</p><div class="pgj-actions">${soonActions(ctx, st.prog)}</div></div>`;
+  if (st.kind === "soon") return html`<div class="pgj-visit" data-live="visit"><p class="visit-notice">${ctx.t(st.prog.comingSoon)}</p><div class="pgj-actions">${soonActions(ctx, st.prog)}</div></div>`;
+  return html`<div class="pgj-visit" data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
+}
+
 function featureList(b, ctx) {
   if (!b.list) return "";
   const items = b.list.items.map(i => html`<li><strong>${i.href ? link(ctx, i.href, i.term) : i.term}:</strong> ${i.text}</li>`);
@@ -236,7 +269,9 @@ function feature(b, ctx) {
      keeps the standing arrangement below, unchanged. Each carries the same
      content, the same primary action and the same visit states. Layouts a–e
      are the first round (December 2026); g, h and i are the section-10
-     concepts, which leave the reel to its own block after the days. */
+     concepts, which leave the reel to its own block after the days; j is
+     the reset opening, which brings the reel back into the hero as its
+     focal point on the program's full colour. */
   if (b.heroLayout === "a") {
     // The next meeting stands first under the heading, beside a smaller reel.
     return html`<div class="wrap">
@@ -350,6 +385,28 @@ function feature(b, ctx) {
   ${foot}
 </div>`;
   }
+  if (b.heroLayout === "j") {
+    // The reset opening: the section takes the program's full colour, the
+    // heading stands at display size across the top, and the reel — the
+    // opening's one picture, in a cream mat — rises at the right into the
+    // heading's row. The reading order at every width is the welcome first
+    // (heading, lead, the walk-in words), then the next meeting as type,
+    // then the reel, then the one primary action: on a narrow screen the
+    // same order runs down one column, so the reassurance and the meeting
+    // are met before the reel, and the reel still comes before the action.
+    return html`<div class="wrap">
+  <div class="pgj-head">
+    ${heading(b)}
+    ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+  </div>
+  <div class="pgj-body">
+    ${rest}
+  </div>
+  ${visitStage(b, ctx)}
+  ${media}
+  ${foot}
+</div>`;
+  }
   if (b.heroLayout === "i") {
     // Section 10, concept 3 — program first: the introduction leads at display
     // scale, and the next meeting answers as one display line under it, then
@@ -430,7 +487,7 @@ const VARIANTS = { feature, gallery, topics };
 export default {
   type: "program",
   label: "Program section",
-  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c|d|e|g|h|i", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
+  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c|d|e|g|h|i|j", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
   data: ["events", "eventsState"],
   client: ["strip.js"],
   refresh: (b) => !!b.upcoming,

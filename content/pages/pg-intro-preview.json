@@ -445,6 +445,86 @@
       "title": "Badger Supports on Instagram: peer support groups",
       "type": "embed",
       "url": "https://www.instagram.com/reel/DecSxrys1OY/"
+    },
+    {
+      "body": [
+        "The section takes the program's full colour. The heading stands at display size across the top, the reel stands in a cream mat at the right rising into the heading's row, and one column carries the lead, the walk-in words, the next meeting as type and the one primary action."
+      ],
+      "frame": "quiet",
+      "id": "b-pgp-label-j",
+      "title": "The Reset Opening",
+      "type": "text"
+    },
+    {
+      "body": [
+        "No sign-ups \u2014 just walk in, alone or with friends. All are welcome."
+      ],
+      "embed": {
+        "title": "Badger Supports on Instagram: peer support groups",
+        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
+      },
+      "heading": "h2",
+      "heroLayout": "j",
+      "id": "b-pg-intro-j",
+      "lead": "A free, student-led hour to talk, listen and connect with other UW\u2013Madison students.",
+      "primary": {
+        "href": "/join/peer-support-groups/#b-pg-days",
+        "icon": "calendar",
+        "label": "Find a Group This Week"
+      },
+      "program": "peer",
+      "title": "Drop In to a Peer Support Group",
+      "type": "program",
+      "upcoming": {
+        "program": "peer",
+        "source": "events"
+      },
+      "variant": "feature"
+    },
+    {
+      "frame": "quiet",
+      "id": "b-pgp-days-j",
+      "items": [
+        {
+          "id": "monday",
+          "photo": "m-peer-day-mon",
+          "title": "Monday"
+        },
+        {
+          "id": "tuesday",
+          "photo": "m-peer-day-tue",
+          "title": "Tuesday"
+        },
+        {
+          "id": "wednesday",
+          "photo": "m-peer-day-wed",
+          "title": "Wednesday"
+        },
+        {
+          "id": "thursday",
+          "photo": "m-peer-day-thu",
+          "title": "Thursday"
+        }
+      ],
+      "program": "peer",
+      "source": "events",
+      "steps": [
+        {
+          "term": "Pick a Day",
+          "text": "Groups meet every week. Each card shows its time and room."
+        },
+        {
+          "term": "Find the Room",
+          "text": "Use Get Directions on your group. Rooms can change, so check before you head over."
+        },
+        {
+          "term": "Walk In",
+          "text": "No sign-up needed. A short check-in, an activity, then conversation. Share as much or as little as you like. Running a little late? That\u2019s okay \u2014 just come in."
+        }
+      ],
+      "title": "Join Us for a Group",
+      "type": "cards",
+      "variant": "days"
     }
   ],
   "description": "Local preview of layouts for the Peer Support Groups opening, with identical content. Not linked from the site.",
