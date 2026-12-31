@@ -1,10 +1,13 @@
 /* The resource list's topics, search and Additional Details (src/render/blocks/resources.mjs).
-   The search is Connect's Find a Resource search: every word typed must appear on the card, and
-   the matches are ordered by where the words matched — the card's name first, then the words
-   it is also known by, its topics, what it is, and its details (QOL proposal 2). A short word
-   must appear as a word of its own (QOL proposal 5). When nothing matches, it tries words from
-   the same root ("anxious" finds "anxiety") and words that begin the same way ("psychologist"
-   finds "psychology") and says so. The topic, the search and the filters stay in the address (?topic=, ?q=, ?cost=, ?where=,
+   The search is Connect's Find a Resource search: every subject word typed must appear on
+   the card — the small words that only give a question its shape are set aside first when a
+   subject word remains — and the matches are ordered by where the words matched — the card's
+   name first, then the words it is also known by, its topics, what it is, and its details
+   (QOL proposal 2). A short word must appear as a word of its own (QOL proposal 5). When
+   nothing matches, it tries words from the same root ("anxious" finds "anxiety") and words
+   that begin the same way ("psychologist" finds "psychology"), and then words a typed word
+   is a slip away from ("counceling" finds "counseling"), and says so. The topic, the search
+   and the filters stay in the address (?topic=, ?q=, ?cost=, ?where=,
    ?how=), so a link opens the same list; an old address word for a topic (?topic=health) opens that
    topic, and an unknown one shows everything. Within a filter group any pressed option matches; across
    groups every group must. What is in use shows as chips that each remove themselves, beside Clear All.
@@ -56,17 +59,65 @@ const stemOf = (w) => {
   }
   return s;
 };
+/* The student's word for a subject the catalogue names differently: the typed word also
+   hits when the word the catalogue uses stands as a word of its own in the field. Only
+   whole words count on either side, so a synonym can never carry a short word inside a
+   longer one. The site search keeps the same table (src/client/search.js). */
+const SYNONYMS = { visa: ["immigration"], alcohol: ["substance"], drinking: ["substance"] };
 /* Whether one typed word hits a field: a short word (four letters or fewer) must stand as a
    word of its own in the field's word set, so "rent" does not find "parent" and "car" does
    not find "care" (QOL proposal 5); a longer one may sit inside a longer word ("counsel" in
    "counseling"). */
-const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w));
+const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w)) || (SYNONYMS[w] || []).some((s) => set.has(s));
 /* The second try: a card word from the same root, or one that begins the way the typed word
    begins. A word of three letters or fewer gets no shared-beginning try — its beginning is
    too little to go on — so "car" cannot reach "care" here either; at four letters the shared
    beginning is the word itself ("exam" finds "example"), and longer words share a shortened
    start ("psychologist" finds "psychology"). */
 const looseHit = (w, it) => it.stems.has(stemOf(w)) || (w.length >= 4 && it.hayWords.some((h) => h.startsWith(stem(w))));
+/* The small words that give a question its shape rather than its subject. A search runs on
+   the subject words alone when at least one subject word is typed; a search made only of
+   these words runs as typed. Two of them are the shape of asking rather than a subject in
+   this catalogue: "need" stands with "want" ("I need food" asks about food), and "now" is
+   the shape of urgency ("help now" asks for help). The site search sets the same words
+   aside (src/client/search.js), so the two searches hear a question alike. */
+const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
+const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
+/* How far apart two words stand when one is the other with letters dropped, added, changed
+   or swapped with their neighbour (Damerau's distance, an adjacent swap counted once): the
+   measure of a slip of the fingers. The count stops at the allowance — a length difference
+   beyond it, or a row of the table already past it, settles the word as too far without
+   finishing the table. The site search's own copy of this is the same measure. */
+const wordDistance = (a, b, max) => {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > max) return max + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: lb + 1 }, (_, j) => j);
+  let cur = new Array(lb + 1);
+  for (let i = 1; i <= la; i++) {
+    cur[0] = i;
+    let rowMin = cur[0];
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev; prev = cur; cur = new Array(lb + 1);
+  }
+  return prev[lb];
+};
+/* The third try, for a slip of the fingers: a card word the typed word nearly is. A word
+   shorter than five letters gets no such try — near a short word, too many other words
+   stand. The allowance grows with the word: one slip in a word of five to seven letters,
+   two in a longer one. */
+const fuzzyHit = (w, it) => {
+  if (w.length < 5) return false;
+  const max = w.length >= 8 ? 2 : 1;
+  return it.hayWords.some((h) => Math.abs(h.length - w.length) <= max && wordDistance(w, h, max) <= max);
+};
 
 for (const box of document.querySelectorAll("[data-resources]")) {
   const tools = box.querySelector("[data-res-tools]");
@@ -251,20 +302,45 @@ for (const box of document.querySelectorAll("[data-resources]")) {
      word ahead of the same word inside a longer one. Equal scores keep the catalogue's order,
      so the order is steady. */
   const WEIGH = [["name", 16, 8], ["aka", 12, 6], ["cats", 10, 5], ["main", 6, 3], ["body", 4, 2]];
-  const scoreOf = (it, q) => q.reduce((n, w) => n + (WEIGH.map(([f, whole, inside]) => {
-    const fld = it.fields[f];
-    return fld.set.has(w) ? whole : w.length > 4 && fld.hay.includes(w) ? inside : 0;
-  }).reduce((a, b) => Math.max(a, b), 0)), 0);
+  /* A word no field carries can still have nearly been carried: in the tries that forgive
+     a slip, a card is weighed by where the near word stands — its name ahead of its other
+     words — so the card the slip was aimed at leads the cards it merely grazes. A word a
+     field does carry is weighed by the fields alone; the near word adds nothing. */
+  const nearTier = (w, it) => {
+    if (w.length < 5) return 0;
+    const max = w.length >= 8 ? 2 : 1;
+    const near = (hay) => hay.split(" ").some((h) => h && Math.abs(h.length - w.length) <= max && wordDistance(w, h, max) <= max);
+    return near(it.fields.name.hay) ? 2 : near(it.hay) ? 1 : 0;
+  };
+  /* A field word from the same root as the typed word ("groups" for "group") counts as
+     the word itself in that field, by the matcher's own root (stemOf): the singular a
+     student types and the plural a card carries are the one subject, and the root's
+     endings never merge two different subjects. The site search keeps the same rule for
+     titles (src/client/search.js). */
+  const scoreOf = (it, q) => q.reduce((n, w) => {
+    const sw = stemOf(w);
+    const base = WEIGH.map(([f, whole, inside]) => {
+      const fld = it.fields[f];
+      return fld.set.has(w) || [...fld.set].some((x) => stemOf(x) === sw) ? whole : w.length > 4 && fld.hay.includes(w) ? inside : 0;
+    }).reduce((a, b) => Math.max(a, b), 0);
+    return n + (base || nearTier(w, it));
+  }, 0);
 
   /* The list itself: what matches, the reveal over it, and the count of what is showing. */
   const applyList = () => {
-    const q = words(input.value).split(" ").filter(Boolean);
+    const q = subjectWords(words(input.value).split(" ").filter(Boolean));
     const cat = buttons.find((b) => b.dataset.topic === topic)?.dataset.category || "";
     const pool = items.filter((it) => (!cat || it.cats.includes(cat)) && GROUPS.every((g) => !pressed[g].size || it.vals[g].some((v) => pressed[g].has(v))));
     let shown = q.length ? pool.filter((it) => q.every((w) => hitsWord(w, it.hay, it.haySet))) : pool;
     let loose = false;
     if (q.length && !shown.length) {
       shown = pool.filter((it) => q.every((w) => looseHit(w, it)));
+      loose = shown.length > 0;
+    }
+    /* The third try lets each word land by any of the three tries, so one slipped word
+       in a longer search no longer empties the list. */
+    if (q.length && !shown.length) {
+      shown = pool.filter((it) => q.every((w) => hitsWord(w, it.hay, it.haySet) || looseHit(w, it) || fuzzyHit(w, it)));
       loose = shown.length > 0;
     }
     if (q.length) shown = shown.slice().sort((a, z) => scoreOf(z, q) - scoreOf(a, q));

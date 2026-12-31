@@ -1,15 +1,19 @@
 /* Site-wide search (src/render/blocks/sitesearch.mjs). The visitor's words are matched against
    the build's index of the site's public pages and its resources (/search-index.json), here in
-   the browser, so nothing typed is sent anywhere. Every word typed must appear in an entry's
-   title or its words; results are ordered by where the words matched, a title match ahead of
-   a match in the words (QOL proposal 2). A short word (four letters or fewer) must appear as
-   a word of its own, so "rent" does not find "parent" (QOL proposal 5). When nothing matches,
-   it tries words from the same root ("anxious" finds "anxiety", "psychologist" finds
-   "psychology") and words that begin the same way, and says so, as the resource list's search
-   does. The words stay in the address (?q=), so a link opens the same results. Results render
-   only in response to a query (UX placement audit finding 3, ruled 16 Nov 2026): with nothing
-   typed the page shows the search box and the count of pages the search covers, and no list.
-   The Try Again button appears only when the index load has actually failed. */
+   the browser, so nothing typed is sent anywhere. The words that carry a question's subject
+   must appear in an entry's title or its words; the small words that only give a question its
+   shape ("is", "how", "do I") are set aside first when a subject word remains, so a question
+   typed as a question is heard as its subject. Results are ordered by where the words matched,
+   a title match ahead of a match in the words (QOL proposal 2). A short word (four letters or
+   fewer) must appear as a word of its own, so "rent" does not find "parent" (QOL proposal 5).
+   When nothing matches, it tries words from the same root ("anxious" finds "anxiety",
+   "psychologist" finds "psychology") and words that begin the same way, and then words a
+   typed word is a slip away from ("counceling" finds "counseling"), and says so, as the
+   resource list's search does. The words stay in the address (?q=), so a link opens the same
+   results. Results render only in response to a query (UX placement audit finding 3, ruled
+   16 Nov 2026): with nothing typed the page shows the search box and the count of pages the
+   search covers, and no list. The Try Again button appears only when the index load has
+   actually failed. */
 
 import { t } from "./text.js";
 import { deadline } from "./fetch-timeout.js";
@@ -30,23 +34,81 @@ const stemOf = (w) => {
   }
   return s;
 };
+/* The student's word for a subject the catalogue names differently: the typed word also
+   hits when the word the catalogue uses stands as a word of its own in the field. Only
+   whole words count on either side, so a synonym can never carry a short word inside a
+   longer one. The resource list's search keeps the same table (src/client/resources.js). */
+const SYNONYMS = { visa: ["immigration"], alcohol: ["substance"], drinking: ["substance"] };
 /* Whether one typed word hits a field: a short word must stand as a word of its own in the
    field's word set; a longer one may sit inside a longer word ("counsel" in "counseling"). */
-const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w));
+const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w)) || (SYNONYMS[w] || []).some((s) => set.has(s));
 /* The second try: a page word from the same root, or one that begins the way the typed word
    begins. A word of three letters or fewer gets no shared-beginning try — its beginning is
    too little to go on — so "car" cannot reach "care" here either; at four letters the shared
    beginning is the word itself ("exam" finds "example"), and longer words share a shortened
    start ("psychologist" finds "psychology"). */
 const looseHit = (w, page) => page.stems.has(stemOf(w)) || (w.length >= 4 && page.hayWords.some((h) => h.startsWith(stem(w))));
+/* The small words that give a question its shape rather than its subject. A search runs on
+   the subject words alone when at least one subject word is typed; a search made only of
+   these words runs as typed, so "how" on its own is still a word someone may look for. Two
+   of them are the shape of asking rather than a subject in this catalogue: "need" stands
+   with "want" ("I need food" asks about food), and "now" is the shape of urgency ("help
+   now" asks for help). The resource list's search sets the same words aside
+   (src/client/resources.js), so the two searches hear a question alike. */
+const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
+const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
+/* A typed abbreviation that stands for a whole subject: the search runs on the words it
+   stands for, so "psg" is heard as the name of the groups themselves. The table lives
+   only here, not in the resource list's search: the abbreviation names a programme of
+   the site itself, and the catalogue holds no entry for it — expanding it there would
+   answer with whatever card's words happen to contain the programme's name. */
+const EXPANSIONS = { psg: ["peer", "support", "groups"] };
+const expandWords = (q) => q.flatMap((w) => EXPANSIONS[w] || [w]);
+/* How far apart two words stand when one is the other with letters dropped, added, changed
+   or swapped with their neighbour (Damerau's distance, an adjacent swap counted once): the
+   measure of a slip of the fingers. The count stops at the allowance — a length difference
+   beyond it, or a row of the table already past it, settles the word as too far without
+   finishing the table. */
+const wordDistance = (a, b, max) => {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > max) return max + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: lb + 1 }, (_, j) => j);
+  let cur = new Array(lb + 1);
+  for (let i = 1; i <= la; i++) {
+    cur[0] = i;
+    let rowMin = cur[0];
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev; prev = cur; cur = new Array(lb + 1);
+  }
+  return prev[lb];
+};
+/* The third try, for a slip of the fingers: a page word the typed word nearly is. A word
+   shorter than five letters gets no such try — near a short word, too many other words
+   stand. The allowance grows with the word: one slip in a word of five to seven letters,
+   two in a longer one. */
+const fuzzyHit = (w, page) => {
+  if (w.length < 5) return false;
+  const max = w.length >= 8 ? 2 : 1;
+  return page.hayWords.some((h) => Math.abs(h.length - w.length) <= max && wordDistance(w, h, max) <= max);
+};
 const ELLIPSIS = "…";
 
 /* The 988 record's own crisis words (its aka list in the resource catalogue): when the
    visitor's words are among them, the crisis block stands above the results, as the
-   resource list's safety cards are never held back. */
+   resource list's safety cards are never held back. A word one slip away from a crisis
+   word ("suicde" for "suicide") raises the block too: the block is guidance, and showing
+   it to a near-miss spelling costs nothing beside missing the person who typed it. */
 const CRISIS_WORDS = new Set(["suicide", "suicidal", "988"]);
 const CRISIS_PHRASES = ["kill myself", "hurt myself", "self harm"];
-const isCrisis = (q) => q.some((w) => CRISIS_WORDS.has(w)) || CRISIS_PHRASES.some((p) => q.join(" ").includes(p));
+const isCrisis = (q) => q.some((w) => CRISIS_WORDS.has(w) || (w.length >= 5 && (wordDistance(w, "suicide", 1) <= 1 || wordDistance(w, "suicidal", 1) <= 1))) || CRISIS_PHRASES.some((p) => q.join(" ").includes(p));
 
 /* A short piece of a page's words around the first typed word, so a result shows why it
    matched. */
@@ -99,11 +161,29 @@ for (const box of document.querySelectorAll("[data-search]")) {
   let failed = false;
 
   /* Where the words matched decides the order: a word standing as its own word in the title
-     first, then a word inside a title word, then a word of its own in the text, then a word
-     inside a text word. Equal scores keep the index's order, so the order is steady. */
+     first, then a word of its own in the page's headings, then a word inside a title word,
+     then a word of its own in the text, then a word inside a text word. Equal scores keep
+     the index's order, so the order is steady. */
+  /* A word no field carries can still have nearly been carried: in the tries that forgive
+     a slip, a result is weighed by where the near word stands — the title ahead of the
+     page's words — so the page the slip was aimed at leads the pages it merely grazes. A
+     word a field does carry is weighed by the fields alone; the near word adds nothing. */
+  const nearTier = (w, p) => {
+    if (w.length < 5) return 0;
+    const max = w.length >= 8 ? 2 : 1;
+    const near = (list) => list.some((h) => Math.abs(h.length - w.length) <= max && wordDistance(w, h, max) <= max);
+    return near(p.titleWords) ? 2 : near(p.hayWords) ? 1 : 0;
+  };
+  /* A title word from the same root as the typed word ("groups" for "group") counts as the
+     word itself in the title: the singular a student types and the plural a title carries
+     are the one subject. The root is the matcher's own (stemOf), whose endings never merge
+     two different subjects — "counsel" and "counselor" keep different roots, and "rent"
+     and "parent" never meet. */
   const score = (p, q) => {
-    let n = q.reduce((sum, w) => sum
-      + (p.titleSet.has(w) ? 8 : w.length > 4 && p.titleHay.includes(w) ? 4 : p.textSet.has(w) ? 2 : w.length > 4 && p.textHay.includes(w) ? 1 : 0), 0);
+    let n = q.reduce((sum, w) => {
+      const tier = p.titleSet.has(w) || p.titleStems.has(stemOf(w)) ? 8 : p.headsSet.has(w) ? 6 : w.length > 4 && p.titleHay.includes(w) ? 4 : p.textSet.has(w) ? 2 : w.length > 4 && p.textHay.includes(w) ? 1 : 0;
+      return sum + (tier || nearTier(w, p));
+    }, 0);
     /* The exact phrase typed, together and in order, outranks the same words scattered
        (WF89-62): most in the title, then in the text. */
     if (q.length > 1) {
@@ -113,6 +193,10 @@ for (const box of document.querySelectorAll("[data-search]")) {
     }
     return n;
   };
+  /* Equal scores settle by what a result is: a page first, then a resource, then a
+     question — the page a subject is about stands ahead of a question that mentions it
+     when neither outscores the other. The index's order settles what is left. */
+  const kindRank = (p) => (p.kind === "resource" ? 1 : p.kind === "question" ? 2 : 0);
   /* The no-matches block's suggestions: the pages that come closest — a page scores for
      each typed word it carries whole, and half as much for a word that begins the same
      way (the second try's rule). Index order breaks ties; at most three are offered. */
@@ -130,9 +214,13 @@ for (const box of document.querySelectorAll("[data-search]")) {
   };
 
   const apply = () => {
-    const q = words(input.value).split(" ").filter(Boolean);
+    const typed = words(input.value).split(" ").filter(Boolean);
+    /* The search runs on the subject words, with an abbreviation opened into the words
+       it stands for; the crisis block reads the words as typed, so a question's shape
+       never hides a crisis word inside it. */
+    const q = expandWords(subjectWords(typed));
     if (clear) clear.hidden = !input.value;
-    if (crisisEl) crisisEl.hidden = !isCrisis(q);
+    if (crisisEl) crisisEl.hidden = !isCrisis(typed);
     /* The address carries the typed words before the index guard (Q-3305):
        typing while the index loads, or after it failed, still reaches the
        ?q= address, so a copied or reloaded address keeps the query. */
@@ -154,7 +242,13 @@ for (const box of document.querySelectorAll("[data-search]")) {
       shown = pages.filter((p) => q.every((w) => looseHit(w, p)));
       loose = shown.length > 0;
     }
-    if (q.length) shown = shown.slice().sort((a, z) => score(z, q) - score(a, q));
+    /* The third try lets each word land by any of the three tries, so one slipped word
+       in a longer search ("peer suport groups") no longer empties the results. */
+    if (q.length && !shown.length) {
+      shown = pages.filter((p) => q.every((w) => hitsWord(w, p.hay, p.haySet) || looseHit(w, p) || fuzzyHit(w, p)));
+      loose = shown.length > 0;
+    }
+    if (q.length) shown = shown.map((p, i) => [p, i]).sort((a, z) => score(z[0], q) - score(a[0], q) || kindRank(a[0]) - kindRank(z[0]) || a[1] - z[1]).map(([p]) => p);
     list.replaceChildren(...shown.map((p) => {
       const li = document.createElement("li");
       li.className = "srch-card";
@@ -237,12 +331,16 @@ for (const box of document.querySelectorAll("[data-search]")) {
       const got = await r.json();
       pages = (got.pages || []).filter((p) => p && p.path && p.title).map((p) => {
         const titleHay = words(p.title);
+        const headsHay = words(p.heads || "");
         const textHay = words(p.text || "");
         const hay = words(`${p.title} ${p.text || ""}`);
         const hayWords = hay.split(" ").filter(Boolean);
         return {
           ...p, hay, hayWords, haySet: new Set(hayWords),
           titleHay, titleSet: new Set(titleHay.split(" ").filter(Boolean)),
+          titleWords: titleHay.split(" ").filter(Boolean),
+          titleStems: new Set(titleHay.split(" ").filter(Boolean).map(stemOf)),
+          headsHay, headsSet: new Set(headsHay.split(" ").filter(Boolean)),
           textHay, textSet: new Set(textHay.split(" ").filter(Boolean)),
           stems: new Set(hayWords.map(stemOf)),
         };

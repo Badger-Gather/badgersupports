@@ -9,10 +9,17 @@
    shows it. Rebuilt at every build, so a new page is findable from the next publish.
    The resource catalogue rides in the same index (QOL proposal 1, 15 November 2026): one entry
    per resource the Resources page shows, titled with the resource's name and worded with what
-   it is, who it suits, the words it is also known by (its aka) and its categories. Its address
+   it is, who it suits, the words it is also known by (its aka), its categories and the facts
+   its card itself prints (resourceFacts in src/render/blocks/resources.mjs: its cost and where
+   tags and its details), so a fact the card states — that a service is free, where it is, when
+   it is open — is a fact the site search can answer from. Its address
    is the Resources page with the resource's name as the search there (?q=, the address scheme
    the list itself keeps), so the result lands on the resource on that page. The Resources
    page's own entry above stays: it is the page; these are what is on it.
+   A page entry also carries its headings on their own (heads), apart from its words: a word
+   a page puts in a heading is a stronger sign of what the page is about than the same word
+   in its body, and the client ranks it so. The headings are already the first of the page's
+   words; heads is the same strings kept apart for the ranking, not new words.
 
    The builder lives here, apart from the build, because the published site rebuilds the same
    index at every publish from the site as composed then (netlify/lib/search-index.mjs;
@@ -27,7 +34,7 @@ import { liveBlocks } from "./registry.mjs";
 import { pageStrings } from "../shared/edits.mjs";
 import { bareTitle } from "../shared/structure.mjs";
 import { publicPeople } from "./team.mjs";
-import { resourceVisible } from "./blocks/resources.mjs";
+import { resourceVisible, resourceFacts } from "./blocks/resources.mjs";
 
 /* A page string that names a section or a question, as opposed to body wording: its target's
    last part is a title, heading, name, label or the question itself. */
@@ -78,7 +85,7 @@ export function searchIndex(content, { today } = {}) {
       }
     }
     const text = [...parts, ...rest].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
-    out.push({ path: page.path, title: bareTitle(page.title, [content.site.built?.name, content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
+    out.push({ path: page.path, title: bareTitle(page.title, [content.site.built?.name, content.site.name], { first: page.id === "pg-home" }), text, heads: headings.join(" ").replace(/\s+/g, " ").trim(), kind: "page" });
   }
   /* The resources land on an indexable page whose resources block a visitor would see
      today — the same tests as the index itself, not the first page carrying the block. */
@@ -88,7 +95,11 @@ export function searchIndex(content, { today } = {}) {
     for (const r of records) {
       if (!r?.id || !r?.name || !resourceVisible(r)) continue;
       const cats = (r.categories || []).map((c) => String(c).replace(/_/g, " ")).join(" ");
-      const text = [r.summary || "", r.bestFor || "", r.aka || "", cats].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
+      /* The label words come from the site's own text, resolved by the caller as
+         content.text; a caller without it (a test's synthetic content) leaves the
+         labels out rather than inventing them, and the record's own facts still ride. */
+      const facts = resourceFacts(r, (k) => content.text?.[k] || "");
+      const text = [r.summary || "", r.bestFor || "", r.aka || "", cats, ...facts].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
       out.push({ path: `${resPage.path}?q=${encodeURIComponent(r.name).replace(/'/g, "%27")}`, title: r.name, text, kind: "resource" });
     }
   }
