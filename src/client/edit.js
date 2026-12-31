@@ -678,20 +678,48 @@ async function save(value) {
 
 /* ---------- more words ---------- */
 
-function moreList() {
-  const filter = norm(ui.find.value).toLowerCase();
-  const here = [], everywhere = [];
+/* The panel's rows are built once per set of entries and kept in the list:
+   the filter runs on every keystroke, and rebuilding every row — naming each
+   kind entry from the page as it goes, then re-attaching the matched rows —
+   made typing in the box stall on a site-sized list. A keystroke now only
+   works out which rows show and hides the rest. A save replaces an entry's
+   object, which is what retires its row's words and button; a fresh load
+   replaces the entries whole, which is what rebuilds the panel. */
+let moreDom = null;   // { entriesRef, rows: Map<target, {entry, text, li}>, here: {h, ul}, site: {h, ul}, none }
+function moreText(e) {
+  return `${e.current} ${e.kind ? nameOf(e) : e.where || ""} ${e.target}`.toLowerCase();
+}
+function moreBuild() {
+  const group = (id, title) => ({ h: el("h3", { id, textContent: title }), ul: el("ul", {}) });
+  const here = group("edit-more-here", t("edit.more.here"));
+  const site = group("edit-more-site", t("edit.more.site"));
+  const none = el("p", { textContent: t("edit.more.none") });
+  const rows = new Map();
   for (const e of entries.values()) {
-    if (kindOf(e.target) !== "text" && marks.has(e.target)) continue;
-    if (filter && !`${e.current} ${e.kind ? nameOf(e) : e.where || ""} ${e.target}`.toLowerCase().includes(filter)) continue;
-    (kindOf(e.target) === "page" ? here : everywhere).push(e);
+    const li = el("li", {}, pickButton(e));
+    rows.set(e.target, { entry: e, text: moreText(e), li });
+    (kindOf(e.target) === "page" ? here.ul : site.ul).append(li);
   }
-  const item = (e) => el("li", {}, pickButton(e));
-  const group = (id, title, list) => (list.length ? [el("h3", { id, textContent: title }), el("ul", {}, ...list.map(item))] : []);
-  ui.moreList.replaceChildren(
-    ...group("edit-more-here", t("edit.more.here"), here),
-    ...group("edit-more-site", t("edit.more.site"), everywhere),
-    ...(here.length || everywhere.length ? [] : [el("p", { textContent: t("edit.more.none") })]));
+  ui.moreList.replaceChildren(here.h, here.ul, site.h, site.ul, none);
+  moreDom = { entriesRef: entries, rows, here, site, none };
+}
+
+function moreList() {
+  if (!moreDom || moreDom.entriesRef !== entries || moreDom.rows.size !== entries.size) moreBuild();
+  const filter = norm(ui.find.value).toLowerCase();
+  let hereN = 0, siteN = 0;
+  for (const e of entries.values()) {
+    const row = moreDom.rows.get(e.target);
+    if (row.entry !== e) { row.entry = e; row.text = moreText(e); row.li.replaceChildren(pickButton(e)); }
+    const show = !(kindOf(e.target) !== "text" && marks.has(e.target)) && (!filter || row.text.includes(filter));
+    /* A row's hidden state is written only when it changes: on a long list the
+       writes themselves, keystroke after keystroke, were the remaining stall. */
+    if (row.shown !== show) { row.shown = show; row.li.hidden = !show; }
+    if (show) { if (kindOf(e.target) === "page") hereN++; else siteN++; }
+  }
+  moreDom.here.h.hidden = moreDom.here.ul.hidden = !hereN;
+  moreDom.site.h.hidden = moreDom.site.ul.hidden = !siteN;
+  moreDom.none.hidden = !!(hereN || siteN);
 }
 
 /* The pencil the render side draws (src/render/icons.mjs), built here as nodes: the edit
@@ -1047,7 +1075,18 @@ function drawPins() {
 }
 
 /* Pins sit on their elements, so they are placed again whenever the page moves under them. */
+/* Pins are placed again at most once a frame, however many scroll or resize
+   events land inside it: the placement reads every pin's element afresh, and
+   an unthrottled pass per event made scrolling with notes on stutter. The end
+   state is the same — every pin seated on its element, then separated. */
+let pinsQueued = false;
 function placePins() {
+  if (pinsQueued) return;
+  pinsQueued = true;
+  requestAnimationFrame(() => { pinsQueued = false; placePinsNow(); });
+}
+
+function placePinsNow() {
   if (!notesOn || !notesDoc || !pinLayer) return;
   for (const pin of [...pinLayer.children]) {
     if (!pin.dataset.noteId) continue;

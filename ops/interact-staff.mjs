@@ -291,7 +291,7 @@ await part("edit button: a section switched off, by keyboard, under More words",
   await page.getByRole("button", { name: words("edit.more") }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.type("b-home-announce/enabled");
-  const item = page.locator(".edit-more-list .edit-pick");
+  const item = page.locator(".edit-more-list .edit-pick:visible");
   const found = await item.count();
   const name = await item.first().locator(".edit-pick-where").textContent().catch(() => "");
   await item.first().focus();
@@ -452,8 +452,8 @@ await part("edit button: the key, earlier versions and Restore", async () => {
 
   await page.getByRole("button", { name: words("edit.more") }).click({ timeout: 3000 });
   await page.fill("#edit-find", "text:page.skip");
-  const found = await page.locator(".edit-more-list .edit-pick").count();
-  await page.locator(".edit-more-list .edit-pick").first().click({ timeout: 3000 });
+  const found = await page.locator(".edit-more-list .edit-pick:visible").count();
+  await page.locator(".edit-more-list .edit-pick:visible").first().click({ timeout: 3000 });
   const picked = await page.evaluate(() => document.querySelector(".edit-key code")?.textContent);
   check(found === 1 && picked === "text:page.skip", `More words: searching a key finds those words, and the box shows the key (${JSON.stringify({ found, picked })})`);
   await page.keyboard.press("Escape");

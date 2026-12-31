@@ -2587,7 +2587,15 @@ function showTools(me) {
   const findBox = el("div", { className: "staff-find" },
     el("label", { htmlFor: "staff-find", textContent: t("staff.find.label") }), findInput, findResults);
   const viewTitles = () => Object.fromEntries([["overview", t("staff.nav.overview")], ...views.map(([id, , k]) => [id, t(k)])]);
+  /* The index is built once and kept until the workspace's own shape changes:
+     rebuilding it walked every view's labels, folds and headings on every
+     keystroke, which made typing in the box stall on a full console. A change
+     to any view's contents marks it stale (the observer stands below, where
+     the views are seated); the box's own results are not a change. */
+  let findCache = null;
+  let findDirty = true;
   function findIndex() {
+    if (findCache && !findDirty) return findCache;
     const out = [];
     const seen = new Set();
     const add = (name, target, view) => {
@@ -2607,6 +2615,8 @@ function showTools(me) {
       }
       for (const h of node.querySelectorAll("h2, h3")) add(h.textContent, h, id);
     }
+    findCache = out;
+    findDirty = false;
     return out;
   }
   function findJump(hit) {
@@ -2687,6 +2697,11 @@ function showTools(me) {
     if (focus) { const h = all.find(([v]) => v === current)[1].querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); } }
   }
   const main = el("div", { className: "staff-main" }, ...all.map(([, node]) => node));
+  /* Any change inside the views — a part loading, a list drawn again — marks
+     the find index stale; the box's own results changing is not a change. */
+  new MutationObserver((muts) => {
+    if (muts.some((m) => !m.target.closest?.(".staff-find"))) findDirty = true;
+  }).observe(main, { childList: true, subtree: true });
   const workspace = el("div", { className: "staff-workspace" }, nav, main);
   app.replaceChildren(whoBar(me), workspace);
   show(location.hash.slice(1));
