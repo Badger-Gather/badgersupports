@@ -36,17 +36,18 @@ test("each era's Read more fold names its own era to a screen reader, and no two
 
 test("History has public-only sources, current actions and discoverable About navigation",()=>{
  const p=page(),links=p.blocks.flatMap(b=>b.links||[]);
- assert.equal(links[0].href,"/about/what-we-do/");
+ assert.ok(!p.blocks.find(b=>b.id==="b-history-head").links?.length,"the head carries no actions — the back button was removed");
+ assert.equal(new URL(links[0].href).hostname,"badgerherald.com","the first link on the page is the published source");
  assert.deepEqual(links.filter(l=>l.href.startsWith("https:")).map(l=>new URL(l.href).hostname),["badgerherald.com"]);
  assert.deepEqual(p.blocks.at(-1).links.map(l=>l.href),["/about/what-we-do/","/join/get-involved/","/join/request-a-workshop/"]);
  assert.ok(read("content/site.json").nav.find(n=>n.id==="nav-about").children.some(n=>n.id==="nav-history"&&n.href===p.path));
- assert.ok(read("content/pages/about-what-we-do.json").blocks[0].links.some(l=>l.href===p.path));
+ assert.ok(!read("content/pages/about-what-we-do.json").blocks[0].links?.length,"the What We Do hero no longer links onward — History is reached from the About menu");
  assert.ok(read("content/routes.json").routes.some(r=>r.path===p.path&&r.disposition==="new"));
 });
 
 test("History title, introduction, eras, paragraphs and actions keep existing editable targets",()=>{
  const p=page(),targets=new Set([...pageStrings(p),...pageValues(p)].map(r=>r.target));
- for(const path of ["b-history-head/title","b-history-head/lead","b-history-head/links/0/label","b-history-head/links/0/href","b-history-era-1/title","b-history-era-6/body/1","b-history-era-8/links/0/label","b-history-era-8/links/0/href"])assert.ok(targets.has("page:pg-about-history:"+path),path);
+ for(const path of ["b-history-head/title","b-history-head/lead","b-history-era-1/title","b-history-era-6/body/1","b-history-era-8/links/0/label","b-history-era-8/links/0/href"])assert.ok(targets.has("page:pg-about-history:"+path),path);
  const edits={"page:pg-about-history:b-history-era-1/title":"Example saved era","page:pg-about-history:b-history-era-1/body/0":"Example saved narrative."};
  assert.deepEqual(applyEdits(edits,{pages:[p],site:{},text:{}}).problems,[]);assert.match(markup(p),/Example saved era/);assert.match(markup(p),/Example saved narrative\./);
 });

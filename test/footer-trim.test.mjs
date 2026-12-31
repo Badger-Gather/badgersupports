@@ -103,7 +103,7 @@ test("Scheme A: four quiet columns — the Contact column is merged and the soci
   const at = (n) => footer.indexOf(n);
   assert.ok(at('<p class="footer-col-title">Organization</p>') >= 0 && at('<p class="footer-col-title">Organization</p>') < at('<p class="footer-col-title">Community</p>') && at('<p class="footer-col-title">Community</p>') < at('<p class="footer-col-title">Contact</p>'), "the columns stand in order: Organization, Community, Contact");
   assert.equal(footer.split('<p class="footer-col-title">Contact</p>').length - 1, 1, "Contact is headed once");
-  assert.ok(at('<p class="footer-col-title">Contact</p>') < at("mailto:hello@badgersupports.org") && at("mailto:hello@badgersupports.org") < at("Feedback, questions or accessibility issues:"), "the accessibility line stands in the Contact column, under its links");
+  assert.ok(at('<p class="footer-col-title">Contact</p>') < at('href="/join/email-list/#b-form-email-list"') && at('href="/join/email-list/#b-form-email-list"') < at("Feedback, questions or accessibility issues:"), "the accessibility line stands in the Contact column, under its links");
   assert.ok(at("Feedback, questions or accessibility issues:") < at('class="footer-spill"') && at('class="footer-spill"') < at('class="footer-bar"'), "the SPILL chip stands in the Contact column, under the accessibility line");
   assert.ok(!footer.includes("Badger Supports elsewhere"), "the Elsewhere heading is dropped");
   const brand = footer.slice(at('class="footer-brand"'), at('<p class="footer-col-title">Organization</p>'));
