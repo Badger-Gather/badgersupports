@@ -65,7 +65,9 @@ export default {
     const body = b.body == null ? [] : [].concat(b.body);
     return html`<section class="spill-band spill-share" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap"><div class="spill-card spill-share-card">
   <div class="spill-words">
-    <h2 id="${b.id}-h">${b.title}</h2>
+    <details class="share-collapse">
+    <summary><h2 id="${b.id}-h">${b.title}</h2>${icon("plus")}</summary>
+    <div class="share-collapse-body">
     ${body.map((p) => html`<p>${p}</p>`)}
     ${b.codeLead ? html`<p>${b.codeLead}</p>` : ""}${codeBox(b, FULL_CODE, b.copyCode)}
     ${b.plainLabel ? html`<details class="share-more"><summary><span>${b.plainLabel}</span>${icon("plus")}</summary><div class="share-more-body">${codeBox(b, EMBED_CODE, b.copyPlain)}</div></details>` : ""}
@@ -74,6 +76,8 @@ export default {
     <div class="spill-actions">
       ${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "out" })}
     </div>
+    </div>
+    </details>
   </div>
 </div></div></section>`;
   },

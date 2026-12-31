@@ -3482,3 +3482,10 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 /* the statement's points are plain facts — an icon and its words, no pill
    outline around them. */
 .statement-points li { border: 0; padding: .15rem .25rem; }
+
+/* the email list opening's one action stands close under its words: the stacked
+   treatment's margin and the wrap's row gap together held it two steps away. */
+[data-page="pg-email-list"] [data-block="b-el-head"] .pagehead-actions { margin-top: var(--s2); }
+@media (min-width: 861px) {
+  [data-page="pg-email-list"] [data-block="b-el-head"] .wrap { row-gap: var(--s3); }
+}
