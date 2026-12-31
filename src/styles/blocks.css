@@ -867,6 +867,12 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .dir-where { font-weight: 700; font-size: var(--fs-lead); margin-bottom: var(--s1); }
 .directions address { font-style: normal; opacity: .92; }
 .dir-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: var(--hairline-on-red); }
+/* the room's own links (building hours, the rooms index) stand as quiet text links
+   beside the one button: the map action is the row's decision, and the links are
+   destinations a reader may also want, not rival buttons. They keep a full touch
+   height and the underline that names them as links. */
+.dir-actions .dir-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: 2.75rem; font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: .22em; }
+.dir-actions .dir-link .go-ic { width: 1rem; height: 1rem; }
 @media (max-width: 860px) {
   .dir-actions { flex-direction: column; align-items: stretch; }
   .dir-actions .btn { justify-content: center; }
@@ -1393,6 +1399,15 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 .evlist-title { font: 700 var(--fs-h3)/1.2 var(--font-body); margin: var(--s5) 0 var(--s3); }
 .evlist-head + .evlist-title { margin-top: 0; }
 .evlist-none { padding: var(--s3) var(--s4); background: var(--accent-tint); border-radius: var(--r-card); color: var(--ink); font-weight: 600; }
+/* an empty week stands as one full-width panel in the days list's place: the
+   calendar mark, the fact of the empty week and the email-updates action on one
+   line, so the empty state reads as the week's answer and not as a stray note.
+   A week whose data could not be read is a different state and keeps its own
+   notice (event-status.mjs); this panel is only ever the genuinely empty week. */
+.evlist-none--week { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); width: 100%; }
+.evlist-none--week p { margin: 0; }
+.evlist-none-ic { display: inline-flex; flex: none; }
+.evlist-none-ic svg { width: 1.5rem; height: 1.5rem; }
 .evlist-foot { margin-top: var(--s5); }
 /* the accessibility line under a list: the live page's own sentence, kept close and quiet */
 .events-block + .text-block { padding-top: 0; }
@@ -2666,6 +2681,11 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
    button (together they measured 80px, against 16px between heading and lead). */
 [data-page="pg-about-history"] .pagehead .wrap { gap: var(--s4); }
 [data-page="pg-about-history"] .pagehead-actions { margin-top: 0; }
+/* consecutive eras stand a step closer: each era's quiet frame gives up a step
+   of its outer spacing, so one era follows
+   the last without a full band of air between them. The chapter panels keep their
+   full spacing, so the breaks between chapters still read as breaks. */
+[data-page="pg-about-history"] .text-block.frame--quiet { padding-block: var(--s4); }
 
 /* Whole photos keep printed content and the full scene visible in the existing slots. */
 .pagehead.is-whole .pagehead-photos { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: var(--s3); grid-row: auto; }
@@ -2877,6 +2897,18 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    below 861px the side panel sat beside the words instead of stacking. */
 @media (min-width: 861px) {
   .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
+/* a photo opening whose buttons have gone takes the same collapse: the per-page
+   area rules above reserve a second row
+   for an actions row that no longer exists, which left the reserved row's height
+   standing empty under the words. With no actions in the head, the wrap is one
+   row — words beside photos — and the band is the height of its contents. The
+   referral cards opening is excepted: its fan of cards is an "actions fan" area
+   of its own and it keeps its buttons. */
+@media (min-width: 861px) {
+  .pagehead:not([data-block="b-rc-head"]):not(:has(.pagehead-actions)) .wrap:has(> .pagehead-photos) { grid-template-areas: "words photos"; grid-template-rows: auto; }
+  .pagehead:not([data-block="b-rc-head"]):not(:has(.pagehead-actions)) .pagehead-words { grid-area: words; }
+  .pagehead:not([data-block="b-rc-head"]):not(:has(.pagehead-actions)) .pagehead-photos { grid-area: photos; }
 }
 
 /* The directory card (pagehead `side: "directory"`): the directory's own title, its first
@@ -3232,12 +3264,10 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
-/* Find Your Fellow Badgers takes the programme pages' own band instead: the coldpress paper under the brand's red wash (--tex-wash, the
-   ground the inner pages' headings and programme sections sit on), inside the
-   quiet frame the section already wears. Nothing inside moves — the four cards
-   carry no boxes of their own, so their titles stand on the band in their
-   programmes' colours, the one ground of the set those colours all read on. */
-[data-page="pg-about-what-we-do"] [data-block="b-wwd-glance"].frame--quiet > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; }
+/* Find Your Way In stands on the quiet frame's own clean ground: the red wash it
+   used to borrow from the page headings is gone, so the band reads as one clean
+   surface and the four programme accents — the colours on the cards themselves —
+   carry the colour of the set. */
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
 /* The homepage's framed bands sit a step closer together on a wide screen
