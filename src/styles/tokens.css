@@ -77,6 +77,15 @@
   --peer-light: #71AF7D;
   --peer-tint: #DDEEE1;
   --peer-wash: #DDEEE1;
+  /* the approved groups opening's conversation bubble (heroLayout k): the
+     bubble's cream, the action's yolk, the small bubble's mint, the
+     reassurance's mist, and the two inks the design sets on them. */
+  --bubble-cream: #F2EBE1;
+  --bubble-yolk: #FFDF87;
+  --bubble-mint: #A9DBB2;
+  --bubble-mist: #E7F5E9;
+  --bubble-ink: #393737;
+  --bubble-cta-ink: #203F32;
   --craft: #4F4F7D;
   --craft-deep: #3F3F64;
   --craft-light: #A7A7D8;
