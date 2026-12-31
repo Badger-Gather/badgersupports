@@ -18,7 +18,7 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A “For AI Agents” guide page explains the organisation, its programmes and its safety limits to visiting AI tools, in words held in the site's text store like every other page's.
 
-- A program hero can be laid out four ways — next meeting first, welcome first with a compact meeting row, a shallow introduction over a strip of coming dates, or a lean opening that keeps only the heading, one line, the next meeting and the main action in the hero and sets the fuller words and the reel below as ordinary content — chosen per page in the editor. The peer support groups page keeps its current layout until one is chosen; a noindex preview page shows the four side by side in a meeting week and in a break.
+- A program hero can be laid out five ways — next meeting first, welcome first with a compact meeting row, a shallow introduction over a strip of coming dates, a lean opening that keeps only the heading, one line, the next meeting and the main action in the hero and sets the fuller words and the reel below as ordinary content, or the full text set in a strict order, a reading column for the words with the next meeting as a panel beside them — chosen per page in the editor. The peer support groups page keeps its current layout until one is chosen; a noindex preview page shows the five side by side in a meeting week and in a break.
 
 - The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
 
