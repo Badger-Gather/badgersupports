@@ -728,7 +728,7 @@ function enhance(form, { started = false } = {}) {
   seedShownErrors(form);
   /* A resource named by the address (?resource=<id>) is chosen on the page as it first loads, when
      the list holds it and nothing is chosen yet. A page redrawn after Send keeps what was sent. */
-  if (!started) {
+  const addressTopic = () => {
     const params = new URLSearchParams(location.search);
     for (const sel of form.querySelectorAll("select[data-from-address]")) {
       const want = params.get(sel.name);
@@ -746,7 +746,10 @@ function enhance(form, { started = false } = {}) {
         if (box.value === topicWant && !answered.has(box.name)) { box.checked = true; answered.add(box.name); }
       }
     }
-  }
+    return topicWant;
+  };
+  const addressParams = !started ? new URLSearchParams(location.search) : null;
+  if (!started) addressTopic();
   let closed = false;
   const uploads = new Set(); // file questions with an upload in progress
 
@@ -788,7 +791,26 @@ function enhance(form, { started = false } = {}) {
      answers, so all of them see what came back. A form the server swapped in starts from the
      answers it kept, so its draft is written from those instead. A preview keeps none. */
   const draft = def.draft && !preview ? formDraft(form, def) : null;
-  if (draft && !started) draft.restore();
+  if (draft && !started) {
+    draft.restore();
+    /* The draft holds a previous visit's answers; the address names this visit's
+       intent. What the address names is applied again over the restored draft —
+       the named topic is checked (a radio group follows it), a named resource is
+       chosen — so following a named link never presents a different request than
+       the one the link promised. The draft's other answers stand untouched. */
+    if (addressParams) {
+      const topicWant = addressParams.get("topic");
+      if (topicWant) {
+        for (const box of form.querySelectorAll('input[type="checkbox"], input[type="radio"]')) {
+          if (box.value === topicWant) box.checked = true;
+        }
+      }
+      for (const sel of form.querySelectorAll("select[data-from-address]")) {
+        const want = addressParams.get(sel.name);
+        if (want && [...sel.options].some((o) => o.value === want)) sel.value = want;
+      }
+    }
+  }
   else if (draft) draft.save();
   counters(form);
   rankSync(form);
