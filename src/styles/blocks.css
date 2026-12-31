@@ -1598,8 +1598,13 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 .expect h2 { font-size: var(--fs-h2); color: var(--accent); margin-bottom: var(--s3); }
 .expect-words > p { max-width: var(--measure); font-size: var(--fs-lead); }
 /* A section's own mark: the workshop or program icon in its colour, above the heading. */
-.expect-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0 0 var(--s3); border-radius: 50%; background: var(--accent-tint); color: var(--accent-deep); }
+.expect-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0; border-radius: 50%; background: var(--accent-tint); color: var(--accent-deep); }
 .expect-mark .ic { width: 1.8rem; height: 1.8rem; }
+/* the mark stands beside its heading, not over it: the two are one unit, the mark
+   aligned to the heading's first line when the heading wraps to two. The gap
+   under the pair is the heading's own step, charged once on the pair. */
+.expect-head { display: flex; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s3); }
+.expect-head h2 { margin-bottom: 0; }
 /* Statement banner (src/render/blocks/statement.mjs): one line, large and centred on the tint. */
 .statement { position: relative; overflow: hidden; background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .statement .wrap { position: relative; text-align: center; }
@@ -1712,6 +1717,19 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
    halfway down the list. Each page now gives its whole card run the one deep ground;
    the cards themselves do not change. */
 [data-page="pg-request-a-workshop"] .expect { background: var(--tex-deep); background-blend-mode: normal, multiply; }
+/* the workshop opening wears the workshops blue, as its five topic sections
+   already do through their own data-program: the head's accent set is the
+   workshops set, so the page opens in the colour of the thing it asks for. */
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep); }
+/* the five topic boxes stand a step tighter on this page: the card padding and
+   the words-to-photos gap each give up one step, so five boxes in a row read as
+   one list of offers rather than five separate panels. */
+[data-page="pg-request-a-workshop"] .expect.is-boxed .wrap { padding: var(--s4); gap: var(--s5); }
+/* the accommodation note takes the panel's full width at the lead size: it is
+   the one passage on the page a reader may be looking for specifically, and the
+   side column's measure kept it narrow and small. Its words are unchanged. */
+[data-page="pg-request-a-workshop"] [data-block="b-rw-access"] .wrap { display: block; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-access"] .text-body { padding-top: 0; border-top: 0; font-size: var(--fs-lead); }
 [data-page="pg-request-a-program"] .program--topics,
 [data-page="pg-request-a-program"] .expect { background: var(--tex-deep); background-blend-mode: normal, multiply; }
 .expect .more-links { margin-top: var(--s5); }
@@ -3440,3 +3458,18 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .photo-tile.is-chosen .photo-tile-now { display: block }
 .photo-picker-actions { display: flex; justify-content: flex-end; margin-top: var(--s4) }
 .photo-picker-actions .btn { border-radius: 999px; padding-inline: var(--s5) }
+
+/* the housing page's middle stands a step tighter: the How It Works panel gives
+   up a step of its frame spacing on both sides, so the path into it and the
+   events after it read as one sequence — and the same holds when the events
+   block is hidden and the panel section follows directly. */
+[data-page="pg-housing-hub"] [data-block="b-hh-how"].frame { padding-block: var(--s5); }
+/* the joining note is one row where it fits: the message and its action aligned
+   together across the panel's full width, wrapping under each other on a phone. */
+[data-page="pg-housing-hub"] [data-block="b-hh-apply"] .text-body { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s6); }
+[data-page="pg-housing-hub"] [data-block="b-hh-apply"] .text-body p { margin: 0; }
+[data-page="pg-housing-hub"] [data-block="b-hh-apply"] .more-links { margin-top: 0; }
+
+/* the ribbons page's station ask follows the making section a step closer: the
+   making section gives up a step of its lower spacing on this page alone. */
+[data-page="pg-ribbons"] [data-block="b-rb-making"] { padding-bottom: var(--s5); }

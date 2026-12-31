@@ -16,7 +16,9 @@
         "href": "/resources/"
       },
       "photos": [
-        "m-hub-flag"
+        "m-referral-card-wish",
+        "m-referral-card-housing",
+        "m-referral-card-basic-needs"
       ],
       "frame": "panel"
     },

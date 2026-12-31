@@ -20,28 +20,6 @@
         "m-workshop-training-tables",
         "m-workshop-room",
         "m-workshop-housing-panel-wide"
-      ],
-      "links": [
-        {
-          "label": "Building Support Networks",
-          "href": "#b-rw-networks"
-        },
-        {
-          "label": "Stress Management & Self-Care",
-          "href": "#b-rw-selfcare"
-        },
-        {
-          "label": "Self Advocacy",
-          "href": "#b-rw-advocacy"
-        },
-        {
-          "label": "Navigating Housing",
-          "href": "#b-rw-housing"
-        },
-        {
-          "label": "Volunteer Training",
-          "href": "#b-rw-training"
-        }
       ]
     },
     {
