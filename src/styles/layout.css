@@ -464,7 +464,10 @@ html.a11y-dark .brand:hover { color: var(--red-light); }
 .signin-pop-spin-arc { fill: none; stroke: var(--spin-arc); stroke-width: 3; stroke-linecap: round; }
 @keyframes signin-spin { to { transform: rotate(360deg); } }
 .signin-pop-retry { margin: 0; }
-.signin-pop-retry a { color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
+/* The retry is a .btn: its label stays the button's white on the coloured
+   ground in every state (the plain-link colour and underline this rule once
+   set fought the button's own fill). */
+.signin-pop-retry a, .signin-pop-retry a:visited, .signin-pop-retry a:hover, .signin-pop-retry a:focus-visible { color: var(--cream); text-decoration: none; }
 
 @media (max-width: 900px) {
   .footer-top { grid-template-columns: 1fr 1fr; }

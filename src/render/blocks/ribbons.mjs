@@ -74,7 +74,7 @@ export default {
     const drawn=b.items.map((w,i)=>({...ribbonItem(w,b.meanings),id:`${b.id}-r${i}`}));
     const items=b.ordered?drawn:drawn.sort((a,z)=>(a.entry?ORDER.indexOf(a.tone):999)-(z.entry?ORDER.indexOf(z.tone):999));
     return html`<section id="${b.anchor||b.id}" class="ribbon-gallery band" aria-labelledby="${b.id}-h" data-block="${b.id}" data-ribbon-gallery><div class="wrap">
-      <header class="ribbon-gallery-head"><h2 id="${b.id}-h">${b.title}</h2>${b.note?html`<p>${b.note}</p>`:""}</header>
+      <header class="ribbon-gallery-head"><div class="ribbon-gallery-words"><h2 id="${b.id}-h">${b.title}</h2>${b.note?html`<p>${b.note}</p>`:""}</div><div class="ribbon-head-accents" aria-hidden="true">${drawn.slice(0,5).map((item,i)=>ribbonArt(item.tone,`${b.id}-acc${i}`))}</div></header>
       <ul class="ribbon-grid">${items.map(item=>item.entry?html`<li><details class="ribbon-card"><summary><span class="ribbon-card-art">${ribbonArt(item.tone,item.id)}</span><span class="ribbon-caption"><span class="ribbon-name">${item.entry.title}</span><span class="ribbon-open"><span class="sr-only">${b.openLabel}</span>${icon("plus")}</span></span></summary>${details(item,b)}</details></li>`:html`<li class="ribbon-card ribbon-plain"><p>${item.text}</p></li>`)}</ul>
       <dialog class="ribbon-dialog" aria-labelledby="${b.id}-dialog-title" data-ribbon-dialog><div class="ribbon-dialog-head"><div><p>${b.dialogLabel}</p><h2 id="${b.id}-dialog-title" data-ribbon-title></h2></div><button type="button" class="go ribbon-close" data-ribbon-close>${b.closeLabel}${icon("plus")}</button></div><div data-ribbon-body></div></dialog>
     </div></section>`;

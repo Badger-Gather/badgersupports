@@ -23,7 +23,6 @@
           "title": "Volunteer",
           "closedLabel": "About Volunteering",
           "primary": true,
-          "text": "A new program starting 2026–2027. Gain hands-on experience hosting workshops, staffing events, and supporting peer programs.",
           "link": {
             "label": "View Volunteer Application",
             "href": "/forms/volunteer-application/"
@@ -57,7 +56,6 @@
           "title": "Staff Positions",
           "closedLabel": "About Working Here",
           "form": "staff-application",
-          "text": "Employment at Badger Supports is eligible to all UW–Madison students. Most staff work 5–12 hours a week.",
           "icon": "badge",
           "link": {
             "label": "View Staff Application",

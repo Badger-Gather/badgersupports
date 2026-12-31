@@ -10,7 +10,7 @@
  *
  * Every photo slot (a block's photo, photos or circle, a room or step photo, an event's photo)
  * takes one of three things, so any photo can be swapped by pasting a link:
- *   "m-craft-table"                                   a photo in the media library
+ *   "m-craft-visionboards"                            a photo in the media library
  *   "https://…"                                       a link to a photo (published: on PHOTO_HOSTS)
  *   { "link": "https://…", "alt": "…", "focal": [x, y] }   a link with its description and focal point
  * A linked photo is fetched once, at build time, by ops/media.mjs and served from this site like

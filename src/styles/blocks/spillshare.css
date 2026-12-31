@@ -5,6 +5,15 @@
    smaller code folds away on the site's native <details> pattern, in the shape the
    text block's fold (.era-more) uses. */
 .spill-share-card { grid-template-columns: minmax(0, 1fr); }
+/* the whole embed offer folds behind its own heading: the heading is the summary,
+   carrying the fold's plus marker, and the section stands closed until a site owner
+   opens it — the code and its copy controls wait inside, unchanged. */
+.share-collapse > summary { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding-inline-end: var(--s1); cursor: pointer; list-style: none; }
+.share-collapse > summary::-webkit-details-marker { display: none; }
+.share-collapse > summary h2 { margin: 0; }
+.share-collapse > summary svg { width: 2rem; height: 2rem; padding: .44rem; border-radius: 50%; border: 2px solid currentColor; flex: none; transition: transform .3s ease; }
+.share-collapse[open] > summary svg { transform: rotate(45deg); }
+.share-collapse-body { padding-top: var(--s3); }
 .share-code-box { margin: var(--s3) 0 var(--s5); }
 .share-code {
   background: var(--spill-ink); color: var(--spill-panel);

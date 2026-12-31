@@ -16,6 +16,17 @@
 .hero-tagline li + li::before { content: "•"; margin-right: .9rem; opacity: .75; }
 .hero-body { max-width: 34ch; margin-top: var(--s4); font-size: var(--fs-lead); font-weight: 600; line-height: 1.45; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s5); }
+/* The home hero alone carries the brand's real crumpled paper: the shared
+   --tex tokens stay blank by design (Q-3180), so this hero re-declares its
+   ground with the approved texture file itself, laid under the same red
+   overlay the shared block ground uses, at the shared texture size. Text
+   contrast is measured on the red beneath it, which the overlay keeps. */
+[data-page="pg-home"] .hero {
+  background:
+    linear-gradient(color-mix(in srgb, var(--red) 50%, transparent), color-mix(in srgb, var(--red) 50%, transparent)),
+    url("/assets/brand/paper-crumpled.jpg") 0 0 / var(--tex-size) var(--red);
+  background-blend-mode: normal, multiply;
+}
 .hero .btn { background: var(--cream); color: var(--accent-deep); border-color: var(--cream); }
 .hero .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-deep); }
 .hero :focus-visible { outline-color: var(--focus-on-red); }
@@ -434,7 +445,7 @@
 
 /* feature: big photo, the facts as a timetable */
 .program--feature .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--s6); align-items: center; }
-.program--feature .photo { aspect-ratio: 3 / 2; }
+.program--feature .photo { aspect-ratio: 3 / 2; border-radius: var(--r-card); }
 /* A page's own lead feature starts its photo at the top, in the flow beside the heading:
    centred against the taller words, it floated in a gap of empty tint. */
 .program--feature.is-page .wrap { align-items: start; }
@@ -474,10 +485,14 @@
 .visit-notice { margin-top: var(--s3); font-weight: 600; }
 .not-therapy { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); color: var(--muted); font-size: var(--fs-small); }
 
-/* gallery: text and next dates left, a strip of photos right */
-.program--gallery .wrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--s6); align-items: center; }
-.next-list { list-style: none; margin-top: var(--s4); display: grid; gap: var(--s2); }
-.next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s2) var(--s3); }
+/* gallery: text and next dates left, a strip of photos right. The two sides
+   start at the same top and the strip's slides run narrower than the track,
+   so the words, the next dates and the action stand at a height with the
+   photos instead of beside one tall square (December 2026 refinements). */
+.program--gallery .wrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--s6); align-items: start; }
+.program--gallery .lead { line-height: 1.55; }
+.next-list { list-style: none; margin-top: var(--s4); display: grid; gap: var(--s3); }
+.next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s3); line-height: 1.45; }
 .next-list .dateblock .dom { font-size: var(--fs-date); }
 .next-list strong { display: inline; line-height: 1.35; }
 /* The status tags stand in every row, each shown only by the row's state class (the gate at
@@ -488,7 +503,7 @@
 .next-list .ended-tag { color: var(--muted); font-size: var(--fs-small); }
 .strip { position: relative; }
 .strip-track {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 56%; gap: var(--s3);
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   padding: var(--s0) var(--s0) var(--s3); list-style: none; scrollbar-color: var(--accent) transparent;
   -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
@@ -852,6 +867,12 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .dir-where { font-weight: 700; font-size: var(--fs-lead); margin-bottom: var(--s1); }
 .directions address { font-style: normal; opacity: .92; }
 .dir-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: var(--hairline-on-red); }
+/* the room's own links (building hours, the rooms index) stand as quiet text links
+   beside the one button: the map action is the row's decision, and the links are
+   destinations a reader may also want, not rival buttons. They keep a full touch
+   height and the underline that names them as links. */
+.dir-actions .dir-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: 2.75rem; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: .22em; }
+.dir-actions .dir-link .go-ic { width: 1rem; height: 1rem; }
 @media (max-width: 860px) {
   .dir-actions { flex-direction: column; align-items: stretch; }
   .dir-actions .btn { justify-content: center; }
@@ -1063,6 +1084,108 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 @media (max-width: 860px) {
   .program--feature:has(.program-reel) .wrap { grid-template-columns: minmax(0, 1fr); }
   .reel { max-width: 19rem; }
+}
+
+/* The five preview layouts for the groups opening (program.mjs heroLayout; only
+   the preview page carries one, until a layout is picked for the page itself).
+   A: the reel stands narrower, so the meeting card under the heading is the
+   column's first weight. B: the next meeting is one compact row spanning both
+   columns under the words and the reel. C: the wrap is one column — a shallow
+   introduction, the meetings as a horizontal strip of dated cards, the reel
+   after, at a reading width. D: the opening is one narrow column — heading,
+   lead, meeting card and action — with the fuller words and the reel below
+   it as ordinary content, so the opening reads as open space. E: every word
+   stays in the hero — a reading column (heading, lead, fuller words, action)
+   at a reading width, the meeting as a panel beside it, the reel under the
+   panel; the gaps between sections run wider than the gaps between
+   paragraphs, so the order reads at a glance. */
+.program--feature.pg-hero-a:has(.program-reel) .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); }
+.program--feature.pg-hero-a .reel { max-width: 16rem; }
+.program--feature.pg-hero-b .visit-compact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; padding: var(--s3) var(--s4); background: var(--accent-tint); border-radius: var(--r-card); font-weight: 600; }
+.program--feature.pg-hero-b .visit-compact-label { letter-spacing: .06em; text-transform: uppercase; font-size: var(--fs-small); color: var(--accent-deep); }
+.program--feature.pg-hero-b .visit-compact-link { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: .22em; min-height: 2.75rem; }
+.program--feature.pg-hero-c .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.program--feature.pg-hero-c .pg-hero-c-intro { max-width: 44rem; }
+.program--feature.pg-hero-c .program-reel { max-width: 30rem; }
+.program--feature.pg-hero-c .reel { max-width: 30rem; justify-self: start; }
+.program--feature.pg-hero-d .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.program--feature.pg-hero-d .pg-hero-d-main { max-width: 44rem; }
+.program--feature.pg-hero-d .pg-hero-d-rest { margin-top: var(--s6); }
+.program--feature.pg-hero-d .program-reel { max-width: 21rem; }
+.program--feature.pg-hero-d .reel { max-width: 21rem; justify-self: start; }
+@media (min-width: 861px) {
+  .program--feature.pg-hero-e .wrap { grid-template-columns: minmax(0, 44rem) minmax(0, 1fr); column-gap: var(--s6); row-gap: var(--s5); align-items: start; }
+  .program--feature.pg-hero-e .pg-hero-e-head { grid-column: 1; grid-row: 1; }
+  .program--feature.pg-hero-e .pg-hero-e-body { grid-column: 1; grid-row: 2; }
+  .program--feature.pg-hero-e .pg-hero-e-visit { grid-column: 2; grid-row: 1 / span 2; align-self: start; max-width: 24rem; }
+  .program--feature.pg-hero-e .visit-event.ev { margin-top: 0; }
+  .program--feature.pg-hero-e .program-reel, .program--feature.pg-hero-e .photo { grid-column: 2; grid-row: 3; }
+  .program--feature.pg-hero-e .reel { max-width: 16rem; justify-self: start; }
+}
+/* The section-10 concepts (program.mjs heroLayout g, h, i). The opening stands
+   on the section's open surface — no frame, no meeting card: the meeting is
+   set as timetable type beside the welcome (g), as one ruled timetable row
+   under a compact introduction (h), or as one display line under a
+   typography-led introduction (i). The reel stands as its own block after
+   the days, so none of these layouts carries it. */
+.pg-visit-label { font: 700 var(--fs-small)/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-deep); margin: 0 0 var(--s2); }
+/* The concept articles carry .ev for its state tags, but not the timetable
+   grid .ev wears in the schedule: here each article is a plain stack (g, i)
+   or the band's own grid (h, on .pg-band-row above). */
+.pg-visit article, .pg-line article { display: block; }
+.pg-visit .visit-notice, .pg-line .visit-notice { margin-top: 0; }
+
+/* g: the editorial split — welcome in one column, the meeting beside it. */
+.program--feature.pg-hero-g .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s6); row-gap: var(--s4); align-items: start; }
+.program--feature.pg-hero-g .pg-hero-g-head { grid-column: 1; grid-row: 1; }
+.program--feature.pg-hero-g .pg-visit { grid-column: 2; grid-row: 1 / span 2; border-top: var(--hairline); padding-top: var(--s4); }
+.program--feature.pg-hero-g .feature-foot { grid-column: 1; grid-row: 2; margin-top: 0; }
+.pg-visit-date { margin: 0; font-size: var(--fs-h2); line-height: 1.12; }
+.pg-visit-time { margin: var(--s1) 0 0; font-size: var(--fs-lead); font-weight: 600; color: var(--accent-deep); }
+.pg-visit-place { margin: var(--s2) 0 0; }
+.pg-visit .visit-actions { margin-top: var(--s4); }
+.pg-visit-status { margin: 0; font-size: var(--fs-lead); line-height: 1.45; }
+@media (max-width: 860px) {
+  .program--feature.pg-hero-g .wrap { grid-template-columns: minmax(0, 1fr); }
+  .program--feature.pg-hero-g .pg-hero-g-head, .program--feature.pg-hero-g .pg-visit, .program--feature.pg-hero-g .feature-foot { grid-column: 1; grid-row: auto; }
+}
+
+/* h: the integrated schedule — a compact introduction, then the meeting as
+   one timetable row ruled off by hairlines. */
+.program--feature.pg-hero-h .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.pg-hero-h-intro { max-width: 44rem; }
+.pg-band { border-top: var(--hairline); border-bottom: var(--hairline); padding-block: var(--s3); }
+.pg-band p { margin: 0; }
+.pg-band-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s4); align-items: center; }
+.pg-band-label { font: 700 var(--fs-small)/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-deep); margin-bottom: var(--s1); }
+.pg-band-when { font-size: var(--fs-lead); line-height: 1.3; }
+.pg-band-where { margin-top: var(--s1); }
+.pg-band-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); font-size: var(--fs-lead); }
+.pg-band-links { display: inline-flex; flex-wrap: wrap; gap: var(--s3) var(--s4); }
+@media (max-width: 860px) {
+  .pg-band-row { grid-template-columns: auto minmax(0, 1fr); }
+  .pg-band-row .visit-actions { grid-column: 1 / -1; }
+}
+
+/* i: program first — the introduction at display scale, the meeting as one
+   display line under it. */
+.program--feature.pg-hero-i .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.program--feature.pg-hero-i .feature-foot { margin-top: 0; }
+.pg-hero-i-head { max-width: 46rem; }
+.program--feature.pg-hero-i h1 { font-size: var(--fs-h1); }
+.pg-line-when { margin: 0; font-size: var(--fs-h2); line-height: 1.12; }
+.pg-line-where { margin: var(--s2) 0 0; font-size: var(--fs-lead); }
+.pg-line .visit-actions { margin-top: var(--s4); }
+.pg-line-status { margin: 0; font-size: var(--fs-lead); line-height: 1.45; }
+
+.visit-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+.visit-strip-item { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); }
+.visit-strip-item > div:last-child { display: grid; gap: var(--s1); }
+.visit-strip-link { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: .22em; min-height: 2.75rem; }
+.visit-strip-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.visit-strip-note .visit-notice { margin: 0; }
+@media (max-width: 860px) {
+  .visit-strip { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Peer Support Groups on a phone: the sections stand in the page's own order — the hero's words,
@@ -1378,6 +1501,15 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 .evlist-title { font: 700 var(--fs-h3)/1.2 var(--font-body); margin: var(--s5) 0 var(--s3); }
 .evlist-head + .evlist-title { margin-top: 0; }
 .evlist-none { padding: var(--s3) var(--s4); background: var(--accent-tint); border-radius: var(--r-card); color: var(--ink); font-weight: 600; }
+/* an empty week stands as one full-width panel in the days list's place: the
+   calendar mark, the fact of the empty week and the email-updates action on one
+   line, so the empty state reads as the week's answer and not as a stray note.
+   A week whose data could not be read is a different state and keeps its own
+   notice (event-status.mjs); this panel is only ever the genuinely empty week. */
+.evlist-none--week { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); width: 100%; }
+.evlist-none--week p { margin: 0; }
+.evlist-none-ic { display: inline-flex; flex: none; }
+.evlist-none-ic svg { width: 1.5rem; height: 1.5rem; }
 .evlist-foot { margin-top: var(--s5); }
 /* the accessibility line under a list: the live page's own sentence, kept close and quiet */
 .events-block + .text-block { padding-top: 0; }
@@ -1542,8 +1674,13 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 .expect h2 { font-size: var(--fs-h2); color: var(--accent); margin-bottom: var(--s3); }
 .expect-words > p { max-width: var(--measure); font-size: var(--fs-lead); }
 /* A section's own mark: the workshop or program icon in its colour, above the heading. */
-.expect-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0 0 var(--s3); border-radius: 50%; background: var(--accent-tint); color: var(--accent-deep); }
+.expect-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0; border-radius: 50%; background: var(--accent-tint); color: var(--accent-deep); }
 .expect-mark .ic { width: 1.8rem; height: 1.8rem; }
+/* the mark stands beside its heading, not over it: the two are one unit, the mark
+   aligned to the heading's first line when the heading wraps to two. The gap
+   under the pair is the heading's own step, charged once on the pair. */
+.expect-head { display: flex; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s3); }
+.expect-head h2 { margin-bottom: 0; }
 /* Statement banner (src/render/blocks/statement.mjs): one line, large and centred on the tint. */
 .statement { position: relative; overflow: hidden; background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .statement .wrap { position: relative; text-align: center; }
@@ -1656,6 +1793,19 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
    halfway down the list. Each page now gives its whole card run the one deep ground;
    the cards themselves do not change. */
 [data-page="pg-request-a-workshop"] .expect { background: var(--tex-deep); background-blend-mode: normal, multiply; }
+/* the workshop opening wears the workshops blue, as its five topic sections
+   already do through their own data-program: the head's accent set is the
+   workshops set, so the page opens in the colour of the thing it asks for. */
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] { --accent: var(--workshops); --accent-deep: var(--workshops-deep); --accent-light: var(--workshops-light); --accent-tint: var(--workshops-tint); --accent-wash: var(--workshops-wash); --accent-fill: var(--workshops-fill); --accent-fill-deep: var(--workshops-fill-deep); }
+/* the five topic boxes stand a step tighter on this page: the card padding and
+   the words-to-photos gap each give up one step, so five boxes in a row read as
+   one list of offers rather than five separate panels. */
+[data-page="pg-request-a-workshop"] .expect.is-boxed .wrap { padding: var(--s4); gap: var(--s5); }
+/* the accommodation note takes the panel's full width at the lead size: it is
+   the one passage on the page a reader may be looking for specifically, and the
+   side column's measure kept it narrow and small. Its words are unchanged. */
+[data-page="pg-request-a-workshop"] [data-block="b-rw-access"] .wrap { display: block; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-access"] .text-body { padding-top: 0; border-top: 0; font-size: var(--fs-lead); }
 [data-page="pg-request-a-program"] .program--topics,
 [data-page="pg-request-a-program"] .expect { background: var(--tex-deep); background-blend-mode: normal, multiply; }
 .expect .more-links { margin-top: var(--s5); }
@@ -2425,23 +2575,14 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 /* the resource list: Connect's Find a Resource card in this site's colours */
 .resources h2 { color: var(--accent); margin-bottom: var(--s3); }
 .resources .lead { margin: 0 0 var(--s4); font-size: var(--fs-lead); max-width: var(--measure); }
-/* One search card, as Connect's Find a Resource draws it: the search field and Filters on one row, the topics
-   under them, the Cost, Location and Access options only once Filters is pressed, and what is in use as chips. */
+/* One search card, as Connect's Find a Resource draws it: the search field and Filters on one row,
+   the topics and the Cost, Location, Access and Audience options together in the panel Filters
+   opens, and what is in use as chips. */
 .res-tools { --res-pad: var(--s4); display: grid; gap: var(--s3); margin-bottom: var(--s4); padding: var(--res-pad); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
-/* The search, the Filters button and the topics travel with the list: the tools stick directly
-   under the site header (its height plus its 2px rule) for as long as the section's wrap runs,
-   which is the length of the list, so a visitor deep in the 321 cards can still re-filter or
-   search without scrolling back (UX placement audit Finding 2, 16 Nov 2026). The lift shadow
-   separates the stuck bar from the cards passing under it, as on the classes filter bar. */
-.resources .res-tools { position: sticky; top: calc(var(--header-h) + 2px); z-index: 15; box-shadow: var(--lift); }
-/* Stuck, the bar travels compact (resources.js adds .is-stuck when its sentinel passes):
-   the search label and hint stay in the tree for assistive tech but are not shown, and the
-   topics ride in one sliding row, as they already do on a phone, so the stuck bar stays
-   small. The Filters panel and the chips in use still open inside the bar when called for. */
-.res-tools.is-stuck { --res-pad: var(--s2); gap: var(--s2); }
-.res-tools.is-stuck .res-search label, .res-tools.is-stuck .res-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.res-tools.is-stuck .res-topics { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--res-pad)); padding: var(--s0) var(--res-pad) var(--s2); scroll-padding-inline: var(--res-pad); scrollbar-width: thin; }
-.res-tools.is-stuck .res-topic-btn { flex: none; white-space: nowrap; }
+/* The tools card stands still at the head of the list: it does not stick, travel or
+   resize as the list scrolls, so no card is ever covered by it and the layout never
+   jumps. Collapsed, it is the search row and whatever chips are in use, nothing more. */
+.resources .res-tools { box-shadow: var(--lift); }
 /* Reserve the controls' responsive space while their module loads; without JavaScript they stay hidden. */
 .js .res-tools[hidden] { display: grid !important; visibility: hidden; }
 .res-search label { display: block; font-weight: 700; }
@@ -2484,6 +2625,9 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .res-filter-panel { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding-top: var(--s3); border-top: var(--hairline); height: auto; overflow: hidden; transition: height var(--motion-height) var(--ease-out), padding-top var(--motion-height) var(--ease-out); }
 .res-filter-panel:not(.is-open) { height: 0; padding-top: 0; border-top: 0; visibility: hidden; }
 .res-fgroup { display: grid; gap: var(--s1); }
+/* the topics stand first in the panel, across its whole width, in their own groups */
+.res-fgroup--topics { flex: 1 1 100%; }
+.res-fgroup--topics .res-topics { margin-top: var(--s1); }
 .res-flabel { margin: 0; font-size: .875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .res-fopts { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .res-active { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "label chips clear"; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); background: var(--accent-tint); border-radius: var(--r-card); }
@@ -2553,19 +2697,21 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .res-tag.res-topic { gap: .45rem; background: var(--topic-tint, var(--accent-tint)); color: var(--topic, var(--accent-deep)); }
 .res-tag.res-topic::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--topic, var(--accent-deep)); }
 .res-tag--quiet { background: transparent; outline: 1px solid var(--line); outline-offset: -1px; color: var(--muted); font-weight: 600; }
-/* Every foot in a row is held to the tallest foot's height (23 Nov 2026): a card with a phone
-   number carries one more line in its foot than a card without, and since the foot is pinned to
-   the card's bottom, that card's button rode 39px higher or lower than its neighbours' across the
-   row. The tallest foot — the button line, the phone line and the details row together — is
-   9.65rem; a shorter foot leaves the difference as space above the report line, and the buttons
-   share one line. */
-.res-foot { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: var(--s2) var(--s3); margin-top: auto; padding-top: var(--s2); min-height: 9.65rem; }
+/* The foot stands in two rows of their own heights, so no card holds empty space for a
+   row it does not have: the contact row — the button, with the phone number beside it
+   where a number exists, at the height the button itself sets — and the details row,
+   where Additional Details and the report pair share one line. The foot is pinned to
+   the card's bottom, so the buttons share one line across a row of cards. */
+.res-foot { display: grid; gap: var(--s2); margin-top: auto; padding-top: var(--s2); }
+.res-contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 3rem; }
+.res-detail-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) var(--s3); }
 .res-go { white-space: nowrap; }
 .res-tel { margin: 0; font-weight: 700; }
 /* The details share their line with the report icons: the element grows along the line,
    so the pair stands at its end on the same line, and an in-place opening (no JavaScript)
    keeps the card's measure. */
 .res-more { flex: 1 1 12rem; }
+.res-detail-row .res-report { margin-left: auto; }
 .res-more > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; cursor: pointer; }
 .res-more > summary:hover { color: var(--accent-deep); }
 html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { color: var(--accent-on-tint); }
@@ -2651,6 +2797,11 @@ html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { c
    button (together they measured 80px, against 16px between heading and lead). */
 [data-page="pg-about-history"] .pagehead .wrap { gap: var(--s4); }
 [data-page="pg-about-history"] .pagehead-actions { margin-top: 0; }
+/* consecutive eras stand a step closer: each era's quiet frame gives up a step
+   of its outer spacing, so one era follows
+   the last without a full band of air between them. The chapter panels keep their
+   full spacing, so the breaks between chapters still read as breaks. */
+[data-page="pg-about-history"] .text-block.frame--quiet { padding-block: var(--s4); }
 
 /* Whole photos keep printed content and the full scene visible in the existing slots. */
 .pagehead.is-whole .pagehead-photos { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: var(--s3); grid-row: auto; }
@@ -2862,6 +3013,18 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
    below 861px the side panel sat beside the words instead of stacking. */
 @media (min-width: 861px) {
   .pagehead.has-side:not(:has(.pagehead-actions)) .wrap { grid-template-areas: "words side"; grid-template-rows: auto; }
+}
+/* a photo opening whose buttons have gone takes the same collapse: the per-page
+   area rules above reserve a second row
+   for an actions row that no longer exists, which left the reserved row's height
+   standing empty under the words. With no actions in the head, the wrap is one
+   row — words beside photos — and the band is the height of its contents. The
+   referral cards opening is excepted: its fan of cards is an "actions fan" area
+   of its own and it keeps its buttons. */
+@media (min-width: 861px) {
+  .pagehead:not([data-block="b-rc-head"]):not(:has(.pagehead-actions)) .wrap:has(> .pagehead-photos) { grid-template-areas: "words photos"; grid-template-rows: auto; }
+  .pagehead:not([data-block="b-rc-head"]):not(:has(.pagehead-actions)) .pagehead-words { grid-area: words; }
+  .pagehead:not([data-block="b-rc-head"]):not(:has(.pagehead-actions)) .pagehead-photos { grid-area: photos; }
 }
 
 /* The directory card (pagehead `side: "directory"`): the directory's own title, its first
@@ -3217,14 +3380,21 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .spill-band.frame--quiet > .wrap { background: var(--fr-spill-quiet-bg); }
 .frame--dotted > .wrap { background: var(--fr-dotted-bg); border: 2px dotted var(--fr-dotted-edge); overflow: clip; }
 .frame--block > .wrap { background: var(--tex-block); background-blend-mode: normal, multiply; }
-/* Find Your Fellow Badgers takes the programme pages' own band instead: the coldpress paper under the brand's red wash (--tex-wash, the
-   ground the inner pages' headings and programme sections sit on), inside the
-   quiet frame the section already wears. Nothing inside moves — the four cards
-   carry no boxes of their own, so their titles stand on the band in their
-   programmes' colours, the one ground of the set those colours all read on. */
-[data-page="pg-about-what-we-do"] [data-block="b-wwd-glance"].frame--quiet > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; }
+/* Find Your Way In stands on the quiet frame's own clean ground: the red wash it
+   used to borrow from the page headings is gone, so the band reads as one clean
+   surface and the four programme accents — the colours on the cards themselves —
+   carry the colour of the set. */
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
+/* The homepage's framed bands sit a step closer together on a wide screen
+   (December 2026 refinements): one shared tightening for the timetable and
+   every panel after it, --s5 in place of --s6, so the space around each
+   panel is the panel's own frame padding and nothing more. The phone rule
+   below keeps its even seams, and each frame's inner wrap padding — its
+   internal padding — is untouched. */
+@media (min-width: 761px) {
+  [data-page="pg-home"] .frame.frame--panel, [data-page="pg-home"] .frame.frame--quiet, [data-page="pg-home"] .frame.frame--dotted { padding-block: var(--s5); }
+}
 /* the team opening's framed head at phone width: the frame's full spacing made the
    opening 691px tall at 320px wide, and the directory it must leave room for started
    past the check's line (bring the opening in line). The
@@ -3360,3 +3530,38 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 .photo-tile.is-chosen .photo-tile-now { display: block }
 .photo-picker-actions { display: flex; justify-content: flex-end; margin-top: var(--s4) }
 .photo-picker-actions .btn { border-radius: 999px; padding-inline: var(--s5) }
+
+/* the housing page's middle stands a step tighter: the How It Works panel gives
+   up a step of its frame spacing on both sides, so the path into it and the
+   events after it read as one sequence — and the same holds when the events
+   block is hidden and the panel section follows directly. */
+[data-page="pg-housing-hub"] [data-block="b-hh-how"].frame { padding-block: var(--s5); }
+/* the joining note is one row where it fits: the message and its action aligned
+   together across the panel's full width, wrapping under each other on a phone. */
+[data-page="pg-housing-hub"] [data-block="b-hh-apply"] .text-body { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s6); }
+[data-page="pg-housing-hub"] [data-block="b-hh-apply"] .text-body p { margin: 0; }
+[data-page="pg-housing-hub"] [data-block="b-hh-apply"] .more-links { margin-top: 0; }
+
+/* the ribbons page's station ask follows the making section a step closer: the
+   making section gives up a step of its lower spacing on this page alone. */
+[data-page="pg-ribbons"] [data-block="b-rb-making"] { padding-bottom: var(--s5); }
+
+/* in a program hero the featured card's date stands on a light surface with dark
+   text: the hero's own colour fills the band behind the card, and a date rail in
+   that same colour would sit colour-on-colour at the card's edge. */
+.eventhero .evcard .evcard-date { background: var(--cream); color: var(--ink); }
+.eventhero .evcard .evcard-date .dom { color: var(--accent); }
+.eventhero .evcard .evcard-time { border-top: var(--rule-line); }
+/* the dogs statement's actions sit centred as one group under its centred
+   words, the partner calendar first as the primary. */
+[data-block="b-dc-about"] .statement-actions { justify-content: center; }
+/* the statement's points are plain facts — an icon and its words, no pill
+   outline around them. */
+.statement-points li { border: 0; padding: .15rem .25rem; }
+
+/* the email list opening's one action stands close under its words: the stacked
+   treatment's margin and the wrap's row gap together held it two steps away. */
+[data-page="pg-email-list"] [data-block="b-el-head"] .pagehead-actions { margin-top: var(--s2); }
+@media (min-width: 861px) {
+  [data-page="pg-email-list"] [data-block="b-el-head"] .wrap { row-gap: var(--s3); }
+}

@@ -59,12 +59,17 @@ test("every record in the source is a card, on campus first, and the list works 
   assert.match(page, /Last Updated [A-Z][a-z]+ \d{1,2}, \d{4}/);
 });
 
-test("the search and topics stick under the site header while the list scrolls", () => {
+test("the tools stand still at the head of the list, and the topics fold into the Filters panel", () => {
   const css = fs.readFileSync(path.join(ROOT, "src", "styles", "blocks.css"), "utf8");
-  assert.match(css, /\.resources \.res-tools \{ position: sticky; top: calc\(var\(--header-h\) \+ 2px\);/, "the tools stick directly under the header");
-  assert.match(css, /\.res-tools\.is-stuck \.res-topics \{ flex-wrap: nowrap;/, "stuck, the topics ride in one row so the bar stays small");
+  assert.doesNotMatch(css, /\.resources \.res-tools \{[^}]*position: sticky/, "the tools do not stick over the list");
+  assert.doesNotMatch(css, /is-stuck/, "no stuck state travels with the tools");
   const client = fs.readFileSync(path.join(ROOT, "src", "client", "resources.js"), "utf8");
-  assert.match(client, /classList\.toggle\("is-stuck"/, "the script marks the tools stuck");
+  assert.doesNotMatch(client, /is-stuck|markStuck/, "the script runs no stuck listener");
+  const panelAt = page.indexOf("data-res-fpanel");
+  const topicsAt = page.indexOf("res-fgroup--topics");
+  const costAt = page.indexOf('data-fgroup="cost"');
+  assert.ok(panelAt > -1 && topicsAt > panelAt && costAt > topicsAt, "the topics stand inside the panel, before the filter groups");
+  assert.match(client, /\(topic \? 1 : 0\)/, "the Filters count includes the chosen topic");
 });
 
 test("only topics a resource carries are offered, and the old resource pages open theirs", () => {

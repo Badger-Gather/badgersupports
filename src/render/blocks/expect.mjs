@@ -28,8 +28,7 @@ export default {
     return html`<section id="${b.anchor || b.id}"${attrs({ class: ["expect band", photos.length ? "has-photos" : null, photos.length && b.flip ? "is-flip" : null, b.whole ? "is-whole" : null, b.boxed ? "is-boxed" : null].filter(Boolean).join(" "), "data-program": b.program || null })} aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
   ${photos.length ? html`<div class="expect-photos">${photos.map((m, i) => html`<div class="photo">${picture(ctx, m, { sizes: sizes[i] })}</div>`)}</div>` : ""}
   <div class="expect-words">
-    ${b.icon ? html`<p class="expect-mark">${icon(b.icon)}</p>` : ""}
-    <h2 id="${b.id}-h">${b.title}</h2>
+    <div class="expect-head">${b.icon ? html`<p class="expect-mark">${icon(b.icon)}</p>` : ""}<h2 id="${b.id}-h">${b.title}</h2></div>
     ${b.audience ? html`<p class="expect-audience">${b.audience}</p>` : ""}
     ${body.map((p) => html`<p>${p}</p>`)}
     ${b.items?.length ? html`<ul class="expect-points">${b.items.map((it) => html`<li>${icon(it.icon || "check", "expect-ic")}<span>${it.text}</span></li>`)}</ul>` : ""}

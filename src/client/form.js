@@ -734,6 +734,18 @@ function enhance(form, { started = false } = {}) {
       const want = params.get(sel.name);
       if (want && !sel.value && [...sel.options].some((o) => o.value === want)) sel.value = want;
     }
+    /* A topic named by the address (?topic=<value>) checks the box or radio that
+       carries that value, on the page as it first loads, in any group that has
+       nothing chosen yet: the request pages link to the request forms this way,
+       naming the kind of request in the address. A value no control carries
+       changes nothing. */
+    const topicWant = params.get("topic");
+    if (topicWant) {
+      const answered = new Set([...form.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked')].map((el) => el.name));
+      for (const box of form.querySelectorAll('input[type="checkbox"], input[type="radio"]')) {
+        if (box.value === topicWant && !answered.has(box.name)) { box.checked = true; answered.add(box.name); }
+      }
+    }
   }
   let closed = false;
   const uploads = new Set(); // file questions with an upload in progress

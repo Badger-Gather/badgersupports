@@ -97,9 +97,12 @@ test("every header colour's quiet pairs pass WCAG AA for text", () => {
   }
 });
 
-test("the workshops opening still lists its workshops beside the primary", () => {
+test("the workshops opening carries its one primary and no rival topic links", () => {
   const page = JSON.parse(fs.readFileSync(path.join(ROOT, "content/pages/request-a-workshop.json"), "utf8"));
   const head = page.blocks.find((b) => b.type === "pagehead");
   assert.ok(head.primary, "primary present");
-  assert.ok((head.links || []).length >= 4, "the four workshop pills the row carries");
+  assert.equal(head.primary.href, "/forms/workshop-request/", "the primary goes to the request form");
+  assert.ok(!(head.links || []).length, "no topic pills compete beside the primary; the topics stand in their sections below");
+  const sections = page.blocks.filter((b) => b.type === "expect").length;
+  assert.ok(sections >= 5, "the five topic sections remain on the page");
 });

@@ -88,6 +88,7 @@ Reads: `events`, `eventsState` · analytics: `page` · photos load lazy · brows
 | `variant` | one of `feature`, `gallery`, `topics` | **required** |
 | `program` | one of `peer`, `craft`, `workshops` | **required** |
 | `heading` | one of `h1`, `h2` |  |
+| `heroLayout` | one of `a`, `b`, `c`, `d`, `e`, `g`, `h`, `i` |  |
 | `title` | one line of text | **required** |
 | `lead` | one line of text |  |
 | `body` | one or more paragraphs |  |
@@ -700,7 +701,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1447 keys. Keys are permanent. Required text cannot be published empty; a
+1448 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
@@ -1119,7 +1120,7 @@ the site adds the markup.
 | `errors.server.title` | Something went wrong | Heading when the site fails while answering. |  |
 | `errors.server.body` | Nothing was saved. Try again in a minute. If it keeps happening, email hello@badgersupports.org. | Under that heading. |  |
 
-### Staff page and edit button (808)
+### Staff page and edit button (809)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1710,6 +1711,7 @@ the site adds the markup.
 | `edit.refreshPart.shared` | shared content | Edit bar, naming the part of a refresh that failed: the shared content refresh. |  |
 | `edit.refreshPart.note` | the refresh note | Edit bar, naming the part of a refresh that failed: writing the note that records the refresh. |  |
 | `edit.savedReload` | Saved. Visitors see it now; reload this page to see it here. | Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw. |  |
+| `edit.templateGuard` | That sentence fills in {{name}} where it shows, so the {{name}} part has to stay. Put it back and save again. | Edit box, when a save of a sentence bound to its template would drop the placeholder the page fills in. | `{{name}}` `{{name}}` |
 | `edit.discard.ask` | You have typed words that are not saved. Discard them? | Edit box and note box, when closing with unsaved words. |  |
 | `edit.discard.keep` | Keep Editing | Edit box and note box, button that stays in the box. |  |
 | `edit.discard.yes` | Discard | Edit box and note box, button that closes and discards the typed words. |  |

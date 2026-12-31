@@ -78,6 +78,7 @@ let me = null;
 let entries = null;           // target -> entry, from the server
 let library = [];             // the photo library { id, alt, src }, for a photo value's picker (WF89-83)
 const marks = new Map();      // target -> [elements showing it]
+const templateBound = new Set(); // targets bound to a filled-in sentence's element (data-text-template)
 const added = new Set();      // elements given a tabindex here, to take it away again
 let editing = false;
 let ui = null;
@@ -131,6 +132,20 @@ function place() {
     if (!img) continue;
     claimed.add(img);
     marks.set(e.target, [img]);
+  }
+  // A sentence filled in from a template names the template on its element
+  // (data-text-template, src/shared/edits.mjs): its words on the page are the
+  // template with its {{placeholders}} filled, so the word matching above can
+  // never find it. Bind the element to the template's own entry, so clicking
+  // the sentence edits the template and the filled-in values stay the page's.
+  templateBound.clear();
+  for (const n of document.querySelectorAll("[data-text-template]")) {
+    if (n.closest(SKIP) || claimed.has(n)) continue;
+    const target = `text:${n.getAttribute("data-text-template")}`;
+    if (!entries.has(target)) continue;
+    claimed.add(n);
+    marks.set(target, [...(marks.get(target) || []), n]);
+    templateBound.add(target);
   }
 }
 
@@ -593,6 +608,17 @@ async function save(value) {
   const mine = opened;
   const { entry } = mine;
   const d = ui.dialog;
+  /* A sentence bound to its template on the page keeps the template's
+     {{placeholders}} (src/shared/edits.mjs): the page fills them in where the
+     sentence shows, so a save that dropped one would strand the value it
+     stands for. The typed words stay in the box and the status names the
+     placeholder to put back. A revert names the original, which holds them
+     all, so it passes. */
+  if (templateBound.has(entry.target)) {
+    const missing = [...String(entry.original || "").matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1])
+      .find((name) => !String(value).includes(`{{${name}}}`));
+    if (missing) { d.status.textContent = t("edit.templateGuard", { name: `{{${missing}}}` }); return; }
+  }
   /* The words control is disabled while the save is in flight: words typed against a
      request already carrying the earlier value would be discarded when the box closes
      on its answer. A switched entry replaces the control (showEntry), so the disable
@@ -607,7 +633,10 @@ async function save(value) {
   if (r.status === 200 && r.body.ok) {
     const next = r.body.entry || { ...entry, current: value.trim() };
     entries.set(entry.target, next);
-    for (const n of marks.get(entry.target) || []) show(n, next.current);
+    /* A template-bound sentence shows the template with its values filled in,
+       never the template itself, so its element is not redrawn here; the
+       reload line below covers it. */
+    if (!templateBound.has(entry.target)) for (const n of marks.get(entry.target) || []) show(n, next.current);
     me.waiting = r.body.waiting;
     if (here) { d.okClose = true; d.box.close(); }
     drawBar();
@@ -620,7 +649,7 @@ async function save(value) {
     else if (r.body.purgeError) say(t("edit.savedStale"));
     else if (r.body.searchIndexError) say(t("edit.savedSearch"));
     else if (next.waiting) say(t("edit.savedWaiting"));
-    else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind)) say(t("edit.savedReload"));
+    else if (["media", "boolean", "icon", "link", "video"].includes(entry.kind) || templateBound.has(entry.target)) say(t("edit.savedReload"));
     else say(t("edit.saved"));
     return;
   }

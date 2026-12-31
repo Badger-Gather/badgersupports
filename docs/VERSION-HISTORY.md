@@ -18,6 +18,10 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A “For AI Agents” guide page explains the organisation, its programmes and its safety limits to visiting AI tools, in words held in the site's text store like every other page's.
 
+- A program hero can be laid out five ways — next meeting first, welcome first with a compact meeting row, a shallow introduction over a strip of coming dates, a lean opening that keeps only the heading, one line, the next meeting and the main action in the hero and sets the fuller words and the reel below as ordinary content, or the full text set in a strict order, a reading column for the words with the next meeting as a panel beside them — chosen per page in the editor. The peer support groups page keeps its current layout until one is chosen; a noindex preview page shows the five side by side in a meeting week and in a break. Three further openings from a later study stand on the same preview page: an editorial split (the welcome in one column, the next meeting set as timetable type beside it), an introduction with the next meeting as one ruled timetable row beneath it, and a program-first opening (the introduction at display scale, the meeting as one display line). All three stand on the open section surface with no frame and no meeting card, keep the reel as its own block after the days, and name a verified break and its restart day in the opening itself when the schedule feed reports one.
+
+- The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
+
 ### Changed
 
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
@@ -53,6 +57,20 @@ Work checked into the repository and not yet published. A publication date will 
 - Development and build dependencies were updated, including the local database engine (PGlite 0.6, on PostgreSQL 19), the browser test tools and the Netlify libraries; a local database directory written by the older engine must be recreated, as the README describes.
 
 - The release checks report more truly: the staff sweep counts every route declaration shape and refuses one it cannot parse, migration waivers stay on their own line, and the register, row and accessibility scans name what they actually found.
+
+- A December refinements pass worked through fifty-five editor notes across the public pages. Page heads no longer reserve an empty row for actions a page does not have, so headings, photographs and featured cards start higher; repeated and competing links came out of page heads and heroes, including the What We Do history links, the FAQ head's actions, the ribbons' second pickup links and a duplicate partner-calendar link on Dogs on Call.
+
+- The Resources directory no longer sticks its search and filters to the top of the screen. Topics sit inside the filter panel, the Filters button counts a chosen topic, and each card keeps its contact button, phone number, details and report link in two steady rows instead of a fixed-height foot.
+
+- The request pages lead with one clear action each. Request a Program compares the four routes in one line each and opens the right form with the right choice already made — the forms now honour the topic a link carries — and Request a Workshop keeps its five topics as sections below one request button.
+
+- Directions blocks give each destination a plain text link beside its Open in Maps button, the note under a directions heading sits beside its text, and the peer-group timetable's empty-week message spans the week as its own panel, distinct from the message shown when the schedule cannot be loaded.
+
+- Event pages set their date panel in dark text on cream against the red hero, and an event's directions button stands the same height as its main action and stacks with it on phones. The SPILL share section folds into one expandable section, the Alumni invitation appears only on the Alumni page after it has rendered and never takes the visitor's place on the page, and Get Involved no longer repeats two routes' descriptions.
+
+- Photographs were rebalanced: the housing panel discussion photo moved to How the Hub Works, the referral-card fan shows the three referral cards again, the ribbons table photo leads the Ribbons page, and one craft-table photograph was retired from the History hero and recorded as no longer used anywhere on the site.
+
+- The footer no longer lists a general hello@ address, the staff sign-in prompt's retry button keeps its cream label in every state, and page content now runs to a wider measure on large screens.
 
 ### Fixed
 

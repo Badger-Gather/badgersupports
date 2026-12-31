@@ -11,7 +11,6 @@
       "frame": "panel",
       "type": "pagehead",
       "title": "What We Do",
-      "label": "Our Mission",
       "lead": "Badger Supports fosters a stronger, more connected UW–Madison by centering peer-to-peer connection.",
       "body": [
         "We empower students to support themselves, show up for one another, and build bridges to campus resources and communities of support."
@@ -24,12 +23,6 @@
         "m-training-team-lead",
         "m-training-small-group",
         "m-craft-visionboard-sign"
-      ],
-      "links": [
-        {
-          "label": "Our History",
-          "href": "/about/history/"
-        }
       ]
     },
     {
@@ -140,9 +133,9 @@
       "title": "Craft Nights",
       "flip": true,
       "body": [
-        "Need a break from classes? Drop in to a Badger Supports Craft Night! We host creative events where you can relax, meet new people, and make something cool—like bracelets, vision boards, bedazzled crafts, shrinky dinks, & more!",
-        "No experience needed, no sign-ups required—just show up, hang out, and unwind with fellow Badgers.",
-        "Check the Craft Night Schedule for the next date, time and location."
+        "Need a break from classes? Drop in to a Badger Supports Craft Night — on your own or with friends.",
+        "Relax, meet new people, and make something cool — like bracelets, vision boards, bedazzled crafts, shrinky dinks and more. No experience needed, and our announced Craft Nights are free to attend.",
+        "No sign-ups required — just show up. Check the Craft Night Schedule for the next date, time and location."
       ],
       "links": [
         {
@@ -154,11 +147,6 @@
       "photos": [
         "m-craft-visionboards",
         "m-people-bedazzle-crafting"
-      ],
-      "disclosure": "More About Craft Nights",
-      "preview": [
-        "Take a break from classes with a creative activity and time with fellow Badgers.",
-        "Drop in on your own or with friends. No registration is needed, no crafting experience is needed, and our announced Craft Nights are free to attend."
       ]
     },
     {

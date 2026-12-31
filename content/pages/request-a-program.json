@@ -32,33 +32,19 @@
       "type": "cards",
       "variant": "activities",
       "title": "How to Request a Program",
-      "steps": [
-        {
-          "term": "Choose a Program",
-          "text": "Pick one of the four below. Each section says who it suits and what it covers."
-        },
-        {
-          "term": "Tell Us About Your Group",
-          "text": "One short form: workshops use the workshop request; groups and trainings use the program request."
-        },
-        {
-          "term": "We Follow Up",
-          "text": "The team contacts you to plan the details. A request is not a confirmed booking."
-        }
-      ],
       "items": [
         {
           "id": "workshops",
           "title": "Wellness Workshops",
           "icon": "bulb",
           "lines": [
-            "Interactive sessions, tailored to your group."
+            "For a group that wants a session on a wellbeing topic."
           ],
           "text": "Stress management and self-care, building support networks, self-advocacy and more.",
           "link": {
-            "label": "About Workshops",
-            "href": "#b-rp-workshops",
-            "icon": "down"
+            "label": "Request a Workshop",
+            "href": "/forms/workshop-request/",
+            "icon": "arrow"
           },
           "program": "workshops",
           "photo": "m-workshop-selfcare-panel"
@@ -68,13 +54,13 @@
           "title": "Peer Support Groups",
           "icon": "chat",
           "lines": [
-            "A confidential, judgement-free space to talk."
+            "For a group that wants a confidential space to talk."
           ],
           "text": "Topics, activities and length can be tailored by request.",
           "link": {
-            "label": "About Groups",
-            "href": "#b-rp-groups",
-            "icon": "down"
+            "label": "Request a Group",
+            "href": "/forms/program-request/?topic=peer_support_group",
+            "icon": "arrow"
           },
           "program": "peer",
           "photo": "m-peer-group-talking"
@@ -84,13 +70,13 @@
           "title": "Volunteer Training",
           "icon": "badge",
           "lines": [
-            "Learn to support friends and classmates."
+            "For students who want to support friends and classmates."
           ],
           "text": "Active listening, confidentiality, inclusive practices and campus resources.",
           "link": {
-            "label": "About Training",
-            "href": "#b-rp-training",
-            "icon": "down"
+            "label": "Request Training",
+            "href": "/forms/program-request/?topic=volunteer_training",
+            "icon": "arrow"
           },
           "photo": "m-training-volunteers"
         },
@@ -99,19 +85,20 @@
           "title": "Navigating Housing",
           "icon": "house",
           "lines": [
-            "A head start on Madison’s leasing season."
+            "For students facing Madison’s leasing season."
           ],
           "text": "A housing workshop tailored to your group’s needs.",
           "link": {
-            "label": "About Housing",
-            "href": "#b-rp-housing",
-            "icon": "down"
+            "label": "Request the Workshop",
+            "href": "/forms/workshop-request/?topic=housing",
+            "icon": "arrow"
           },
           "program": "workshops",
           "photo": "m-workshop-housing-podium"
         }
       ],
-      "boxed": true
+      "boxed": true,
+      "lead": "Pick a program below and send its short form. We follow up to plan the details — a request is not a confirmed booking."
     },
     {
       "id": "b-rp-workshops",

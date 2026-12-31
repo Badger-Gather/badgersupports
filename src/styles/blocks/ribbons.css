@@ -1,8 +1,15 @@
 /* The illustration leads; its caption and opening cue stay together without a second tile. */
 .ribbon-gallery { background: var(--tex-deep); background-blend-mode: normal, multiply; padding-block: var(--s6); }
-.ribbon-gallery-head { max-width: 52rem; margin: 0 0 var(--s4); }
+.ribbon-gallery-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); margin: 0 0 var(--s4); }
+.ribbon-gallery-words { max-width: 52rem; }
 .ribbon-gallery-head h2 { color: var(--accent); margin-bottom: var(--s2); font-size: var(--fs-h2); }
-.ribbon-gallery-head p { color: var(--muted); }
+.ribbon-gallery-head p { color: var(--muted); margin: 0; }
+/* a small run of the ribbons themselves stands beside the heading, in the
+   gallery's own first tones: the colours are the section's accent, and the
+   note sits close under the heading it belongs to. */
+.ribbon-head-accents { display: flex; gap: var(--s1); flex: none; padding-top: var(--s1); }
+.ribbon-head-accents .ribbon-art { height: 3.25rem; width: auto; }
+@media (max-width: 560px) { .ribbon-head-accents { display: none; } }
 .ribbon-grid { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--s3); row-gap: var(--s4); padding: 0; }
 .ribbon-grid > li { min-width: 0; }
 /* An open card's draw takes the whole row: the details row (artwork beside copy, the

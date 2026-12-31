@@ -37,7 +37,11 @@ function carousel(ctx, b) {
    sessions start again when there is one. */
 function breakEmpty(ctx, brk) {
   const back = brk.back ? (() => { const p = dateParts(brk.back, ctx.t); return `${p.dowLong}, ${p.monLong} ${p.dom}${yearPart(brk.back, ctx.today)}`; })() : null;
-  return html`<div class="week-empty">${icon("calendar")}<p><strong>${brk.label || ctx.t("schedule.break")}</strong>${back ? html`<span>${ctx.t("schedule.breakBack", { date: back })}</span>` : ""}</p></div>`;
+  /* The return sentence names its template (data-text-template): the words on
+     the page are the template with {{date}} filled in, so the editor binds
+     this span to the template's own entry and the date stays the page's to
+     compute (src/client/edit.js, src/shared/edits.mjs). */
+  return html`<div class="week-empty">${icon("calendar")}<p><strong>${brk.label || ctx.t("schedule.break")}</strong>${back ? html`<span data-text-template="schedule.breakBack">${ctx.t("schedule.breakBack", { date: back })}</span>` : ""}</p></div>`;
 }
 
 function dateBlock(ctx, date, today) {

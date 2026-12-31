@@ -1190,3 +1190,16 @@ approval or a wait to the owner's own development. Every guardrail binds
 contributors and their agents; in the ruleset this model directs the owner to
 apply on `main`, the owner is a bypass actor, and his branch → set → publisher
 route is unchanged.
+
+## Photo exclusion — m-craft-table (30 December 2026)
+
+The photo `m-craft-table` (a long table of students painting at a craft night)
+is excluded from future Public use, at the owner's direction in the December 30
+refinements pass. Its one placement, the first photo of the History opening
+(b-history-head), was removed in that pass; the only other reference was the
+worked example in src/render/media.mjs, which now names another photo. The
+source asset and its manifest entry stay intact, so the exclusion is a
+selection rule, not a deletion: no block, place, event or fallback may name
+m-craft-table from this date. The photo-selection pass should treat it as
+unavailable, alongside the standing exclusions recorded in the owner's
+instructions.

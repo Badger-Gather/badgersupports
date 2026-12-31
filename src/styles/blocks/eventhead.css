@@ -12,6 +12,10 @@
 .eventhead-words > .lead { font-weight: 600; }
 .eventhead-details { list-style: none; padding: 0; margin: var(--s3) 0 0; display: grid; gap: var(--s1); font-weight: 600; }
 .eventhead-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+/* every control in the row wears the big button's height, the secondary pill
+   included: a 44px pill beside a 60px primary reads as a misalignment, and a
+   long secondary label keeps its full words, centred when it wraps. */
+.eventhead-actions .go { min-height: 60px; padding: var(--s2) var(--s2) var(--s2) 1.25rem; text-align: center; }
 .eventhead-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
 .eventhead-photos .photo { border-radius: var(--r-card); aspect-ratio: 1/1; }
 .eventhead-photos .photo:first-child { grid-column: 1 / -1; aspect-ratio: 16/10; }
@@ -23,4 +27,5 @@
   .eventhead-photos .photo, .eventhead-photos .photo:first-child { grid-column: auto; aspect-ratio: auto; height: 9rem; }
   .eventhead-photos .photo:first-child:last-child { grid-column: 1 / -1; }
   .eventhead-actions .btn { width: 100%; justify-content: center; }
+  .eventhead-actions .go { width: 100%; justify-content: center; }
 }

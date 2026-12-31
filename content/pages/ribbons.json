@@ -16,20 +16,8 @@
         "Choose a cause you want to support and wear a ribbon on your backpack or jacket. A ribbon can show solidarity without sharing a personal story.",
         "Email our team to check current pickup locations and available colors."
       ],
-      "links": [
-        {
-          "label": "Directions to the Student Mental Health Hub",
-          "href": "/directions/sac-mhh/",
-          "icon": "pin"
-        },
-        {
-          "label": "Ribbon Colors and Causes",
-          "href": "#b-rb-causes",
-          "icon": "down"
-        }
-      ],
       "photos": [
-        "m-peer-ribbon"
+        "m-ribbons-table"
       ],
       "primary": {
         "label": "Ask About Ribbon Pickup",

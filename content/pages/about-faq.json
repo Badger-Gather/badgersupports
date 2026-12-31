@@ -11,27 +11,6 @@
       "frame": "panel",
       "type": "pagehead",
       "title": "Frequently Asked Questions",
-      "primary": {
-        "label": "Find a Group",
-        "href": "/join/peer-support-groups/#b-pg-days"
-      },
-      "links": [
-        {
-          "label": "About Badger Supports",
-          "href": "#b-faq-ops",
-          "icon": "down"
-        },
-        {
-          "label": "First Visit",
-          "href": "#b-faq-groups-first-visit",
-          "icon": "down"
-        },
-        {
-          "label": "What to Expect",
-          "href": "#b-faq-groups-expectations",
-          "icon": "down"
-        }
-      ],
       "photos": [
         "m-team-openhouse",
         "m-hub-entrance",
