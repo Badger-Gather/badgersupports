@@ -1086,6 +1086,32 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .reel { max-width: 19rem; }
 }
 
+/* The three preview layouts for the groups opening (program.mjs heroLayout; only
+   the preview page carries one, until a layout is picked for the page itself).
+   A: the reel stands narrower, so the meeting card under the heading is the
+   column's first weight. B: the next meeting is one compact row spanning both
+   columns under the words and the reel. C: the wrap is one column — a shallow
+   introduction, the meetings as a horizontal strip of dated cards, the reel
+   after, at a reading width. */
+.program--feature.pg-hero-a:has(.program-reel) .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); }
+.program--feature.pg-hero-a .reel { max-width: 16rem; }
+.program--feature.pg-hero-b .visit-compact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; padding: var(--s3) var(--s4); background: var(--accent-tint); border-radius: var(--r-card); font-weight: 600; }
+.program--feature.pg-hero-b .visit-compact-label { letter-spacing: .06em; text-transform: uppercase; font-size: var(--fs-small); color: var(--accent-deep); }
+.program--feature.pg-hero-b .visit-compact-link { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: .22em; min-height: 2.75rem; }
+.program--feature.pg-hero-c .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.program--feature.pg-hero-c .pg-hero-c-intro { max-width: 44rem; }
+.program--feature.pg-hero-c .program-reel { max-width: 30rem; }
+.program--feature.pg-hero-c .reel { max-width: 30rem; justify-self: start; }
+.visit-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+.visit-strip-item { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-card); }
+.visit-strip-item > div:last-child { display: grid; gap: var(--s1); }
+.visit-strip-link { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: .22em; min-height: 2.75rem; }
+.visit-strip-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.visit-strip-note .visit-notice { margin: 0; }
+@media (max-width: 860px) {
+  .visit-strip { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Peer Support Groups on a phone: the sections stand in the page's own order — the hero's words,
    then its reel, then the week's schedule — the same order a screen reader and the tab key meet
    them. An earlier block ordered the week between the words and the reel on screen alone

@@ -52,6 +52,52 @@ function firstVisit(b, ctx) {
   </article></div>`;
 }
 
+/* The next meeting as one compact row (heroLayout "b"): the same states as
+   firstVisit — a meeting, a cancellation, a break, an unreadable schedule — each
+   answered in a single line, with the directions kept beside the place. */
+function firstVisitCompact(b, ctx) {
+  if (!b.upcoming) return "";
+  if (ctx.data.eventsState?.stale) return html`<p class="visit-compact" data-live="visit"><span>${ctx.t("program.groupUnavailable")}</span>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askSchedule"), "mail")}</p>`;
+  const rows = rowsBetween(ctx.data.events || {}, ctx.today, 7, { includeSkipped: true }).filter(r => r.program === b.upcoming.program && eventState(r, ctx.now) !== "ended");
+  const [next] = rows.filter(r => !r.cancelled);
+  if (!next) {
+    const cancelled = rows.find(r => r.cancelled);
+    if (cancelled) {
+      const cp = dateParts(cancelled.date, ctx.t);
+      return html`<p class="visit-compact" data-live="visit"><span>${ctx.t("schedule.cancelled")}: ${cp.dowLong}, ${cp.monLong} ${cp.dom}</span>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p>`;
+    }
+    const prog = programForEvents(b.upcoming.program, null);
+    if (prog?.comingSoon) return html`<p class="visit-compact" data-live="visit"><span>${ctx.t(prog.comingSoon)}</span>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p>`;
+    return html`<p class="visit-compact" data-live="visit"><span>${ctx.t("program.groupNone")}</span>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</p>`;
+  }
+  const p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
+  return html`<p class="visit-compact" data-live="visit"><span class="visit-compact-label">${b.upcoming.label || ctx.t("program.nextGroup")}</span><span><strong>${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}</strong> · ${timeRange(next.start, next.end, ctx.t)}${next.place ? ` · ${next.place.name}${next.place.detail ? ` · ${next.place.detail}` : ""}` : ""}</span>${next.place?.href ? link(ctx, next.place.href, ctx.t("schedule.directions"), { class: "visit-compact-link", icon: "pin" }) : ""}</p>`;
+}
+
+/* The coming meetings as a horizontal strip (heroLayout "c"): up to three dated
+   cards in a row, each with its day, time, place and directions. A break or a
+   cancellation answers in the strip's place, in the same words firstVisit uses. */
+function visitStrip(b, ctx) {
+  if (!b.upcoming) return "";
+  if (ctx.data.eventsState?.stale) return html`<div class="visit-strip-note" data-live="visit"><p class="visit-notice">${ctx.t("program.groupUnavailable")}</p>${go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askSchedule"), "mail")}</div>`;
+  const rows = rowsBetween(ctx.data.events || {}, ctx.today, 14, { includeSkipped: true }).filter(r => r.program === b.upcoming.program && eventState(r, ctx.now) !== "ended");
+  const next = rows.filter(r => !r.cancelled).slice(0, 3);
+  if (!next.length) {
+    const cancelled = rows.find(r => r.cancelled);
+    if (cancelled) {
+      const cp = dateParts(cancelled.date, ctx.t);
+      return html`<div class="visit-strip-note" data-live="visit"><p class="visit-notice">${ctx.t("schedule.cancelled")}: ${cp.dowLong}, ${cp.monLong} ${cp.dom}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
+    }
+    const prog = programForEvents(b.upcoming.program, null);
+    if (prog?.comingSoon) return html`<div class="visit-strip-note" data-live="visit"><p class="visit-notice">${ctx.t(prog.comingSoon)}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
+    return html`<div class="visit-strip-note" data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
+  }
+  return html`<ul class="visit-strip" data-live="visit">${next.map((r) => {
+    const p = dateParts(r.date, ctx.t);
+    return html`<li${attrs({ class: eventClass("visit-strip-item ev", r, ctx.now), "data-starts": r.startsAt, "data-ends": r.endsAt, "data-date": r.date })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${timeRange(r.start, r.end, ctx.t)}</strong>${r.place ? html`<span>${r.place.name}</span>` : ""}${r.place?.href ? link(ctx, r.place.href, ctx.t("schedule.directions"), { class: "visit-strip-link", icon: "pin" }) : ""}</div></li>`;
+  })}</ul>`;
+}
+
 function featureList(b, ctx) {
   if (!b.list) return "";
   const items = b.list.items.map(i => html`<li><strong>${i.href ? link(ctx, i.href, i.term) : i.term}:</strong> ${i.text}</li>`);
@@ -62,17 +108,64 @@ function featureList(b, ctx) {
 function feature(b, ctx) {
   // A photo leads; a video follows the words, so the page's heading comes first.
   const media = b.embed ? html`<div class="program-reel">${reel(ctx, b.embed)}</div>` : html`<div class="photo">${picture(ctx, b.photos[0], { sizes: "(max-width: 860px) calc(100vw - 2rem), 40rem", eager: b.heading === "h1" })}</div>`;
+  const foot = b.primary || b.links?.length ? html`<div class="feature-foot">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : "";
+  const rest = html`${paras(b.body)}
+    ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
+    ${featureList(b, ctx)}
+    ${b.note ? html`<p class="not-therapy">${b.note}</p>` : ""}`;
+  /* Three preview layouts for the groups opening, chosen by heroLayout and shown
+     only on the preview page until one is picked; a block with no heroLayout
+     keeps the standing arrangement below, unchanged. Each carries the same
+     content, the same primary action and the same visit states. */
+  if (b.heroLayout === "a") {
+    // The next meeting stands first under the heading, beside a smaller reel.
+    return html`<div class="wrap">
+  <div>
+    ${heading(b)}
+    ${firstVisit(b, ctx)}
+    ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+    ${rest}
+    ${foot}
+  </div>
+  ${media}
+</div>`;
+  }
+  if (b.heroLayout === "b") {
+    // The welcome and the schedule action lead; the next meeting is one compact
+    // row under both columns.
+    return html`<div class="wrap">
+  <div>
+    ${heading(b)}
+    ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+    ${rest}
+    ${foot}
+  </div>
+  ${b.embed ? media : ""}
+  ${firstVisitCompact(b, ctx)}
+</div>`;
+  }
+  if (b.heroLayout === "c") {
+    // A shallow full-width introduction, then the meetings as a horizontal
+    // strip, then the reel.
+    return html`<div class="wrap">
+  <div class="pg-hero-c-intro">
+    ${heading(b)}
+    ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+    ${rest}
+    ${foot}
+  </div>
+  ${visitStrip(b, ctx)}
+  ${media}
+</div>`;
+  }
   return html`<div class="wrap">
   ${b.embed ? "" : media}
   <div>
     ${heading(b)}
     ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
     ${firstVisit(b, ctx)}
-    ${paras(b.body)}
-    ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
-    ${featureList(b, ctx)}
-    ${b.note ? html`<p class="not-therapy">${b.note}</p>` : ""}
-    ${b.primary || b.links?.length ? html`<div class="feature-foot">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : ""}
+    ${rest}
+    ${foot}
   </div>
   ${b.embed ? media : ""}
 </div>`;
@@ -130,7 +223,7 @@ const VARIANTS = { feature, gallery, topics };
 export default {
   type: "program",
   label: "Program section",
-  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
+  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
   data: ["events", "eventsState"],
   client: ["strip.js"],
   refresh: (b) => !!b.upcoming,
@@ -139,7 +232,7 @@ export default {
   render(b, ctx) {
     const v = VARIANTS[b.variant];
     if (!v) throw new Error(`${b.id}: unknown program variant ${b.variant}`);
-    return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""}${b.boxed ? " is-boxed" : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
+    return html`<section class="program program--${b.variant}${b.heading === "h1" ? " is-page" : ""}${b.boxed ? " is-boxed" : ""}${b.heroLayout ? ` pg-hero-${b.heroLayout}` : ""} band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}" data-program="${b.program}">${v(b, ctx)}</section>`;
   },
 };
 
