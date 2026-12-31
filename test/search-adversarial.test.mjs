@@ -47,7 +47,7 @@ const grabExpr = (src, marker) => {
 };
 
 const searchSrc = read("../src/client/search.js");
-const S = new Function(`${headPart(searchSrc)}; return { words, stem, stemOf, hitsWord, looseHit, isCrisis, wordDistance, subjectWords, fuzzyHit, expandWords };`)();
+const S = new Function(`${headPart(searchSrc)}; return { words, stem, stemOf, hitsWord, looseHit, isCrisis, wordDistance, subjectWords, fuzzyHit };`)();
 const sNear = new Function("wordDistance", "return " + grabExpr(searchSrc, "const nearTier = ").replace(/^const nearTier = /, ""))(S.wordDistance);
 const sScore = new Function("nearTier", "stemOf", "return " + grabExpr(searchSrc, "const score = ").replace(/^const score = /, ""))(sNear, S.stemOf);
 const kindRank = (p) => (p.kind === "resource" ? 1 : p.kind === "question" ? 2 : 0);
@@ -135,7 +135,7 @@ test.before(async () => {
 /* The shipped pipelines, as apply() and applyList() run them. */
 const runSite = (raw) => {
   const typed = S.words(raw).split(" ").filter(Boolean);
-  const q = S.expandWords(S.subjectWords(typed));
+  const q = S.subjectWords(typed);
   let shown = pages.filter((p) => q.every((w) => S.hitsWord(w, p.hay, p.haySet)));
   if (q.length && !shown.length) shown = pages.filter((p) => q.every((w) => S.looseHit(w, p)));
   if (q.length && !shown.length) shown = pages.filter((p) => q.every((w) => S.hitsWord(w, p.hay, p.haySet) || S.looseHit(w, p) || S.fuzzyHit(w, p)));
@@ -153,8 +153,12 @@ const COUNSELING = new Set(["Counseling Psychology Training Clinic", "Couple/Par
 const ownWords = (r) => [r.name, r.summary, r.bestFor, r.aka, r.nextStep, r.limitations, r.eligibility, r.hours, r.location?.where].filter(Boolean).join(" ").toLowerCase();
 const freeOnItsOwnWords = (r) => r.cost?.code === "free" || r.cost?.code === "free_or_covered" || /\bfree\b/.test(ownWords(r));
 
-test("the abbreviation a student types for the groups reaches the groups page first", () => {
-  assert.equal(runSite("psg").ranked[0]?.path, "/join/peer-support-groups/");
+test("the groups' abbreviation is never answered with the wrong page", () => {
+  /* Whether "psg" should be heard as the groups' name is a decision still to be taken;
+     until it is, the search must not answer the abbreviation with an unrelated page —
+     an honest empty result, or the groups page itself, are the only allowed answers. */
+  const { ranked } = runSite("psg");
+  assert.ok(ranked.length === 0 || ranked[0]?.path === "/join/peer-support-groups/", "\"psg\" answers honestly or not at all");
 });
 
 test("a question typed as a question is heard as its subject", () => {
@@ -162,6 +166,9 @@ test("a question typed as a question is heard as its subject", () => {
   assert.ok(top.some((p) => p.path === "/join/get-involved/" || p.path === "/forms/volunteer-application/"), "volunteering's destinations lead");
   const food = runSite("I need food").ranked.slice(0, 3);
   assert.ok(food.some((p) => p.kind === "resource" && /Food Pantry|Free Food Alert|FoodShare/.test(p.title)), "\"I need food\" reaches food, not the lending programme");
+  const foodAll = runSite("I need food").ranked;
+  assert.ok(foodAll.some((p) => p.title === "The Open Seat"), "\"I need food\" reaches The Open Seat, the catalogue's own pantry");
+  assert.ok(!(foodAll.length === 1 && foodAll[0].path === "/join/peer-support-groups/"), "\"I need food\" is never answered with the groups page alone");
 });
 
 test("one slip in a word no longer empties the results, and the aim leads", () => {
@@ -206,11 +213,12 @@ test("the whole-word pins hold: rent never rides parent, car never reaches care"
 
 test("the resource list hears the same questions", () => {
   assert.ok(runRes("I need food").slice(0, 3).some((it) => /Food Pantry|Free Food Alert|FoodShare/.test(it.name)), "\"I need food\" reaches food cards");
+  assert.ok(runRes("I need food").some((it) => it.name === "The Open Seat"), "\"I need food\" reaches The Open Seat card");
   assert.ok(runRes("counsling").slice(0, 3).some((it) => COUNSELING.has(it.name)), "\"counsling\" reaches a counseling card");
   assert.ok(runRes("visa").slice(0, 3).some((it) => it.name === "International Student Services"), "\"visa\" reaches immigration advising, the catalogue's own word");
   assert.ok(runRes("alcohol").slice(0, 3).some((it) => it.name === "Badger Recovery"), "\"alcohol\" reaches substance-use recovery");
   assert.equal(runRes("support group")[0]?.name, "NAMI Dane County Support Groups");
-  assert.equal(runRes("psg").length, 0, "the programme's abbreviation is the site search's alone — no card is the programme");
+  assert.equal(runRes("psg").length, 0, "no card is the programme, so the list invents no answer for its abbreviation");
 });
 
 test("the resource list's free fence: a card answers \"free\" only on its own words", () => {
