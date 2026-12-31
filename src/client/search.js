@@ -34,9 +34,14 @@ const stemOf = (w) => {
   }
   return s;
 };
+/* The student's word for a subject the catalogue names differently: the typed word also
+   hits when the word the catalogue uses stands as a word of its own in the field. Only
+   whole words count on either side, so a synonym can never carry a short word inside a
+   longer one. The resource list's search keeps the same table (src/client/resources.js). */
+const SYNONYMS = { visa: ["immigration"], alcohol: ["substance"], drinking: ["substance"] };
 /* Whether one typed word hits a field: a short word must stand as a word of its own in the
    field's word set; a longer one may sit inside a longer word ("counsel" in "counseling"). */
-const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w));
+const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w)) || (SYNONYMS[w] || []).some((s) => set.has(s));
 /* The second try: a page word from the same root, or one that begins the way the typed word
    begins. A word of three letters or fewer gets no shared-beginning try — its beginning is
    too little to go on — so "car" cannot reach "care" here either; at four letters the shared
@@ -45,11 +50,18 @@ const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w))
 const looseHit = (w, page) => page.stems.has(stemOf(w)) || (w.length >= 4 && page.hayWords.some((h) => h.startsWith(stem(w))));
 /* The small words that give a question its shape rather than its subject. A search runs on
    the subject words alone when at least one subject word is typed; a search made only of
-   these words runs as typed, so "how" on its own is still a word someone may look for. The
-   resource list's search sets the same words aside (src/client/resources.js), so the two
-   searches hear a question alike. */
-const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
+   these words runs as typed, so "how" on its own is still a word someone may look for. Two
+   of them are the shape of asking rather than a subject in this catalogue: "need" stands
+   with "want" ("I need food" asks about food), and "now" is the shape of urgency ("help
+   now" asks for help). The resource list's search sets the same words aside
+   (src/client/resources.js), so the two searches hear a question alike. */
+const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
 const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
+/* A typed abbreviation that stands for a whole subject: the search runs on the words it
+   stands for, so "psg" is heard as the name of the groups themselves. The resource list's
+   search expands the same table (src/client/resources.js). */
+const EXPANSIONS = { psg: ["peer", "support", "groups"] };
+const expandWords = (q) => q.flatMap((w) => EXPANSIONS[w] || [w]);
 /* How far apart two words stand when one is the other with letters dropped, added, changed
    or swapped with their neighbour (Damerau's distance, an adjacent swap counted once): the
    measure of a slip of the fingers. The count stops at the allowance — a length difference
@@ -150,9 +162,26 @@ for (const box of document.querySelectorAll("[data-search]")) {
      first, then a word of its own in the page's headings, then a word inside a title word,
      then a word of its own in the text, then a word inside a text word. Equal scores keep
      the index's order, so the order is steady. */
+  /* A word no field carries can still have nearly been carried: in the tries that forgive
+     a slip, a result is weighed by where the near word stands — the title ahead of the
+     page's words — so the page the slip was aimed at leads the pages it merely grazes. A
+     word a field does carry is weighed by the fields alone; the near word adds nothing. */
+  const nearTier = (w, p) => {
+    if (w.length < 5) return 0;
+    const max = w.length >= 8 ? 2 : 1;
+    const near = (list) => list.some((h) => Math.abs(h.length - w.length) <= max && wordDistance(w, h, max) <= max);
+    return near(p.titleWords) ? 2 : near(p.hayWords) ? 1 : 0;
+  };
+  /* A title word from the same root as the typed word ("groups" for "group") counts as the
+     word itself in the title: the singular a student types and the plural a title carries
+     are the one subject. The root is the matcher's own (stemOf), whose endings never merge
+     two different subjects — "counsel" and "counselor" keep different roots, and "rent"
+     and "parent" never meet. */
   const score = (p, q) => {
-    let n = q.reduce((sum, w) => sum
-      + (p.titleSet.has(w) ? 8 : p.headsSet.has(w) ? 6 : w.length > 4 && p.titleHay.includes(w) ? 4 : p.textSet.has(w) ? 2 : w.length > 4 && p.textHay.includes(w) ? 1 : 0), 0);
+    let n = q.reduce((sum, w) => {
+      const tier = p.titleSet.has(w) || p.titleStems.has(stemOf(w)) ? 8 : p.headsSet.has(w) ? 6 : w.length > 4 && p.titleHay.includes(w) ? 4 : p.textSet.has(w) ? 2 : w.length > 4 && p.textHay.includes(w) ? 1 : 0;
+      return sum + (tier || nearTier(w, p));
+    }, 0);
     /* The exact phrase typed, together and in order, outranks the same words scattered
        (WF89-62): most in the title, then in the text. */
     if (q.length > 1) {
@@ -184,9 +213,10 @@ for (const box of document.querySelectorAll("[data-search]")) {
 
   const apply = () => {
     const typed = words(input.value).split(" ").filter(Boolean);
-    /* The search runs on the subject words; the crisis block reads the words as typed,
-       so a question's shape never hides a crisis word inside it. */
-    const q = subjectWords(typed);
+    /* The search runs on the subject words, with an abbreviation opened into the words
+       it stands for; the crisis block reads the words as typed, so a question's shape
+       never hides a crisis word inside it. */
+    const q = expandWords(subjectWords(typed));
     if (clear) clear.hidden = !input.value;
     if (crisisEl) crisisEl.hidden = !isCrisis(typed);
     /* The address carries the typed words before the index guard (Q-3305):
@@ -306,6 +336,8 @@ for (const box of document.querySelectorAll("[data-search]")) {
         return {
           ...p, hay, hayWords, haySet: new Set(hayWords),
           titleHay, titleSet: new Set(titleHay.split(" ").filter(Boolean)),
+          titleWords: titleHay.split(" ").filter(Boolean),
+          titleStems: new Set(titleHay.split(" ").filter(Boolean).map(stemOf)),
           headsHay, headsSet: new Set(headsHay.split(" ").filter(Boolean)),
           textHay, textSet: new Set(textHay.split(" ").filter(Boolean)),
           stems: new Set(hayWords.map(stemOf)),

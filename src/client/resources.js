@@ -58,11 +58,16 @@ const stemOf = (w) => {
   }
   return s;
 };
+/* The student's word for a subject the catalogue names differently: the typed word also
+   hits when the word the catalogue uses stands as a word of its own in the field. Only
+   whole words count on either side, so a synonym can never carry a short word inside a
+   longer one. The site search keeps the same table (src/client/search.js). */
+const SYNONYMS = { visa: ["immigration"], alcohol: ["substance"], drinking: ["substance"] };
 /* Whether one typed word hits a field: a short word (four letters or fewer) must stand as a
    word of its own in the field's word set, so "rent" does not find "parent" and "car" does
    not find "care" (QOL proposal 5); a longer one may sit inside a longer word ("counsel" in
    "counseling"). */
-const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w));
+const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w)) || (SYNONYMS[w] || []).some((s) => set.has(s));
 /* The second try: a card word from the same root, or one that begins the way the typed word
    begins. A word of three letters or fewer gets no shared-beginning try — its beginning is
    too little to go on — so "car" cannot reach "care" here either; at four letters the shared
@@ -71,10 +76,17 @@ const hitsWord = (w, hay, set) => (w.length <= 4 ? set.has(w) : hay.includes(w))
 const looseHit = (w, it) => it.stems.has(stemOf(w)) || (w.length >= 4 && it.hayWords.some((h) => h.startsWith(stem(w))));
 /* The small words that give a question its shape rather than its subject. A search runs on
    the subject words alone when at least one subject word is typed; a search made only of
-   these words runs as typed. The site search sets the same words aside
-   (src/client/search.js), so the two searches hear a question alike. */
-const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
+   these words runs as typed. Two of them are the shape of asking rather than a subject in
+   this catalogue: "need" stands with "want" ("I need food" asks about food), and "now" is
+   the shape of urgency ("help now" asks for help). The site search sets the same words
+   aside (src/client/search.js), so the two searches hear a question alike. */
+const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
 const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
+/* A typed abbreviation that stands for a whole subject: the search runs on the words it
+   stands for, so "psg" is heard as the name of the groups themselves. The site search
+   expands the same table (src/client/search.js). */
+const EXPANSIONS = { psg: ["peer", "support", "groups"] };
+const expandWords = (q) => q.flatMap((w) => EXPANSIONS[w] || [w]);
 /* How far apart two words stand when one is the other with letters dropped, added, changed
    or swapped with their neighbour (Damerau's distance, an adjacent swap counted once): the
    measure of a slip of the fingers. The count stops at the allowance — a length difference
@@ -293,14 +305,33 @@ for (const box of document.querySelectorAll("[data-resources]")) {
      word ahead of the same word inside a longer one. Equal scores keep the catalogue's order,
      so the order is steady. */
   const WEIGH = [["name", 16, 8], ["aka", 12, 6], ["cats", 10, 5], ["main", 6, 3], ["body", 4, 2]];
-  const scoreOf = (it, q) => q.reduce((n, w) => n + (WEIGH.map(([f, whole, inside]) => {
-    const fld = it.fields[f];
-    return fld.set.has(w) ? whole : w.length > 4 && fld.hay.includes(w) ? inside : 0;
-  }).reduce((a, b) => Math.max(a, b), 0)), 0);
+  /* A word no field carries can still have nearly been carried: in the tries that forgive
+     a slip, a card is weighed by where the near word stands — its name ahead of its other
+     words — so the card the slip was aimed at leads the cards it merely grazes. A word a
+     field does carry is weighed by the fields alone; the near word adds nothing. */
+  const nearTier = (w, it) => {
+    if (w.length < 5) return 0;
+    const max = w.length >= 8 ? 2 : 1;
+    const near = (hay) => hay.split(" ").some((h) => h && Math.abs(h.length - w.length) <= max && wordDistance(w, h, max) <= max);
+    return near(it.fields.name.hay) ? 2 : near(it.hay) ? 1 : 0;
+  };
+  /* A field word from the same root as the typed word ("groups" for "group") counts as
+     the word itself in that field, by the matcher's own root (stemOf): the singular a
+     student types and the plural a card carries are the one subject, and the root's
+     endings never merge two different subjects. The site search keeps the same rule for
+     titles (src/client/search.js). */
+  const scoreOf = (it, q) => q.reduce((n, w) => {
+    const sw = stemOf(w);
+    const base = WEIGH.map(([f, whole, inside]) => {
+      const fld = it.fields[f];
+      return fld.set.has(w) || [...fld.set].some((x) => stemOf(x) === sw) ? whole : w.length > 4 && fld.hay.includes(w) ? inside : 0;
+    }).reduce((a, b) => Math.max(a, b), 0);
+    return n + (base || nearTier(w, it));
+  }, 0);
 
   /* The list itself: what matches, the reveal over it, and the count of what is showing. */
   const applyList = () => {
-    const q = subjectWords(words(input.value).split(" ").filter(Boolean));
+    const q = expandWords(subjectWords(words(input.value).split(" ").filter(Boolean)));
     const cat = buttons.find((b) => b.dataset.topic === topic)?.dataset.category || "";
     const pool = items.filter((it) => (!cat || it.cats.includes(cat)) && GROUPS.every((g) => !pressed[g].size || it.vals[g].some((v) => pressed[g].has(v))));
     let shown = q.length ? pool.filter((it) => q.every((w) => hitsWord(w, it.hay, it.haySet))) : pool;
