@@ -88,7 +88,7 @@
 .text-block.is-panel .note-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--lift); padding: var(--s5); }
 .note-panel > h2 { margin: 0 0 var(--s3); }
 .note-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s6); padding-top: var(--s4); border-top: var(--rule-line); }
-.note-part { display: grid; gap: var(--s3); align-content: start; }
+.note-part { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: start; align-content: start; }
 .note-part p { margin: 0; }
 .note-ic { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--accent-tint); color: var(--accent); }
 .note-ic .ic { width: 1.5rem; height: 1.5rem; }
