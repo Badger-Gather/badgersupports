@@ -88,7 +88,7 @@ Reads: `events`, `eventsState` · analytics: `page` · photos load lazy · brows
 | `variant` | one of `feature`, `gallery`, `topics` | **required** |
 | `program` | one of `peer`, `craft`, `workshops` | **required** |
 | `heading` | one of `h1`, `h2` |  |
-| `heroLayout` | one of `a`, `b`, `c`, `d` |  |
+| `heroLayout` | one of `a`, `b`, `c`, `d`, `e` |  |
 | `title` | one line of text | **required** |
 | `lead` | one line of text |  |
 | `body` | one or more paragraphs |  |

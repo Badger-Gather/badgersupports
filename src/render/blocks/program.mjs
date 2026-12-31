@@ -113,7 +113,7 @@ function feature(b, ctx) {
     ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
     ${featureList(b, ctx)}
     ${b.note ? html`<p class="not-therapy">${b.note}</p>` : ""}`;
-  /* Four preview layouts for the groups opening, chosen by heroLayout and shown
+  /* Five preview layouts for the groups opening, chosen by heroLayout and shown
      only on the preview page until one is picked; a block with no heroLayout
      keeps the standing arrangement below, unchanged. Each carries the same
      content, the same primary action and the same visit states. */
@@ -155,6 +155,26 @@ function feature(b, ctx) {
     ${foot}
   </div>
   ${visitStrip(b, ctx)}
+  ${media}
+</div>`;
+  }
+  if (b.heroLayout === "e") {
+    // Every word of the standing opening stays in the hero, set in a strict
+    // order: the heading and the lead line open a reading column, the fuller
+    // words and the main action follow in the same column, and the next
+    // meeting stands as its own panel beside the column. On a narrow screen
+    // the same order runs down one column with the meeting moved up, between
+    // the lead line and the fuller words, so when and where come early.
+    return html`<div class="wrap">
+  <div class="pg-hero-e-head">
+    ${heading(b)}
+    ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+  </div>
+  <div class="pg-hero-e-visit">${firstVisit(b, ctx)}</div>
+  <div class="pg-hero-e-body">
+    ${rest}
+    ${foot}
+  </div>
   ${media}
 </div>`;
   }
@@ -243,7 +263,7 @@ const VARIANTS = { feature, gallery, topics };
 export default {
   type: "program",
   label: "Program section",
-  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c|d", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
+  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c|d|e", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
   data: ["events", "eventsState"],
   client: ["strip.js"],
   refresh: (b) => !!b.upcoming,
