@@ -23,6 +23,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { build, ROOT } from "../ops/build.mjs";
+import { siteVersion } from "../ops/build-info.mjs";
 
 const OUT = path.join(ROOT, "local", "test-build-footer-trim");
 const read = (p) => fs.readFileSync(path.join(OUT, p), "utf8");
@@ -53,7 +54,7 @@ test("the version is a closed disclosure; the commit shows only inside it, and t
   assert.ok(block, "the version is a details disclosure");
   assert.ok(!block[0].startsWith("<details class=\"footer-version\" open"), "the disclosure starts closed");
   const summary = block[0].match(/<summary>([\s\S]*?)<\/summary>/)[1];
-  assert.ok(summary.includes("Version 1.0.0"), "the summary carries the version");
+  assert.ok(summary.includes(`Version ${siteVersion()}`), "the summary carries the version");
   assert.ok(!summary.includes("commit"), "the summary does not carry the commit");
   assert.match(block[0], /<p class="footer-commit">commit (?:[0-9a-f]{7}|unknown)/, "the commit stands inside the disclosure");
   assert.ok(!footer.replace(block[0], "").includes("commit"), "no commit stands outside the disclosure");
