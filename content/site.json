@@ -207,10 +207,6 @@
         "title": "Contact",
         "links": [
           {
-            "label": "hello@badgersupports.org",
-            "href": "mailto:hello@badgersupports.org"
-          },
-          {
             "label": "Email List",
             "href": "/join/email-list/#b-form-email-list"
           }

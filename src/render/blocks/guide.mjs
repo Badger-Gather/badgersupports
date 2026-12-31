@@ -75,11 +75,11 @@ function scheduleHtml(b, ctx) {
     const c = now[name] || { mode: "feed" };
     let body;
     if (c.mode === "unavailable") body = html`<p>${ctx.t("guide.schedule.unavailable")}</p>`;
-    else if (c.mode === "break") body = html`<p>${ctx.t("guide.break.resume", { date: longDate(ctx, c.resume) })}</p>`;
+    else if (c.mode === "break") body = html`<p><span data-text-template="guide.break.resume">${ctx.t("guide.break.resume", { date: longDate(ctx, c.resume) })}</span></p>`;
     else {
       const got = feed[name];
       if (name === "peer" && got.break) body = got.break.back
-        ? html`<p>${ctx.t("guide.break.resume", { date: longDate(ctx, got.break.back) })}</p>`
+        ? html`<p><span data-text-template="guide.break.resume">${ctx.t("guide.break.resume", { date: longDate(ctx, got.break.back) })}</span></p>`
         : html`<p>${ctx.t("guide.break.pending")}</p>`;
       else if (got.rows.length) body = html`<ul class="guide-rows">${got.rows.map((r) => rowHtml(ctx, r))}</ul>`;
       else body = html`<p>${ctx.t(emptyKey)}</p>`;

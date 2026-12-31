@@ -4476,6 +4476,11 @@
       "text": "Saved. Visitors see it now; reload this page to see it here.",
       "where": "Edit bar, after saving a photo, a section on or off, an icon or a link, which the page in front of the editor cannot redraw."
     },
+    "edit.templateGuard": {
+      "group": "staff",
+      "text": "That sentence fills in {{name}} where it shows, so the {{name}} part has to stay. Put it back and save again.",
+      "where": "Edit box, when a save of a sentence bound to its template would drop the placeholder the page fills in."
+    },
     "edit.discard.ask": {
       "group": "staff",
       "text": "You have typed words that are not saved. Discard them?",

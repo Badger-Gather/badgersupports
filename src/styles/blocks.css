@@ -16,6 +16,17 @@
 .hero-tagline li + li::before { content: "•"; margin-right: .9rem; opacity: .75; }
 .hero-body { max-width: 34ch; margin-top: var(--s4); font-size: var(--fs-lead); font-weight: 600; line-height: 1.45; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s5); }
+/* The home hero alone carries the brand's real crumpled paper: the shared
+   --tex tokens stay blank by design (Q-3180), so this hero re-declares its
+   ground with the approved texture file itself, laid under the same red
+   overlay the shared block ground uses, at the shared texture size. Text
+   contrast is measured on the red beneath it, which the overlay keeps. */
+[data-page="pg-home"] .hero {
+  background:
+    linear-gradient(color-mix(in srgb, var(--red) 50%, transparent), color-mix(in srgb, var(--red) 50%, transparent)),
+    url("/assets/brand/paper-crumpled.jpg") 0 0 / var(--tex-size) var(--red);
+  background-blend-mode: normal, multiply;
+}
 .hero .btn { background: var(--cream); color: var(--accent-deep); border-color: var(--cream); }
 .hero .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--accent-deep); }
 .hero :focus-visible { outline-color: var(--focus-on-red); }
@@ -434,7 +445,7 @@
 
 /* feature: big photo, the facts as a timetable */
 .program--feature .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--s6); align-items: center; }
-.program--feature .photo { aspect-ratio: 3 / 2; }
+.program--feature .photo { aspect-ratio: 3 / 2; border-radius: var(--r-card); }
 /* A page's own lead feature starts its photo at the top, in the flow beside the heading:
    centred against the taller words, it floated in a gap of empty tint. */
 .program--feature.is-page .wrap { align-items: start; }
@@ -474,10 +485,14 @@
 .visit-notice { margin-top: var(--s3); font-weight: 600; }
 .not-therapy { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hairline); color: var(--muted); font-size: var(--fs-small); }
 
-/* gallery: text and next dates left, a strip of photos right */
-.program--gallery .wrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--s6); align-items: center; }
-.next-list { list-style: none; margin-top: var(--s4); display: grid; gap: var(--s2); }
-.next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s2) var(--s3); }
+/* gallery: text and next dates left, a strip of photos right. The two sides
+   start at the same top and the strip's slides run narrower than the track,
+   so the words, the next dates and the action stand at a height with the
+   photos instead of beside one tall square (December 2026 refinements). */
+.program--gallery .wrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--s6); align-items: start; }
+.program--gallery .lead { line-height: 1.55; }
+.next-list { list-style: none; margin-top: var(--s4); display: grid; gap: var(--s3); }
+.next-list li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--s3); align-items: center; background: var(--paper); border: var(--hairline); border-radius: var(--r-card); padding: var(--s3); line-height: 1.45; }
 .next-list .dateblock .dom { font-size: var(--fs-date); }
 .next-list strong { display: inline; line-height: 1.35; }
 /* The status tags stand in every row, each shown only by the row's state class (the gate at
@@ -488,7 +503,7 @@
 .next-list .ended-tag { color: var(--muted); font-size: var(--fs-small); }
 .strip { position: relative; }
 .strip-track {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--s3);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 56%; gap: var(--s3);
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   padding: var(--s0) var(--s0) var(--s3); list-style: none; scrollbar-color: var(--accent) transparent;
   -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem, var(--ink) calc(100% - 2.5rem), transparent);
@@ -3225,6 +3240,15 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 [data-page="pg-about-what-we-do"] [data-block="b-wwd-glance"].frame--quiet > .wrap { background: var(--tex-wash); background-blend-mode: normal, multiply; }
 .hero.frame--block, .cta.frame--block, .eventhero.frame--block { background: none; padding-block: var(--s4); }
 .frame.frame--panel, .frame.frame--quiet, .frame.frame--dotted { padding-block: var(--s6); }
+/* The homepage's framed bands sit a step closer together on a wide screen
+   (December 2026 refinements): one shared tightening for the timetable and
+   every panel after it, --s5 in place of --s6, so the space around each
+   panel is the panel's own frame padding and nothing more. The phone rule
+   below keeps its even seams, and each frame's inner wrap padding — its
+   internal padding — is untouched. */
+@media (min-width: 761px) {
+  [data-page="pg-home"] .frame.frame--panel, [data-page="pg-home"] .frame.frame--quiet, [data-page="pg-home"] .frame.frame--dotted { padding-block: var(--s5); }
+}
 /* the team opening's framed head at phone width: the frame's full spacing made the
    opening 691px tall at 320px wide, and the directory it must leave room for started
    past the check's line (bring the opening in line). The

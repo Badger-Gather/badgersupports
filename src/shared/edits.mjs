@@ -78,6 +78,17 @@ export function textStrings(table) {
   return Object.entries(table).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => ({ target: `text:${k}`, value: v }));
 }
 
+/* A sentence the page fills in from a text template (its {{placeholders}} are
+ * filled where it shows, so the words on the page never equal the template)
+ * names the template on its own element: data-text-template="<key>". The
+ * editor (src/client/edit.js) binds such an element to the template's
+ * text:<key> entry, so clicking the sentence edits the template itself and
+ * the filled-in values stay the page's to compute. A save made from that
+ * binding keeps the template's placeholders: dropping one would strand the
+ * value it stands for. */
+export const TEXT_TEMPLATE_ATTR = "data-text-template";
+export const textTemplateTarget = (key) => `text:${key}`;
+
 /* Split a target into its parts, or null when it is not one. */
 export function parseTarget(target) {
   const s = String(target || "");
