@@ -1046,7 +1046,18 @@ function drawPins() {
 }
 
 /* Pins sit on their elements, so they are placed again whenever the page moves under them. */
+/* Pins are placed again at most once a frame, however many scroll or resize
+   events land inside it: the placement reads every pin's element afresh, and
+   an unthrottled pass per event made scrolling with notes on stutter. The end
+   state is the same — every pin seated on its element, then separated. */
+let pinsQueued = false;
 function placePins() {
+  if (pinsQueued) return;
+  pinsQueued = true;
+  requestAnimationFrame(() => { pinsQueued = false; placePinsNow(); });
+}
+
+function placePinsNow() {
   if (!notesOn || !notesDoc || !pinLayer) return;
   for (const pin of [...pinLayer.children]) {
     if (!pin.dataset.noteId) continue;
