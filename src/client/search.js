@@ -57,13 +57,6 @@ const looseHit = (w, page) => page.stems.has(stemOf(w)) || (w.length >= 4 && pag
    (src/client/resources.js), so the two searches hear a question alike. */
 const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
 const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
-/* A typed abbreviation that stands for a whole subject: the search runs on the words it
-   stands for, so "psg" is heard as the name of the groups themselves. The table lives
-   only here, not in the resource list's search: the abbreviation names a programme of
-   the site itself, and the catalogue holds no entry for it — expanding it there would
-   answer with whatever card's words happen to contain the programme's name. */
-const EXPANSIONS = { psg: ["peer", "support", "groups"] };
-const expandWords = (q) => q.flatMap((w) => EXPANSIONS[w] || [w]);
 /* How far apart two words stand when one is the other with letters dropped, added, changed
    or swapped with their neighbour (Damerau's distance, an adjacent swap counted once): the
    measure of a slip of the fingers. The count stops at the allowance — a length difference
@@ -215,10 +208,9 @@ for (const box of document.querySelectorAll("[data-search]")) {
 
   const apply = () => {
     const typed = words(input.value).split(" ").filter(Boolean);
-    /* The search runs on the subject words, with an abbreviation opened into the words
-       it stands for; the crisis block reads the words as typed, so a question's shape
-       never hides a crisis word inside it. */
-    const q = expandWords(subjectWords(typed));
+    /* The search runs on the subject words; the crisis block reads the words as typed,
+       so a question's shape never hides a crisis word inside it. */
+    const q = subjectWords(typed);
     if (clear) clear.hidden = !input.value;
     if (crisisEl) crisisEl.hidden = !isCrisis(typed);
     /* The address carries the typed words before the index guard (Q-3305):
