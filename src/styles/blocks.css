@@ -3473,3 +3473,16 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
 /* the ribbons page's station ask follows the making section a step closer: the
    making section gives up a step of its lower spacing on this page alone. */
 [data-page="pg-ribbons"] [data-block="b-rb-making"] { padding-bottom: var(--s5); }
+
+/* in a program hero the featured card's date stands on a light surface with dark
+   text: the hero's own colour fills the band behind the card, and a date rail in
+   that same colour would sit colour-on-colour at the card's edge. */
+.eventhero .evcard .evcard-date { background: var(--cream); color: var(--ink); }
+.eventhero .evcard .evcard-date .dom { color: var(--accent); }
+.eventhero .evcard .evcard-time { border-top: var(--rule-line); }
+/* the dogs statement's actions sit centred as one group under its centred
+   words, the partner calendar first as the primary. */
+[data-block="b-dc-about"] .statement-actions { justify-content: center; }
+/* the statement's points are plain facts — an icon and its words, no pill
+   outline around them. */
+.statement-points li { border: 0; padding: .15rem .25rem; }
