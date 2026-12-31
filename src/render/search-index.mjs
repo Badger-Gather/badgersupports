@@ -13,6 +13,10 @@
    is the Resources page with the resource's name as the search there (?q=, the address scheme
    the list itself keeps), so the result lands on the resource on that page. The Resources
    page's own entry above stays: it is the page; these are what is on it.
+   A page entry also carries its headings on their own (heads), apart from its words: a word
+   a page puts in a heading is a stronger sign of what the page is about than the same word
+   in its body, and the client ranks it so. The headings are already the first of the page's
+   words; heads is the same strings kept apart for the ranking, not new words.
 
    The builder lives here, apart from the build, because the published site rebuilds the same
    index at every publish from the site as composed then (netlify/lib/search-index.mjs;
@@ -78,7 +82,7 @@ export function searchIndex(content, { today } = {}) {
       }
     }
     const text = [...parts, ...rest].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
-    out.push({ path: page.path, title: bareTitle(page.title, [content.site.built?.name, content.site.name], { first: page.id === "pg-home" }), text, kind: "page" });
+    out.push({ path: page.path, title: bareTitle(page.title, [content.site.built?.name, content.site.name], { first: page.id === "pg-home" }), text, heads: headings.join(" ").replace(/\s+/g, " ").trim(), kind: "page" });
   }
   /* The resources land on an indexable page whose resources block a visitor would see
      today — the same tests as the index itself, not the first page carrying the block. */
