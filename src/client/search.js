@@ -58,8 +58,10 @@ const looseHit = (w, page) => page.stems.has(stemOf(w)) || (w.length >= 4 && pag
 const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
 const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
 /* A typed abbreviation that stands for a whole subject: the search runs on the words it
-   stands for, so "psg" is heard as the name of the groups themselves. The resource list's
-   search expands the same table (src/client/resources.js). */
+   stands for, so "psg" is heard as the name of the groups themselves. The table lives
+   only here, not in the resource list's search: the abbreviation names a programme of
+   the site itself, and the catalogue holds no entry for it — expanding it there would
+   answer with whatever card's words happen to contain the programme's name. */
 const EXPANSIONS = { psg: ["peer", "support", "groups"] };
 const expandWords = (q) => q.flatMap((w) => EXPANSIONS[w] || [w]);
 /* How far apart two words stand when one is the other with letters dropped, added, changed

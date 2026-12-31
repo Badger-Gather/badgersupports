@@ -82,11 +82,6 @@ const looseHit = (w, it) => it.stems.has(stemOf(w)) || (w.length >= 4 && it.hayW
    aside (src/client/search.js), so the two searches hear a question alike. */
 const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "for", "with", "about", "want", "need", "now", "is", "are", "was", "were", "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "us", "you", "your", "it", "its", "this", "that", "can", "could", "will", "would", "should", "how", "what", "when", "where", "who", "why", "s"]);
 const subjectWords = (q) => { const kept = q.filter((w) => !FUNCTION_WORDS.has(w)); return kept.length ? kept : q; };
-/* A typed abbreviation that stands for a whole subject: the search runs on the words it
-   stands for, so "psg" is heard as the name of the groups themselves. The site search
-   expands the same table (src/client/search.js). */
-const EXPANSIONS = { psg: ["peer", "support", "groups"] };
-const expandWords = (q) => q.flatMap((w) => EXPANSIONS[w] || [w]);
 /* How far apart two words stand when one is the other with letters dropped, added, changed
    or swapped with their neighbour (Damerau's distance, an adjacent swap counted once): the
    measure of a slip of the fingers. The count stops at the allowance — a length difference
@@ -331,7 +326,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
 
   /* The list itself: what matches, the reveal over it, and the count of what is showing. */
   const applyList = () => {
-    const q = expandWords(subjectWords(words(input.value).split(" ").filter(Boolean)));
+    const q = subjectWords(words(input.value).split(" ").filter(Boolean));
     const cat = buttons.find((b) => b.dataset.topic === topic)?.dataset.category || "";
     const pool = items.filter((it) => (!cat || it.cats.includes(cat)) && GROUPS.every((g) => !pressed[g].size || it.vals[g].some((v) => pressed[g].has(v))));
     let shown = q.length ? pool.filter((it) => q.every((w) => hitsWord(w, it.hay, it.haySet))) : pool;
