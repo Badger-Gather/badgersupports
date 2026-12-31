@@ -2,7 +2,7 @@
    above them. The card is Connect's own Find a Resource card (repo/assets/js/app.js findCardHTML
    and findMoreHTML) drawn in this site's colours, so a student who has used one can use the other:
    the name, what it is, who it is for, a topic and two plain chips, one button, the phone number
-   as a footnote, and Additional Details. At the foot of every card, outside the collapsed
+   beside it in the contact row, and Additional Details. At the foot of every card, outside the collapsed
    details, stand its two report links (Report a Problem, Suggest an Update) as icon
    buttons on the Additional Details line, so a wrong fact on a card can be reported
    without opening anything first (UX placement audit Finding 2, 16 Nov 2026; the pair
@@ -28,10 +28,9 @@
    list cannot lag the page's first screen until the next deploy; the build's file is the
    fallback when that answer cannot be had. The search and the topic row under it (Connect's order) appear only when
    src/client/resources.js runs; it also turns Additional Details into a dialog. The tools
-   card sticks under the site header while the list scrolls (the stylesheet holds the
-   sticking; the script marks it stuck so it can travel compact), because the list runs
-   to hundreds of cards and its controls must stay reachable (UX placement audit
-   Finding 2, 16 Nov 2026). The records
+   card stands still at the head of the list: the topics and the filter groups fold together
+   behind the one Filters button, so the card is compact from first paint and the list's
+   first cards stand on the first screen. The records
    come from a named source: content/fixtures/resources.json until Connect publishes a list a
    director has approved for the public site.
 
@@ -215,10 +214,14 @@ export function resourceCard(r, ctx, topicOf, { float = false, heading = "h3" } 
     ${sourceLine(r, ctx)}
     <p class="res-tags">${topic ? html`<span class="res-tag res-topic">${topic}</span>` : ""}${extraTopics.map((c) => html` <span class="res-tag res-tag--quiet">${topicOf.get(c)}</span>`)}${COST[r.cost?.code] && COST[r.cost.code] !== "unknown" ? html` <span class="res-tag">${ctx.t(`resources.cost.${COST[r.cost.code]}`)}</span>` : ""}${where ? html` <span class="res-tag">${ctx.t(`resources.where.${where}`)}</span>` : ""}</p>
     <div class="res-foot">
-      ${href ? link(ctx, href, button(r, ctx), { class: "btn res-go", icon: "out" }) : ""}
-      ${phone ? html`<p class="res-tel"><a href="${tel(phone)}">${phone}</a></p>` : ""}
-      ${detailRows.length ? html`<details class="res-more"><summary>${ctx.t("resources.more")}</summary><div class="res-more-body">${detailRows}</div></details>` : ""}
-      <p class="res-report">${reportLink(ctx, "resource-problem", r, ctx.t("resources.report.problem"), "flag")}${reportLink(ctx, "resource-update", r, ctx.t("resources.report.update"), "pencil")}</p>
+      <div class="res-contact">
+        ${href ? link(ctx, href, button(r, ctx), { class: "btn res-go", icon: "out" }) : ""}
+        ${phone ? html`<p class="res-tel"><a href="${tel(phone)}">${phone}</a></p>` : ""}
+      </div>
+      <div class="res-detail-row">
+        ${detailRows.length ? html`<details class="res-more"><summary>${ctx.t("resources.more")}</summary><div class="res-more-body">${detailRows}</div></details>` : ""}
+        <p class="res-report">${reportLink(ctx, "resource-problem", r, ctx.t("resources.report.problem"), "flag")}${reportLink(ctx, "resource-update", r, ctx.t("resources.report.update"), "pencil")}</p>
+      </div>
     </div>
   </li>`;
 }
@@ -291,16 +294,19 @@ export default {
       <p class="res-hint" id="${b.id}-qh">${ctx.t("resources.search.hint")}</p>
       <div class="res-search-row">
         <div class="res-field">${icon("search", "res-field-ic")}<input id="${b.id}-q" type="search" autocomplete="off" spellcheck="false" aria-describedby="${b.id}-qh" data-res-q><button type="button" class="res-qclear" aria-label="${ctx.t("resources.search.clear")}" title="${ctx.t("resources.search.clear")}" data-res-clear hidden>${icon("close")}</button></div>
-        ${groups.length ? html`<button type="button" class="res-filter-toggle" aria-expanded="false" aria-controls="${b.id}-filters" data-res-ftoggle>${icon("sliders", "res-ftoggle-ic")}<span>${ctx.t("resources.filters.toggle")}</span><span class="res-fcount" data-res-fcount hidden></span></button>` : ""}
+        ${topics.length || groups.length ? html`<button type="button" class="res-filter-toggle" aria-expanded="false" aria-controls="${b.id}-filters" data-res-ftoggle>${icon("sliders", "res-ftoggle-ic")}<span>${ctx.t("resources.filters.toggle")}</span><span class="res-fcount" data-res-fcount hidden></span></button>` : ""}
       </div>
     </div>
-    <div class="res-topics" role="group" aria-label="${ctx.t("resources.topics.label")}">
-      <button type="button" class="res-topic-btn" aria-pressed="true" data-topic="">${ctx.t("resources.topics.all")}</button>
-      ${TOPIC_GROUPS.map((g, gi) => { const gt = topics.filter((tp) => g.topics.includes(tp.id)); return gt.length ? html`<div class="res-tgroup" role="group" aria-labelledby="${b.id}-tg-${gi}"><p class="res-tgroup-label" id="${b.id}-tg-${gi}">${g.label}</p><div class="res-tgroup-btns">${gt.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}</div></div>` : ""; })}
-      ${topics.filter((tp) => !TOPIC_GROUPS.some((g) => g.topics.includes(tp.id))).map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}
-    </div>
-    ${groups.length ? html`<div class="res-filters">
-      <div class="res-filter-panel" id="${b.id}-filters" data-res-fpanel>${groups.map((g) => html`<div class="res-fgroup" role="group" aria-labelledby="${b.id}-f-${g.id}"><p class="res-flabel" id="${b.id}-f-${g.id}">${ctx.t(g.label)}</p><div class="res-fopts">${g.options.map((o) => html`<button type="button" class="res-topic-btn res-fopt" aria-pressed="false" data-fgroup="${g.id}" data-fopt="${o}">${ctx.t(g.key(o))}</button>`)}</div></div>`)}</div>
+    ${topics.length || groups.length ? html`<div class="res-filters">
+      <div class="res-filter-panel" id="${b.id}-filters" data-res-fpanel>
+      ${topics.length ? html`<div class="res-fgroup res-fgroup--topics" role="group" aria-labelledby="${b.id}-f-topics"><p class="res-flabel" id="${b.id}-f-topics">${ctx.t("resources.topics.label")}</p>
+      <div class="res-topics">
+        <button type="button" class="res-topic-btn" aria-pressed="true" data-topic="">${ctx.t("resources.topics.all")}</button>
+        ${TOPIC_GROUPS.map((g, gi) => { const gt = topics.filter((tp) => g.topics.includes(tp.id)); return gt.length ? html`<div class="res-tgroup" role="group" aria-labelledby="${b.id}-tg-${gi}"><p class="res-tgroup-label" id="${b.id}-tg-${gi}">${g.label}</p><div class="res-tgroup-btns">${gt.map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}</div></div>` : ""; })}
+        ${topics.filter((tp) => !TOPIC_GROUPS.some((g) => g.topics.includes(tp.id))).map((tp) => html`<button${attrs({ type: "button", class: "res-topic-btn", "aria-pressed": "false", "data-topic": tp.id, "data-category": tp.category, "data-aliases": (tp.aliases || []).join(" ") || null })}>${tp.label}</button>`)}
+      </div></div>` : ""}
+      ${groups.map((g) => html`<div class="res-fgroup" role="group" aria-labelledby="${b.id}-f-${g.id}"><p class="res-flabel" id="${b.id}-f-${g.id}">${ctx.t(g.label)}</p><div class="res-fopts">${g.options.map((o) => html`<button type="button" class="res-topic-btn res-fopt" aria-pressed="false" data-fgroup="${g.id}" data-fopt="${o}">${ctx.t(g.key(o))}</button>`)}</div></div>`)}
+      </div>
     </div>` : ""}
     <div class="res-active" data-res-active hidden><p class="res-active-label">${ctx.t("resources.active")}</p><ul class="res-chips" data-res-chips><li aria-hidden="true"><span class="res-chip res-chip-ph">&nbsp;</span></li></ul><button type="button" class="btn btn--quiet res-clearall" data-res-clearall>${ctx.t("resources.clearAll")}</button></div>
   </div>

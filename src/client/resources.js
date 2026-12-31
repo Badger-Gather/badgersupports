@@ -21,9 +21,10 @@
    and offers Try Again, with the first set still standing and its details still opening in place.
    Choices made before the list lands live in the tools' own state and are applied when it does.
 
-   The tools card sticks under the site header for the length of the list, so the search,
-   the Filters button and the topics stay reachable mid-list (UX placement audit Finding 2,
-   16 Nov 2026); a sentinel below marks it stuck so it can travel compact. Each card's
+   The tools card stands still at the head of the list: the topics fold into the same
+   panel as the filter groups, behind the one Filters button, whose count includes the
+   chosen topic, so the card is compact from first paint and nothing travels or resizes
+   as the list scrolls. Each card's
    report links stand at its foot, outside Additional Details, on the details' own line
    as icon buttons, in the same order they are seen — they are part of no card's
    searchable words, as before. */
@@ -139,11 +140,12 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     wireDialog();
   }
 
-  /* On a phone the topics are one sliding row: bring a topic the address chose into sight. */
+  /* On a phone the topics are one sliding row inside the open panel: bring a topic the
+     address chose into sight. A closed panel has no row to settle. */
   const settleChosen = () => {
     const row = box.querySelector(".res-topics");
     const chosen = topic && buttons.find((b) => b.dataset.topic === topic);
-    if (row && chosen && row.scrollWidth > row.clientWidth) {
+    if (row && chosen && fpanel?.classList.contains("is-open") && row.scrollWidth > row.clientWidth) {
       row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - parseFloat(getComputedStyle(row).paddingLeft || "0");
     }
   };
@@ -222,7 +224,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
   const apply = () => {
     for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.topic === topic));
     for (const b of fbuttons) b.setAttribute("aria-pressed", String(pressed[b.dataset.fgroup].has(b.dataset.fopt)));
-    const nf = GROUPS.reduce((n, g) => n + pressed[g].size, 0);
+    const nf = (topic ? 1 : 0) + GROUPS.reduce((n, g) => n + pressed[g].size, 0);
     if (fcount) { fcount.hidden = !nf; fcount.textContent = nf ? String(nf) : ""; }
     if (active && chips) {
       const used = [];
@@ -431,22 +433,6 @@ for (const box of document.querySelectorAll("[data-resources]")) {
   for (const g of GROUPS) for (const v of (params.get(g) || "").split(",")) if (fbuttons.some((b) => b.dataset.fgroup === g && b.dataset.fopt === v)) pressed[g].add(v);
   tools.hidden = false;
   apply();
-  /* The tools stick under the site header while the list scrolls (the stylesheet holds
-     the sticking). A sentinel just above them marks when they are stuck, so the stuck
-     bar travels compact: the search label and hint are kept for assistive tech but not
-     shown, and the topics ride in one sliding row, as they already do on a phone. The
-     mark is read from the sentinel's place on every scroll, not from an intersection
-     observer: a jump scroll (a scrollbar drag, an anchor) can carry the sentinel from
-     below the screen to above it without it ever intersecting, and the observer would
-     never fire. */
-  const sentinel = document.createElement("div");
-  sentinel.setAttribute("aria-hidden", "true");
-  tools.before(sentinel);
-  const header = document.querySelector(".site-header");
-  const markStuck = () => tools.classList.toggle("is-stuck", sentinel.getBoundingClientRect().top <= (header ? header.getBoundingClientRect().bottom : 0) + 2);
-  addEventListener("scroll", markStuck, { passive: true });
-  addEventListener("resize", markStuck);
-  markStuck();
   /* An address that carries list state opens that list: the whole catalogue is fetched at
      once, and the state applies when it lands. A plain arrival leaves the first set
      standing until a first use — a press, a keystroke, the list scrolling into view. */

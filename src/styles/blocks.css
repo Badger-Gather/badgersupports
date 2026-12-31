@@ -2499,23 +2499,14 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 /* the resource list: Connect's Find a Resource card in this site's colours */
 .resources h2 { color: var(--accent); margin-bottom: var(--s3); }
 .resources .lead { margin: 0 0 var(--s4); font-size: var(--fs-lead); max-width: var(--measure); }
-/* One search card, as Connect's Find a Resource draws it: the search field and Filters on one row, the topics
-   under them, the Cost, Location and Access options only once Filters is pressed, and what is in use as chips. */
+/* One search card, as Connect's Find a Resource draws it: the search field and Filters on one row,
+   the topics and the Cost, Location, Access and Audience options together in the panel Filters
+   opens, and what is in use as chips. */
 .res-tools { --res-pad: var(--s4); display: grid; gap: var(--s3); margin-bottom: var(--s4); padding: var(--res-pad); background: var(--paper); border: var(--hairline); border-radius: var(--r-card); }
-/* The search, the Filters button and the topics travel with the list: the tools stick directly
-   under the site header (its height plus its 2px rule) for as long as the section's wrap runs,
-   which is the length of the list, so a visitor deep in the 321 cards can still re-filter or
-   search without scrolling back (UX placement audit Finding 2, 16 Nov 2026). The lift shadow
-   separates the stuck bar from the cards passing under it, as on the classes filter bar. */
-.resources .res-tools { position: sticky; top: calc(var(--header-h) + 2px); z-index: 15; box-shadow: var(--lift); }
-/* Stuck, the bar travels compact (resources.js adds .is-stuck when its sentinel passes):
-   the search label and hint stay in the tree for assistive tech but are not shown, and the
-   topics ride in one sliding row, as they already do on a phone, so the stuck bar stays
-   small. The Filters panel and the chips in use still open inside the bar when called for. */
-.res-tools.is-stuck { --res-pad: var(--s2); gap: var(--s2); }
-.res-tools.is-stuck .res-search label, .res-tools.is-stuck .res-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.res-tools.is-stuck .res-topics { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--res-pad)); padding: var(--s0) var(--res-pad) var(--s2); scroll-padding-inline: var(--res-pad); scrollbar-width: thin; }
-.res-tools.is-stuck .res-topic-btn { flex: none; white-space: nowrap; }
+/* The tools card stands still at the head of the list: it does not stick, travel or
+   resize as the list scrolls, so no card is ever covered by it and the layout never
+   jumps. Collapsed, it is the search row and whatever chips are in use, nothing more. */
+.resources .res-tools { box-shadow: var(--lift); }
 /* Reserve the controls' responsive space while their module loads; without JavaScript they stay hidden. */
 .js .res-tools[hidden] { display: grid !important; visibility: hidden; }
 .res-search label { display: block; font-weight: 700; }
@@ -2558,6 +2549,9 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .res-filter-panel { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding-top: var(--s3); border-top: var(--hairline); height: auto; overflow: hidden; transition: height var(--motion-height) var(--ease-out), padding-top var(--motion-height) var(--ease-out); }
 .res-filter-panel:not(.is-open) { height: 0; padding-top: 0; border-top: 0; visibility: hidden; }
 .res-fgroup { display: grid; gap: var(--s1); }
+/* the topics stand first in the panel, across its whole width, in their own groups */
+.res-fgroup--topics { flex: 1 1 100%; }
+.res-fgroup--topics .res-topics { margin-top: var(--s1); }
 .res-flabel { margin: 0; font-size: .875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .res-fopts { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .res-active { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "label chips clear"; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); background: var(--accent-tint); border-radius: var(--r-card); }
@@ -2627,19 +2621,21 @@ html.a11y-dark .edit-toggle, html.a11y-dark .edit-live { background: var(--ink-f
 .res-tag.res-topic { gap: .45rem; background: var(--topic-tint, var(--accent-tint)); color: var(--topic, var(--accent-deep)); }
 .res-tag.res-topic::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--topic, var(--accent-deep)); }
 .res-tag--quiet { background: transparent; outline: 1px solid var(--line); outline-offset: -1px; color: var(--muted); font-weight: 600; }
-/* Every foot in a row is held to the tallest foot's height (23 Nov 2026): a card with a phone
-   number carries one more line in its foot than a card without, and since the foot is pinned to
-   the card's bottom, that card's button rode 39px higher or lower than its neighbours' across the
-   row. The tallest foot — the button line, the phone line and the details row together — is
-   9.65rem; a shorter foot leaves the difference as space above the report line, and the buttons
-   share one line. */
-.res-foot { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: var(--s2) var(--s3); margin-top: auto; padding-top: var(--s2); min-height: 9.65rem; }
+/* The foot stands in two rows of their own heights, so no card holds empty space for a
+   row it does not have: the contact row — the button, with the phone number beside it
+   where a number exists, at the height the button itself sets — and the details row,
+   where Additional Details and the report pair share one line. The foot is pinned to
+   the card's bottom, so the buttons share one line across a row of cards. */
+.res-foot { display: grid; gap: var(--s2); margin-top: auto; padding-top: var(--s2); }
+.res-contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 3rem; }
+.res-detail-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) var(--s3); }
 .res-go { white-space: nowrap; }
 .res-tel { margin: 0; font-weight: 700; }
 /* The details share their line with the report icons: the element grows along the line,
    so the pair stands at its end on the same line, and an in-place opening (no JavaScript)
    keeps the card's measure. */
 .res-more { flex: 1 1 12rem; }
+.res-detail-row .res-report { margin-left: auto; }
 .res-more > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; cursor: pointer; }
 .res-more > summary:hover { color: var(--accent-deep); }
 html.a11y-dark .res-more > summary, html.a11y-dark .res-more > summary:hover { color: var(--accent-on-tint); }
