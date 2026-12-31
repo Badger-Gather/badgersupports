@@ -146,6 +146,10 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A test failure the project has already quarantined no longer rejects a contributor's pull request as though it were new.
 
+- Site search and the Resources list now hear a question as a question: words like *how*, *do* and *need* no longer have to appear on the page, and a word one letter out still finds its page — a mistyped crisis word raises the crisis block and leads with 988. A resource's search entry now carries the facts its card prints — cost, hours, eligibility and where it is — so *free counseling* leads with a counseling service whose own words say what it costs.
+
+- The staff editor answers faster on long pages: the Find a setting index is built once instead of again on every keystroke, and note pins are placed at most once a frame, so searching the settings of a large page no longer stalls typing.
+
 ### Security
 
 - Confidential answers on the staff application are no longer written into the browser draft, and are never restored from it.
