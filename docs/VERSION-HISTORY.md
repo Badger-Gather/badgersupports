@@ -18,8 +18,6 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A “For AI Agents” guide page explains the organisation, its programmes and its safety limits to visiting AI tools, in words held in the site's text store like every other page's.
 
-- A program hero can be laid out five ways — next meeting first, welcome first with a compact meeting row, a shallow introduction over a strip of coming dates, a lean opening that keeps only the heading, one line, the next meeting and the main action in the hero and sets the fuller words and the reel below as ordinary content, or the full text set in a strict order, a reading column for the words with the next meeting as a panel beside them — chosen per page in the editor. The peer support groups page keeps its current layout until one is chosen; a noindex preview page shows the five side by side in a meeting week and in a break. Three further openings from a later study stand on the same preview page: an editorial split (the welcome in one column, the next meeting set as timetable type beside it), an introduction with the next meeting as one ruled timetable row beneath it, and a program-first opening (the introduction at display scale, the meeting as one display line). All three stand on the open section surface with no frame and no meeting card, keep the reel as its own block after the days, and name a verified break and its restart day in the opening itself when the schedule feed reports one.
-
 - The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
 
 ### Changed
@@ -71,6 +69,10 @@ Work checked into the repository and not yet published. A publication date will 
 - Photographs were rebalanced: the housing panel discussion photo moved to How the Hub Works, the referral-card fan shows the three referral cards again, the ribbons table photo leads the Ribbons page, and one craft-table photograph was retired from the History hero and recorded as no longer used anywhere on the site.
 
 - The footer no longer lists a general hello@ address, the staff sign-in prompt's retry button keeps its cream label in every state, and page content now runs to a wider measure on large screens.
+
+### Removed
+
+- The eight experimental openings for the peer support groups page, and the preview page that showed them side by side, were withdrawn from this candidate before publication after the designs were declined. The page keeps its standing opening; a replacement design was approved separately and is not part of this candidate.
 
 ### Fixed
 
