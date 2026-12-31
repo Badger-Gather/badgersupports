@@ -1,4 +1,4 @@
-/* Adversarial search regression (Public search pass, 31 December 2026): the two client
+/* Adversarial search regression (the Public search pass): the two client
    matchers, taken from the shipped sources themselves, run over the build's own index
    and the build's own resource cards. The queries are a student's — questions typed as
    questions, abbreviations, one-letter slips — not the site's vocabulary, because the
