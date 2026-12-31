@@ -85,8 +85,8 @@ test("the peer support groups page leads with how to join: drop in, the week wit
   const page = read("join/peer-support-groups/index.html");
   const ids = [...page.matchAll(/data-block="(b-pg-[a-z]+)"/g)].map((m) => m[1]);
   // what to expect comes before the extras; the Hub directions sit after them, each group card links its own room
-  assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-how", "b-pg-talk", "b-pg-activities", "b-pg-hub", "b-pg-spill", "b-pg-request", "b-pg-note"]);
-  assert.match(block(page, "b-pg-intro"), /<p class="feature-primary"><a href="#b-pg-days" class="btn btn--big">/, "one main action near the top");
+  assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-reel", "b-pg-how", "b-pg-talk", "b-pg-activities", "b-pg-hub", "b-pg-spill", "b-pg-request", "b-pg-note"]);
+  assert.match(block(page, "b-pg-intro"), /<div class="pgk-foot"><a href="#b-pg-days" class="pgk-cta">/, "one main action near the top");
   assert.doesNotMatch(block(page, "b-pg-intro"), /Your First Visit/, "the visit steps live with the week, not in the header");
   assert.match(page, /<section class="directions band is-section frame frame--dotted" id="get-directions"[^>]*data-block="b-pg-hub">/);
   assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
@@ -129,7 +129,7 @@ test("on a phone the peer page's sections stand in the page's own order, the ord
   assert.deepEqual(scoped, [], "no rule reorders this page's sections");
   // the hero keeps the anchor that lands on the week, and the week's section keeps its own id
   const page = read("join/peer-support-groups/index.html");
-  assert.match(block(page, "b-pg-intro"), /<a href="#b-pg-days" class="btn btn--big">/, "Find a Group This Week still points at the week");
+  assert.match(block(page, "b-pg-intro"), /<a href="#b-pg-days" class="pgk-cta">/, "Find a Group This Week still points at the week");
   assert.match(page, /<section class="cards cards--days band frame frame--quiet" id="b-pg-days"/, "the week's section keeps its own id");
   assert.match(block(page, "b-pg-activities"), /<span class="go-label">Learn More on Our Ribbons Page<\/span>/, "the ribbon card's link names the page it goes to");
 });

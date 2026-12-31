@@ -249,6 +249,69 @@ function visitStage(b, ctx) {
   return html`<div class="pgj-visit" data-live="visit"><p class="visit-notice">${ctx.t("program.groupNone")}</p>${go(ctx, "/join/email-list/#b-form-email-list", ctx.t("schedule.updates"), "mail")}</div>`;
 }
 
+/* The approved groups opening (heroLayout "k") sets the same visit states
+   inside the meeting's conversation bubble: the label, then the day and time
+   at display size, the place, and the meeting's own actions as understated
+   text actions. The break keeps the standing repair — the feed's own label
+   and the day sessions start again — and no state invents a meeting. */
+const BUBBLE_STROKES = html`<svg class="pgk-strokes" viewBox="0 0 70 65" aria-hidden="true" focusable="false"><path d="M9 48l21 3M22 15l17 21M56 5l-2 20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>`;
+
+function bubbleActions(ctx, next) {
+  return html`<div class="pgk-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? go(ctx, next.place.href, ctx.t("schedule.directions"), "pin") : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>`;
+}
+
+function visitBubble(b, ctx) {
+  const st = visitState(b, ctx);
+  if (st.kind === "absent") return "";
+  if (st.kind === "next") {
+    const next = st.row, p = dateParts(next.date, ctx.t), days = dayRange(next, ctx.t);
+    return html`<div data-live="visit"><article${attrs({ class: eventClass("pgk-event ev", next, ctx.now), "data-starts": next.startsAt, "data-ends": next.endsAt, "data-date": next.date })}>
+    <b class="pgk-bubble-label">${visitLabel(b, ctx, next)}</b>
+    <h2 class="pgk-bubble-when">${days ? days.long : p.dowLong}<br>${timeRange(next.start, next.end, ctx.t)}</h2>
+    ${next.place ? html`<p class="pgk-bubble-place">${next.place.name}${next.place.detail ? ` · ${next.place.detail}` : ""}</p>` : ""}
+    ${bubbleActions(ctx, next)}
+  </article></div>`;
+  }
+  if (st.kind === "stale") return html`<div data-live="visit"><p class="pgk-bubble-note">${ctx.t("program.groupUnavailable")}</p><div class="pgk-actions">${go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askSchedule"), "mail")}</div></div>`;
+  if (st.kind === "cancelled") {
+    const cp = dateParts(st.row.date, ctx.t);
+    return html`<div data-live="visit">
+    <b class="pgk-bubble-label">${ctx.t("schedule.cancelled")}</b>
+    <h2 class="pgk-bubble-when">${cp.dowLong}<br>${cp.monLong} ${cp.dom}</h2>
+    <div class="pgk-actions">${go(ctx, "#updates", ctx.t("schedule.updates"), "mail")}</div>
+  </div>`;
+  }
+  if (st.kind === "break") {
+    const brk = st.brk, back = brk.until ? dateParts(brk.until, ctx.t) : null;
+    const bw = ctx.t("program.groupsOnBreak").split(/\s+/);
+    return html`<div data-live="visit">
+    ${brk.label ? html`<b class="pgk-bubble-label">${brk.label}</b>` : ""}
+    <h2 class="pgk-bubble-when">${bw[0]}${bw.length > 1 ? html`<br>${bw.slice(1).join(" ")}` : ""}</h2>
+    ${back ? html`<p class="pgk-bubble-note">${ctx.t("schedule.breakBack", { date: `${back.dowLong}, ${back.monLong} ${back.dom}${yearPart(brk.until, ctx.today)}` })}</p>` : brk.label ? "" : html`<p class="pgk-bubble-note">${ctx.t("schedule.break")}</p>`}
+    <div class="pgk-actions">${soonActions(ctx, programForEvents(b.program === "peer" ? "peer" : b.program, null))}</div>
+  </div>`;
+  }
+  if (st.kind === "soon") { const prog = programForEvents(b.program === "peer" ? "peer" : b.program, null); return html`<div data-live="visit"><h2 class="pgk-bubble-when">${ctx.t(prog.comingSoon)}</h2><div class="pgk-actions">${soonActions(ctx, prog)}</div></div>`; }
+  return html`<div data-live="visit"><p class="pgk-bubble-note">${ctx.t("program.groupNone")}</p><div class="pgk-actions">${go(ctx, "#updates", ctx.t("schedule.updates"), "mail")}</div></div>`;
+}
+
+/* Layout k heads the title in two sizes: the opening words stand small above
+   the program's name, which carries the display size. A title without that
+   opening keeps one size. */
+const kHeading = (b) => {
+  const m = /^(Drop In to a)\s+(.+)$/.exec(b.title || "");
+  const inner = m ? html`<span>${m[1]}</span>${m[2]}` : b.title;
+  return b.heading === "h1" ? html`<h1 id="${b.id}-h">${inner}</h1>` : html`<h2 id="${b.id}-h">${inner}</h2>`;
+};
+
+/* The opening's one filled action: the primary link as a plain pill, its
+   label followed by the design's down arrow. */
+function kPrimary(ctx, primary) {
+  if (!primary) return "";
+  const r = ctx.link(primary.href);
+  return html`<a${attrs({ href: r.href, class: "pgk-cta", "data-pending": r.pending ? "" : null, "data-connect": r.connect ? "" : null })}>${primary.label} <span aria-hidden="true">↓</span></a>`;
+}
+
 function featureList(b, ctx) {
   if (!b.list) return "";
   const items = b.list.items.map(i => html`<li><strong>${i.href ? link(ctx, i.href, i.term) : i.term}:</strong> ${i.text}</li>`);
@@ -258,7 +321,7 @@ function featureList(b, ctx) {
 /* feature: a big photo (or, on a program's own page, its Instagram video) and the facts */
 function feature(b, ctx) {
   // A photo leads; a video follows the words, so the page's heading comes first.
-  const media = b.embed ? html`<div class="program-reel">${reel(ctx, b.embed)}</div>` : html`<div class="photo">${picture(ctx, b.photos[0], { sizes: "(max-width: 860px) calc(100vw - 2rem), 40rem", eager: b.heading === "h1" })}</div>`;
+  const media = b.embed ? html`<div class="program-reel">${reel(ctx, b.embed)}</div>` : b.photos?.length ? html`<div class="photo">${picture(ctx, b.photos[0], { sizes: "(max-width: 860px) calc(100vw - 2rem), 40rem", eager: b.heading === "h1" })}</div>` : "";
   const foot = b.primary || b.links?.length ? html`<div class="feature-foot">${b.primary ? html`<p class="feature-primary">${link(ctx, b.primary.href, b.primary.label, { class: "btn btn--big", icon: b.primary.icon || "arrow" })}</p>` : ""}${links(ctx, b.links)}</div>` : "";
   const rest = html`${paras(b.body)}
     ${b.facts?.length ? html`<dl class="facts">${b.facts.map((f) => html`<dt>${f.term}</dt><dd>${f.text}</dd>`)}</dl>` : ""}
@@ -407,6 +470,23 @@ function feature(b, ctx) {
   ${foot}
 </div>`;
   }
+  if (b.heroLayout === "k") {
+    /* The approved opening: the welcome in a 53% column, the next meeting in
+       its conversation bubble in a 40% column, and the one filled action
+       under the welcome. The reading order is the mobile order at every
+       width: heading, introduction, reassurance, meeting, action. An embed
+       set on the block is not rendered in this opening; the reel stands as
+       its own block below. */
+    return html`<div class="wrap">
+  <div class="pgk-main">
+    ${kHeading(b)}
+    ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
+    ${rest}
+  </div>
+  <aside class="pgk-bubble" aria-live="polite">${BUBBLE_STROKES}<span class="pgk-dots" aria-hidden="true">•••</span>${visitBubble(b, ctx)}</aside>
+  <div class="pgk-foot">${kPrimary(ctx, b.primary)}${b.links?.length ? links(ctx, b.links) : ""}</div>
+</div>`;
+  }
   if (b.heroLayout === "i") {
     // Section 10, concept 3 — program first: the introduction leads at display
     // scale, and the next meeting answers as one display line under it, then
@@ -487,7 +567,7 @@ const VARIANTS = { feature, gallery, topics };
 export default {
   type: "program",
   label: "Program section",
-  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c|d|e|g|h|i|j", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
+  fields: { variant: "choice:feature|gallery|topics!", program: "choice:peer|craft|workshops!", heading: "choice:h1|h2", heroLayout: "choice:a|b|c|d|e|g|h|i|j|k", title: "text!", lead: "text", body: "paragraphs", list: "visitlist", facts: "termlist", note: "text", photos: "media[]", embed: "embed", links: "link[]", upcoming: "eventquery", topics: "termlist", disclosure: "text", primary: "link", boxed: "boolean" },
   data: ["events", "eventsState"],
   client: ["strip.js"],
   refresh: (b) => !!b.upcoming,
@@ -509,7 +589,9 @@ export function programProblems(b) {
   if (b.variant === "topics") {
     if (!Array.isArray(b.topics) || !b.topics.length) out.push(`${b.id}: a topics section needs topics`);
     else for (const [i, t] of b.topics.entries()) if (!t || typeof t.term !== "string" || !t.term.trim()) out.push(`${b.id}: topics[${i}] needs a term`);
-  } else if (!b.photos?.length && !(b.variant === "feature" && b.embed)) {
+  } else if (!b.photos?.length && !(b.variant === "feature" && (b.embed || b.heroLayout === "k"))) {
+    /* Layout k's opening carries no photo or video by design — the meeting
+       bubble is its second column — so it is exempt from the media rule. */
     out.push(`${b.id}: a ${b.variant} section needs photos${b.variant === "feature" ? " or a video" : ""}`);
   }
   return out;

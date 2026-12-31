@@ -13,6 +13,7 @@
       "variant": "feature",
       "program": "peer",
       "heading": "h1",
+      "heroLayout": "k",
       "title": "Drop In to a Peer Support Group",
       "lead": "A free, student-led hour to talk, listen and connect with other UW–Madison students.",
       "body": [
@@ -26,12 +27,7 @@
         "label": "Find a Group This Week",
         "href": "#b-pg-days",
         "icon": "calendar"
-      },
-      "embed": {
-        "title": "Badger Supports on Instagram: peer support groups",
-        "url": "https://www.instagram.com/reel/DecSxrys1OY/"
-      },
-      "frame": "panel"
+      }
     },
     {
       "id": "b-pg-days",
@@ -77,6 +73,12 @@
         }
       ],
       "frame": "quiet"
+    },
+    {
+      "id": "b-pg-reel",
+      "type": "embed",
+      "title": "Badger Supports on Instagram: peer support groups",
+      "url": "https://www.instagram.com/reel/DecSxrys1OY/"
     },
     {
       "id": "b-pg-how",

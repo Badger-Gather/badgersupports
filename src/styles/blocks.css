@@ -1249,6 +1249,58 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
   .program--feature.pg-hero-j h1 { max-width: none; }
 }
 
+/* k: the approved groups opening (Nicholas's design). The section takes the
+   program's full green; the welcome stands in a 53% column and the next
+   meeting answers inside an illustrated conversation bubble — cream, with a
+   speech tail, a smaller mint bubble of dots above its corner and three yolk
+   strokes — in a 40% column, the two separated by the remaining 7%. One
+   filled action: the yolk pill under the welcome. The bubble's colours are
+   the design's own, held as scoped values where no site token matches them;
+   the greens are the program's tokens exactly. The reel is not in this
+   opening; it stands as its own block after the days. */
+.program--feature.pg-hero-k { --pgk-cream: var(--bubble-cream); --pgk-yolk: var(--bubble-yolk); --pgk-mint: var(--bubble-mint); --pgk-mist: var(--bubble-mist); --pgk-ink: var(--bubble-ink); --pgk-cta-ink: var(--bubble-cta-ink); background: var(--tex-block); background-blend-mode: normal, multiply; color: var(--cream); padding-block: 0; }
+.program--feature.pg-hero-k .wrap { display: grid; grid-template-columns: 53% 40%; justify-content: space-between; align-items: center; gap: 0; max-width: 72.5rem; padding-block: 4rem 4.625rem; }
+.program--feature.pg-hero-k :focus-visible { outline-color: var(--focus-on-red); }
+.pgk-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.program--feature.pg-hero-k h1 { font-size: clamp(2.5rem, 4.65vw, 3.8125rem); line-height: 1.01; letter-spacing: -.025em; text-wrap: balance; color: var(--cream); margin: 0; max-width: none; }
+.program--feature.pg-hero-k h1 span { display: block; color: var(--peer-tint); font-size: clamp(1.45rem, 2.7vw, 2.2125rem); margin-bottom: 9px; }
+.pgk-main .lead { font-size: 1.0625rem; line-height: 1.5; font-weight: 600; color: var(--cream); max-width: 34em; margin: 18px 0 10px; text-wrap: pretty; }
+.pgk-main > p:not(.lead) { font-size: .9375rem; line-height: 1.5; color: var(--pgk-mist); margin: 0; max-width: 34em; }
+.pgk-foot { grid-column: 1; grid-row: 2; margin-top: 24px; }
+.pgk-cta { display: inline-flex; align-items: center; gap: 16px; padding: 14px 23px; background: var(--pgk-yolk); color: var(--pgk-cta-ink); font-size: 1.0625rem; font-weight: 800; line-height: 1.2; border-radius: 40px; text-decoration: none; }
+.pgk-cta:hover { background: var(--cream); color: var(--pgk-cta-ink); text-decoration: none; }
+.pgk-bubble { grid-column: 2; grid-row: 1 / -1; align-self: center; position: relative; background: var(--pgk-cream); border-radius: 60px 60px 60px 12px; color: var(--accent-deep); padding: 38px 9% 26px; margin-top: 14px; }
+.pgk-bubble::after { content: ""; position: absolute; bottom: -33px; left: 0; width: 56px; height: 40px; background: var(--pgk-cream); clip-path: polygon(0 0, 100% 0, 64.3% 50%, 0 100%); }
+.pgk-strokes { position: absolute; top: -30px; left: -30px; width: 65px; height: auto; color: var(--pgk-yolk); }
+.pgk-dots { position: absolute; right: 7%; top: -39px; background: var(--pgk-mint); border-radius: 35px 35px 5px 35px; padding: 0 24px; height: 65px; font-size: 32px; font-weight: 800; line-height: 65px; letter-spacing: 5px; transform: rotate(6deg); }
+.pgk-dots::after { content: ""; position: absolute; bottom: -13px; right: 0; width: 23px; height: 18px; background: var(--pgk-mint); clip-path: polygon(0 0, 100% 0, 39.1% 50%, 100% 100%); }
+.pgk-bubble article { display: block; padding: 0; }
+.pgk-bubble-label { display: block; font-size: .875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .11em; }
+.pgk-bubble-label .today-tag { margin: 0 0 0 .5rem; vertical-align: .1em; }
+.pgk-bubble-when { font-size: clamp(1.8125rem, 3.35vw, 2.875rem); font-weight: 800; line-height: 1.01; letter-spacing: -.025em; text-transform: uppercase; color: var(--accent-deep); margin: 12px 0; }
+.pgk-bubble-place { margin: 0; font-size: 1rem; color: var(--pgk-ink); }
+.pgk-bubble-note { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--pgk-ink); }
+.pgk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 12px; }
+.pgk-actions .go { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--accent-deep); font-size: .875rem; font-weight: 800; text-decoration: none; }
+.pgk-actions .go .go-label { text-decoration: underline; text-underline-offset: 4px; }
+.pgk-actions .go .go-ic { width: 1rem; height: 1rem; padding: 0; background: none; border-radius: 0; color: inherit; }
+.pgk-actions .cancelled-tag, .pgk-actions .ongoing-tag, .pgk-actions .ended-tag, .pgk-actions .time-unconfirmed { font-size: .875rem; }
+@media (max-width: 860px) {
+  .program--feature.pg-hero-k .wrap { display: flex; flex-direction: column; align-items: stretch; max-width: 33.125rem; padding-block: 2rem; }
+  .program--feature.pg-hero-k h1 { font-size: clamp(2rem, 9vw, 3rem); }
+  .pgk-main .lead { font-size: 1rem; margin: 14px 0 7px; }
+  .pgk-main > p:not(.lead) { font-size: .875rem; }
+  .pgk-bubble { margin: 37px 0 0 6px; padding: 20px 22px 10px; border-radius: 35px 35px 35px 6px; }
+  .pgk-bubble::after { bottom: -19px; width: 34px; height: 24px; clip-path: polygon(0 0, 100% 0, 64.7% 50%, 0 100%); }
+  .pgk-strokes { width: 37px; left: -19px; top: -12px; }
+  .pgk-dots { transform: scale(.67) rotate(6deg); transform-origin: right top; top: -34px; }
+  .pgk-bubble-when { margin: 6px 0; font-size: 1.75rem; }
+  .pgk-bubble-place, .pgk-bubble-note { font-size: .875rem; }
+  .pgk-actions { margin-top: 0; }
+  .pgk-foot { align-self: center; margin-top: 35px; }
+  .pgk-cta { font-size: .9375rem; gap: 8px; padding: 14px 18px; }
+}
+
 /* Peer Support Groups on a phone: the sections stand in the page's own order — the hero's words,
    then its reel, then the week's schedule — the same order a screen reader and the tab key meet
    them. An earlier block ordered the week between the words and the reel on screen alone
