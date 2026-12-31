@@ -871,7 +871,7 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    beside the one button: the map action is the row's decision, and the links are
    destinations a reader may also want, not rival buttons. They keep a full touch
    height and the underline that names them as links. */
-.dir-actions .dir-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: 2.75rem; font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: .22em; }
+.dir-actions .dir-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: 2.75rem; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: .22em; }
 .dir-actions .dir-link .go-ic { width: 1rem; height: 1rem; }
 @media (max-width: 860px) {
   .dir-actions { flex-direction: column; align-items: stretch; }

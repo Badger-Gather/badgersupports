@@ -94,7 +94,7 @@ function visitStrip(b, ctx) {
   }
   return html`<ul class="visit-strip" data-live="visit">${next.map((r) => {
     const p = dateParts(r.date, ctx.t);
-    return html`<li${attrs({ class: eventClass("visit-strip-item ev", r, ctx.now), "data-starts": r.startsAt, "data-ends": r.endsAt, "data-date": r.date })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${timeRange(r.start, r.end, ctx.t)}</strong>${r.place ? html`<span>${r.place.name}</span>` : ""}${r.place?.href ? link(ctx, r.place.href, ctx.t("schedule.directions"), { class: "visit-strip-link", icon: "pin" }) : ""}</div></li>`;
+    return html`<li${attrs({ class: eventClass("visit-strip-item ev", r, ctx.now), "data-starts": r.startsAt, "data-ends": r.endsAt, "data-date": r.date })}><div class="dateblock" aria-hidden="true"><span class="dow">${p.dow}</span> <span class="dom">${p.dom}</span> <span class="mon">${p.mon}</span></div><div><strong>${timeRange(r.start, r.end, ctx.t)}</strong>${r.place ? html`<span>${r.place.name}</span>` : ""}${r.place?.href ? link(ctx, r.place.href, ctx.t("schedule.directions"), { class: "visit-strip-link", icon: "pin" }) : ""}${eventTags(ctx, r)}</div></li>`;
   })}</ul>`;
 }
 
