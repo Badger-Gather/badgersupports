@@ -265,9 +265,18 @@ if (alumniPop && window.self === window.top && typeof alumniPop.show === "functi
   const onAlumni = location.pathname.replace(/\/$/, "") === "/join/alumni";
   if (onAlumni && !seen()) {
     /* Show the invite only once the page has visibly rendered: two frames after the
-       load event, so the heading and the history are on screen first. */
+       load event, so the heading and the history are on screen first. A dialog's own
+       show() moves focus to its first button, so the focus is handed straight back:
+       the invite is seen, never landed on. */
     const showInvite = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!alumniPop.open) { mark(); alumniPop.show(); }
+      if (alumniPop.open) return;
+      mark();
+      const had = document.activeElement;
+      alumniPop.show();
+      if (alumniPop.contains(document.activeElement)) {
+        if (had && had !== document.body && !alumniPop.contains(had)) had.focus({ preventScroll: true });
+        else document.activeElement.blur();
+      }
     }));
     if (document.readyState === "complete") showInvite();
     else window.addEventListener("load", showInvite, { once: true });
