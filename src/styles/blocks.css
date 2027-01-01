@@ -1257,8 +1257,15 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
    filled action: the yolk pill under the welcome. The bubble's colours are
    the design's own, held as scoped values where no site token matches them;
    the greens are the program's tokens exactly. The reel is not in this
-   opening; it stands as its own block after the days. */
-.program--feature.pg-hero-k { --pgk-cream: var(--bubble-cream); --pgk-yolk: var(--bubble-yolk); --pgk-mint: var(--bubble-mint); --pgk-mist: var(--bubble-mist); --pgk-ink: var(--bubble-ink); --pgk-cta-ink: var(--bubble-cta-ink); background: var(--tex-block); background-blend-mode: normal, multiply; color: var(--cream); padding-block: 0; }
+   opening; it stands as its own block after the days.
+   The ground carries the approved reference's own paper. The shared --tex
+   tokens stay blank by design (Q-3180), so this hero alone re-declares its
+   ground with the texture file itself — the very image embedded in the
+   approved reference, byte for byte the site's paper-crumpled.jpg —
+   multiplied straight into the peer green at the reference's own 512px
+   size, with no veil, as the reference's CSS has it. The re-declaration is
+   scoped to this hero alone; every other ground keeps the shared tokens. */
+.program--feature.pg-hero-k { --pgk-cream: var(--bubble-cream); --pgk-yolk: var(--bubble-yolk); --pgk-mint: var(--bubble-mint); --pgk-mist: var(--bubble-mist); --pgk-ink: var(--bubble-ink); --pgk-cta-ink: var(--bubble-cta-ink); background: url("/assets/brand/paper-crumpled.jpg") center / 512px var(--accent-fill); background-blend-mode: multiply; color: var(--cream); padding-block: 0; }
 .program--feature.pg-hero-k .wrap { display: grid; grid-template-columns: 53% 40%; justify-content: space-between; align-items: center; gap: 0; max-width: 72.5rem; padding-block: 4rem 4.625rem; }
 .program--feature.pg-hero-k :focus-visible { outline-color: var(--focus-on-red); }
 .pgk-main { grid-column: 1; grid-row: 1; min-width: 0; }
