@@ -701,7 +701,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1449 keys. Keys are permanent. Required text cannot be published empty; a
+1450 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
@@ -825,7 +825,7 @@ the site adds the markup.
 | `mood.back` | Back to the Homepage | Link on that page. |  |
 | `schedule.happening` | Happening Now | Shown on an event once it has finished. |  |
 
-### Event cards (30)
+### Event cards (31)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -854,6 +854,7 @@ the site adds the markup.
 | `program.nextGroup` | Next Peer Support Group | Peer-group first-visit action from the current event source. |  |
 | `program.groupNone` | No upcoming peer support group is listed in the next seven days. | Peer-group first-visit action from the current event source. |  |
 | `program.groupsOnBreak` | Groups on break | Peer Support Groups page, opening — the meeting bubble's headline while groups are on an academic break, under the feed's own break label. |  |
+| `program.viewSchedule` | View Group Schedule | Peer Support Groups page, opening — the main action's words whenever no confirmed meeting is available this week: a break, an unconfirmed time, a cancellation with no other meeting, or an empty or unreadable week. |  |
 | `program.groupUnavailable` | We couldn’t confirm the current schedule. Please email us before you visit. | Peer-group first-visit action from the current event source. |  |
 | `program.askSchedule` | Ask About the Schedule | Peer-group first-visit action from the current event source. |  |
 | `program.askLocation` | Ask About the Location | Peer-group first-visit action from the current event source. |  |
