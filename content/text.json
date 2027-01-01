@@ -6099,6 +6099,11 @@
       "text": "Groups on break",
       "where": "Peer Support Groups page, opening — the meeting bubble's headline while groups are on an academic break, under the feed's own break label."
     },
+    "program.viewSchedule": {
+      "group": "events",
+      "text": "View Group Schedule",
+      "where": "Peer Support Groups page, opening — the main action's words whenever no confirmed meeting is available this week: a break, an unconfirmed time, a cancellation with no other meeting, or an empty or unreadable week."
+    },
     "program.groupUnavailable": {
       "group": "events",
       "text": "We couldn’t confirm the current schedule. Please email us before you visit.",

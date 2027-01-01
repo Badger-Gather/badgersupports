@@ -12,7 +12,7 @@ import { timeContact, eventClass, eventTags, unavailableEvents } from "../event-
 import { html, attrs } from "../html.mjs";
 import { link, go } from "../context.mjs";
 import { picture } from "../media.mjs";
-import { nextDated, rowsBetween, dateParts, timeRange, dayRange } from "../events.mjs";
+import { nextDated, rowsBetween, dateParts, timeRange, dayRange, breakState, yearPart } from "../events.mjs";
 import { reel } from "./embed.mjs";
 import { eventState } from "../../shared/event-state.mjs";
 import { programForEvents } from "../../shared/programs.mjs";
@@ -138,11 +138,18 @@ const kHeading = (b) => {
 };
 
 /* The opening's one filled action: the primary link as a plain pill, its
-   label followed by the design's down arrow. */
-function kPrimary(ctx, primary) {
+   label followed by the design's down arrow. The label names the week only
+   when a confirmed meeting stands in it: the block's own label is kept for
+   that state, and every other state — a break, an unconfirmed time, a
+   cancellation with no other meeting, an empty or unreadable week — takes
+   the schedule's own name instead. */
+function kPrimary(b, ctx) {
+  const primary = b.primary;
   if (!primary) return "";
+  const st = visitState(b, ctx);
+  const label = st.kind === "next" && !timeUnconfirmed(st.row) ? primary.label : ctx.t("program.viewSchedule");
   const r = ctx.link(primary.href);
-  return html`<a${attrs({ href: r.href, class: "pgk-cta", "data-pending": r.pending ? "" : null, "data-connect": r.connect ? "" : null })}>${primary.label} <span aria-hidden="true">↓</span></a>`;
+  return html`<a${attrs({ href: r.href, class: "pgk-cta", "data-pending": r.pending ? "" : null, "data-connect": r.connect ? "" : null })}>${label} <span aria-hidden="true">↓</span></a>`;
 }
 function featureList(b, ctx) {
   if (!b.list) return "";
@@ -176,7 +183,7 @@ function feature(b, ctx) {
     ${rest}
   </div>
   <aside class="pgk-bubble" aria-live="polite">${BUBBLE_STROKES}<span class="pgk-dots" aria-hidden="true">•••</span>${visitBubble(b, ctx)}</aside>
-  <div class="pgk-foot">${kPrimary(ctx, b.primary)}${b.links?.length ? links(ctx, b.links) : ""}</div>
+  <div class="pgk-foot">${kPrimary(b, ctx)}${b.links?.length ? links(ctx, b.links) : ""}</div>
 </div>`;
   }
   return html`<div class="wrap">
