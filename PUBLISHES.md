@@ -17,6 +17,7 @@ The lines below through 24 November 2026 were backfilled on 28 November 2026 fro
 
 ## Publishes
 
+2027-01-01 · Public v1.0.1 · commit 33352fc · Netlify deploy 6b380a3a8a4029ba4677aa14
 2026-11-24 · Public (pre-versioning) · commit 87d8057 · Netlify deploy 6b056645ca95f6e278cc98db
 2026-11-23 · Public (pre-versioning) · commit 79f3843 · Netlify deploy 6b04affefe707ba8e8610db9
 2026-11-16 · Public (pre-versioning) · commit 329d859 · Netlify deploy 6afbe211101b8dbaa8d5c1d1
