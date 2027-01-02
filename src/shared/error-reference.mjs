@@ -128,6 +128,7 @@ export const ERROR_TYPES = {
   "rights.kind": "E454", // a records request names a kind the site does not take
   "rights.state": "E455", // a records request is not in the state the ask needs
   "maintenance.level": "E456", // the maintenance level named is not one the site takes
+  "form.version": "E457", // the form version named is not one the site takes (row added at the Q-1092 integration, 1 Jan 2027: production gained the code after the registry was written)
   // E5xx — wait and retry
   "rate.limited": "E501", // too many asks in the hour; wait, then send again
   "refresh.soon": "E502", // a refresh ran a moment ago; wait, then ask again
