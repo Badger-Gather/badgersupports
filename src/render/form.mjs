@@ -162,6 +162,14 @@ function section(def, s, values, errors, t, ctx, inner = 2) {
   const intro = s.intro ? html`<div class="section-intro">${prose(s.intro, { ctx })}</div>` : "";
   const title = inner === 3 ? html`<h3>${s.title}</h3>` : html`<h2>${s.title}</h2>`;
   if (qs.length === 0) return html`<div${attrs({ class: "section is-words", "data-section": s.id, "data-show-if": showIf })}>${title}${only}${intro}</div>`;
+  /* A section with a `fold` stands as an expandable fold under that summary instead of a
+     headed fieldset: its questions are ordinary fields inside the <details>, sent and
+     checked exactly as any other section's — the fold is presentation only, so a closed
+     fold never hides an answer from validation (the server reads the definition, not
+     the fold), and with no JavaScript the fold still opens natively. */
+  if (s.fold) return html`<div${attrs({ class: "section is-fold", "data-section": s.id, "data-show-if": showIf })}>${only}${intro}<details class="section-fold"><summary>${s.fold}</summary>
+    ${qs.map((q) => field(def, q, values, errors, t, ctx))}
+  </details></div>`;
   return html`<fieldset${attrs({ class: "section", "data-section": s.id, "data-show-if": showIf })}>
     <legend>${title}</legend>
     ${only}${intro}
@@ -254,7 +262,7 @@ export function publicDefinition(def) {
   return {
     schema: def.schema, key: def.key, version: def.version, title: def.title, state: def.state, stepped: steppedForm(def), draft: draftForm(def), noDraft: draftExcluded(def),
     sections: def.sections.map((s) => ({
-      id: s.id, title: s.title, showIf: s.showIf,
+      id: s.id, title: s.title, showIf: s.showIf, ...(s.fold ? { fold: s.fold } : {}),
       questions: (s.questions || []).map((q) => Object.fromEntries(Q_KEYS.filter((k) => q[k] !== undefined).map((k) => [k, k === "options" ? q.options.map((o) => ({ id: o.id, label: o.label })) : k === "resources" ? q.resources.map((r) => ({ id: r.id, name: r.name })) : q[k]]))),
     })),
     confirmation: { title: def.confirmation?.title, body: def.confirmation?.body || [] },

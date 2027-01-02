@@ -36,6 +36,7 @@ import { programsOff } from "./programs.mjs";
 import { programForPage, programForTopic, withoutProgramOptions } from "../../src/shared/programs.mjs";
 import { chicagoDate } from "../../src/render/context.mjs";
 import { formTopicFromAddress as topicFromAddress } from "../../src/shared/program-topic.mjs";
+import { resourceFeedbackFromAddress, resourceFeedbackRedirect, RESOURCE_FEEDBACK_PATH } from "../../src/shared/resource-feedback.mjs";
 import { refreshes } from "../../src/render/registry.mjs";
 import { eventsNow } from "./live-events.mjs";
 
@@ -204,6 +205,13 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   const base = headerPairs(c.headers || []);
   const html = (status, body, extra) => new Response(req.method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", ...base, ...extra } });
 
+  /* The four legacy resource form addresses move to the consolidated route, with the
+     ?resource= the visit carried merged into the target — the one query a plain redirect
+     line cannot merge, which is why the draw answers this one itself, ahead of the
+     redirect lines (whose target for these addresses, in _redirects, names no resource). */
+  const rfMoved = resourceFeedbackRedirect(pathname, u.searchParams);
+  if (rfMoved) return new Response(null, { status: 301, headers: { location: rfMoved, ...base, ...PAGE_CACHE } });
+
   let moved = redirectFor(c, pathname);
   if (moved && !(c.render?.shared?.exports?.team && teamPath(pathname))) return new Response(null, { status: moved.status, headers: { location: moved.to + (u.search && !moved.to.includes("?") ? u.search : ""), ...base, ...PAGE_CACHE } });
 
@@ -318,6 +326,11 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     /* A form address that names a switched-off program (?topic=…, the address the program's own
        pages and links carry) gets the same answer as the program's hidden page. */
     const formTopic = topicFromAddress(u.searchParams);
+    /* The resource feedback route resolves its pathway from the address the same way:
+       ?path= picks one of the four existing forms (or the chooser), ?resource= names a
+       listing the block validates against that form's own list. Its draws differ by
+       those two parameters, so its cache answer varies on them as well as topic/return. */
+    const resourceFeedback = dropSlash(pathname) === dropSlash(RESOURCE_FEEDBACK_PATH) ? resourceFeedbackFromAddress(u.searchParams) : null;
     const topicProgram = formTopic ? programForTopic(formTopic) : null;
     const topicOff = !!(page && topicProgram && offPrograms.has(topicProgram.key) && (page.blocks || []).some((b) => b.type === "form"));
     const notFound = !page || topicOff;
@@ -340,7 +353,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     const cappedCache = expiryLeftSec == null ? null
       : expiryLeftSec <= 0 ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" }
       : { ...PAGE_CACHE, "netlify-cdn-cache-control": `public, durable, s-maxage=${Math.min(1200, expiryLeftSec)}, stale-while-revalidate=${Math.min(300, expiryLeftSec)}` };
-    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : cappedCache ?? (snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE)), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, resourceFeedback, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : cappedCache ?? (snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE)), ...(resourceFeedback ? { "netlify-vary": "query=path|resource|topic|return" } : {}), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {
