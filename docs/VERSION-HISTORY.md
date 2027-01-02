@@ -22,6 +22,12 @@ Work checked into the repository and not yet published. A publication date will 
 
 - One application route now serves both applications: /forms/apply/ offers the volunteer and paid tracks as a choice, opens the one application that is open, and follows each application's own availability — open, closed, or running on a Google Form — when the page is drawn.
 
+- Programming Feedback asks anyone suggesting a craft how hands-on it is, how long it runs and what it makes; the choices offered are drawn from the site's own craft record when the form is built.
+
+- The whole site can be held behind a Down for maintenance page while work is done on it: staff set the hold from the site's own controls, every visit is answered with the maintenance page while it stands, and the hold is off unless staff set it.
+
+- Every error the site shows a visitor now carries a short reference, and the same reference is recorded with the failure, so the visitor can quote it and staff can find the exact failure it belongs to.
+
 ### Changed
 
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
@@ -73,6 +79,18 @@ Work checked into the repository and not yet published. A publication date will 
 - The footer no longer lists a general hello@ address, the staff sign-in prompt's retry button keeps its cream label in every state, and page content now runs to a wider measure on large screens.
 
 - Get Involved is redesigned around one application entry: a red opening whose line and Apply button follow whether the volunteer and paid applications are open — and join the email list instead when both are closed — a Why Join accordion with a photo for each reason, three ways to try a programme first, a Before You Apply accordion carrying the hiring facts and the equal-opportunity note, and the Write Back to a Badger and email-list cards to close.
+
+- The Craft Nights page opens with the approved notebook: a taped sheet on the purple crumpled paper, the next craft nights listed with each name in its own deep colour, a Show more control for the rest of the schedule, and a night's details opening over the dimmed page with its room, building and floor set out line by line.
+
+- The Request a Workshop page opens with its approved opening — the heading, the line “Free workshops led by student facilitators for UW–Madison students and groups.”, the request button and the note to request at least two weeks in advance — and everything below the opening is unchanged.
+
+- The Peer Support Groups opening no longer carries the Instagram reel: an Instagram link stands among the opening's own links instead, and the opening's action pill keeps its plain treatment when the pointer rests on it.
+
+- Five forms — Join Our Email List, Alumni Email Updates, Programming Feedback and the two applications — open with their approved illustrated headers, both standing alone and in the compact form carried inside another page; one shared header serves them all, and a form without an approved illustration keeps the plain opening.
+
+- Suggesting a resource, suggesting an update, reporting a problem and designing a referral card now share one form at /forms/resource-feedback/: the address names the pathway and can name the resource, each pathway keeps its own questions — the card pathway's design questions in their own fold — and the four forms' old addresses move to the shared one.
+
+- Resource cards, the Hub's link pills, the Peer Support Groups visit section and the Craft Nights event cards now stand on the site's shared building blocks; the Hub pills' icons sit deeper in their pills, and the visit section takes the shared measure.
 
 ### Removed
 
