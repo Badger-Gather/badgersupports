@@ -311,13 +311,15 @@ for (const box of document.querySelectorAll("[data-search]")) {
 
   /* One index entry, indexed for matching. A slim-tier entry carries no body words:
      its matchable words are its title and headings alone, so a slim answer can only
-     name pages whose title or headings carry the words — the full tier, whose hay is
-     title and text as it always was, answers the same query again when it lands. */
+     name pages whose title or headings carry the words. The full tier's hay is the
+     slim hay plus the body text — a superset, never a different set — so a page the
+     slim tier matched still matches when the full tier answers the query again:
+     results may grow or settle into their full order, never shrink. */
   const indexEntry = (p, slim) => {
     const titleHay = words(p.title);
     const headsHay = words(p.heads || "");
     const textHay = slim ? "" : words(p.text || "");
-    const hay = slim ? words(`${p.title} ${p.heads || ""}`) : words(`${p.title} ${p.text || ""}`);
+    const hay = slim ? words(`${p.title} ${p.heads || ""}`) : words(`${p.title} ${p.heads || ""} ${p.text || ""}`);
     const hayWords = hay.split(" ").filter(Boolean);
     return {
       ...p, text: slim ? "" : p.text || "", hay, hayWords, haySet: new Set(hayWords),
@@ -357,7 +359,10 @@ for (const box of document.querySelectorAll("[data-search]")) {
       if (slim.length) { pages = slim.map((p) => indexEntry(p, true)); apply(); }
     } catch { /* the slim tier is a head start, never the only road */ }
     try {
-      pages = usable(await fetchIndex("/search-index.json")).map((p) => indexEntry(p, false));
+      const full = usable(await fetchIndex("/search-index.json"));
+      /* A parseable full answer with no usable pages is not an answer: the slim
+         results standing must not be discarded for it. */
+      if (full.length || !pages) pages = full.map((p) => indexEntry(p, false));
       apply();
     } catch {
       if (pages) { apply(); return; }
