@@ -382,8 +382,20 @@ for (const box of document.querySelectorAll("[data-resources]")) {
      or runs until placed. */
   let asking = null;
   let index = null;
+  /* The index generation the held groups were fetched under (PUB-04): chunk
+     reads are not atomic, so each group records the generation of the index
+     that named it, and a group from an older generation is not held. The
+     generation advances only when a visibility-return re-ask (below) finds the
+     index itself has changed. Residual: two group fetches inside one load can
+     still be answered from different catalogue generations server-side; the
+     keying bounds that mix to one load and one index generation, and the
+     re-ask on return catches a change that lands mid-session. */
+  let indexGen = 0;
+  let indexPrint = "";
   const groupDocs = new Map();
+  const groupGen = new Map();
   const groupFetching = new Map();
+  const held = (gid) => groupDocs.has(gid) && groupGen.get(gid) === indexGen;
   /* Each read runs under the shared deadline: a stalled primary read must be able
      to fall back to the page's file, and a stalled fallback must reach the failed
      state with its Try Again — without a limit, neither path can ever run (Q-1401). */
@@ -398,7 +410,8 @@ for (const box of document.querySelectorAll("[data-resources]")) {
   /* Whether one typed word can hit a slim entry: the matcher's three tries over
      the entry's headline words (its name, other names, topics and summary — the
      details' words ride in the group files, so a word only they carry is settled
-     by the fetch-everything fallback in neededGroups, never silently lost). */
+     by load()'s fetch-the-rest fallback when the fetched groups match nothing,
+     and by neededGroups' fetch-everything path when no slim entry matches). */
   const slimMatch = (w, e) => {
     const hayWords = e.hay.split(" ").filter(Boolean);
     const it = { hay: e.hay, hayWords, haySet: new Set(hayWords), stems: new Set(hayWords.map(stemOf)) };
@@ -427,8 +440,9 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     return gids;
   };
   const fetchGroup = async (gid) => {
-    if (groupDocs.has(gid)) return;
+    if (held(gid)) return;
     if (groupFetching.has(gid)) return groupFetching.get(gid);
+    const gen = indexGen;
     const p = (async () => {
       let got;
       try { got = await fetchJson(`${box.dataset.resSrc}/${gid}`); } catch {
@@ -436,7 +450,11 @@ for (const box of document.querySelectorAll("[data-resources]")) {
         got = await fetchJson(box.dataset.resFile.replace(/resources-data\.json$/, meta ? meta.file : `resources-data/${gid}-data.json`));
       }
       if (!got || got.schema !== "bss.resources-group/1") throw new Error("shape");
+      /* A fetch that began under an older index generation must not land as
+         current: its cards belong to the index that named them. */
+      if (gen !== indexGen) return;
       groupDocs.set(gid, new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html"));
+      groupGen.set(gid, gen);
     })();
     groupFetching.set(gid, p);
     try { await p; } finally { groupFetching.delete(gid); }
@@ -477,12 +495,14 @@ for (const box of document.querySelectorAll("[data-resources]")) {
         try { got = await fetchJson(box.dataset.resSrc); } catch { got = await fetchJson(box.dataset.resFile); }
         if (!got || got.schema !== "bss.resources-data/2" || !Array.isArray(got.groups) || !Array.isArray(got.entries)) throw new Error("shape");
         index = got;
+        indexPrint = JSON.stringify(got);
       }
+      const present = async () => {
       /* Rounds, not one pass: the state can move while a group is on its way (a
          keystroke, a topic press), and the swap below should already hold the
          groups the state has reached by the time it lands. */
       for (let round = 0; round < 8; round++) {
-        const need = neededGroups().filter((g) => !groupDocs.has(g));
+        const need = neededGroups().filter((g) => !held(g));
         if (!need.length) break;
         await Promise.all(need.map(fetchGroup));
       }
@@ -491,7 +511,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
          has been fetched, once. */
       const fresh = [];
       for (const e of index.entries) {
-        const gid = e.g.find((g) => groupDocs.has(g));
+        const gid = e.g.find((g) => held(g));
         if (!gid) continue;
         const li = groupDocs.get(gid).querySelector(`[data-res="${CSS.escape(e.id)}"]`);
         if (li) fresh.push(li.cloneNode(true));
@@ -537,6 +557,19 @@ for (const box of document.querySelectorAll("[data-resources]")) {
         back?.focus({ preventScroll: true });
       }
       if (fromAddress) { fromAddress = false; settleChosen(); }
+      };
+      await present();
+      /* PUB-04: a search whose words live only in a card's details cannot be
+         settled by the slim candidates — a detail-only card is lost whenever
+         the fetched groups are treated as the whole catalogue, whether they
+         matched something else or nothing. So a search with groups still
+         unfetched fetches the rest and presents again: the slim candidates
+         answer first, and the completed search then stands over every group. */
+      const qNow = subjectWords(words(input.value).split(" ").filter(Boolean));
+      if (qNow.length && index.groups.some((g) => !held(g.id))) {
+        await Promise.all(index.groups.filter((g) => !held(g.id)).map((g) => fetchGroup(g.id)));
+        await present();
+      }
     } catch {
       /* WF89-16: index the cards already on the page so search, topics and filters work
          over the visible first set; the count line still says the list is partial. */
@@ -545,7 +578,26 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       if (again) again.hidden = false;
     } finally { clearTimeout(skelTimer); skel?.remove(); asking = null; }
   };
-  const poke = () => { if (!asking && (!index || partial || neededGroups().some((g) => !groupDocs.has(g)))) asking = load(); };
+  const poke = () => { if (!asking && (!index || partial || neededGroups().some((g) => !held(g)))) asking = load(); };
+  /* On return to the tab, re-ask the index (PUB-04): if the catalogue changed
+     while the page stood open, the generation advances, every held group is
+     stale by its keying, and the needed groups are fetched again under the new
+     index. An unchanged index costs one revalidated read and changes nothing;
+     a failed re-ask leaves the held state exactly as it stood. */
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || !index || asking) return;
+    let got;
+    try { got = await fetchJson(box.dataset.resSrc); } catch { try { got = await fetchJson(box.dataset.resFile); } catch { return; } }
+    if (!got || got.schema !== "bss.resources-data/2" || !Array.isArray(got.groups) || !Array.isArray(got.entries)) return;
+    const print = JSON.stringify(got);
+    if (print === indexPrint) return;
+    index = got;
+    indexPrint = print;
+    indexGen++;
+    groupDocs.clear();
+    groupGen.clear();
+    poke();
+  });
 
   for (const b of buttons) b.addEventListener("click", () => { topic = b.dataset.topic; apply(); poke(); });
   /* The no-matches block's topic buttons: pressing one clears the search and the filters
