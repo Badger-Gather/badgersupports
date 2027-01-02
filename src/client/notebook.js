@@ -2,8 +2,10 @@
    first three nights; its Show more button opens it to every coming night and folds it back,
    keeping the student's place on the page when it folds. Selecting a night opens its details
    in the sheet's dialog — shown without showModal, like the site's other pop-ups, so nothing
-   traps focus and the Safety Exit stays pressable while it is up; without this script the
-   rows are details elements and the same details open in place.
+   traps focus and the Safety Exit stays pressable while it is up. The page behind the dialog
+   is dimmed by a plain layer of its own, under the dialog and under the floating controls;
+   it follows the dialog exactly, and pressing it closes the dialog like any other way out.
+   Without this script the rows are details elements and the same details open in place.
 
    schedule.js swaps the sheet between publishes (it is the block's data-live part). The open
    state is kept here, by block, and put back on the fresh sheet when it lands, so a refresh
@@ -71,6 +73,8 @@ function openDialog(section, summary) {
   dialog.setAttribute("aria-label", detail.querySelector(".cnb-d-title")?.textContent || "");
   opener = summary;
   if (!dialog.open) dialog.show();
+  const scrim = section.querySelector("[data-cnb-scrim]");
+  if (scrim) scrim.hidden = false;
   dialog.querySelector("[data-cnb-close]")?.focus();
 }
 
@@ -78,9 +82,11 @@ function wireDialog(section) {
   const dialog = section.querySelector("[data-cnb-dialog]");
   if (!dialog || dialog.dataset.cnbWired) return;
   dialog.dataset.cnbWired = "1";
-  dialog.addEventListener("close", () => { opener?.focus(); opener = null; });
+  const scrim = section.querySelector("[data-cnb-scrim]");
+  dialog.addEventListener("close", () => { opener?.focus(); opener = null; if (scrim) scrim.hidden = true; });
   dialog.addEventListener("keydown", (e) => { if (e.key === "Escape") dialog.close(); });
   dialog.querySelector("[data-cnb-close]")?.addEventListener("click", () => dialog.close());
+  scrim?.addEventListener("click", () => dialog.close());
 }
 
 const ready = new WeakSet();
