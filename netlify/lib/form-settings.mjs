@@ -33,6 +33,13 @@ export async function readFormSettings(key, def = null) {
   return settingsFromRow(await one("SELECT version, settings FROM form_settings WHERE form_key=$1", [key]), def);
 }
 export function effectiveForm(def, settings, manualState, now = Date.now()) {
+  /* A retired form is closed for good: no switch row, saved date or Google Form link can
+     open it, and it reads as retired — its own stateReason — never as merely closed for
+     now. Its definition is returned with no window, so nothing downstream can quote one. */
+  if (def.retired === true) return {
+    def: { ...def, state: "closed", intakeWindow: { opensAt: "", closesAt: "", deadline: "" } },
+    state: "closed", manualState, stateReason: "retired", settings,
+  };
   /* A form with a Google Form link set sends people there instead: its own intake is closed and
      its window blanked, and the link rides on the definition as `elsewhere` (the way onward
      where a page still draws the form) and as `googleForm` (the mark the pages function and the

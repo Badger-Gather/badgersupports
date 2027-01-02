@@ -124,6 +124,10 @@ export async function writeFormSwitch(t, key, state, by, expectedState) {
   if (!changed) throw new HttpError(409, "settings.conflict");
 }
 export async function setSwitch(key, state, by) {
+  /* A retired form cannot be switched back open: the retirement stands in the shipped
+     definition, and a switch row laid over it must never resurrect it (effectiveForm
+     would still read it retired, but the row itself is refused here, at the one write). */
+  if (state === "open" && serverContent().forms?.[key]?.retired === true) throw new HttpError(409, "form.retired");
   const out = await writeFormSwitch({ query: q, one }, key, state, by);
   /* The page draw holds this row in the published store (draw-state.mjs): a switch empties
      that note at once, so the next draw reads the new state from the database. */
@@ -216,7 +220,7 @@ export async function submit(key, input, { now = new Date() } = {}) {
       const dup = await acceptedDuplicate(def, input, raw, context, now);
       if (dup) return dup;
     }
-    return { ok: false, error: "form.closed", closedMessage: form.closedMessage, def, raw, context };
+    return { ok: false, error: "form.closed", closedMessage: form.closedMessage, stateReason: form.stateReason || null, def, raw, context };
   }
 
   // The trap field: only automated spam fills it. It is told it succeeded and nothing is kept.
