@@ -762,6 +762,11 @@ function enhance(form, { started = false } = {}) {
   /* Whether the state watch below ever armed: Send asks once itself when it
      did not, so no send leaves on a state the page never checked. */
   let watchStarted = false;
+  /* The watch's first check, while it is still in flight: arming the watch
+     (a first keystroke, a return to the tab) starts that check at once, and a
+     Send pressed before it settles must wait for it — a started-but-unanswered
+     check is not a checked state (PUB-11). */
+  let watchFirstCheck = null;
   /* The answer's fingerprint rides back to the idle rhythm (idle-poll.js): the
      state and the version are the whole of what this check can learn. */
   const checkState = async () => {
@@ -840,10 +845,12 @@ function enhance(form, { started = false } = {}) {
     const startStateWatch = () => {
       if (watchStarted) return;
       watchStarted = true;
+      watchFirstCheck = checkState();
+      watchFirstCheck.then(() => { if (watchFirstCheck) watchFirstCheck = null; }, () => { watchFirstCheck = null; });
       createIdlePoll({
         baseMs: 60 * 1000,
         poll: checkState,
-        initialAnswer: checkState(),
+        initialAnswer: watchFirstCheck,
         touches: ["input", "change"],
         alive: () => form.isConnected,
       });
@@ -911,8 +918,12 @@ function enhance(form, { started = false } = {}) {
     /* A form whose state watch never armed — no answer typed, no return to the
        tab — asks once now, before the answers leave: a form closed since the
        page was drawn is learned here, and close() has already had its say when
-       this returns. The server still decides at Send, as it always has. */
+       this returns. A watch that armed but whose first check is still in
+       flight is awaited the same way: the send does not pass on a state no
+       check has yet answered (PUB-11). The server still decides at Send, as
+       it always has. */
     if (!watchStarted) { await checkState(); if (closed) return; }
+    else if (watchFirstCheck) { await watchFirstCheck; if (closed) return; }
     /* The answers as they are being submitted, snapshotted before the send: the
        confirmation is built from these, not from the form as it stands when the
        answer comes back (Q-1404). */

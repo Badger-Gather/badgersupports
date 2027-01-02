@@ -97,7 +97,8 @@ test("WORK #23 tail (Q-1043): the state watch starts at the first keystroke, not
   // runs at once only for a form the server swapped in (started) and otherwise
   // arms on the form's first input or change.
   assert.match(client, /const startStateWatch = \(\) =>/);
-  assert.equal((client.match(/initialAnswer: checkState\(\)/g) || []).length, 1, "one first ask, inside the watch starter");
+  assert.equal((client.match(/watchFirstCheck = checkState\(\)/g) || []).length, 1, "one first ask, inside the watch starter (PUB-11: held as watchFirstCheck so Send can await it)");
+  assert.match(client, /initialAnswer: watchFirstCheck/, "the one first ask is the idle rhythm's initial answer");
   assert.match(client, /if \(started\) startStateWatch\(\);/);
   assert.match(client, /form\.addEventListener\("input", arm\)/);
   assert.match(client, /form\.addEventListener\("change", arm\)/);
