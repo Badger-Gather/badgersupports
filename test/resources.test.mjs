@@ -36,7 +36,13 @@ test("P18-29: the list swap restores focus to any focused control in a card, not
 test.before(async () => {
   await build({ out: OUT, serverDir: path.join(OUT, "_server"), media: false, today: "2026-10-20" });
   page = read("resources/index.html");
-  cards = JSON.parse(read("resources/resources-data.json")).cards.join("");
+  /* PUB-04: the catalogue rides in per-group chunks beside a slim index; the whole
+     list, in the catalogue's own order, is the index's entries each taken from the
+     first of its groups' files — the same assembly the client performs. */
+  const resIndex = JSON.parse(read("resources/resources-data.json"));
+  const byId = new Map();
+  for (const g of resIndex.groups) for (const c of JSON.parse(read(path.join("resources", g.file))).cards) { const id = c.match(/data-res="([^"]+)"/)?.[1]; if (id && !byId.has(id)) byId.set(id, c); }
+  cards = resIndex.entries.map((e) => byId.get(e.id)).join("");
 });
 
 test("every record in the source is a card, on campus first, and the list works without a script", () => {

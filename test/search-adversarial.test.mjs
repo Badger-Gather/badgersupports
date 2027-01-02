@@ -112,8 +112,12 @@ test.before(async () => {
     const cat = attr(m[0], "data-category");
     if (cat) labelOf.set(cat, ownText(m[0]));
   }
-  const dataFile = JSON.parse(fs.readFileSync(path.join(OUT, "resources", "resources-data.json"), "utf8"));
-  items = dataFile.cards.map((card) => {
+  /* PUB-04: the catalogue rides in per-group chunks beside a slim index; the items
+     are every card the chunks carry, in the index's order, each once. */
+  const resIndex = JSON.parse(fs.readFileSync(path.join(OUT, "resources", "resources-data.json"), "utf8"));
+  const byId = new Map();
+  for (const g of resIndex.groups) for (const c of JSON.parse(fs.readFileSync(path.join(OUT, "resources", g.file), "utf8")).cards) { const id = attr(c.slice(0, c.indexOf(">") + 1), "data-res"); if (id && !byId.has(id)) byId.set(id, c); }
+  items = resIndex.entries.map((e) => byId.get(e.id)).map((card) => {
     const openTag = card.slice(0, card.indexOf(">") + 1);
     const id = attr(openTag, "data-res");
     const cats = attr(openTag, "data-cats").split(" ").filter(Boolean);
