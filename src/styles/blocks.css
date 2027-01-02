@@ -1740,6 +1740,112 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
   .statement-actions > * { flex: 1 1 100%; justify-content: center; }
 }
 
+/* the event hero as a notebook (the craft nights page, from the approved notebook design):
+   the coming nights on one taped sheet of notebook paper standing on the program's paper
+   ground, the framed photo of a past night beside the heading. The sheet's colours are the
+   design's own — notebook paper is cream in every theme, as the event cards on this ground
+   already are — and its words take the sheet's ink, not the ground's. */
+.eventhero.eventhero--notebook .cnb-wrap { display: grid; grid-template-columns: 38% minmax(0, 1fr); gap: 6%; align-items: start; max-width: 70rem; padding-block: 54px; }
+.eventhero--notebook h1 { font-size: clamp(40px, 4.4vw, 56px); font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: 1.04; margin-bottom: var(--s3); }
+.eventhero--notebook .lead { font-size: 17px; font-weight: 600; line-height: 1.55; max-width: 380px; }
+.eventhero--notebook :focus-visible { outline-color: var(--focus-on-red); }
+.cnb-figure { background: var(--cnb-paper); padding: 9px 9px 15px; border-radius: 3px; box-shadow: 0 10px 22px var(--cnb-figure-shadow); width: 94%; margin-top: 30px; transform: rotate(-2.4deg); }
+.cnb-figure img { display: block; width: 100%; aspect-ratio: 1.65; object-fit: cover; border-radius: 2px; }
+.cnb { min-width: 0; }
+.cnb-sheet { position: relative; background: var(--cnb-paper); color: var(--cnb-ink); border-radius: 5px; box-shadow: 6px 7px var(--cnb-shadow); padding: 22px 34px; }
+.cnb-sheet--note { padding: 42px 24px; }
+.cnb-none { text-align: center; font-weight: 700; font-size: 19px; margin: 0; }
+.cnb .more-links { margin-top: var(--s4); }
+.cnb-tape { position: absolute; top: -14px; left: 38%; width: 24%; height: 34px; transform: rotate(-4deg); border-radius: 2px; background: repeating-linear-gradient(50deg, var(--cnb-tape-a) 0 8px, var(--cnb-tape-b) 8px 14px); box-shadow: 0 1px 3px var(--cnb-tape-shadow); }
+.cnb-list { list-style: none; margin: 0; padding: 0; }
+.cnb-item + .cnb-item { border-top: 2px dashed var(--cnb-sep); }
+.cnb-item[hidden] { display: none; }
+.cnb-details > summary { list-style: none; }
+.cnb-details > summary::-webkit-details-marker { display: none; }
+.cnb-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 18px; gap: 22px; align-items: center; width: 100%; padding: 23px 0; cursor: pointer; border-radius: 4px; }
+.cnb-row:hover .cnb-hl { background-size: 100% 100%; }
+.cnb-row:focus-visible, .cnb-more-btn:focus-visible, .cnb-btn:focus-visible, .cnb-dialog-close:focus-visible { outline: 3px solid var(--cnb-accent-deep); outline-offset: 2px; }
+.cnb-date { position: relative; text-align: center; color: var(--cnb-muted); }
+.cnb-mon { display: block; font-size: 14px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.cnb-dom { display: block; font-size: 36px; font-weight: 800; line-height: 1; color: var(--cnb-ink); }
+.cnb-date--circled::before, .cnb-date--circled::after { content: ""; position: absolute; border: 3px solid var(--cnb-circle); pointer-events: none; }
+.cnb-date--circled::before { inset: -9px -13px -7px; border-radius: 48% 52% 55% 45% / 58% 50% 50% 42%; transform: rotate(-12deg); }
+.cnb-date--circled::after { inset: -6px -10px -9px; border-radius: 55% 45% 48% 52% / 45% 55% 45% 55%; transform: rotate(-20deg); opacity: .75; }
+.cnb-main { min-width: 0; }
+.cnb-title { display: block; font-size: 25px; font-weight: 800; line-height: 1.25; }
+.cnb-hl { background-repeat: no-repeat; background-size: 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 3px; margin: 0 -3px; }
+.cnb-hl--gold { background-image: linear-gradient(transparent 54%, var(--cnb-gold) 54%, var(--cnb-gold) 94%, transparent 94%); }
+.cnb-hl--mint { background-image: linear-gradient(transparent 54%, var(--cnb-mint) 54%, var(--cnb-mint) 94%, transparent 94%); }
+.cnb-hl--rose { background-image: linear-gradient(transparent 54%, var(--cnb-rose) 54%, var(--cnb-rose) 94%, transparent 94%); }
+.cnb-row:hover .cnb-hl--gold, .cnb-row:focus-visible .cnb-hl--gold { background-image: linear-gradient(transparent 8%, var(--cnb-gold) 8%, var(--cnb-gold) 94%, transparent 94%); }
+.cnb-row:hover .cnb-hl--mint, .cnb-row:focus-visible .cnb-hl--mint { background-image: linear-gradient(transparent 8%, var(--cnb-mint) 8%, var(--cnb-mint) 94%, transparent 94%); }
+.cnb-row:hover .cnb-hl--rose, .cnb-row:focus-visible .cnb-hl--rose { background-image: linear-gradient(transparent 8%, var(--cnb-rose) 8%, var(--cnb-rose) 94%, transparent 94%); }
+.cnb-meta { display: block; margin-top: 7px; font-size: 15.5px; font-weight: 600; color: var(--cnb-muted); }
+.cnb-meta .time-unconfirmed { display: block; margin-top: 2px; }
+.cnb-item.is-cancelled .cnb-title { color: var(--cnb-muted); }
+.cnb-item.is-past .cnb-meta, .cnb-item.is-past .cnb-title { color: var(--cnb-muted); }
+.cnb-chev { width: 9px; height: 9px; border: solid var(--cnb-chev); border-width: 2px 2px 0 0; transform: rotate(45deg); justify-self: end; }
+.cnb-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 2px 0 20px 106px; }
+.cnb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: .35rem 1rem; border: 1.5px solid var(--cnb-accent); border-radius: 32px; background: transparent; color: var(--cnb-accent); font-size: 14px; font-weight: 800; text-decoration: none; }
+.cnb-btn:hover { text-decoration: none; background: var(--cnb-tint); }
+.cnb-btn--fill { background: var(--cnb-accent); color: var(--cream); }
+.cnb-btn--fill:hover { background: var(--cnb-accent-deep); }
+.cnb-btn-ic { width: 16px; height: 16px; flex: none; }
+.cnb-more { border-top: 2px dashed var(--cnb-sep); text-align: center; }
+.cnb-more-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: .4rem 1rem; background: none; border: 0; border-radius: 32px; color: var(--cnb-accent); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.cnb-more-btn:hover { background: var(--cnb-tint); }
+.cnb-more-chev { width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s ease; }
+.cnb-more-chev.is-up { transform: rotate(225deg); }
+/* a night's details, in place under its row without the notebook script */
+.cnb-detail { padding: 0 0 22px 106px; }
+.cnb-d-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+.cnb-d-when { font-weight: 700; color: var(--cnb-muted); margin: 0 0 8px; }
+.cnb-d-tag { margin: 0 0 8px; }
+.cnb-d-where { display: flex; gap: 7px; align-items: flex-start; margin: 0 0 8px; }
+.cnb-d-where .ic { width: 17px; height: 17px; flex: none; margin-top: 2px; }
+.cnb-d-note { margin: 0 0 8px; }
+.cnb-d-tags { margin: 0 0 10px; }
+.cnb-d-tags:empty { display: none; }
+.cnb-detail .cnb-actions { padding: 0; }
+.cnb-dialog-body.is-past .cnb-actions { display: none; }
+/* the night's details as a pop-up: the site's pop-up pattern — fixed, centred, never modal,
+   under the Safety Exit's layer so the exit stays on top and pressable while it is up */
+.cnb-dialog { position: fixed; inset: 0; margin: auto; z-index: 30; width: min(30rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--cnb-paper); color: var(--cnb-ink); box-shadow: var(--menu-shadow); }
+.cnb-dialog .cnb-detail { padding: 0; }
+.cnb-dialog-close { position: absolute; top: var(--s2); right: var(--s2); display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--cnb-muted); cursor: pointer; }
+.cnb-dialog-close:hover { background: var(--cnb-tint); color: var(--cnb-accent-deep); }
+.cnb-dialog-close .ic { width: 20px; height: 20px; }
+@media (max-width: 1060px) {
+  .cnb-sheet { padding: 18px 24px; }
+  .cnb-row { grid-template-columns: 72px minmax(0, 1fr) 18px; }
+  .cnb-actions, .cnb-detail { padding-left: 88px; }
+  .cnb-title { font-size: 24px; }
+}
+@media (max-width: 940px) {
+  .eventhero.eventhero--notebook .cnb-wrap { display: flex; flex-direction: column; max-width: 640px; gap: 0; padding-block: var(--s5) var(--s6); }
+  .eventhero--notebook .cnb-side { display: contents; }
+  .eventhero--notebook .lead { max-width: 34rem; }
+  .cnb { order: 3; width: 100%; margin-top: 34px; }
+  .cnb-figure { order: 4; width: 86%; max-width: 410px; margin-top: 38px; }
+  .cnb-sheet--note + .more-links, .cnb .more-links { order: 3; }
+}
+@media (max-width: 600px) {
+  .eventhero--notebook h1 { font-size: clamp(31px, 10vw, 46px); }
+  .eventhero--notebook .lead { font-size: 16px; }
+  .cnb-sheet { padding: 14px 16px; }
+  .cnb-row { grid-template-columns: 54px minmax(0, 1fr) 14px; gap: 13px; padding: 17px 0; }
+  .cnb-dom { font-size: 29px; }
+  .cnb-mon { font-size: 14px; }
+  .cnb-title { font-size: 20px; }
+  .cnb-meta { font-size: 14px; }
+  .cnb-chev { width: 7px; height: 7px; }
+  .cnb-tape { height: 26px; top: -10px; width: 32%; left: 34%; }
+  .cnb-actions { justify-content: center; padding: 0 0 16px; }
+  .cnb-detail { padding: 0 0 18px; }
+  .cnb-date--circled::before { inset: -7px -9px -5px; }
+  .cnb-date--circled::after { inset: -4px -7px -7px; }
+}
+
 /* what to expect, flipped: the words first and the photos on the right, so two in a row alternate;
    the second of two on a row of paper takes the deeper paper */
 .expect.has-photos.is-flip .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); }

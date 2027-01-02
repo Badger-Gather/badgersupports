@@ -1285,8 +1285,8 @@ test("values that are not words: each kind is checked on the server, saved with 
     ["page:pg-home:b-home-hero/circles/0/media", "media", "m-peer-couch", [["https://elsewhere.example/x.jpg", "edit.media"], ["m-no-such-photo", "edit.media"]]],
     ["page:pg-home:b-home-announce/enabled", "boolean", "false", [["maybe", "edit.choice"]]],
     ["page:pg-home:b-home-announce/endsOn", "date", "2026-12-01", [["2026-02-30", "edit.date"], ["soon", "edit.date"]]],
-    ["page:pg-craft-nights:b-cn-next/show", "choice", "all", [["everything", "edit.choice"]]],
-    ["page:pg-craft-nights:b-cn-next/count", "number", "4", [["-1", "edit.number"], ["4.5", "edit.number"], ["1000", "edit.number"]]],
+    ["page:pg-craft-nights:b-cn-recent/show", "choice", "all", [["everything", "edit.choice"]]],
+    ["page:pg-craft-nights:b-cn-recent/recent", "number", "3", [["-1", "edit.number"], ["4.5", "edit.number"], ["1000", "edit.number"]]],
     ["site:nav/0/children/0/href", "link", "https://example.org/about", [["ftp://example.org/", "edit.link"]]],
   ];
   for (const [target, kind, good, bad] of cases) {
@@ -2010,7 +2010,7 @@ test("item 15: a copied section has new ids and the words as they stand, its wor
   assert.equal(again.body.section, "b-pr-herald-c2", "an id is never given twice");
   const head = await change(editor, { action: "sectionCopy", expected: again.body.version, page: "pg-press", section: "b-pr-head" });
   assert.deepEqual([head.status, head.body.error], [422, "section.head"]);
-  const feed = await change(editor, { action: "sectionCopy", expected: again.body.version, page: "pg-craft-nights", section: "b-cn-next" });
+  const feed = await change(editor, { action: "sectionCopy", expected: again.body.version, page: "pg-craft-nights", section: "b-cn-recent" });
   assert.deepEqual([feed.status, feed.body.error], [422, "section.kind"], "a section drawn from Connect's records is not copied");
   const gone = await change(editor, { action: "sectionCopy", expected: again.body.version, page: "pg-press", section: "b-nobody" });
   assert.deepEqual([gone.status, gone.body.error], [404, "section.unknown"]);
@@ -2713,7 +2713,16 @@ test("Craft saved wording, archive copies and copied page anchors work through s
   let html = await (await visit("/join/craft-nights/")).text();assert.deepEqual(twice(html),[]);
   const source = await sourceOf(editor,"pg-craft-nights");
   assert.ok(source.some(r=>r.target===`page:pg-craft-nights:${copied.body.section}/items/0/title`));
+  // The hero's shortcut links used to land on these sections; the approved notebook design
+  // took the shortcuts away, so the landing link is established explicitly, the pattern the
+  // workshop comparison test below uses: the 404 page's Home link is saved pointing at each
+  // section in turn, and a section something links to still cannot be retired.
+  const homeLink = (await sourceOf(editor, "pg-not-found")).find((e) => e.kind === "link" && e.current === "/");
+  assert.ok(homeLink, "the 404 page links home");
+  let homeCurrent = homeLink.current;
   for (const section of ["b-cn-expect","b-cn-past-work","b-cn-cta"]) {
+    assert.equal((await saveWord(editor, homeLink.target, homeCurrent, `/join/craft-nights/#${section}`)).changed, true);
+    homeCurrent = `/join/craft-nights/#${section}`;
     state=await sectionsOf(editor,"pg-craft-nights");
     const refused=await change(editor,{action:"sectionRetire",expected:state.body.version,page:"pg-craft-nights",section});
     assert.equal(refused.body.error,"section.linked",JSON.stringify(refused.body));

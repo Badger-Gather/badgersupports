@@ -1481,6 +1481,16 @@
       "text": "More Craft Nights Coming Soon!",
       "where": "Shown in place of the craft nights' next event when none is scheduled, with a link to suggest a craft night under it."
     },
+    "events.showMore.craft": {
+      "group": "events",
+      "text": "Show more Craft Nights",
+      "where": "The button at the foot of the Craft Nights notebook on the craft nights page, shown when more craft nights are scheduled than the three the notebook opens with. Opens the notebook to every remaining night."
+    },
+    "events.showFewer": {
+      "group": "events",
+      "text": "Show fewer",
+      "where": "The same button once the notebook is open: folds it back to the first three nights."
+    },
     "events.comingSoon.visits": {
       "group": "events",
       "text": "More Visits Coming Soon!",

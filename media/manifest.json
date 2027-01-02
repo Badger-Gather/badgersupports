@@ -2568,6 +2568,25 @@
       "localFile": "craft-painted-pumpkin-face.jpg"
     },
     {
+      "id": "m-craft-slime-night",
+      "program": "craft",
+      "alt": "Student holding up purple slime at a Badger Supports Craft Night",
+      "focal": [
+        50,
+        41
+      ],
+      "width": 2400,
+      "height": 3200,
+      "format": "jpg",
+      "bytes": 1433807,
+      "sha256": "f3c4bc3eefa8ebeb7c4f69b5218fd52a737123c7d5a9f2838816a70d5f964993",
+      "source": "drive:🧵 Programs Photos/Craft Night Photos/2025-26/2026-03-19 Slime Night/2026-03-19_Slime-Night_136.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Slime Night craft night, 2026-03-19), the photograph Nicholas approved for the Craft Nights notebook hero (Drive file 19ESCSHtY9hgU9O9ci-7N15xfaeUE1ilV). Read from the local synced copy 2027-01-01, rotated, resized to 2400 px and stripped of metadata; the Drive master is unchanged.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "craft-slime-night.jpg"
+    },
+    {
       "id": "m-workshop-housing-panel-screen",
       "program": "workshops",
       "alt": "Panelists at a red-draped table under a screen introducing the panel.",

@@ -300,7 +300,7 @@ test("a published value that is not a word: a section switched off, a link, a ph
   await given({ n: 4, edits: {
     "page:pg-home:b-home-announce/enabled": "false",
     "page:pg-home:b-home-hero/primary/href": "/about/what-we-do/",
-    "page:pg-craft-nights:b-cn-next/show": "all",
+    "page:pg-craft-nights:b-cn-recent/show": "upcoming",
   } });
   const built = read("index.html");
   assert.match(built, /data-block="b-home-announce"/, "(the build shows the announcement)");

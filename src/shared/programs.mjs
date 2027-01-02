@@ -6,9 +6,9 @@
  * switch existed. Turning a program off hides its pages the way a retired page is hidden and
  * takes its choices off the request forms, so neither the page nor the form can be used for it.
  *
- * `comingSoon` and `requestLabel` name words in content/text.json, so every line a visitor reads
- * stays editable like the rest of the site. `name` is the program's own name as staff know it; it
- * labels the toggle on the staff page and is not shown to visitors. */
+ * `comingSoon`, `requestLabel` and `showMore` name words in content/text.json, so every line a
+ * visitor reads stays editable like the rest of the site. `name` is the program's own name as
+ * staff know it; it labels the toggle on the staff page and is not shown to visitors. */
 
 export const REQUEST_PROGRAMS = Object.freeze([
   {
@@ -52,6 +52,7 @@ export const REQUEST_PROGRAMS = Object.freeze([
     comingSoon: "events.comingSoon.craft",
     requestLabel: "events.request.craft",
     requestHref: "/forms/programming-feedback/",
+    showMore: "events.showMore.craft",
     formOptions: [],
     topics: [],
   },
