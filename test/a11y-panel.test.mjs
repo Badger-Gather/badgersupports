@@ -16,6 +16,10 @@ const asset = (kind, name) => {
   const found = fs.readdirSync(dir, { recursive: true }).map(String).find((f) => f.endsWith(name));
   return fs.readFileSync(path.join(dir, found), "utf8");
 };
+/* PUB-01: the styles ship split (core + per-block + tail), so a rule may stand in
+   any of them; the whole set, read together, is what "the styles" means now. */
+const allCss = () => fs.readdirSync(path.join(OUT, "assets", "css")).sort()
+  .map((f) => fs.readFileSync(path.join(OUT, "assets", "css", f), "utf8")).join("\n");
 
 test.before(async () => {
   await build({ out: OUT, serverDir: path.join(OUT, "_server"), media: false, today: "2026-11-30" });
@@ -33,7 +37,7 @@ test("every page carries the panel as a named dialog and the floating button at 
     /* the panel and the Safety Exit never share a corner: the button's rule stands at the left */
     assert.ok(page.indexOf('class="a11y-fab"') > page.indexOf('class="a11y-panel"'), `${p}: the button follows the panel in the page`);
   }
-  const styles = asset("css", ".css");
+  const styles = allCss();
   assert.match(styles, /\.a11y-fab\{[^}]*position:fixed;[^}]*left:1rem;[^}]*bottom:1rem/, "the button is fixed at the bottom left");
   assert.match(styles, /\.safety-exit\{[^}]*right:1rem;[^}]*bottom:1rem/, "the Safety Exit keeps the bottom right");
   assert.match(styles, /\.a11y-panel\{[^}]*border:1px solid var\(--line\)/, "the panel is a plain panel with a real edge");
@@ -74,11 +78,14 @@ test("choices are laid on before first paint and kept under a versioned key, val
   const head = page.slice(0, page.indexOf("</head>"));
   assert.ok(head.includes("bss-a11y-v1"), "the head script reads the versioned key");
   assert.ok(head.includes("a11y-dark") && (head.includes("data-a11y-text") || head.includes("a11yText")), "the head script lays the choices on the root element, the theme marker included");
-  const js = asset("js", "accessibility.js");
+  /* PUB-09: scripts are named by their own content — find the panel's by stem. */
+  const jsDir = path.join(OUT, "assets", "js");
+  const jsName = fs.readdirSync(jsDir).find((f) => /^accessibility\.[0-9a-f]{10}\.js$/.test(f));
+  const js = fs.readFileSync(path.join(jsDir, jsName), "utf8");
   assert.ok(js.includes("bss-a11y-v1"), "the panel script keeps the same key");
   assert.ok(js.includes("showModal"), "the panel opens as a modal dialog");
   assert.ok(js.includes("a11y.statusSaved") && js.includes("a11y.statusReset"), "the panel reports saving and resetting in the site's words");
-  const styles = asset("css", ".css");
+  const styles = allCss();
   for (const rule of ["html.a11y-underline", "html.a11y-focus", "html.a11y-spacing", "html.a11y-motion", "html.a11y-dark", "html.a11y-contrast"]) {
     assert.ok(styles.includes(rule), `the stylesheet carries ${rule}`);
   }

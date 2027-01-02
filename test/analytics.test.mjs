@@ -78,7 +78,7 @@ test.before(async () => {
 test("an unconfigured build loads the forwarder and nothing of Google's", () => {
   const read = readFrom(OFF);
   const home = read("index.html");
-  assert.match(home, /<script type="module" src="\/assets\/js\/[a-z0-9]+\/analytics\.js">/);
+  assert.match(home, /<script type="module" src="\/assets\/js\/analytics\.[0-9a-f]{10}\.js">/);
   assert.doesNotMatch(home, /bss-analytics/);
   assert.doesNotMatch(home, /googletagmanager|google-analytics/);
   assert.doesNotMatch(read("_headers"), /google/);
