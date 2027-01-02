@@ -6,6 +6,10 @@ import { isDirect } from "./direct.mjs";
  *   node ops/dev-server.mjs --no-build      # serve the last build
  *   node ops/dev-server.mjs --no-media      # away from the laptop: placeholders for the photos
  *   node ops/dev-server.mjs --today=2026-10-20
+ *   node ops/dev-server.mjs --today=2026-10-20 --now=2026-10-20T12:00:00-05:00
+ *                                          # --now pins the instant pages are drawn at, as
+ *                                          # --today pins the date: a dated build alone leaves
+ *                                          # event states (ended, happening) on the real clock
  *   PORT=8901 node ops/dev-server.mjs --connect=http://127.0.0.1:8903
  *                                          # sign in and send forms through a local Connect rig
  *                                          # (its `PORT=8903 node ops/dev.mjs --seed`): the shared
@@ -214,7 +218,9 @@ if (isDirect(import.meta.url)) {
     console.log(`built ${r.pages.length} pages for ${r.today}`);
   }
   const port = Number(process.env.PORT) || 8899;
-  await startServer({ port, today, media, localConnect: !!arg("connect") });
+  const nowArg = arg("now");
+  const now = nowArg && Number.isFinite(Date.parse(nowArg)) ? Date.parse(nowArg) : null;
+  await startServer({ port, today, now, media, localConnect: !!arg("connect") });
   const connect = !process.env.CONNECT_URL ? "no Connect" : arg("connect") ? `Connect: ${process.env.CONNECT_URL} (local rig)` : `Connect: ${process.env.CONNECT_URL} (read-only)`;
   console.log(`http://localhost:${port}/  (database: PGlite in memory; ${connect}; nothing else leaves this machine)`);
 }
