@@ -202,7 +202,7 @@ test("the hero's circles drift only once its script runs, and that script brings
   const home = read("index.html");
   const hero = block(home, "b-home-hero");
   assert.match(hero, /<button type="button" class="still" data-still hidden>(?:<svg[\s\S]*?<\/svg>){2}<span class="sr-only">Pause the Moving Photos<\/span><\/button>/, "hidden until hero.js shows it; icons only, its name for screen readers");
-  assert.match(home, /<script type="module" src="\/assets\/js\/[a-z0-9]+\/hero\.js">/);
+  assert.match(home, /<script type="module" src="\/assets\/js\/hero\.[0-9a-f]{10}\.js">/);
   const words = JSON.parse(home.match(/<script type="application\/json" id="bss-text">([^<]*)<\/script>/)[1]);
   assert.equal(words["hero.pause"], "Pause the Moving Photos");
   assert.equal(words["hero.play"], "Play the Moving Photos");
@@ -389,7 +389,7 @@ test("Badger SPILL shows in the hero, in its own band and in every footer, as it
   assert.ok(sticker, "the hero's sticker is one link to SPILL's writing page");
   assert.match(sticker[0], /<img class="spill-logo hero-spill-logo" src="\/assets\/brand\/spill-logo-wide-480\.webp"[^>]* alt="" [^>]*loading="eager">/, "the logo has no words of its own and loads with the hero");
   assert.match(sticker[0], /<span class="hero-spill-title">Need to vent\?<\/span>/);
-  assert.match(home, /<script type="module" src="\/assets\/js\/[a-z0-9]+\/spill-logo\.js">/);
+  assert.match(home, /<script type="module" src="\/assets\/js\/spill-logo\.[0-9a-f]{10}\.js">/);
   for (const [page, id] of [["index.html", "b-home-spill"], ["join/peer-support-groups/index.html", "b-pg-spill"], ["join/get-involved/index.html", "b-gi-spill"]]) {
     const band = block(read(page), id);
     assert.match(band, /<section class="spill-band[ "]/, page);
@@ -399,7 +399,7 @@ test("Badger SPILL shows in the hero, in its own band and in every footer, as it
   // every page's footer, so every page loads the motion
   const about = read("about/faq/index.html");
   assert.match(about, /class="footer-spill"[\s\S]*?class="spill-logo footer-spill-logo"/);
-  assert.match(about, /\/spill-logo\.js">/);
+  assert.match(about, /\/spill-logo\.[0-9a-f]{10}\.js">/);
   for (const w of [240, 480, 720]) assert.ok(fs.existsSync(path.join(OUT, `assets/brand/spill-logo-wide-${w}.webp`)), `${w}w`);
   // the cut along the milk is Badger SPILL's own, character for character
   const css = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
