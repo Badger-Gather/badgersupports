@@ -84,13 +84,16 @@ const visitLabel = (b, ctx, next) => html`${b.upcoming.label || ctx.t("program.n
 
 /* The approved groups opening (heroLayout "k") sets the same visit states
    inside the meeting's conversation bubble: the label, then the day and time
-   at display size, the place, and the meeting's own actions as understated
-   text actions. The break keeps the standing repair — the feed's own label
-   and the day sessions start again — and no state invents a meeting. */
+   at display size, the place, and the meeting's own actions. The directions
+   action keeps the first-visit button (btn visit-action) the standing
+   arrangement uses — the live visit behaviour keys on that class — and the
+   remaining actions stand as understated text actions. The break keeps the
+   standing repair — the feed's own label and the day sessions start again —
+   and no state invents a meeting. */
 const BUBBLE_STROKES = html`<svg class="pgk-strokes" viewBox="0 0 70 65" aria-hidden="true" focusable="false"><path d="M9 48l21 3M22 15l17 21M56 5l-2 20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>`;
 
 function bubbleActions(ctx, next) {
-  return html`<div class="pgk-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? go(ctx, next.place.href, ctx.t("schedule.directions"), "pin") : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>`;
+  return html`<div class="pgk-actions">${timeUnconfirmed(next) ? timeContact(ctx) : next.place?.href ? link(ctx, next.place.href, ctx.t("schedule.directions"), { class: "btn visit-action", icon: "pin" }) : go(ctx, "mailto:directors@badgersupports.org", ctx.t("program.askLocation"), "mail")}${next.recurring && hasCalendarTimes(next) ? html`<a class="go" href="${calendarHref(ctx, next.event)}"><span class="go-label">${ctx.t("events.calendar")}</span>${icon("calendar", "go-ic")}</a>` : ""}${eventTags(ctx, next)}</div>`;
 }
 
 function visitBubble(b, ctx) {
