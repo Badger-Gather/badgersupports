@@ -70,9 +70,11 @@ test("three nights exactly fill the sheet; six or more stand behind Show more", 
     assert.equal(out.split(title).length - 1 >= 1, true, title);
 });
 
-test("the highlights cycle gold, mint, rose down the whole sheet, expanded rows included", () => {
+test("the name colours cycle purple, teal, berry down the whole sheet, expanded rows included", () => {
   const out = render(seven());
-  assert.deepEqual([...out.matchAll(/cnb-hl--(gold|mint|rose)/g)].map((m) => m[1]), ["gold", "mint", "rose", "gold", "mint", "rose", "gold"]);
+  assert.deepEqual([...out.matchAll(/cnb-title cnb-name--(purple|teal|berry)/g)].map((m) => m[1]), ["purple", "teal", "berry", "purple", "teal", "berry", "purple"]);
+  assert.deepEqual([...out.matchAll(/cnb-d-title cnb-name--(purple|teal|berry)/g)].map((m) => m[1]), ["purple", "teal", "berry", "purple", "teal", "berry", "purple"], "a night's details carry the same colour as its row");
+  assert.doesNotMatch(out, /cnb-hl|linear-gradient/, "no highlighter mark is painted behind a name");
 });
 
 test("the nearest night carries the design's two pills: directions filled, calendar beside it", () => {
@@ -87,11 +89,32 @@ test("the nearest night carries the design's two pills: directions filled, calen
   assert.match(second, /Example Hub · Room 201/, "the room and its detail, as the design's line reads");
 });
 
-test("a long title wraps in its highlight and keeps its row", () => {
+test("a long title wraps in its colour and keeps its row", () => {
   const long = "An Especially Long Evening of Bedazzling, Beading and Bracelet Making Together";
   const out = render(src([ev(long, "2026-11-03"), ev("Night Two", "2026-11-05")]));
-  assert.match(out, new RegExp(`cnb-hl--gold">${long.replaceAll(" ", "\\s")}<`));
+  assert.match(out, new RegExp(`cnb-name--purple">${long.replaceAll(" ", "\\s")}<`));
   assert.equal(rows(out).length, 2);
+});
+
+test("a night's details read in order, its two short texts written as one description", () => {
+  const out = render(src([ev("Night One", "2026-11-03", { tagline: "A bright start.", note: "Bring an item of your own." })]));
+  const detail = out.slice(out.indexOf('class="cnb-detail"'));
+  assert.match(detail, /cnb-d-title cnb-name--purple">Night One</, "the name, in its colour, first");
+  assert.match(detail, /<p class="cnb-d-desc">A bright start\. Bring an item of your own\.<\/p>/, "tagline and note as one paragraph");
+  assert.doesNotMatch(detail, /cnb-d-tag"|cnb-d-note"/, "no rival intro and description paragraphs");
+  assert.ok(detail.indexOf("cnb-d-when") < detail.indexOf("cnb-d-where") && detail.indexOf("cnb-d-where") < detail.indexOf("cnb-d-desc"), "day and time, then the room, then the description");
+  const hub = render(src([ev("Night Two", "2026-11-05", { place: "hub" })]));
+  assert.match(hub, /<strong>Example Hub<\/strong><span class="where-detail">/, "the building and floor stand as their own line under the room, never run into it");
+});
+
+test("the pop-up stands over a dimmed page, taped like the sheet", () => {
+  const out = render(seven());
+  assert.match(out, /<div class="cnb-scrim" data-cnb-scrim hidden><\/div>/, "the dim layer stands ready, hidden until a night is chosen");
+  assert.match(out, /<span class="cnb-dialog-tape" aria-hidden="true"><\/span>/, "the pop-up wears the sheet's tape");
+  const client = fs.readFileSync(path.join(ROOT, "src/client/notebook.js"), "utf8");
+  assert.match(client, /scrim\.hidden = false/, "choosing a night dims the page");
+  assert.match(client, /scrim\.hidden = true/, "closing the pop-up lifts the dim");
+  assert.match(client, /scrim\?\.addEventListener\("click"/, "pressing the dim closes the pop-up");
 });
 
 test("a cancelled night is marked, keeps its details, and is never the nearest night", () => {
