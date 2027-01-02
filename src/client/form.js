@@ -759,6 +759,9 @@ function enhance(form, { started = false } = {}) {
     notice(form, t("form.closedNow.title"), message, t("form.closedNow.body"));
   };
 
+  /* Whether the state watch below ever armed: Send asks once itself when it
+     did not, so no send leaves on a state the page never checked. */
+  let watchStarted = false;
   /* The answer's fingerprint rides back to the idle rhythm (idle-poll.js): the
      state and the version are the whole of what this check can learn. */
   const checkState = async () => {
@@ -835,6 +838,8 @@ function enhance(form, { started = false } = {}) {
     // the server swapped in is mid-visit, not a fresh page view, so its watch
     // starts at once, as before.
     const startStateWatch = () => {
+      if (watchStarted) return;
+      watchStarted = true;
       createIdlePoll({
         baseMs: 60 * 1000,
         poll: checkState,
@@ -845,13 +850,23 @@ function enhance(form, { started = false } = {}) {
     };
     if (started) startStateWatch();
     else {
+      /* The watch arms on the first answer, as it did, and now also when the
+         visitor comes back to the tab: a form left open in a background tab is
+         the one whose state can have changed unseen, and the return is the
+         moment to learn it — not the page's load, which still asks nothing.
+         A watch that never armed is stood up once at Send instead (below),
+         before the answers leave; the server's own decision at Send stands
+         either way. */
       const arm = () => {
         form.removeEventListener("input", arm);
         form.removeEventListener("change", arm);
+        document.removeEventListener("visibilitychange", armOnReturn);
         if (form.isConnected) startStateWatch();
       };
+      const armOnReturn = () => { if (document.visibilityState === "visible") arm(); };
       form.addEventListener("input", arm);
       form.addEventListener("change", arm);
+      document.addEventListener("visibilitychange", armOnReturn);
     }
   }
 
@@ -893,6 +908,11 @@ function enhance(form, { started = false } = {}) {
     if (!check.ok) { showErrors(form, def, check.errors); return; }
     clearErrors(form);
     if (preview) { sayStatus(t("form.preview.sent")); return; }
+    /* A form whose state watch never armed — no answer typed, no return to the
+       tab — asks once now, before the answers leave: a form closed since the
+       page was drawn is learned here, and close() has already had its say when
+       this returns. The server still decides at Send, as it always has. */
+    if (!watchStarted) { await checkState(); if (closed) return; }
     /* The answers as they are being submitted, snapshotted before the send: the
        confirmation is built from these, not from the form as it stands when the
        answer comes back (Q-1404). */
