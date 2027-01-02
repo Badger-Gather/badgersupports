@@ -1596,14 +1596,20 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     assert.deepEqual(cleared.sort(), [`form:${FORM}`, "page:pg-form-resource-problem"]);
     assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/);
 
-    // A door to a form shows its state on the pages that carry the door: the home page and Get Involved.
+    // A door to a form shows its state on the pages that carry the door: the home page's doors
+    // carry the closed tag, and Get Involved's opening stops offering the paid path.
     await flip(switcher.cookie, "staff-application", { state: "closed" });
     cleared.length = 0;
-    const doors = async () => [await visitor("/"), await visitor("/join/get-involved/")].map((h) => (h.match(/chip--closed/g) || []).length);
+    const doors = async () => {
+      const [home, gi] = [await visitor("/"), await visitor("/join/get-involved/")];
+      const chips = (home.match(/chip--closed/g) || []).length;
+      const paidOffered = /track=paid/.test(gi) || gi.includes("volunteer and paid roles");
+      return [chips, paidOffered ? 0 : 1];
+    };
     const shut = await doors();
     assert.ok(shut.every((n) => n > 0), "the staff application's door says Applications Closed");
     assert.equal((await flip(switcher.cookie, "staff-application", { state: "open", confirm: "staff-application" })).status, 200);
-    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-form-staff-application", "page:pg-get-involved", "page:pg-home"]);
+    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-form-apply", "page:pg-get-involved", "page:pg-home"]);
     assert.deepEqual(await doors(), shut.map((n) => n - 1), "open: the doors drop the tag");
     await flip(switcher.cookie, "staff-application", { state: "closed" });
     assert.deepEqual(await doors(), shut);

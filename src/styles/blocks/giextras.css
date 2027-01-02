@@ -1,0 +1,44 @@
+/* Get Involved: the closing cards — Write Back to a Badger and Stay in Touch (giextras block). */
+.giextras-in { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.giextras-card { border-radius: 18px; padding: 26px; display: flex; flex-direction: column; align-items: flex-start; }
+.giextras-card.is-spill { background: var(--workshops-tint); }
+.giextras-card.is-list { background: var(--red-tint); }
+.giextras-card h2 { font-size: 30px; color: var(--gi-red); margin: 0; }
+.giextras-card.is-spill h2 { color: var(--workshops-deep); }
+.giextras-card p { margin: 10px 0 18px; line-height: 1.55; }
+.giextras-mini { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; }
+.giextras-spilllogo { width: 92px; height: auto; flex: none; }
+.giextras-env { width: 80px; height: auto; flex: none; }
+.giextras-actions { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
+.giextras-btn-spill { background: var(--workshops); border-color: var(--workshops); color: var(--cream); }
+.giextras-btn-spill:hover { background: var(--workshops-deep); border-color: var(--workshops-deep); color: var(--cream); }
+.giextras-share { display: inline-block; margin-top: 3px; padding-block: 11px; color: var(--workshops-deep); font-weight: 700; font-size: 14px; }
+.env-flap { fill: var(--gi-red); }
+.env-letter { fill: var(--paper); }
+.env-lines { stroke: var(--gi-letter); stroke-width: 5; stroke-linecap: round; fill: none; }
+.env-body { fill: var(--red-light); }
+.env-fold { fill: var(--red); }
+.env-spark { stroke: var(--red-deep); stroke-width: 4; fill: none; stroke-linecap: round; }
+
+@media (max-width: 860px) {
+  .gihero-in { grid-template-columns: 1fr; gap: 26px; }
+  .gihero h1 { font-size: min(16vw, 84px); }
+  .gihero-intro { font-size: 16px; }
+  .gihero-gallery { max-width: 470px; width: 94%; margin-inline: auto; }
+  .gihero-slide img { aspect-ratio: 1.63; border-width: 4px; }
+  .gihero-caption { font-size: 14px; padding: 9px; }
+  .gihero-arrow { width: 44px; height: 44px; }
+  .gihero-strip { margin-left: 0; }
+  .gilife-in { grid-template-columns: 1fr; gap: 18px; }
+  .gilife-photo img { aspect-ratio: 1.95; }
+  .gilife summary { font-size: 16px; }
+  .gilife h2 { margin-bottom: 12px; }
+  .giways-cards { grid-template-columns: 1fr; gap: 24px; }
+  .giways-card strong { margin-top: 9px; }
+  .giways-quick { gap: 12px; }
+  .giextras-in { grid-template-columns: 1fr; gap: 18px; }
+  .giextras-card { padding: 20px; }
+  .giextras-card h2 { font-size: 25px; }
+  .giextras-spilllogo { width: 72px; }
+  .giextras-env { width: 64px; }
+}

@@ -466,7 +466,7 @@
           "primary": true,
           "link": {
             "label": "Express Interest",
-            "href": "/join/get-involved/#volunteering"
+            "href": "/join/get-involved/"
           },
           "icon": "hand"
         },
@@ -476,7 +476,7 @@
           "form": "staff-application",
           "link": {
             "label": "About Working Here",
-            "href": "/join/get-involved/#hiring"
+            "href": "/join/get-involved/"
           },
           "icon": "badge"
         },

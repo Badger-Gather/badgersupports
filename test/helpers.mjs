@@ -21,7 +21,9 @@ export async function freshServer({ textEdits = {} } = {}) {
   useContent({
     schema: "bss.server/1", prototype: true, site: c.site, routes: c.routes, builtPaths: c.pages.map((p) => p.path),
     forms: c.forms, mood: c.mood, media: c.media, text: c.text, editable: c.editable, assets: { css: "/assets/css/test.css", js: { "site.js": "/s.js", "analytics.js": "/a.js", "form.js": "/f.js", "mood.js": "/m.js" } },
-    formPages: Object.fromEntries(c.pages.flatMap(p => (p.blocks || []).filter(b => b.type === "form").map(b => [b.form, { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: b.title || null, closedIntro: b.closedIntro || null }]))),
+    formPages: Object.fromEntries(c.pages.flatMap(p => (p.blocks || []).flatMap(b => b.type === "applyform"
+      ? [["volunteer-application", b.volunteerClosedIntro], ["staff-application", b.staffClosedIntro]].map(([key, closedIntro]) => [key, { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: null, closedIntro: closedIntro || null }])
+      : b.type === "form" ? [[b.form, { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: b.title || null, closedIntro: b.closedIntro || null }]] : []))),
   });
   return db;
 }

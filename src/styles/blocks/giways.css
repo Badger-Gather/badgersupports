@@ -1,0 +1,16 @@
+/* Get Involved: Try It Out — three way-in cards and the quiet quick links (giways block). */
+.giways { background: var(--cream-soft); }
+.giways h2 { margin: 0; }
+.giways-intro { margin: 14px 0 0; line-height: 1.55; }
+.giways-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin: 26px 0 0; }
+.giways-card { display: block; color: var(--ink); text-decoration: none; }
+.giways-photo { display: block; }
+.giways-photo picture { display: block; }
+.giways-photo img { display: block; width: 100%; aspect-ratio: 1.75; object-fit: cover; border-radius: 14px; }
+.giways-card strong { display: block; color: var(--red-deep); font-size: 21px; font-weight: 800; margin: 14px 0 4px; }
+.giways-card strong::after { content: " →"; }
+.giways-card:hover strong { text-decoration: underline; }
+.giways-card:hover .giways-photo img { outline: 3px solid var(--red); outline-offset: 3px; }
+.giways-body { line-height: 1.55; }
+.giways-quick { padding-top: 24px; display: flex; flex-wrap: wrap; gap: 16px 24px; }
+

@@ -1,0 +1,101 @@
+/* The application route (/forms/apply/): the choice of track, and the offer of the other
+   track under a closed one. The stage follows the approved application heroes — the red
+   tint ground under the paper texture, the display face in the deep red — in the site's
+   own tokens. A single track's form itself is drawn by forms.css, as it always was. */
+
+.apply-stage {
+  background: var(--tex-paper) 0 0 / var(--tex-size) var(--red-tint);
+  color: var(--red-deep);
+  padding: var(--s6) 0;
+}
+.apply-inside {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 var(--s4);
+}
+.apply-copy h1 {
+  font: 800 clamp(36px, 5vw, 54px)/0.98 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+  margin: 0;
+  text-wrap: balance;
+}
+.apply-copy p {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: var(--s3) 0 0;
+}
+.apply-art {
+  flex: none;
+  width: 27%;
+  max-width: 220px;
+}
+.apply-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink) 18%, transparent));
+}
+.apply-choices {
+  list-style: none;
+  margin: var(--s5) 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--s4);
+}
+.apply-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  height: 100%;
+  padding: var(--s4);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--r-card);
+  color: var(--ink);
+  text-decoration: none;
+}
+.apply-choice:hover {
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+.apply-choice-art {
+  flex: none;
+  width: 5.5rem;
+}
+.apply-choice-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.apply-choice-words {
+  display: grid;
+  gap: var(--s1);
+}
+.apply-choice-name {
+  font: 800 1.35rem/1.1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.apply-choice-line {
+  line-height: 1.45;
+}
+.apply-offer {
+  margin-top: var(--s4);
+}
+@media (max-width: 640px) {
+  .apply-inside {
+    display: block;
+  }
+  .apply-copy h1 {
+    font-size: min(9.6vw, 46px);
+  }
+  .apply-art {
+    width: 9rem;
+    margin-top: var(--s4);
+  }
+}

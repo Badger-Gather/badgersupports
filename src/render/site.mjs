@@ -17,6 +17,7 @@ import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
 import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, layRibbons, trimSlash, linkKey } from "../shared/structure.mjs";
 import { programForPage } from "../shared/programs.mjs";
+import { APPLY_FORMS } from "../shared/apply-track.mjs";
 
 /* The colour each page wears, so a link to it (a circle in the hero, a door) can wear it too ... */
 export const pagePrograms = (pages) => new Map(pages.filter((p) => p.program && p.path).map((p) => [p.path, p.program]));
@@ -104,7 +105,9 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
    preview shows the questions whatever the switch says, so it is not one of them. */
 export const formsOn = (page) => [...new Set((page.blocks || []).flatMap((b) => [
   b.type === "form" && !b.preview ? b.form : null,
+  ...(b.type === "applyform" ? APPLY_FORMS : []),
   ...(b.type === "involve" ? (b.items || []).map((it) => it.form) : []),
+  ...(b.type === "gihero" ? [b.volunteerForm, b.staffForm] : []),
 ]).filter(Boolean))];
 
 /* A composed site with the switched-off programs' own pages taken out of it (shared/programs.mjs names the pages). A hidden page is treated the way a retired page is: it
@@ -142,12 +145,12 @@ export function hidePrograms(composed, off) {
 
 /* One page as HTML. `forms`, when given, replaces those forms' definitions in the snapshot: the forms as
    they stand now, switch included (netlify/lib/pages.mjs). */
-export function renderSitePage(snap, composed, page, today, forms = null, { formTopic = null, now = null, googleForms = null } = {}) {
+export function renderSitePage(snap, composed, page, today, forms = null, { formTopic = null, applyTrack = null, now = null, googleForms = null } = {}) {
   const base = composed.data || snap.data;
   const data = forms ? { ...base, forms: { ...base.forms, ...forms } } : base;
   const ctx = makeContext({
     site: composed.site, media: snap.media, builtPaths: composed.builtPaths || snap.builtPaths, programs: new Map([...composed.programs, ...sectionPrograms(page)]),
-    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, now,
+    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, applyTrack, now,
     googleForms: googleForms || {}, buildInfo: snap.buildInfo || null, moves: composed.moves || null,
   });
   return String(renderPage(ctx, page));

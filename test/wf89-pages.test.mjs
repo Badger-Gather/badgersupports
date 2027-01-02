@@ -44,8 +44,8 @@ test("WF89-27/28: homepage hero circles open the programme pages; involve doors 
   const hero = home.blocks.find((b) => b.id === "b-home-hero");
   assert.deepEqual(hero.circles.map((x) => x.href), ["/join/peer-support-groups/", "/join/request-a-workshop/", "/join/craft-nights/"]);
   const doors = home.blocks.find((b) => b.id === "b-home-involved");
-  assert.equal(doors.items.find((i) => i.id === "inv-volunteer").link.href, "/join/get-involved/#volunteering");
-  assert.equal(doors.items.find((i) => i.id === "inv-staff").link.href, "/join/get-involved/#hiring");
+  assert.equal(doors.items.find((i) => i.id === "inv-volunteer").link.href, "/join/get-involved/", "the volunteering panel the door once opened to is gone in the redesign; the door opens the page itself");
+  assert.equal(doors.items.find((i) => i.id === "inv-staff").link.href, "/join/get-involved/", "the hiring panel the door once opened to is gone in the redesign; the door opens the page itself");
 });
 
 test("WF89-29: a closed application's door retargets to its own panel with the about label", () => {

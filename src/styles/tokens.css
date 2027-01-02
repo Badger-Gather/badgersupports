@@ -67,6 +67,14 @@
   --red-tint: #FADFDA;
   --red-wash: #FADFDA;
 
+  /* the Get Involved page's own shades (approved design, January 2027): the deeper red its
+     headings and its envelope flap wear, the sticky-note yellow of its gallery caption and
+     the dark red words on it, and the pale red of the lines on its envelope's letter. */
+  --gi-red: #990000;
+  --gi-note: #FFDF91;
+  --gi-note-ink: #810000;
+  --gi-letter: #E6B9B3;
+
   /* program colours, from the brand's rainbow: the dark shade is the colour (text, buttons, small
      details), the light shade is for big fills, the tint (light shade at about 25% over white) is the
      band under a page's heading. --*-deep is the dark shade at 80%, the hover. Measured: the dark on

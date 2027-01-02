@@ -579,6 +579,71 @@ Reads: `events`, `forms` · analytics: `page` · photos load lazy
 | `now` | the resolved state of each schedule category on the guide: feed (read the published projection), break with its restart date, or unavailable |  |
 | `sections` | the guide's sections, each with its anchor, its heading, its paragraphs and bullets in the copy's marks, and an optional insert (schedule or recruiting) drawn from current records | **required** |
 
+### Get Involved opening and gallery — `gihero`
+
+Reads: `forms` · analytics: `page` · photos load eager · browser module `getinvolved.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `intro` | one line of text | **required** |
+| `slides` | doors, each with an id, a title, an icon, optional text, an optional form whose open/closed switch they show, and one link (one door may be marked primary); a door may carry more: a panel under the doors with an anchor, an optional photo, a title, a lead line, lists (each with a label, numbered or ticked, and its items), a closing line and one link | **required** |
+| `volunteerForm` | one line of text | **required** |
+| `staffForm` | one line of text | **required** |
+| `bothOpen` | one line of text | **required** |
+| `volunteerOnly` | one line of text | **required** |
+| `paidOnly` | one line of text | **required** |
+| `closedLine` | one line of text | **required** |
+| `applyLabel` | one line of text | **required** |
+| `applyHref` | one line of text | **required** |
+| `closedLabel` | one line of text | **required** |
+| `closedHref` | one line of text | **required** |
+| `learnLabel` | one line of text | **required** |
+| `learnHref` | one line of text | **required** |
+
+### Why join, with photo accordion — `gilife`
+
+Reads: nothing but its own fields · analytics: `page` · photos load lazy · browser module `getinvolved.js`
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `items` | doors, each with an id, a title, an icon, optional text, an optional form whose open/closed switch they show, and one link (one door may be marked primary); a door may carry more: a panel under the doors with an anchor, an optional photo, a title, a lead line, lists (each with a label, numbered or ticked, and its items), a closing line and one link | **required** |
+
+### Try it out cards — `giways`
+
+Reads: nothing but its own fields · analytics: `page` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `title` | one line of text | **required** |
+| `intro` | one line of text |  |
+| `cards` | doors, each with an id, a title, an icon, optional text, an optional form whose open/closed switch they show, and one link (one door may be marked primary); a door may carry more: a panel under the doors with an anchor, an optional photo, a title, a lead line, lists (each with a label, numbered or ticked, and its items), a closing line and one link | **required** |
+| `links` | several links, in order |  |
+
+### Get Involved closing cards — `giextras`
+
+Reads: nothing but its own fields · analytics: `page` · photos load lazy
+
+| Field | Type | |
+|---|---|---|
+| `spillTitle` | one line of text | **required** |
+| `spillBody` | one line of text | **required** |
+| `spillLink` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
+| `shareLink` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
+| `listTitle` | one line of text | **required** |
+| `listBody` | one line of text | **required** |
+| `listLink` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
+
+### Application route — `applyform`
+
+Reads: `forms` · analytics: `page` · photos load eager · browser module `form.js`
+
+| Field | Type | |
+|---|---|---|
+| `volunteerClosedIntro` | one line of text |  |
+| `staffClosedIntro` | one line of text |  |
+
 ## Icons
 
 Wherever a field takes an icon, it is one of these, each with its own small move when its link is pointed at or
@@ -701,7 +766,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1450 keys. Keys are permanent. Required text cannot be published empty; a
+1458 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
@@ -771,7 +836,7 @@ the site adds the markup.
 | `legal.version` | Version {{n}}. | Under a legal document published in Connect, when its publish date is unknown. | `{{n}}` |
 | `legal.versionDated` | Version {{n}}, published {{date}}. | Under a legal document published in Connect (the privacy policy). | `{{n}}` `{{date}}` |
 
-### Homepage sections (49)
+### Homepage sections (51)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -812,6 +877,8 @@ the site adds the markup.
 | `wall.more` | Show Other Notes | Button on the Wall of Support, when the block gives none. |  |
 | `wall.back` | Show Previous Notes | Wall of Support, beside Show Other Notes, once other notes have been shown. |  |
 | `involve.closed` | Applications Closed | Tag on a way to get involved whose application form is switched off. |  |
+| `gi.prev` | Previous activity | Button that moves the Get Involved opening gallery back. |  |
+| `gi.next` | Next activity | Button that moves the Get Involved opening gallery forward. |  |
 | `workshops.inWorkshop` | In the Full Workshop | Above the list of what each workshop covers, beside its preview. |  |
 | `workshops.sceneCount` | Situation {{n}} of {{of}} | Above each situation in a workshop preview that runs through a few, such as Navigating Housing. | `{{n}}` `{{of}}` |
 | `workshops.sceneNext` | Next Situation | Button under a situation once it is answered; shows the next one. |  |
@@ -930,7 +997,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (151)
+### Forms (157)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -949,6 +1016,12 @@ the site adds the markup.
 | `form.errors.one` | One answer needs a look. Your other answers are saved. | In that box, for one answer. |  |
 | `form.errors.many` | {{n}} answers need a look. Your other answers are saved. | In that box, for more than one. | `{{n}}` |
 | `form.closed.title` | This form is closed | Heading shown instead of a form that is switched off. The sentence under it is each form's own. |  |
+| `apply.title` | Join Badger Supports | Heading on the application page when it offers a choice of tracks, or when both applications are closed. |  |
+| `apply.intro` | Choose the role you'd like to apply for. | Under that heading, on the application page's choice of tracks. |  |
+| `apply.volunteer` | Volunteer | The volunteer track's name on the application page's choice of tracks. |  |
+| `apply.paid` | Paid positions | The paid track's name on the application page's choice of tracks. |  |
+| `apply.offerVolunteer` | Apply to volunteer instead | Link under a closed paid application on the application page, offered while volunteer applications are open. |  |
+| `apply.offerPaid` | Apply for a paid position instead | Link under a closed volunteer application on the application page, offered while paid applications are open. |  |
 | `form.elsewhere.go` | Fill Out Our Form | Button on a form's page while the form is still on Google Forms (at launch, until Connect shows submissions). It opens the Google Form. |  |
 | `form.closedNow.title` | This form has closed | When a form is switched off while someone has it open. |  |
 | `form.closedNow.body` | Your answers were not sent. They are still on this page if you want to copy them. | Under that heading, with JavaScript. | optional |

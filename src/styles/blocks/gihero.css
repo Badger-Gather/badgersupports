@@ -1,0 +1,37 @@
+/* Get Involved (approved design package): the page-scoped header action and the red hero
+   (gihero block). The shared section heading (.gi-h2 / .gi-sub) lives here because the hero
+   heads the page; the other sections live with their blocks: gilife.css, giways.css, giextras.css. */
+/* The header's Get Involved action is a solid red pill on this page (the design's nav
+   button); the rest of the site keeps the quiet white one until that is decided site-wide. */
+[data-page="pg-get-involved"] .site-header .header-action .btn { background: var(--red); border-color: var(--red); color: var(--cream); }
+[data-page="pg-get-involved"] .site-header .header-action .btn:hover { background: var(--red-deep); border-color: var(--red-deep); color: var(--cream); }
+[data-page="pg-get-involved"] .site-header .nav-action-item a { background: var(--red); color: var(--cream); border-radius: var(--r-chip); padding: var(--s1) var(--s3); display: inline-block; }
+
+.gilife h2, .giways h2 { color: var(--gi-red); font-size: clamp(29px, 3.3vw, 44px); letter-spacing: -.045em; line-height: 1; }
+
+/* — the opening — */
+.gihero { background: var(--red); color: var(--cream); overflow: hidden; }
+.gihero-in { display: grid; grid-template-columns: 1fr 1fr; gap: 4%; align-items: center; }
+.gihero h1 { color: var(--cream); font-size: clamp(68px, 8vw, 104px); line-height: .88; letter-spacing: -.06em; margin: 0; }
+.gihero-intro { font-weight: 500; font-size: 18px; max-width: 44ch; margin: 14px 0 0; line-height: 1.55; }
+.gihero-avail { font-size: 15px; font-weight: 700; margin: 14px 0 0; line-height: 1.55; }
+.gihero-cta { margin: 23px 0 0; }
+.gihero-apply { background: var(--paper); border-color: var(--paper); color: var(--gi-red); font-weight: 800; }
+.gihero-apply:hover { background: var(--red-tint); border-color: var(--red-tint); color: var(--gi-red); }
+.gihero-learnp { margin: 16px 0 0; }
+.gihero-learn { color: var(--cream); font-weight: 700; font-size: 15px; text-decoration: none; display: inline-block; padding-block: 10px; }
+.gihero-learn:hover { text-decoration: underline; }
+.gihero :focus-visible { outline-color: var(--focus-on-red); }
+
+.gihero-gallery { position: relative; min-width: 0; }
+.gihero-slide[hidden] { display: none; }
+.gihero-slide picture { display: block; }
+.gihero-slide img { display: block; width: 100%; aspect-ratio: 1.39; object-fit: cover; border-radius: 48% 48% 48% 8% / 52% 52% 48% 12%; border: 6px solid var(--paper); transform: rotate(-3deg); box-sizing: border-box; }
+.gihero-rays { position: absolute; top: 0; right: 0; width: 16%; }
+.gihero-rays path { fill: none; stroke: var(--gi-note); stroke-width: 7; stroke-linecap: round; }
+.gihero-strip { display: flex; align-items: center; gap: 9px; position: relative; margin: -22px 0 0 4%; }
+.gihero-caption { background: var(--gi-note); color: var(--gi-note-ink); padding: 10px 18px; font-size: 18px; font-weight: 800; line-height: 1.2; transform: rotate(-3deg); margin-right: auto; }
+.gihero-arrow { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--paper); color: var(--gi-red); font-size: 24px; line-height: 1; cursor: pointer; flex: none; }
+.gihero-arrow:hover { background: var(--gi-note); }
+.gihero-arrow[hidden] { display: none; }
+

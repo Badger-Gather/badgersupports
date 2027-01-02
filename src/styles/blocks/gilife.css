@@ -1,0 +1,15 @@
+/* Get Involved: Why Join — photo left, exclusive accordion right (gilife block). */
+.gilife { scroll-margin-top: calc(var(--header-h) + var(--s3)); }
+.gilife-in { display: grid; grid-template-columns: 1fr 1.12fr; gap: 6%; align-items: center; }
+.gilife-photo[hidden] { display: none; }
+.gilife-photo picture { display: block; }
+.gilife-photo img { display: block; width: 100%; aspect-ratio: 1.36; object-fit: cover; border-radius: var(--r-card); }
+.gilife h2 { margin: 0 0 20px; }
+.gilife details { border-top: var(--hairline); }
+.gilife summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; list-style: none; font-size: 19px; font-weight: 800; padding: 15px 0; cursor: pointer; }
+.gilife summary::-webkit-details-marker { display: none; }
+.gilife summary::after { content: "+"; color: var(--red); font-size: 24px; line-height: 1; }
+.gilife details[open] summary { color: var(--gi-red); }
+.gilife details[open] summary::after { content: "−"; }
+.gilife details p { margin: 0 0 18px; max-width: 80ch; line-height: 1.55; }
+
