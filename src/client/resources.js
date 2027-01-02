@@ -461,7 +461,18 @@ for (const box of document.querySelectorAll("[data-resources]")) {
   };
   const load = async () => {
     if (again) again.hidden = true;
-    count.textContent = t("resources.loading");
+    /* PUB-L3: when the index and every group the present state reaches are
+       already held, the swap below is instant — the loading line and the
+       skeleton would only flash for an operation that is already satisfied,
+       so neither is shown. The determination uses the same neededGroups()
+       the load itself fetches by, evaluated at this moment, and the swap
+       still runs: an early return would leave the previous state's cards
+       standing. (This is safe only with PUB-04's search fix in place:
+       neededGroups() now settles a search over every group, so "every
+       needed group is held" is never an under-fetched state presented as
+       complete.) */
+    const cached = !!index && neededGroups().every((g) => held(g));
+    if (!cached) count.textContent = t("resources.loading");
     /* Doherty budget (Q-1271): feedback inside 400ms of the ask. The count
        line speaks at once; if the list is still on its way at 300ms,
        skeleton cards stand below the first set until it lands — the
@@ -469,9 +480,10 @@ for (const box of document.querySelectorAll("[data-resources]")) {
        12 Dec 2026 against production: /api/resources took about 5.5s
        end to end (875 KB), so this wait is real, not theoretical. The
        skeleton is decoration over a spoken status, so it is hidden from
-       assistive tech, which already hears the count line. */
+       assistive tech, which already hears the count line. On the cached
+       path above neither is armed: there is no wait to speak over. */
     let skel = null;
-    const skelTimer = setTimeout(() => {
+    const skelTimer = cached ? null : setTimeout(() => {
       skel = document.createElement("div");
       skel.className = "res-skeleton";
       skel.setAttribute("aria-hidden", "true");
