@@ -32,6 +32,59 @@ html:not(.js) .bss-form.has-uploads { display: none; }
   .form-head { padding: var(--s4) var(--s3); }
 }
 
+/* The illustrated stage (src/render/formhero.mjs): a textured band in the form's theme colour
+   heading the sheet, or, standing alone, running the page's full width above it. Its colours are
+   the tokens' own pairs — the red tint and deep, the craft tint and deep, the peer tint and
+   deep — veiled over the coldpress paper as the approved design draws them. */
+.form-stage { --stage-bg: var(--red-tint); --stage-ink: var(--red-deep); background: linear-gradient(color-mix(in srgb, var(--stage-bg) 55%, transparent), color-mix(in srgb, var(--stage-bg) 55%, transparent)), url("/assets/brand/paper-coldpress.jpg") 0 0 / var(--tex-size) var(--stage-bg); background-blend-mode: normal, multiply; color: var(--stage-ink); padding: var(--s5) var(--gutter); overflow: hidden; }
+.form-stage--purple { --stage-bg: var(--craft-tint); --stage-ink: var(--craft-deep); }
+.form-stage--green { --stage-bg: var(--peer-tint); --stage-ink: var(--peer-deep); }
+html.a11y-dark .form-stage--red { --stage-ink: var(--accent-on-tint); }
+html.a11y-dark .form-stage--purple { --stage-ink: var(--craft); }
+html.a11y-dark .form-stage--green { --stage-ink: var(--peer); }
+html.a11y-dark .form-stage .stage-status b { color: var(--ink-fixed); }
+.form-page[data-hero-level="1"] { padding-top: 0; }
+.form-page[data-hero-level="1"] > .form-stage { margin-inline: calc(-1 * var(--gutter)); }
+.form-page[data-hero-level="1"] .wrap { margin-top: var(--s5); }
+.stage-inside { max-width: 60rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s6); }
+.stage-copy { flex: 1; min-width: 0; max-width: 40rem; }
+.form-stage h1 { font: 800 clamp(2.25rem, 5vw, 4rem)/.98 var(--font-display); text-transform: uppercase; letter-spacing: -.045em; text-wrap: balance; color: inherit; margin: 0; }
+.form-stage.long h1 { font-size: min(4.3vw, 3.375rem); }
+.form-stage p { line-height: 1.5; margin: var(--s3) 0 0; max-width: 53ch; }
+.form-stage .stage-lead { font-size: 1.125rem; }
+.form-stage .art { width: 27%; flex: none; overflow: visible; }
+.form-stage .art g { filter: drop-shadow(0 5px 4px var(--ribbon-shadow)); }
+.stage-status { font-weight: 700; }
+.form-stage .stage-status { margin-top: var(--s4); }
+.stage-status b { background: var(--stage-ink); color: var(--cream); border-radius: 5px; padding: 5px 10px; display: inline-block; margin-right: 6px; }
+/* Embedded (level 2): the band is the sheet's head, at the sheet's own padding, its title a
+   step down from the standalone stage's so the page keeps its one h1 above it. */
+.form-stage.is-embedded { padding: var(--s4) var(--s5); }
+.form-stage.is-embedded .stage-inside { max-width: none; gap: var(--s4); }
+.form-stage.is-embedded h2.form-title { font: 800 clamp(1.75rem, 4vw, 2.5rem)/.98 var(--font-display); text-transform: uppercase; letter-spacing: -.045em; text-wrap: balance; color: inherit; margin: 0; }
+.form-stage.is-embedded .stage-lead { font-size: var(--fs-body); }
+.form-stage.is-embedded .art { width: 24%; }
+@media (max-width: 480px) { .form-stage.is-embedded { padding: var(--s4) var(--s3); } }
+/* A multi-part intro under the stage keeps the plain head's prose rules, without its tint. */
+.form-stage-intro { padding: var(--s5) var(--s5) 0; }
+.form-stage-intro p { line-height: var(--lh-body); margin-bottom: var(--s3); }
+.form-stage-intro p:last-child { margin-bottom: 0; }
+.form-stage-intro h2, .form-stage-intro h3, .form-stage-intro .prose-h { font: 700 var(--fs-h3)/1.3 var(--font-body); color: var(--ink); margin-bottom: var(--s2); }
+.form-stage-intro ul, .form-stage-intro ol { line-height: var(--lh-body); margin-bottom: var(--s3); padding-left: var(--list-indent); }
+.form-stage-intro ul:last-child, .form-stage-intro ol:last-child { margin-bottom: 0; }
+@media (max-width: 480px) { .form-stage-intro { padding: var(--s4) var(--s3) 0; } }
+@media (max-width: 760px) {
+  .form-stage { padding-block: var(--s4); }
+  .stage-inside { display: grid; grid-template-columns: 1fr 28%; gap: 0 6px; }
+  .stage-copy { display: contents; }
+  .form-stage h1, .form-stage.long h1, .form-stage.is-embedded h2.form-title { font-size: min(7.25vw, 2.625rem); grid-column: 1; grid-row: 1; align-self: center; }
+  .form-stage .art, .form-stage.is-embedded .art { grid-column: 2; grid-row: 1; width: 100%; align-self: center; }
+  .form-stage p { grid-column: 1 / -1; margin-top: var(--s2); }
+  .form-stage .stage-lead { font-size: var(--fs-body); }
+  .form-stage .stage-status { font-size: var(--fs-small); margin-top: var(--s2); }
+  .stage-status b { display: block; width: fit-content; padding: 1px 8px; margin: 0 0 var(--s1); }
+}
+
 /* The line naming the topic a request arrived with, above the questions. */
 .form-topic { padding: var(--s4) var(--s5) 0; font-weight: 700; }
 @media (max-width: 480px) { .form-topic { padding-inline: var(--s3); } }
