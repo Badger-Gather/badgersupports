@@ -149,6 +149,13 @@ Reads: `forms` · analytics: `page` · photos load eager · browser module `form
 | `heading` | one of `h1`, `h2` |  |
 | `closedIntro` | one line of text |  |
 
+### Resource feedback form — `resourceform`
+
+Reads: `forms` · analytics: `page` · photos load eager · browser module `form.js`
+
+| Field | Type | |
+|---|---|---|
+
 ### Text — `text`
 
 Reads: nothing but its own fields · analytics: `page` · photos load lazy
@@ -766,7 +773,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1458 keys. Keys are permanent. Required text cannot be published empty; a
+1476 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
@@ -997,7 +1004,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (157)
+### Forms (175)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1158,6 +1165,24 @@ the site adds the markup.
 | `rights.mail.done.deletion` | You asked us to delete the records associated with your email address. That has been done: everything this website held under that address has been deleted. | The outcome notice email, for a deletion. |  |
 | `rights.mail.done.correction` | You asked us to correct the records associated with your email address. That has been done. | The outcome notice email, for a correction. |  |
 | `rights.mail.signoff` | Badger Supports | The last line of every records-request email. |  |
+| `resourceFeedback.chooser.stage` | Help Improve Our Resources | The heading of the stage at the top of the resource feedback page, before a request type is chosen. |  |
+| `resourceFeedback.chooser.intro` | Suggest a listing, correct information or share a referral card idea. | Under that heading, before a request type is chosen. |  |
+| `resourceFeedback.chooser.question` | What would you like to do? | The question above the four request-type choices on the resource feedback page. |  |
+| `resourceFeedback.suggest.label` | Suggest a resource | One of the four request-type choices on the resource feedback page. |  |
+| `resourceFeedback.suggest.stage` | Suggest a Resource | The heading of the stage at the top of the resource feedback page when suggesting a resource. |  |
+| `resourceFeedback.suggest.intro` | Tell us about a resource students could use. | Under that heading, when suggesting a resource. |  |
+| `resourceFeedback.update.label` | Suggest an update | One of the four request-type choices on the resource feedback page. |  |
+| `resourceFeedback.update.stage` | Suggest an Update | The heading of the stage at the top of the resource feedback page when suggesting an update. |  |
+| `resourceFeedback.update.intro` | What should we change about this listing? | Under that heading, when suggesting an update. |  |
+| `resourceFeedback.problem.label` | Report a problem | One of the four request-type choices on the resource feedback page. |  |
+| `resourceFeedback.problem.stage` | Report a Problem | The heading of the stage at the top of the resource feedback page when reporting a problem. |  |
+| `resourceFeedback.problem.intro` | Let us know what went wrong with a listing or link. | Under that heading, when reporting a problem. |  |
+| `resourceFeedback.card.label` | Design a referral card | One of the four request-type choices on the resource feedback page. |  |
+| `resourceFeedback.card.stage` | Design a Referral Card | The heading of the stage at the top of the resource feedback page when designing a referral card. |  |
+| `resourceFeedback.card.intro` | What should our next pocket guide cover? Share one idea at a time. | Under that heading, when designing a referral card. |  |
+| `resourceFeedback.changeType` | Change request type | The link above a resource feedback form that goes back to the four request-type choices. |  |
+| `resourceFeedback.resourceNotice` | That listing is not on our current resource list. Please choose a current listing. | Above the resource feedback form when the address named a listing that is not on the current resource list. |  |
+| `resourceFeedback.discard` | You have not sent the answers on this form yet. Change the request type anyway? | Asked before following the Change request type link away from a resource feedback form with unsent answers. |  |
 
 ### Team and profiles (24)
 
