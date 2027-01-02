@@ -20,6 +20,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
 
+- The Craft Nights page opens on a notebook: the coming nights stand as rows on one taped sheet of notebook paper — the next three, with their dates, times and rooms — and a Show more button at the foot of the sheet opens it to every coming night and folds it back without losing the reader's place. The nearest night's date is circled, and its directions and calendar buttons stand under its row; choosing any night opens its full details. The sheet is drawn from the same Connect list as the card it replaces and refreshes the same way, holding a reader's opened sheet open across a refresh.
+
 ### Changed
 
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
@@ -70,9 +72,13 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The footer no longer lists a general hello@ address, the staff sign-in prompt's retry button keeps its cream label in every state, and page content now runs to a wider measure on large screens.
 
+- The Craft Nights opening's three photographs and three shortcut links gave way to the notebook and one framed photograph: a student holding up purple slime at Slime Night on 19 March 2026, from the programme's own photographs in the Badger Supports shared Drive.
+
 ### Removed
 
 - The eight experimental openings for the peer support groups page, and the preview page that showed them side by side, were withdrawn from this candidate before publication after the designs were declined. The page keeps its standing opening; a replacement design was approved separately and is not part of this candidate.
+
+- The separate list of further coming Craft Nights below the Craft Nights opening is gone; its nights are the notebook's, listed once, and the list's anchor now lands on the sheet.
 
 ### Fixed
 
