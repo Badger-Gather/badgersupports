@@ -280,6 +280,13 @@ if (report) {
   const { publicationGateProblems } = await import("./publication-gate.mjs");
   gate("publication gate: the assembled artifact may publish", await publicationGateProblems(dist, { root: ROOT }),
     "dist examined as the exact tree that would be uploaded; netlify.toml publish directory verified");
+  /* 6d. Shipped-payload byte budgets (INF-08): the same tree held to the
+     per-page-type and per-asset ceilings in ops/payload-budgets.json, so a
+     page, the stylesheet or a data file cannot grow without a gate seeing
+     it. A ceiling moves only in its own commit, with the reason updated. */
+  const { payloadBudgetProblems } = await import("./payload-budgets.mjs");
+  gate("shipped payload budgets", payloadBudgetProblems(dist),
+    "dist held to ops/payload-budgets.json: per-page-type HTML, total CSS and JS, the search index and the Resources catalogue");
 }
 
 /* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are
