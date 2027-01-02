@@ -1805,6 +1805,12 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
   .cnb-date--circled::before { inset: -7px -9px -5px; }
   .cnb-date--circled::after { inset: -4px -7px -7px; }
 }
+@media (max-width: 360px) {
+  /* the narrowest phones: the sheet gives up a little more of its own padding, and the
+     pills a little more of theirs, so the two still share their row */
+  .cnb-sheet { padding-inline: 10px; }
+  .cnb-btn { padding-inline: .4rem; }
+}
 
 /* what to expect, flipped: the words first and the photos on the right, so two in a row alternate;
    the second of two on a row of paper takes the deeper paper */
