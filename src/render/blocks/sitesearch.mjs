@@ -41,6 +41,20 @@ function crisisLine(ctx) {
   return parts;
 }
 
+/* The no-JavaScript signpost that follows the search.nojs line in the count
+   line's server-rendered content: the sentence from the text table, with its
+   word "Resources" drawn as the link to the Resources page, the way the
+   crisis line above links its numbers. It stands only until the script runs:
+   search.js replaces the count line's whole text as soon as it loads, so a
+   browser with JavaScript never sees it. */
+function nojsSignpost(ctx) {
+  const words = ctx.t("search.nojsMore");
+  const word = ctx.t("search.nojsResources");
+  const i = word ? words.indexOf(word) : -1;
+  if (i < 0) return words;
+  return [words.slice(0, i), link(ctx, "/resources/", word), words.slice(i + word.length)];
+}
+
 export default {
   type: "sitesearch",
   label: "Site search",
@@ -60,7 +74,7 @@ export default {
     <p class="srch-hint" id="${b.id}-qh">${ctx.t("search.hint")}</p>
     <div class="srch-field">${icon("search", "srch-field-ic")}<input id="${b.id}-q" type="search" autocomplete="off" spellcheck="false" aria-describedby="${b.id}-qh" data-srch-q><button type="button" class="srch-qclear" aria-label="${ctx.t("search.clear")}" title="${ctx.t("search.clear")}" data-srch-clear hidden>${icon("close")}</button></div>
   </div>
-  <div class="srch-status" aria-live="polite"><p class="srch-count" data-srch-count>${ctx.t("search.nojs")}</p><p class="srch-again" data-srch-again hidden><button type="button" class="btn btn--quiet" data-srch-retry>${ctx.t("search.retry")}</button></p><p class="srch-relaxed" data-srch-relaxed hidden>${ctx.t("search.relaxed")}</p></div>
+  <div class="srch-status" aria-live="polite"><p class="srch-count" data-srch-count>${ctx.t("search.nojs")} ${nojsSignpost(ctx)}</p><p class="srch-again" data-srch-again hidden><button type="button" class="btn btn--quiet" data-srch-retry>${ctx.t("search.retry")}</button></p><p class="srch-relaxed" data-srch-relaxed hidden>${ctx.t("search.relaxed")}</p></div>
   ${crisis.length ? html`<div class="srch-crisis" data-srch-crisis hidden>
     <h3>${ctx.t("support.label")}</h3>
     <ul>${crisis.map((r) => { const href = r.source?.url || r.action?.url || r.url; return html`<li>

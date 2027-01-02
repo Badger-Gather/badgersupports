@@ -5626,6 +5626,16 @@
       "text": "Search runs in your browser and needs JavaScript.",
       "where": "On the search page: the count line before the script runs, and for a browser without JavaScript."
     },
+    "search.nojsMore": {
+      "group": "search",
+      "text": "You can visit Resources or use the links at the bottom of this page.",
+      "where": "On the search page: the second sentence of the count line for a browser without JavaScript; the word Resources in it is drawn as the link to the Resources page."
+    },
+    "search.nojsResources": {
+      "group": "search",
+      "text": "Resources",
+      "where": "On the search page: the linked word in the no-JavaScript signpost sentence, naming the Resources page it links to."
+    },
     "search.failed": {
       "group": "search",
       "text": "The list of pages could not be loaded.",
