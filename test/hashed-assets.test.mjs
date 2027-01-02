@@ -111,6 +111,28 @@ test("every referenced asset the build writes is on disk, so no page points at a
    Hashing the pre-rewrite text would leave an importer's name unchanged while
    its shipped bytes changed, and a cached copy would reach for a file the new
    deploy no longer holds. */
+/* Every relative specifier in every shipped JS file must resolve to a file in
+   the shipped set. The name-hash guard below cannot see a specifier the build
+   failed to rewrite (a bare side-effect import shipped as ./email.js while the
+   file on disk is email.<hash>.js), so resolve each specifier directly. */
+test("every relative import specifier in every shipped JS file resolves to a shipped file", () => {
+  const dir = path.join(OUT, "assets/js");
+  const shipped = new Set(fs.readdirSync(dir));
+  let specifiers = 0;
+  for (const f of shipped) {
+    if (!/\.(?:js|mjs)$/.test(f)) continue;
+    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    for (const m of text.matchAll(/["']\.\/([a-z0-9-]+\.[0-9a-f]{10}\.(?:js|mjs)|[a-z0-9-]+\.(?:js|mjs))["']/g)) {
+      specifiers++;
+      assert.ok(shipped.has(m[1]), `${f}: specifier ./${m[1]} does not resolve to a shipped file`);
+    }
+    for (const m of text.matchAll(/["']\.\/([a-z0-9-]+\.(?:js|mjs))["']/g)) {
+      assert.ok(/[0-9a-f]{10}/.test(m[1]), `${f}: specifier ./${m[1]} was not rewritten to a hashed name`);
+    }
+  }
+  assert.ok(specifiers > 0, "the scan found relative specifiers, so the resolution assertions are not vacuous");
+});
+
 test("every shipped CSS and JS file is named by the hash of its own shipped bytes", async () => {
   const { createHash } = await import("node:crypto");
   for (const dir of ["assets/css", "assets/js"]) {

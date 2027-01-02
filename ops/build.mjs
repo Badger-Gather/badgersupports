@@ -779,7 +779,7 @@ export async function build({ production = false, launch = production, today = n
      each to that file's hashed name. A name outside the set is left alone — the
      build's own check below stops on a block naming a client that does not exist,
      and deliveredProblems stops on a shipped file that cannot be read. */
-  const rewriteImports = (text, hashes) => text.replace(/(from\s*["']|import\s*\(\s*["'])\.\/([a-z0-9-]+\.(?:js|mjs))(["'])/g,
+  const rewriteImports = (text, hashes) => text.replace(/(from\s*["']|import\s*\(\s*["']|import\s*["'])\.\/([a-z0-9-]+\.(?:js|mjs))(["'])/g,
     (m, pre, name, post) => (hashes.has(name) ? `${pre}./${nameWith(name, hashes.get(name))}${post}` : m));
   /* A file's name must hash its SHIPPED bytes — the text after its imports are
      rewritten — or a change to a shared module (text.js, fetch-timeout.js) would
