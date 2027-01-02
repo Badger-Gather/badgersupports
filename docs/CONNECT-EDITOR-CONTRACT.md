@@ -702,7 +702,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1450 keys. Keys are permanent. Required text cannot be published empty; a
+1452 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
@@ -826,7 +826,7 @@ the site adds the markup.
 | `mood.back` | Back to the Homepage | Link on that page. |  |
 | `schedule.happening` | Happening Now | Shown on an event once it has finished. |  |
 
-### Event cards (31)
+### Event cards (33)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
