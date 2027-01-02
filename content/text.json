@@ -879,6 +879,36 @@
       "text": "This form is closed",
       "where": "Heading shown instead of a form that is switched off. The sentence under it is each form's own."
     },
+    "apply.title": {
+      "group": "forms",
+      "text": "Join Badger Supports",
+      "where": "Heading on the application page when it offers a choice of tracks, or when both applications are closed."
+    },
+    "apply.intro": {
+      "group": "forms",
+      "text": "Choose the role you'd like to apply for.",
+      "where": "Under that heading, on the application page's choice of tracks."
+    },
+    "apply.volunteer": {
+      "group": "forms",
+      "text": "Volunteer",
+      "where": "The volunteer track's name on the application page's choice of tracks."
+    },
+    "apply.paid": {
+      "group": "forms",
+      "text": "Paid positions",
+      "where": "The paid track's name on the application page's choice of tracks."
+    },
+    "apply.offerVolunteer": {
+      "group": "forms",
+      "text": "Apply to volunteer instead",
+      "where": "Link under a closed paid application on the application page, offered while volunteer applications are open."
+    },
+    "apply.offerPaid": {
+      "group": "forms",
+      "text": "Apply for a paid position instead",
+      "where": "Link under a closed volunteer application on the application page, offered while paid applications are open."
+    },
     "form.elsewhere.go": {
       "group": "forms",
       "text": "Fill Out Our Form",

@@ -368,9 +368,10 @@ const letterAnswers = (over = {}) => ({
   ...over,
 });
 
-test("the letter form is the one recommend.badgersupports.org opens, shipped open: a name, an email, the applicant, one PDF", () => {
+test("the letter form is the one recommend.badgersupports.org opens, its definition preserved and retired: a name, an email, the applicant, one PDF", () => {
   const def = load(LETTER);
-  assert.equal(def.state, "open");
+  assert.equal(def.state, "closed");
+  assert.equal(def.retired, true, "the retirement stands in the definition itself");
   assert.deepEqual(definitionProblems(def), []);
   assert.deepEqual(definitionProblems({ ...def, state: "closed" }), [], "closed");
   assert.ok(def.source.aliases.includes("https://recommend.badgersupports.org/"));
@@ -381,28 +382,17 @@ test("the letter form is the one recommend.badgersupports.org opens, shipped ope
   assert.doesNotMatch(JSON.stringify(publicDefinition(def)), /"(review|proposed|source|workflow|help|confidential)":/);
 });
 
-test("a letter goes up as a PDF and Send claims it; Connect is told to collect it from the question 'letter'", async () => {
+test("a letter can no longer go up: the retired form refuses the upload and the send, even with its switch rows laid open", async () => {
   await freshServer();
   await openForm(LETTER);
   const up = await upload("letter", PDF, { key: LETTER, name: "letter.pdf" });
-  assert.equal(up.status, 200);
-  const fileId = (await up.json()).fileId;
-  assert.equal((await upload("resume", PDF, { key: LETTER })).status, 404, "the letter form asks for no resume");
-
-  const missing = await handle(post(`/api/forms/${LETTER}/submit`, letterAnswers({ _key: "k-let-0001" })), ip());
-  assert.equal(missing.status, 422);
-  assert.deepEqual((await missing.json()).errors, { letter: "required" });
-
-  const res = await handle(post(`/api/forms/${LETTER}/submit`, letterAnswers({ _key: "k-let-0002", letter: fileId })), ip());
+  assert.equal(up.status, 409, "the upload is refused with the retirement");
+  const res = await handle(post(`/api/forms/${LETTER}/submit`, letterAnswers({ _key: "k-let-0002", letter: "A".repeat(32) })), ip());
   const body = await res.json();
-  assert.equal(res.status, 200, JSON.stringify(body));
-  assert.match(body.ref, /^RL-/);
-  const sub = await one("SELECT * FROM submissions WHERE ref = $1", [body.ref]);
-  assert.equal((await one("SELECT submission_id FROM uploads WHERE file_id = $1", [fileId])).submission_id, sub.id);
-  const payload = ingestPayload(sub, serverContent().forms[LETTER]);
-  assert.deepEqual(payload.files.map((f) => [f.question, f.name]), [["letter", "letter.pdf"]]);
-  assert.equal(payload.answers.applicant, "River Example");
-  assert.deepEqual((await many("SELECT kind FROM outbox ORDER BY id")).map((r) => r.kind), ["connect.ingest", "sheets.backup"]);
+  assert.equal(res.status, 409, JSON.stringify(body));
+  assert.equal(body.error, "form.closed");
+  assert.equal(body.stateReason, "retired");
+  assert.equal((await many("SELECT count(*)::int AS n FROM submissions"))[0].n, 0, "nothing was kept");
 });
 
 test("the four request forms ask Google's own questions, shipped open: the same answers required, Connect's directorates as owners", () => {

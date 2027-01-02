@@ -635,6 +635,15 @@ Reads: nothing but its own fields · analytics: `page` · photos load lazy
 | `listBody` | one line of text | **required** |
 | `listLink` | a label and an address (a page on this site, Connect, or another site), and an optional icon | **required** |
 
+### Application route — `applyform`
+
+Reads: `forms` · analytics: `page` · photos load eager · browser module `form.js`
+
+| Field | Type | |
+|---|---|---|
+| `volunteerClosedIntro` | one line of text |  |
+| `staffClosedIntro` | one line of text |  |
+
 ## Icons
 
 Wherever a field takes an icon, it is one of these, each with its own small move when its link is pointed at or
@@ -757,7 +766,7 @@ the site adds the markup.
 
 ## Every other word (`content/text.json`)
 
-1452 keys. Keys are permanent. Required text cannot be published empty; a
+1458 keys. Keys are permanent. Required text cannot be published empty; a
 `{{placeholder}}` its default has may be kept or dropped as the editor chooses; optional text disappears from the page when published empty.
 
 ### Every page (62)
@@ -988,7 +997,7 @@ the site adds the markup.
 | `time.am` | AM | After a morning time. |  |
 | `time.pm` | PM | After an afternoon or evening time. |  |
 
-### Forms (151)
+### Forms (157)
 
 | Key | Default | Where it shows | |
 |---|---|---|---|
@@ -1007,6 +1016,12 @@ the site adds the markup.
 | `form.errors.one` | One answer needs a look. Your other answers are saved. | In that box, for one answer. |  |
 | `form.errors.many` | {{n}} answers need a look. Your other answers are saved. | In that box, for more than one. | `{{n}}` |
 | `form.closed.title` | This form is closed | Heading shown instead of a form that is switched off. The sentence under it is each form's own. |  |
+| `apply.title` | Join Badger Supports | Heading on the application page when it offers a choice of tracks, or when both applications are closed. |  |
+| `apply.intro` | Choose the role you'd like to apply for. | Under that heading, on the application page's choice of tracks. |  |
+| `apply.volunteer` | Volunteer | The volunteer track's name on the application page's choice of tracks. |  |
+| `apply.paid` | Paid positions | The paid track's name on the application page's choice of tracks. |  |
+| `apply.offerVolunteer` | Apply to volunteer instead | Link under a closed paid application on the application page, offered while volunteer applications are open. |  |
+| `apply.offerPaid` | Apply for a paid position instead | Link under a closed volunteer application on the application page, offered while paid applications are open. |  |
 | `form.elsewhere.go` | Fill Out Our Form | Button on a form's page while the form is still on Google Forms (at launch, until Connect shows submissions). It opens the Google Form. |  |
 | `form.closedNow.title` | This form has closed | When a form is switched off while someone has it open. |  |
 | `form.closedNow.body` | Your answers were not sent. They are still on this page if you want to copy them. | Under that heading, with JavaScript. | optional |

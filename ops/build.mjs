@@ -584,6 +584,13 @@ export function redirectsFile(routes, pages, built) {
    * function's) take a line's address with or without its final slash. */
   if (built.has("/join/get-involved/")) lines.push("/join  /join/get-involved/  301");
   if (built.has("/about/what-we-do/")) lines.push("/about  /about/what-we-do/  301");
+  /* The two application pages became the one application route (its track names the same
+   * form, its own key and switch intact); their old addresses move to it in one step. The
+   * per-key preview pages are generated separately and are not touched by these lines. */
+  if (built.has("/forms/apply/")) {
+    lines.push("/forms/volunteer-application  /forms/apply/?track=volunteer  301");
+    lines.push("/forms/staff-application  /forms/apply/?track=paid  301");
+  }
   // Last, so a person's own old address (an alias above) wins over the catch-all for their group.
   if (built.has(TEAM_PATH)) lines.push(...teamRedirects());
   return { text: lines.join("\n") + "\n", waiting };
@@ -893,6 +900,14 @@ export async function build({ production = false, launch = production, today = n
   for (const own of [false, true]) for (const p of content.pages) {
     if (p.generated === "form-preview") continue;
     for (const b of p.blocks || []) {
+      if (b.type === "applyform") {
+        /* The application route is both application forms' page: each track's replies are
+           drawn in its section, with that track's own closed introduction. */
+        for (const [key, closedIntro] of [["volunteer-application", b.volunteerClosedIntro], ["staff-application", b.staffClosedIntro]]) {
+          formPages[key] = { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: null, closedIntro: closedIntro || null };
+        }
+        continue;
+      }
       if (b.type !== "form" || (p.path === `/forms/${b.form}/`) !== own) continue;
       formPages[b.form] = { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: b.title || null, closedIntro: b.closedIntro || null };
     }

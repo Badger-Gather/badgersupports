@@ -1609,7 +1609,7 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     const shut = await doors();
     assert.ok(shut.every((n) => n > 0), "the staff application's door says Applications Closed");
     assert.equal((await flip(switcher.cookie, "staff-application", { state: "open", confirm: "staff-application" })).status, 200);
-    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-form-staff-application", "page:pg-get-involved", "page:pg-home"]);
+    assert.deepEqual(cleared.sort(), ["form:staff-application", "page:pg-form-apply", "page:pg-get-involved", "page:pg-home"]);
     assert.deepEqual(await doors(), shut.map((n) => n - 1), "open: the doors drop the tag");
     await flip(switcher.cookie, "staff-application", { state: "closed" });
     assert.deepEqual(await doors(), shut);

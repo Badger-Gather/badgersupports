@@ -51,8 +51,7 @@ export const INLINE_JS = "var d=document.documentElement;d.classList.add('js');i
    form to the Email List page. The map names the owning leaf's path, so a form page marks
    its section (a class, never aria-current — the leaf is not the current page). */
 const SECTION_OWNER = {
-  "/forms/volunteer-application/": "/join/get-involved/",
-  "/forms/staff-application/": "/join/get-involved/",
+  "/forms/apply/": "/join/get-involved/",
   "/forms/email-list/": "/join/email-list/",
 };
 

@@ -410,12 +410,9 @@ test("Badger SPILL shows in the hero, in its own band and in every footer, as it
   for (const sel of [".logo-bottle", ".logo-milk"]) assert.match(css, new RegExp(`^\\${sel} \\{ transform-origin: [0-9.]+% [0-9.]+%;\\n  clip-path: polygon\\(`, "m"), sel);
 });
 
-test("each application, the letter form and the four request forms is open on its own page: every section, its new controls, and none of the notes kept for reviewers", () => {
+test("each of the four request forms is open on its own page: every section, its new controls, and none of the notes kept for reviewers", () => {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const expect = {
-    "staff-application": { sections: 13, files: ["resume", "cover_letter"], rank: 4, phone: true },
-    "volunteer-application": { sections: 9, files: ["resume"], rank: 0, phone: true },
-    "recommendation-letter": { sections: 2, files: ["letter"], rank: 0, phone: true },
     "resource-request": { sections: 2, files: [], rank: 0 },
     "program-request": { sections: 2, files: [], rank: 0 },
     "referral-card-survey": { sections: 1, files: [], rank: 0 },
@@ -448,4 +445,19 @@ test("404 recovery gives direct useful routes without changing status/indexing p
   const recovery = block(page, "b-404");
   for (const target of ["/", "/join/peer-support-groups/", "/resources/", "mailto:hello@badgersupports.org"]) assert.ok(recovery.includes(`href="${target}"`), target);
   assert.match(page, /noindex/);
+});
+
+test("the application route builds as a choice of tracks, and the retired letter page builds as a notice", () => {
+  /* At this build's date both applications stand open, so the route offers the choice
+     before any answers; each track's own form is drawn per request (test/forms-apply-route.test.mjs). */
+  const apply = read("forms/apply/index.html");
+  assert.match(apply, /apply-choices/);
+  assert.ok(apply.includes('href="/forms/apply/?track=volunteer"') && apply.includes('href="/forms/apply/?track=paid"'));
+  assert.doesNotMatch(apply, /<form[\s>]/);
+  assert.equal(fs.existsSync(path.join(OUT, "forms/volunteer-application/index.html")), false);
+  assert.equal(fs.existsSync(path.join(OUT, "forms/staff-application/index.html")), false);
+  const letter = read("forms/recommendation-letter/index.html");
+  assert.match(letter, /standalone recommendation form has been retired/);
+  assert.match(letter, /Recommendations already submitted remain on file/);
+  assert.doesNotMatch(letter, /<form[\s>]/);
 });

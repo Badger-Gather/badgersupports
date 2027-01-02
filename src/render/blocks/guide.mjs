@@ -23,6 +23,7 @@
 
 import { html } from "../html.mjs";
 import { link } from "../context.mjs";
+import { applyHref, trackForForm } from "../../shared/apply-track.mjs";
 import { dateParts, timeRange } from "../events.mjs";
 import { guideSchedule } from "../guide-schedule.mjs";
 
@@ -98,7 +99,10 @@ function statusHtml(ctx, form, keys) {
   const closes = form.intakeWindow?.closesAt;
   const deadline = closes ? (() => { const p = dateParts(closes.slice(0, 10), ctx.t); return `${p.monLong} ${p.dom}, ${p.year} at ${timeRange(closes.slice(11), null, ctx.t)}`; })() : null;
   const open = ctx.t(keys.open);
-  return html`<p>${deadline ? ctx.t("guide.apps.openThrough", { open, deadline }) : ctx.t("guide.apps.openPlain", { open })}</p><p>${link(ctx, `/forms/${form.key}/`, ctx.t(keys.apply))}</p>`;
+  /* Both applications live at the one application route now; the guide names the
+     application's own track there, as every other link to it does. */
+  const track = trackForForm(form.key);
+  return html`<p>${deadline ? ctx.t("guide.apps.openThrough", { open, deadline }) : ctx.t("guide.apps.openPlain", { open })}</p><p>${link(ctx, track ? applyHref(track) : `/forms/${form.key}/`, ctx.t(keys.apply))}</p>`;
 }
 
 function recruitingHtml(ctx) {
