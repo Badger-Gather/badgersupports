@@ -158,6 +158,20 @@ test("selecting a night opens its complete details: the details stand under ever
   assert.match(client, /expanded\.get\(blockId\(root\)\)/, "the open state survives a refresh swap");
 });
 
+test("the details pop-up's foot stays clear of the floating Safety Exit", () => {
+  const blocks = fs.readFileSync(path.join(ROOT, "src/styles/blocks.css"), "utf8");
+  const layout = fs.readFileSync(path.join(ROOT, "src/styles/layout.css"), "utf8");
+  const dialog = blocks.match(/\.cnb-dialog \{[^}]*max-height: calc\(100dvh - ([\d.]+)rem\)/);
+  assert.ok(dialog, "the pop-up caps its height against the viewport");
+  const exit = layout.match(/\.safety-exit \{[^}]*bottom: ([\d.]+)rem;[^}]*min-height: (\d+)px/);
+  assert.ok(exit, "the Safety Exit's offset and height are on record");
+  /* the pop-up is centred, so half its reserve stands below it; that half must
+     clear the exit's whole band — its offset plus its height — with room to spare */
+  const below = (parseFloat(dialog[1]) * 16) / 2;
+  const band = parseFloat(exit[1]) * 16 + parseInt(exit[2], 10);
+  assert.ok(below >= band + 12, `the pop-up's foot clears the Safety Exit by ${Math.round(below - band)}px, never crowds it`);
+});
+
 test("no photo chosen, no frame stands; the approved photo fills the frame when chosen", () => {
   const bare = { ...heroBlock(), photos: [] };
   const outBare = String(renderBlock(bare, ctx(seven(), { block: bare })));

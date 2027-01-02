@@ -1836,9 +1836,13 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 /* the night's details as a pop-up: the sheet's own paper, taped like the sheet, standing
    over a dimmed page. The site's pop-up pattern — fixed, centred, never modal — and the
    dim is a plain layer under it (z-index 29 to the pop-up's 30), so both stay under the
-   Safety Exit's layer (40) and the exit stays lit and pressable while the pop-up is up */
+   Safety Exit's layer (40) and the exit stays lit and pressable while the pop-up is up.
+   The pop-up is centred, so the height it gives up stands half above and half below it:
+   the 10rem reserve keeps its foot — and the night's actions at the foot of its scroll —
+   out of the floating controls' band at the screen's foot (the Safety Exit's 1rem offset
+   and 3rem height, the same again as clear space), at every viewport and scroll position */
 .cnb-scrim { position: fixed; inset: 0; z-index: 29; background: var(--cnb-scrim); }
-.cnb-dialog { position: fixed; inset: 0; margin: auto; z-index: 30; width: min(30rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; padding: var(--s6) var(--s5) var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--cnb-paper); color: var(--cnb-ink); box-shadow: var(--menu-shadow); }
+.cnb-dialog { position: fixed; inset: 0; margin: auto; z-index: 30; width: min(30rem, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: calc(100dvh - 10rem); overflow-y: auto; padding: var(--s6) var(--s5) var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--cnb-paper); color: var(--cnb-ink); box-shadow: var(--menu-shadow); }
 .cnb-dialog .cnb-detail { padding: 0; }
 .cnb-dialog .cnb-d-title { font-size: 27px; padding-right: 52px; }
 .cnb-dialog-tape { position: absolute; top: 10px; left: 50%; width: 118px; height: 26px; transform: translateX(-50%) rotate(-3deg); border-radius: 2px; background: repeating-linear-gradient(50deg, var(--cnb-tape-a) 0 8px, var(--cnb-tape-b) 8px 14px); box-shadow: 0 1px 3px var(--cnb-tape-shadow); }
