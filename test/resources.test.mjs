@@ -138,11 +138,11 @@ test("each resource's card foot reports a problem with it or suggests an update,
     if (c.includes("res-more")) assert.ok(at("res-go") < at("res-more") && at("res-more") < at('<p class="res-report">'), `${r.id}: button, details, report row, in that order`);
     const q = encodeURIComponent(r.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const name = r.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(links[0][1], new RegExp(`^<a href="/forms/resource-problem/\\?resource=${q}" aria-label="Report a Problem: ${name}" title="Report a Problem: ${name}">[\\s\\S]*?</a><a href="/forms/resource-update/\\?resource=${q}" aria-label="Suggest an Update: ${name}" title="Suggest an Update: ${name}">[\\s\\S]*?</a>$`), r.id);
+    assert.match(links[0][1], new RegExp(`^<a href="/forms/resource-feedback/\\?path=problem&amp;resource=${q}" aria-label="Report a Problem: ${name}" title="Report a Problem: ${name}">[\\s\\S]*?</a><a href="/forms/resource-feedback/\\?path=update&amp;resource=${q}" aria-label="Suggest an Update: ${name}" title="Suggest an Update: ${name}">[\\s\\S]*?</a>$`), r.id);
   }
-  assert.equal([...page.matchAll(/href="\/forms\/resource-suggestion\/"/g)].length, 2, "two Suggest a Resource links: one under the list, one in the no-matches block (WF89-45)");
-  assert.match(page, /<p class="res-suggest"><a href="\/forms\/resource-suggestion\/" class="btn">Suggest a Resource<\/a>/);
-  assert.match(page, /<p class="res-none-actions">[\s\S]*?href="\/forms\/resource-suggestion\/"/, "the no-matches block carries its own Suggest a Resource (WF89-45)");
+  assert.equal([...page.matchAll(/href="\/forms\/resource-feedback\/\?path=suggest"/g)].length, 2, "two Suggest a Resource links: one under the list, one in the no-matches block (WF89-45)");
+  assert.match(page, /<p class="res-suggest"><a href="\/forms\/resource-feedback\/\?path=suggest" class="btn">Suggest a Resource<\/a>/);
+  assert.match(page, /<p class="res-none-actions">[\s\S]*?href="\/forms\/resource-feedback\/\?path=suggest"/, "the no-matches block carries its own Suggest a Resource (WF89-45)");
   for (const key of ["resource-problem", "resource-update", "resource-suggestion"]) {
     const form = read(`forms/${key}/index.html`);
     assert.match(form, /<meta name="robots" content="noindex">/, key);

@@ -135,8 +135,11 @@ function button(r, ctx) {
    reads the same words, and the pair stands as two small actions, not two more lines of
    the card's text. */
 function reportLink(ctx, form, r, label, ic) {
-  const to = ctx.link(`/forms/${form}/`);
-  const href = to.pending ? to.href : `${to.href}?resource=${encodeURIComponent(r.id)}`;
+  /* A listing's two report links go to the consolidated resource feedback route, on the
+     pathway that matches the form they used to open, with the listing named. */
+  const path = { "resource-problem": "problem", "resource-update": "update" }[form];
+  const to = ctx.link("/forms/resource-feedback/");
+  const href = to.pending ? to.href : `${to.href}?path=${path}&resource=${encodeURIComponent(r.id)}`;
   const name = `${label}: ${r.name}`;
   return html`<a${attrs({ href, "aria-label": name, title: name, "data-pending": to.pending ? "" : null })}>${icon(ic, "res-report-ic")}</a>`;
 }
@@ -337,12 +340,12 @@ export default {
     <p>${ctx.t("resources.none.body")}</p>
     ${topics.length ? html`<p class="res-none-topics-label">${ctx.t("resources.none.topics")}</p>
     <div class="res-none-topics">${topics.map((tp) => html`<button type="button" class="res-topic-btn" data-res-none-topic="${tp.id}">${tp.label}</button>`)}</div>` : ""}
-    <p class="res-none-actions">${link(ctx, "/search/", ctx.t("resources.none.sitesearch"), { class: "btn btn--quiet", attrs: { "data-res-none-search": "" } })}${link(ctx, "/forms/resource-suggestion/", ctx.t("resources.report.suggest"), { class: "btn btn--quiet" })}<button type="button" class="btn btn--quiet" data-res-reset>${ctx.t("resources.none.reset")}</button></p>
+    <p class="res-none-actions">${link(ctx, "/search/", ctx.t("resources.none.sitesearch"), { class: "btn btn--quiet", attrs: { "data-res-none-search": "" } })}${link(ctx, "/forms/resource-feedback/?path=suggest", ctx.t("resources.report.suggest"), { class: "btn btn--quiet" })}<button type="button" class="btn btn--quiet" data-res-reset>${ctx.t("resources.none.reset")}</button></p>
     <p class="res-crisis-line">${crisisLine(ctx)}</p>
   </div>
   <div class="res-closing">
     <p class="res-scope">${ctx.t("resources.scope")}${updated ? html` <span class="res-updated">${ctx.t("resources.updated", dateParts(updated, ctx.t))}</span>` : ""}</p>
-    <p class="res-suggest">${link(ctx, "/forms/resource-suggestion/", ctx.t("resources.report.suggest"), { class: "btn" })}</p>
+    <p class="res-suggest">${link(ctx, "/forms/resource-feedback/?path=suggest", ctx.t("resources.report.suggest"), { class: "btn" })}</p>
     ${(b.feedback || []).map((p) => html`<p>${p}</p>`)}
     ${b.feedbackLink ? html`<p class="res-feedback-link">${link(ctx, b.feedbackLink.href, b.feedbackLink.label, { class: "btn btn--quiet" })}</p>` : ""}
   </div>

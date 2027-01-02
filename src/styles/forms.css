@@ -323,3 +323,52 @@ html.a11y-dark .done-panel .ref { color: var(--ink-fixed); }
   background-position: right 1rem center;
   background-size: 1rem auto;
 }
+
+/* The illustrated stage at the top of a form page (the form-hero component): a textured
+   tinted band, its heading and intro in the copy, its art beside them. Theme classes set
+   the band's ground, veil and ink; green is the resources theme (the peer tones). The
+   resource feedback page (src/render/blocks/resourceform.mjs) is its first carrier. */
+.stage { --bg: var(--red-tint); --veil: color-mix(in srgb, var(--red-tint) 55%, transparent); --ink: var(--red-deep); padding-block: 44px; padding-inline: var(--s5); background-color: var(--bg); background-image: linear-gradient(var(--veil), var(--veil)), var(--tex-paper); background-size: auto, var(--tex-size); color: var(--ink); }
+.stage.red { --bg: var(--red-tint); --veil: color-mix(in srgb, var(--red-tint) 55%, transparent); --ink: var(--red-deep); }
+.stage.purple { --bg: var(--craft-tint); --veil: color-mix(in srgb, var(--craft-tint) 55%, transparent); --ink: var(--craft-deep); }
+.stage.green { --bg: var(--peer-tint); --veil: color-mix(in srgb, var(--peer-tint) 55%, transparent); --ink: var(--peer-deep); }
+.stage .inside { display: flex; align-items: center; max-width: 960px; margin-inline: auto; gap: 40px; }
+.stage .copy { flex: 1 1 auto; min-width: 0; }
+.stage h1 { color: inherit; font: 800 clamp(36px, 5vw, 64px)/.98 var(--font-display); text-transform: uppercase; letter-spacing: -.045em; margin: 0; text-wrap: balance; }
+.stage .copy p { margin: 16px 0 0; line-height: 1.5; max-width: 57ch; }
+.stage .copy p:first-of-type { font-size: 18px; }
+.stage .status { font-weight: 700; font-size: 16px; margin-top: 18px; }
+.stage .status b { display: inline-block; padding: 1px 8px; margin-right: 5px; border-radius: 5px; background: var(--ink); color: var(--cream); }
+.stage .art { flex: none; width: 27%; max-width: 260px; height: auto; }
+.stage.long h1 { font-size: min(4.3vw, 54px); }
+@media (max-width: 760px) {
+  .stage { padding: 28px var(--s3); }
+  .stage .inside { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+  .stage h1, .stage.long h1 { font-size: min(9.6vw, 46px); }
+  .stage .copy p:first-of-type { font-size: 15px; }
+  .stage .art { width: 44%; align-self: flex-end; }
+}
+
+/* The resource feedback page's own pieces: the chooser's pills, the way back to the
+   chooser, and the notice that a named listing is not current. */
+.rf-choose { padding: var(--s5); }
+.rf-choose h2 { margin-bottom: var(--s3); }
+.rf-opts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.rf-pill { display: inline-block; padding: .55rem 1.1rem; border: 1.5px solid var(--peer-deep); border-radius: 999px; color: var(--peer-deep); font-weight: 700; text-decoration: none; background: var(--paper); }
+.rf-pill:hover, .rf-pill:focus-visible { background: var(--peer-tint); }
+.rf-change { padding: var(--s4) var(--s5) 0; margin: 0; }
+.rf-change a { color: var(--peer-deep); font-weight: 700; }
+.rf-notice { margin: var(--s3) var(--s5) 0; padding: var(--s3) var(--s4); border: 1.5px solid var(--peer-deep); border-radius: var(--r-card); background: var(--peer-tint); font-weight: 600; }
+@media (max-width: 480px) {
+  .rf-choose { padding: var(--s4) var(--s3); }
+  .rf-change { padding-inline: var(--s3); }
+  .rf-notice { margin-inline: var(--s3); }
+}
+
+/* A form section carried as a fold (a section's `fold` summary in src/render/form.mjs):
+   a native <details>, so it opens with no JavaScript; its questions keep the ordinary
+   field dress inside it. */
+.section.is-fold { padding: 0 var(--s5); }
+.section-fold > summary { padding-block: var(--s3); font-weight: 700; color: var(--peer-deep); cursor: pointer; }
+.section-fold .field:first-of-type { margin-top: var(--s2); }
+@media (max-width: 480px) { .section.is-fold { padding-inline: var(--s3); } }

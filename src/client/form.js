@@ -812,6 +812,20 @@ function enhance(form, { started = false } = {}) {
     }
   }
   else if (draft) draft.save();
+  /* The resource feedback page's way back to its chooser (a link outside the form,
+     marked data-resource-path-link) asks before it leaves a form whose answers differ
+     from the ones it opened with — the draft's restored answers and the address's
+     pre-chosen listing are the opening state, so only what was typed since counts.
+     Without JavaScript the link is a plain link and nothing asks. Each pathway keeps
+     its own draft (drafts are per form key), so an answer typed here is still here
+     when the visitor comes back to this pathway. */
+  const opening = new Map([...form.querySelectorAll("input, select, textarea")].map((el) => [el, el.type === "checkbox" || el.type === "radio" ? el.checked : el.value]));
+  for (const a of document.querySelectorAll("a[data-resource-path-link]")) {
+    a.addEventListener("click", (e) => {
+      const changed = [...opening].some(([el, was]) => (el.type === "checkbox" || el.type === "radio" ? el.checked : el.value) !== was);
+      if (changed && !window.confirm(t("resourceFeedback.discard"))) e.preventDefault();
+    });
+  }
   counters(form);
   rankSync(form);
   form.addEventListener("change", (e) => { if (e.target.closest(".rank")) rankSync(form); });
