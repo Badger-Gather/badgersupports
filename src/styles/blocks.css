@@ -1842,7 +1842,7 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
 @media (max-width: 600px) {
   .eventhero--notebook h1 { font-size: clamp(31px, 10vw, 46px); }
   .eventhero--notebook .lead { font-size: 16px; }
-  .cnb-sheet { padding: 14px 16px; }
+  .cnb-sheet { padding: 14px 13px; }
   .cnb-row { grid-template-columns: 54px minmax(0, 1fr) 14px; gap: 13px; padding: 20px 0; }
   .cnb-dom { font-size: 29px; }
   .cnb-mon { font-size: 14px; }
@@ -1852,12 +1852,16 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
   .cnb-meta { font-size: 14px; margin-top: 9px; line-height: 1.5; }
   .cnb-meta-sep { display: none; }
   .cnb-meta-where { display: block; margin-top: 3px; }
+  .cnb-meta-detail { display: block; }
   .cnb-chev { width: 7px; height: 7px; }
   .cnb-tape { height: 26px; top: -10px; width: 32%; left: 34%; }
-  .cnb-actions { justify-content: flex-start; gap: 8px; padding: 0 0 18px; }
-  .cnb-btn { padding-inline: .7rem; }
+  /* the night's two pills share one row at phone widths: their padding is cut to the
+     bone before the row may stack — the words themselves stand at the site's 14px floor
+     and their text is registered, so padding is the only room there is */
+  .cnb-actions { justify-content: flex-start; gap: 6px; padding: 0 0 18px; }
+  .cnb-btn { padding-inline: .5rem; }
   .cnb-detail { padding: 0 0 20px; }
-  .cnb-dialog { width: min(30rem, calc(100vw - 2 * var(--s2))); padding: var(--s5) var(--s3) var(--s4); }
+  .cnb-dialog { width: min(30rem, calc(100vw - 2 * var(--s1))); padding: var(--s5) var(--s2) var(--s4); }
   .cnb-dialog .cnb-d-title { font-size: 24px; }
   .cnb-date--circled::before { inset: -7px -9px -5px; }
   .cnb-date--circled::after { inset: -4px -7px -7px; }

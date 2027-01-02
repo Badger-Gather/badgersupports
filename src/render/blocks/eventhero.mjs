@@ -139,14 +139,15 @@ function cnbItem(ctx, b, r, i, nearest) {
   const when = timeRange(r.start, r.end, ctx.t);
   const days = dayRange(r, ctx.t);
   const shade = CNB_SHADES[i % CNB_SHADES.length];
-  const where = [r.place?.name || null, r.place?.detail || null].filter(Boolean).join(" · ");
+  const room = r.place?.name || null;
+  const placeDetail = r.place?.detail || null;
   return html`<li${attrs({ class: [eventClass("cnb-item", r, ctx.now), r.cancelled ? "is-cancelled" : null].filter(Boolean).join(" "), "data-starts": r.startsAt, "data-ends": r.endsAt, "data-date": r.date, "data-until": days ? r.until : null })}>
     <details class="cnb-details" data-cnb-details>
       <summary class="cnb-row" data-cnb-open="${r.event}">
         <span${attrs({ class: ["cnb-date", nearest ? "cnb-date--circled" : null].filter(Boolean).join(" "), "aria-hidden": "true" })}><span class="cnb-mon">${p.mon}</span><span class="cnb-dom">${p.dom}</span></span>
         <span class="cnb-main">
           <span class="cnb-title cnb-name--${shade}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}, ${when}</span></span>
-          <span class="cnb-meta"><span class="cnb-meta-when">${days ? days.short : when}</span>${where ? html`<span class="cnb-meta-sep" aria-hidden="true"> · </span><span class="cnb-meta-where">${where}</span>` : ""}${runsOn(r, ctx.today) ? html` <span class="today-tag">${ctx.t("schedule.today")}</span>` : ""} ${eventTags(ctx, r)}</span>
+          <span class="cnb-meta"><span class="cnb-meta-when">${days ? days.short : when}</span>${room ? html`<span class="cnb-meta-sep" aria-hidden="true"> · </span><span class="cnb-meta-where"><span class="cnb-meta-room">${room}</span>${placeDetail ? html`<span class="cnb-meta-sep" aria-hidden="true"> · </span><span class="cnb-meta-detail">${placeDetail}</span>` : ""}</span>` : ""}${runsOn(r, ctx.today) ? html` <span class="today-tag">${ctx.t("schedule.today")}</span>` : ""} ${eventTags(ctx, r)}</span>
         </span>
         <span class="cnb-chev" aria-hidden="true"></span>
       </summary>
