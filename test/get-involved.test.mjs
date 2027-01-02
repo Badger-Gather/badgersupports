@@ -31,20 +31,20 @@ test("the page is the redesign's six sections, in order, and every block is well
 test("both applications open: the line says so and the button opens the shared application", () => {
   const out = hero({ "volunteer-application": OPEN, "staff-application": OPEN });
   assert.match(out, /We’re accepting applications for volunteer and paid roles\./);
-  assert.match(out, /href="[^"]*\/forms\/apply\/?" class="btn btn--big gihero-apply"[^>]*>Apply to Badger Supports →<\/a>/, "until the shared application page is built alongside, the button stands as a pending link to it");
+  assert.match(out, /href="[^"]*\/forms\/apply\/?" class="btn btn--big gihero-apply"[^>]*>Apply to Badger Supports →<\/a>/, "the button opens the shared application route the forms lane builds");
 });
 
 test("volunteer only: the line narrows and the button names the volunteer track", () => {
   const out = hero({ "volunteer-application": OPEN, "staff-application": SHUT });
   assert.match(out, /We’re accepting volunteer applications\./);
-  assert.match(out, /\/forms\/apply\?track=volunteer/);
+  assert.match(out, /\/forms\/apply\/\?track=volunteer/);
   assert.doesNotMatch(out, /track=paid/);
 });
 
 test("paid only: the line narrows and the button names the paid track", () => {
   const out = hero({ "volunteer-application": SHUT, "staff-application": OPEN });
   assert.match(out, /We’re accepting applications for paid roles\./);
-  assert.match(out, /\/forms\/apply\?track=paid/);
+  assert.match(out, /\/forms\/apply\/\?track=paid/);
   assert.doesNotMatch(out, /track=volunteer/);
 });
 
@@ -58,7 +58,7 @@ test("both closed: the line says so and the button joins the email list instead"
 test("a form switched to a Google Form counts as open, as the doors read it", () => {
   const out = hero({ "volunteer-application": { state: "closed", elsewhere: "https://forms.example/vol" }, "staff-application": SHUT });
   assert.match(out, /We’re accepting volunteer applications\./);
-  assert.match(out, /\/forms\/apply\?track=volunteer/);
+  assert.match(out, /\/forms\/apply\/\?track=volunteer/);
 });
 
 test("the page stands in the form-state plumbing: a switch flip redraws it", () => {
