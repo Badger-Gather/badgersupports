@@ -9,6 +9,7 @@ import { proseText } from "../../shared/forms.mjs";
 import { workshopTopic, workshopElsewhere, workshopGoogleFallback } from "../../shared/workshop-topic.mjs";
 import { chicagoInstant } from "../../shared/chicago-time.mjs";
 import { programTopic, programElsewhere } from "../../shared/program-topic.mjs";
+import { formHero, introIsSinglePart, renderFormHero } from "../formhero.mjs";
 
 /* Characters of intro past which the sheet stops staying beside the questions (forms.css is-long):
    a sticky sheet taller than the window would hide its own end. */
@@ -31,10 +32,30 @@ export function formSection(def, inner, { id = `b-form-${def.key}`, title = null
     const label = k === "deadline" && def.key === "staff-application" ? "form.window.priority"
       : k === "closesAt" && def.state === "closed" && new Date(instant).getTime() <= Date.now() ? "form.window.closedAt"
       : `form.window.${k}`;
-    return html`<p><strong>${ctx.t(label)}</strong> ${when} (${ctx.t("form.window.zone")})</p>`;
+    return { label: ctx.t(label), when, zone: ctx.t("form.window.zone") };
   }) : [];
+  const hero = formHero(def);
+  if (hero) {
+    /* The illustrated stage heads the form, open or closed. Its status line is the window
+       line above with the label as the design's chip; a multi-part intro (the applications'
+       reading and timeline) still renders in full, in a plain block under the band, while a
+       one-paragraph intro is the lead's own source and is not repeated. Standing alone the
+       band runs full width above the sheet; embedded it is the sheet's head. */
+    const status = dates.map((d) => ({ chip: d.label.replace(/:$/, ""), line: `${d.when} (${d.zone})` }));
+    const stage = renderFormHero(def, hero, { id, title, level, status });
+    const rest = introIsSinglePart(def) ? "" : html`<div class="form-stage-intro">${prose(def.intro, { level: level === 2 ? 3 : 2, ctx })}</div>`;
+    return level === 2
+      ? html`<section class="form-page" id="${anchor || id}" aria-labelledby="${id}-h" data-block="${id}" data-hero="${hero.theme}" data-hero-level="2"><div class="wrap">
+  ${stage}${rest}
+  ${inner}
+</div></section>`
+      : html`<section class="form-page" id="${anchor || id}" aria-labelledby="${id}-h" data-block="${id}" data-hero="${hero.theme}" data-hero-level="1">${stage}<div class="wrap">
+  ${rest}
+  ${inner}
+</div></section>`;
+  }
   return html`<section class="form-page" id="${anchor || id}" aria-labelledby="${id}-h" data-block="${id}"><div class="wrap">
-  <header class="${proseText(def.intro).join(" ").length > LONG_INTRO ? "form-head is-long" : "form-head"}">${level === 2 ? html`<h2 class="form-title" id="${id}-h">${title || def.title}</h2>` : html`<h1 id="${id}-h">${title || def.title}</h1>`}${prose(def.intro, { level: level === 2 ? 3 : 2, ctx })}${dates}</header>
+  <header class="${proseText(def.intro).join(" ").length > LONG_INTRO ? "form-head is-long" : "form-head"}">${level === 2 ? html`<h2 class="form-title" id="${id}-h">${title || def.title}</h2>` : html`<h1 id="${id}-h">${title || def.title}</h1>`}${prose(def.intro, { level: level === 2 ? 3 : 2, ctx })}${dates.map((d) => html`<p><strong>${d.label}</strong> ${d.when} (${d.zone})</p>`)}</header>
   ${inner}
 </div></section>`;
 }

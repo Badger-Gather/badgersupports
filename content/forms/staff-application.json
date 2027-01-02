@@ -3,6 +3,7 @@
   "key": "staff-application",
   "version": 6,
   "title": "Badger Supports Staff Application",
+  "hero": { "theme": "red", "art": "badge", "word": "STAFF", "long": true, "lead": "Staff contribute to peer support, education and community programs." },
   "audience": "public",
   "anonymous": false,
   "state": "open",

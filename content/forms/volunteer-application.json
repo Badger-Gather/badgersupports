@@ -3,6 +3,7 @@
   "key": "volunteer-application",
   "version": 3,
   "title": "Badger Supports Volunteer Application",
+  "hero": { "theme": "red", "art": "shirt", "word": "VOLUNTEER", "long": true, "lead": "Volunteers support Badger Supports programs and events." },
   "audience": "public",
   "anonymous": false,
   "state": "open",
