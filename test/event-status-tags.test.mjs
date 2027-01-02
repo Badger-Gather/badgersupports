@@ -72,7 +72,10 @@ test("the status gate stands: both tags hidden until a state class shows one", (
      cancelled row (src/render/event-status.mjs), and carries its own style rule. */
   const statusSrc = fs.readFileSync(path.join(ROOT, "src", "render", "event-status.mjs"), "utf8");
   const condAt = statusSrc.indexOf('row?.cancelled || row?.status === "cancelled"');
-  const tagAt = statusSrc.indexOf('class="cancelled-tag"');
+  /* Q-1187: the tag's class attribute opens with cancelled-tag and continues with the
+     pill interpolation (${pill ? " cl-pill" : ""}); the probe names that opening, so it
+     still pins the class list's first entry and the render order behind the condition. */
+  const tagAt = statusSrc.indexOf('class="cancelled-tag${');
   assert.ok(condAt > -1 && tagAt > condAt, "the cancelled tag renders only when the row is cancelled");
   assert.ok(all.some((r) => selectorsOf(r.sel).includes(".cancelled-tag")), "the stylesheet carries the cancelled tag's own rule");
 });

@@ -87,7 +87,9 @@ test("P27-62: a staff route declared with new RegExp is rejected, not swept past
   const regexp = `{ name: "staffX", method: "GET", pattern: new RegExp("^/api/staff/x$"), tier: "director", run: staffX },`;
   assert.throws(() => staffRoutesFrom(`${literal}\n${regexp}`), /cannot parse/);
   const router = fs.readFileSync(path.join(ROOT, "netlify", "lib", "router.mjs"), "utf8");
-  assert.equal(staffRoutesFrom(router).length, 34, "the real router's staff routes all parse");
+  /* 36: the 34 standing routes plus Q-1237's two maintenance routes
+     (staffMaintenance, maintenanceSetRoute), both parsing like the rest. */
+  assert.equal(staffRoutesFrom(router).length, 36, "the real router's staff routes all parse");
 });
 
 test("P27-62: an escaped-slash RegExp string staff route is rejected, not invisible", () => {
