@@ -35,5 +35,8 @@ for (const root of document.querySelectorAll("[data-gi-life]")) {
   if (!photos.length || photos.length !== items.length) continue;
   items.forEach((d, i) => d.addEventListener("toggle", () => {
     if (d.open) photos.forEach((p, j) => { p.hidden = j !== i; });
+    /* With every item closed the first photo stands again, so the photo beside the
+       list never belongs to an item the reader has just shut. */
+    else if (!items.some((x) => x.open)) photos.forEach((p, j) => { p.hidden = j !== 0; });
   }));
 }

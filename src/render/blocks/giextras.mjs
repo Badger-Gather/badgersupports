@@ -23,7 +23,7 @@ export default {
   analytics: "page",
   loading: "lazy",
   render(b, ctx) {
-    return html`<section class="giextras band" data-block="${b.id}"><div class="wrap giextras-in">
+    return html`<section class="giextras band" aria-labelledby="${b.id}-spill-h ${b.id}-list-h" data-block="${b.id}"><div class="wrap giextras-in">
   <div class="giextras-card is-spill">
     <div class="giextras-mini"><h2 id="${b.id}-spill-h">${b.spillTitle}</h2><img class="giextras-spilllogo" src="/assets/brand/spill-logo-wide-480.webp" width="480" height="328" alt="" loading="lazy" decoding="async"></div>
     <p>${b.spillBody}</p>

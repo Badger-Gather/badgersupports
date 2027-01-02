@@ -19,7 +19,7 @@
 .gihero-apply { background: var(--paper); border-color: var(--paper); color: var(--gi-red); font-weight: 800; }
 .gihero-apply:hover { background: var(--red-tint); border-color: var(--red-tint); color: var(--gi-red); }
 .gihero-learnp { margin: 16px 0 0; }
-.gihero-learn { color: var(--cream); font-weight: 700; font-size: 15px; text-decoration: none; display: inline-block; padding-block: 6px; }
+.gihero-learn { color: var(--cream); font-weight: 700; font-size: 15px; text-decoration: none; display: inline-block; padding-block: 10px; }
 .gihero-learn:hover { text-decoration: underline; }
 .gihero :focus-visible { outline-color: var(--focus-on-red); }
 
