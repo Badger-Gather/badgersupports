@@ -16,11 +16,12 @@
 
    The notebook variant (the craft nights page, from the approved notebook design) presents the
    coming events as one taped sheet of notebook paper: the next three nights as selectable rows
-   — date column, highlighted name, time and room, a quiet chevron — with the nearest night's
-   date hand-circled and its way-in and calendar pills under its row, and every further night
-   behind a Show more button that opens the sheet in place. Selecting a row opens the night's
-   full details in a dialog (src/client/notebook.js); without that script the row is a details
-   element and the same details open in place. One framed photo stands beside the sheet. The
+   — date column, the name in one of the sheet's deep colours, time and room, a quiet chevron
+   — with the nearest night's date hand-circled and its way-in and calendar pills under its
+   row, and every further night behind a Show more button that opens the sheet in place.
+   Selecting a row opens the night's full details in a dialog over a dimmed page
+   (src/client/notebook.js); without that script the row is a details element and the same
+   details open in place. One framed photo stands beside the sheet. The
    notebook carries the block's old list anchor (b-cn-next) and is the block's one data-live
    part, so a refresh swaps the sheet and nothing else; the rows carry the same data attributes
    as event cards, and notebook.js keeps their Today / Ended marks and the sheet's open state
@@ -70,9 +71,9 @@ function feature(ctx, b, r) {
 
 /* ——— The notebook variant ——— */
 
-/* The highlight colours cycle gold, mint, rose down the sheet, by position, so the rows a
+/* The name colours cycle purple, teal, berry down the sheet, by position, so the rows a
    Show more reveals continue the pattern of the three the sheet opens with. */
-const CNB_SHADES = ["gold", "mint", "rose"];
+const CNB_SHADES = ["purple", "teal", "berry"];
 const CNB_SHOWN = 3;
 
 /* One pill of a night's actions: its words resolved the way every site link is (a Connect
@@ -109,42 +110,47 @@ function cnbActions(ctx, r) {
 }
 
 /* A night's full details, standing under its row: what the dialog shows, and what a visitor
-   without the notebook script reads when the row opens in place. */
-function cnbDetail(ctx, r) {
+   without the notebook script reads when the row opens in place. The order is the reading
+   order: the name, the day and time, the room over its building and floor, the description,
+   the actions. The tagline and the note are one description here, written as a single
+   paragraph, so a night's two short texts never stand as rivals on the page. */
+function cnbDetail(ctx, r, shade) {
   const p = dateParts(r.date, ctx.t);
   const when = timeRange(r.start, r.end, ctx.t);
   const days = dayRange(r, ctx.t);
+  const desc = r.tagline && r.note && !r.note.includes(r.tagline) ? `${r.tagline} ${r.note}` : (r.note || r.tagline);
   return html`<div class="cnb-detail">
-    <h3 class="cnb-d-title">${r.short}</h3>
+    <h3 class="cnb-d-title cnb-name--${shade}">${r.short}</h3>
     <p class="cnb-d-when">${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)} · ${when}</p>
-    ${r.tagline ? html`<p class="cnb-d-tag">${r.tagline}</p>` : ""}
     ${r.place ? html`<p class="cnb-d-where">${icon("pin")}<span><strong>${r.place.name}</strong>${r.place.detail ? html`<span class="where-detail"><span class="sr-only">, </span>${r.place.detail}</span>` : ""}</span></p>` : ""}
-    ${r.note ? html`<p class="cnb-d-note">${r.note}</p>` : ""}
+    ${desc ? html`<p class="cnb-d-desc">${desc}</p>` : ""}
     <p class="cnb-d-tags">${eventTags(ctx, r)}</p>
     ${cnbActions(ctx, r)}
   </div>`;
 }
 
 /* One row of the sheet: the date column (hand-circled on the nearest night that is happening),
-   the highlighted name over its time and room, and a quiet chevron. The row is a details
+   the name in its colour over its time and room, and a quiet chevron. The row is a details
    summary, so it is keyboard-operable as it stands; the notebook script turns its selection
-   into the dialog. */
+   into the dialog. The time and the place stand as separate spans of the one meta line, so
+   a narrow sheet can set them on their own lines while a wide one reads them as one line. */
 function cnbItem(ctx, b, r, i, nearest) {
   const p = dateParts(r.date, ctx.t);
   const when = timeRange(r.start, r.end, ctx.t);
   const days = dayRange(r, ctx.t);
-  const meta = [days ? days.short : when, r.place?.name || null, r.place?.detail || null].filter(Boolean).join(" · ");
+  const shade = CNB_SHADES[i % CNB_SHADES.length];
+  const where = [r.place?.name || null, r.place?.detail || null].filter(Boolean).join(" · ");
   return html`<li${attrs({ class: [eventClass("cnb-item", r, ctx.now), r.cancelled ? "is-cancelled" : null].filter(Boolean).join(" "), "data-starts": r.startsAt, "data-ends": r.endsAt, "data-date": r.date, "data-until": days ? r.until : null })}>
     <details class="cnb-details" data-cnb-details>
       <summary class="cnb-row" data-cnb-open="${r.event}">
         <span${attrs({ class: ["cnb-date", nearest ? "cnb-date--circled" : null].filter(Boolean).join(" "), "aria-hidden": "true" })}><span class="cnb-mon">${p.mon}</span><span class="cnb-dom">${p.dom}</span></span>
         <span class="cnb-main">
-          <span class="cnb-title"><span class="cnb-hl cnb-hl--${CNB_SHADES[i % CNB_SHADES.length]}">${r.short}</span><span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}, ${when}</span></span>
-          <span class="cnb-meta">${meta}${runsOn(r, ctx.today) ? html` <span class="today-tag">${ctx.t("schedule.today")}</span>` : ""} ${eventTags(ctx, r)}</span>
+          <span class="cnb-title cnb-name--${shade}">${r.short}<span class="sr-only">, ${days ? days.long : `${p.dowLong}, ${p.monLong} ${p.dom}`}${yearPart(r.date, ctx.today)}, ${when}</span></span>
+          <span class="cnb-meta"><span class="cnb-meta-when">${days ? days.short : when}</span>${where ? html`<span class="cnb-meta-sep" aria-hidden="true"> · </span><span class="cnb-meta-where">${where}</span>` : ""}${runsOn(r, ctx.today) ? html` <span class="today-tag">${ctx.t("schedule.today")}</span>` : ""} ${eventTags(ctx, r)}</span>
         </span>
         <span class="cnb-chev" aria-hidden="true"></span>
       </summary>
-      ${cnbDetail(ctx, r)}
+      ${cnbDetail(ctx, r, shade)}
     </details>
     ${nearest ? cnbActions(ctx, r) : ""}
   </li>`;
@@ -178,7 +184,7 @@ function notebookSection(b, ctx) {
     ${photo ? html`<figure class="cnb-figure">${picture(ctx, photo, { sizes: "(max-width: 940px) 86vw, 26rem", eager: true, priority: "high" })}</figure>` : ""}
   </div>
   <div class="cnb" id="b-cn-next" data-live="next" data-cnb>${cnbSheet(ctx, b, prog)}</div>
-</div><dialog class="cnb-dialog" data-cnb-dialog><button type="button" class="cnb-dialog-close" data-cnb-close aria-label="${ctx.t("popup.close")}">${icon("close")}</button><div class="cnb-dialog-body" data-cnb-dialog-body></div></dialog></section>`;
+</div><div class="cnb-scrim" data-cnb-scrim hidden></div><dialog class="cnb-dialog" data-cnb-dialog><span class="cnb-dialog-tape" aria-hidden="true"></span><button type="button" class="cnb-dialog-close" data-cnb-close aria-label="${ctx.t("popup.close")}">${icon("close")}</button><div class="cnb-dialog-body" data-cnb-dialog-body></div></dialog></section>`;
 }
 
 export default {
