@@ -25,7 +25,7 @@
           "primary": true,
           "link": {
             "label": "View Volunteer Application",
-            "href": "/forms/volunteer-application/"
+            "href": "/forms/apply/?track=volunteer"
           },
           "icon": "hand",
           "more": {
@@ -46,7 +46,7 @@
             "after": "New volunteers attend training on Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM. Questions? Email hiring@badgersupports.org.",
             "link": {
               "label": "View Volunteer Application",
-              "href": "/forms/volunteer-application/"
+              "href": "/forms/apply/?track=volunteer"
             }
           },
           "form": "volunteer-application"
@@ -59,7 +59,7 @@
           "icon": "badge",
           "link": {
             "label": "View Staff Application",
-            "href": "/forms/staff-application/"
+            "href": "/forms/apply/?track=paid"
           },
           "more": {
             "anchor": "hiring",
@@ -86,7 +86,7 @@
             "after": "Required training for new staff is Tuesday, January 19 and Thursday, January 21, 2027, 5:00–8:00 PM.",
             "link": {
               "label": "View Staff Application",
-              "href": "/forms/staff-application/"
+              "href": "/forms/apply/?track=paid"
             }
           }
         },
