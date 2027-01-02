@@ -1004,7 +1004,20 @@ async function resourcesDataRoute(req) {
   noQuery(req);
   const r = await resourcesDataNow();
   if (!r) return json(404, { ok: false, error: "not.found" });
-  return json(200, r, { ...LIVE_CACHE, "netlify-cache-tag": "resources-data" });
+  return json(200, { ...r.index, stale: r.stale }, { ...LIVE_CACHE, "netlify-cache-tag": "resources-data" });
+}
+
+/* One topic group of the Resources list, at /api/resources/<group>: the chunk the
+   page's script fetches when the visitor's topic, filters or search reach that
+   group, instead of the whole catalogue at once. An unknown group is a plain
+   not-found, like an unknown page of events. */
+async function resourcesGroupRoute(req, [gid]) {
+  noQuery(req);
+  const r = await resourcesDataNow();
+  if (!r) return json(404, { ok: false, error: "not.found" });
+  const cards = r.groups[gid];
+  if (cards == null) return json(404, { ok: false, error: "not.found" });
+  return json(200, { schema: "bss.resources-group/1", group: gid, cards, stale: r.stale }, { ...LIVE_CACHE, "netlify-cache-tag": "resources-data" });
 }
 
 
@@ -1062,6 +1075,7 @@ export const ROUTES = [
   { name: "eventCalendar", method: "GET", pattern: /^\/api\/calendar\/([A-Za-z0-9_-]{1,120})\.ics$/, tier: "public", run: eventCalendar },
   { name: "campusEvents", method: "GET", pattern: /^\/api\/campus-events$/, tier: "public", run: campusEventsRoute },
   { name: "resourcesData", method: "GET", pattern: /^\/api\/resources$/, tier: "public", run: resourcesDataRoute },
+  { name: "resourcesGroup", method: "GET", pattern: /^\/api\/resources\/([a-z0-9-]+)$/, tier: "public", run: resourcesGroupRoute },
   { name: "geocode", method: "GET", pattern: /^\/api\/geocode$/, tier: "public", run: geocodeRoute },
   { name: "transitDepartures", method: "GET", pattern: /^\/api\/transit\/departures$/, tier: "public", run: transitDeparturesRoute },
   { name: "transitVehicles", method: "GET", pattern: /^\/api\/transit\/vehicles$/, tier: "public", run: transitVehiclesRoute },

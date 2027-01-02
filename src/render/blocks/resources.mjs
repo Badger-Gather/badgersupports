@@ -261,7 +261,7 @@ export default {
          catalogue no longer holds. */
       ctx.defer({
         file: "resources-data.json",
-        body: JSON.stringify({ schema: "bss.resources-data/1", cards: [] }) + "\n",
+        body: JSON.stringify({ schema: "bss.resources-data/2", total: 0, groups: [], entries: [] }) + "\n",
       });
       return html`<section class="resources band" id="${b.anchor || b.id}" aria-labelledby="${b.id}-h" data-block="${b.id}"><div class="wrap">
       <h2 id="${b.id}-h">${b.title}</h2>
@@ -275,10 +275,10 @@ export default {
        group renders ungrouped after the groups, so a future topic stays
        visible. */
     const TOPIC_GROUPS = [
-      { label: ctx.t("resources.topics.group.essentials"), topics: ["basic-needs", "housing", "financial", "transportation"] },
-      { label: ctx.t("resources.topics.group.health"), topics: ["mental-health", "physical-health", "safety", "disability"] },
-      { label: ctx.t("resources.topics.group.study"), topics: ["academic", "career", "community", "research", "technology"] },
-      { label: ctx.t("resources.topics.group.help"), topics: ["student-assistance", "legal", "family-care"] },
+      { key: "essentials", label: ctx.t("resources.topics.group.essentials"), topics: ["basic-needs", "housing", "financial", "transportation"] },
+      { key: "health", label: ctx.t("resources.topics.group.health"), topics: ["mental-health", "physical-health", "safety", "disability"] },
+      { key: "study", label: ctx.t("resources.topics.group.study"), topics: ["academic", "career", "community", "research", "technology"] },
+      { key: "help", label: ctx.t("resources.topics.group.help"), topics: ["student-assistance", "legal", "family-care"] },
     ];
     const topicOf = new Map(topics.map((tp) => [tp.category, tp.label]));
     const rank = (r) => { const i = CAMPUS.indexOf(r.location?.campus); return i < 0 ? CAMPUS.length : i; };
@@ -294,9 +294,50 @@ export default {
       seen++;
       return seen <= PAGE;
     });
+    /* The catalogue rides in chunks, as the courses catalogue does (Q-1331): one
+       file per topic group under resources-data/, holding that group's cards, and
+       resources-data.json itself a slim index — every card's place in the order,
+       its group, its filter values and the words of its name, its other names, its
+       topics and its summary, once. The script fetches the index first and then
+       only the group files the visitor's topic, filters or search actually reach;
+       a card under two topic groups rides in both groups' files, as a course
+       under two interests does. */
+    const groupOf = (r) => {
+      const cats = new Set(r.categories || []);
+      const found = TOPIC_GROUPS.filter((g) => topics.some((tp) => cats.has(tp.category) && g.topics.includes(tp.id)));
+      return found.length ? found.map((g) => g.key) : ["more"];
+    };
+    const groupIds = [...TOPIC_GROUPS.map((g) => g.key), "more"];
+    const slimWords = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    for (const gid of groupIds) {
+      const members = list.filter((r) => groupOf(r).includes(gid));
+      if (!members.length) continue;
+      ctx.defer({
+        file: `resources-data/${gid}-data.json`,
+        body: JSON.stringify({ schema: "bss.resources-group/1", group: gid, cards: members.map((r) => String(resourceCard(r, ctx, topicOf))) }) + "\n",
+      });
+    }
     ctx.defer({
       file: "resources-data.json",
-      body: JSON.stringify({ schema: "bss.resources-data/1", cards: list.map((r) => String(resourceCard(r, ctx, topicOf))) }) + "\n",
+      body: JSON.stringify({
+        schema: "bss.resources-data/2",
+        total: list.length,
+        groups: groupIds.map((gid) => ({
+          id: gid,
+          file: `resources-data/${gid}-data.json`,
+          topics: gid === "more" ? topics.filter((tp) => !TOPIC_GROUPS.some((g) => g.topics.includes(tp.id))).map((tp) => tp.id) : TOPIC_GROUPS.find((g) => g.key === gid).topics.filter((id) => topics.some((tp) => tp.id === id)),
+          cards: list.filter((r) => groupOf(r).includes(gid)).map((r) => r.id),
+        })).filter((g) => g.cards.length),
+        entries: list.map((r) => {
+          const v = valuesOf(r);
+          return {
+            id: r.id, g: groupOf(r), cats: (r.categories || []).filter((c) => topicOf.has(c)),
+            cost: v.cost, where: v.where, how: v.how, audience: v.audience,
+            name: r.name || "", aka: r.aka || "",
+            hay: slimWords([r.name || "", r.aka || "", (r.categories || []).map((c) => topicOf.get(c) || "").join(" "), r.summary || "", r.bestFor || ""].join(" ")),
+          };
+        }),
+      }) + "\n",
     });
     const updated = ctx.data.resourcesUpdated;
     const carried = Object.fromEntries(FILTERS.map((g) => [g.id, new Set(list.flatMap((r) => valuesOf(r)[g.id]))]));

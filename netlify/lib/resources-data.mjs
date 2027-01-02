@@ -56,8 +56,15 @@ async function renderResourcesData(snap, shared, today, revision) {
   BLOCKS.resources.render(block, ctx);
   const deferred = ctx.deferred.find((d) => d.file === "resources-data.json");
   if (!deferred) return null;
-  const data = JSON.parse(deferred.body);
-  return { schema: data.schema, cards: (data.cards || []).join(""), stale: shared?.resources?.stale === true };
+  const index = JSON.parse(deferred.body);
+  /* The group chunks ride beside the index, keyed by group: each is its cards
+     joined the way the client already joins them, as the one file's were. */
+  const groups = {};
+  for (const d of ctx.deferred) {
+    const m = /^resources-data\/([a-z0-9-]+)-data\.json$/.exec(d.file);
+    if (m) groups[m[1]] = (JSON.parse(d.body).cards || []).join("");
+  }
+  return { schema: index.schema, index, groups, stale: shared?.resources?.stale === true };
 }
 
 export async function resourcesDataNow({ today = chicagoDate(), now = Date.now() } = {}) {

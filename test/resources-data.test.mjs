@@ -1,7 +1,8 @@
 /* Q-1330: the /api/resources answer is held in-process, keyed on the shared catalogue's
-   key, and its cards ride as one joined string — the build file's cards, joined the way
-   the client joins them. Repeat hits inside the held window skip the compose/render;
-   a catalogue change the shared read has picked up re-renders at once, key first. */
+   key — now as a slim index plus one chunk per topic group, each chunk's cards riding
+   as one joined string, the build files' cards joined the way the client joins them.
+   Repeat hits inside the held window skip the compose/render; a catalogue change the
+   shared read has picked up re-renders at once, key first. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -31,6 +32,12 @@ function resetReply() {
     publicWallNotes: { ok: true, schema: "bss.wall/1", notes: [] },
   };
 }
+/* Every card the held answer carries, across its group chunks. */
+const allCards = (r) => Object.values(r.groups).join("");
+/* Every card the build wrote, across its group files beside the page. */
+const builtCards = () => fs.readdirSync(path.join(OUT, "resources", "resources-data"))
+  .map((f) => JSON.parse(fs.readFileSync(path.join(OUT, "resources", "resources-data", f), "utf8")).cards.join(""))
+  .join("");
 let SERVER;
 const T0 = 1_800_000_000_000;
 test.before(async () => {
@@ -45,15 +52,19 @@ test.beforeEach(() => {
 });
 test.afterEach(() => { useConnect(null); forgetShared(); forgetResourcesData(); });
 
-test("the held answer's cards are the build file's cards, joined", async () => {
+test("the held answer is a slim index plus the build files' group chunks", async () => {
   const r = await resourcesDataNow({ today: "2026-11-03", now: T0 });
-  assert.equal(r.schema, "bss.resources-data/1");
+  assert.equal(r.schema, "bss.resources-data/2");
   assert.equal(r.stale, false, "Q-3325: a fresh catalogue answer says it is not stale");
-  assert.equal(typeof r.cards, "string", "the cards ride as one joined string");
+  for (const [gid, cards] of Object.entries(r.groups)) assert.equal(typeof cards, "string", `group ${gid}: the cards ride as one joined string`);
   const built = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
-  assert.equal(r.cards, built.cards.join(""), "the same cards the build wrote, in the same order");
-  const ids = [...r.cards.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids.sort(), baseResources.resources.map((x) => x.id).sort());
+  assert.equal(built.schema, "bss.resources-data/2");
+  assert.ok(!("cards" in built), "the build's index file carries no card markup — the chunks do");
+  assert.equal(r.index.total, baseResources.resources.length, "the index counts the whole catalogue");
+  assert.deepEqual(r.index.entries.map((e) => e.id).sort(), baseResources.resources.map((x) => x.id).sort(), "the index names every card once");
+  const heldIds = [...new Set([...allCards(r).matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]))];
+  assert.deepEqual(heldIds.sort(), baseResources.resources.map((x) => x.id).sort(), "the chunks between them carry every card");
+  assert.equal([...allCards(r)].length, [...builtCards()].length, "the held chunks are the build's chunks");
 });
 
 test("a repeat hit inside the window is the held answer, with no re-render", async () => {
@@ -61,14 +72,14 @@ test("a repeat hit inside the window is the held answer, with no re-render", asy
   reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: "Changed Inside The Window" }];
   const second = await resourcesDataNow({ today: "2026-11-03", now: T0 + 60_000 });
   assert.equal(second, first, "the same held object answers");
-  assert.doesNotMatch(second.cards, /Changed Inside The Window/);
+  assert.doesNotMatch(allCards(second), /Changed Inside The Window/);
 });
 
 test("past the window the answer is drawn again from the catalogue as it stands", async () => {
   await resourcesDataNow({ today: "2026-11-03", now: T0 });
   reply.publicResourceExport.resources = [{ ...baseResources.resources[0], name: "Changed After The Window" }];
   const later = await resourcesDataNow({ today: "2026-11-03", now: T0 + SHARED_FRESH_MS + 1 });
-  assert.match(later.cards, /Changed After The Window/);
+  assert.match(allCards(later), /Changed After The Window/);
 });
 
 test("a changed catalogue key re-renders at once, inside the window", async () => {
@@ -78,7 +89,7 @@ test("a changed catalogue key re-renders at once, inside the window", async () =
   const keyed = await sharedNow(SERVER.render, { now: T0 + 1_000, kinds: ["resources"] });
   assert.ok(keyed?.key);
   const r = await resourcesDataNow({ today: "2026-11-03", now: T0 + 1_000 });
-  assert.match(r.cards, /Changed Under A New Key/, "the key, not the clock, governs the held answer");
+  assert.match(allCards(r), /Changed Under A New Key/, "the key, not the clock, governs the held answer");
 });
 
 test("Q-2676: a published revision change re-renders at once, inside the window", async () => {
@@ -91,15 +102,17 @@ test("Q-2676: a published revision change re-renders at once, inside the window"
   assert.equal(second.schema, first.schema);
 });
 
-test("the client parses either payload shape", () => {
+test("the client parses either group payload shape", () => {
   const client = fs.readFileSync(path.join(ROOT, "src", "client", "resources.js"), "utf8");
   assert.match(client, /Array\.isArray\(got\.cards\) \? got\.cards\.join\(""\) : String\(got\.cards \|\| ""\)/, "the joined string and the build file's list both parse");
+  assert.match(client, /bss\.resources-group\/1/, "a group chunk is checked for its own schema");
+  assert.match(client, /bss\.resources-data\/2/, "the slim index is checked for its own schema");
 });
 
 test("Q-3325: a stale upstream catalogue carries its freshness signal in the answer", async () => {
   reply.publicResourceExport = { ok: false };
   const r = await resourcesDataNow({ today: "2026-11-03", now: Date.now() });
   assert.equal(r.stale, true, "the fallback answer is labelled stale, not passed off as fresh");
-  const built = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
-  assert.equal(r.cards, built.cards.join(""), "the cards are the built fallback's, unchanged");
+  assert.equal(allCards(r).length, builtCards().length, "the cards are the built fallback's, unchanged");
+  assert.deepEqual([...new Set([...allCards(r).matchAll(/data-res="([^"]+)"/g)].map((m) => m[1]))].sort(), [...new Set([...builtCards().matchAll(/data-res="([^"]+)"/g)].map((m) => m[1]))].sort(), "the same cards, group for group");
 });

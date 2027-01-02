@@ -54,10 +54,24 @@ test("the courses catalogue's per-interest files are held back beside the index 
   }
 });
 
+test("the resources catalogue's per-group files are held back beside the slim index and covered the same way", () => {
+  const payload = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
+  assert.equal(payload.schema, "bss.resources-data/2", "the resources index is the slim tier");
+  assert.ok(!("cards" in payload), "the slim index carries no card markup");
+  assert.ok(payload.groups.length > 1, "the index names more than one topic group");
+  for (const g of payload.groups) {
+    const f = `/resources/${g.file}`;
+    assert.ok(report.dataFiles.includes(f), `${f} is held back by the build`);
+    assert.ok(fs.existsSync(path.join(OUT, f)), `${f} is written beside its page`);
+    assert.ok(covered(f), `${f} stands outside the page function's claim`);
+  }
+  assert.ok(fs.existsSync(path.join(OUT, "search-index-slim.json")), "the build writes the slim search index at its fixed address");
+});
+
 test("every data file the build writes for a browser stands outside the page function's claim, or is one it serves itself", () => {
   assert.ok(report.dataFiles.length > 0, "the build held something back");
   assert.ok(fs.existsSync(path.join(OUT, "search-index.json")), "the build writes the search index at its fixed address");
-  for (const f of [...report.dataFiles, "/search-index.json"]) {
+  for (const f of [...report.dataFiles, "/search-index.json", "/search-index-slim.json"]) {
     assert.ok(covered(f) || FUNCTION_SERVED.includes(f), `${f} is claimed by the page function (path ${JSON.stringify(pageConfig.path)}) and stands in neither excludedPath nor FUNCTION_SERVED — its first fetch would answer the 404 page`);
   }
   for (const f of FUNCTION_SERVED) {

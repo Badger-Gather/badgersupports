@@ -15,10 +15,11 @@
    presses some: the chips already show them. The chips are one row that slides, so the row is one height however many
    are in use; the page's inline script reserves it for an address that carries a filter, so the list does not move.
 
-   The page arrives with the first set of cards — the set the reveal below shows first. The whole list
-   is fetched from /api/resources (the section's data-res-src), which draws it from the catalogue as
-   it stands, with the build's data file beside the page (resources-data.json, data-res-file) as the
-   fallback — fetched the first time the visitor opens, scrolls to, searches or filters the list, or at once when
+   The page arrives with the first set of cards — the set the reveal below shows first. The catalogue
+   is fetched in chunks from /api/resources (the section's data-res-src), which draws it from the catalogue as
+   it stands, with the build's files beside the page (resources-data.json and its group files, data-res-file) as the
+   fallback — a slim index first, then only the topic-group files the visitor's topic, filters or search reach —
+   fetched the first time the visitor opens, scrolls to, searches or filters the list, or at once when
    the address itself carries list state — the site search's way of working (src/client/search.js).
    While it is on its way the count line says so; if it does not arrive the count line says that instead
    and offers Try Again, with the first set still standing and its details still opening in place.
@@ -365,35 +366,80 @@ for (const box of document.querySelectorAll("[data-resources]")) {
     if (none) none.hidden = shown.length > 0;
     if (noneSearch) noneSearch.href = "/search/" + (input.value.trim() ? `?q=${encodeURIComponent(input.value.trim())}` : "");
     list.hidden = !shown.length;
-    count.textContent = visible === items.length
-      ? (items.length === 1 ? t("resources.count.one") : t("resources.count.all", { n: items.length }))
-      : t("resources.count.some", { shown: visible, total: items.length });
+    /* The count's whole is the catalogue's, from the slim index when it stands:
+       with the list in chunks, the cards on the page are only the fetched part. */
+    const total = index ? index.total : items.length;
+    count.textContent = visible === total
+      ? (total === 1 ? t("resources.count.one") : t("resources.count.all", { n: total }))
+      : t("resources.count.some", { shown: visible, total });
   };
 
-  /* The whole list, fetched once, the first time it is used: the first set is swapped for
-     every card, the index and the dialog are built over them (buildItems), and whatever
-     state the tools already hold is applied. */
+  /* The catalogue, fetched in chunks (the courses pattern): a slim index first —
+     every card's group, filter values and headline words, no card markup — then
+     only the topic-group files the visitor's topic, filters or search reach.
+     The cards are the renderer's own markup, every word from text.json; each
+     group's cards are parsed in a document of their own, where nothing loads
+     or runs until placed. */
   let asking = null;
-  /* One source of the whole list: the cards are the renderer's own markup, every word from
-     text.json; parsed in a document of its own, where nothing loads or runs until placed. */
+  let index = null;
+  const groupDocs = new Map();
+  const groupFetching = new Map();
   /* Each read runs under the shared deadline: a stalled primary read must be able
      to fall back to the page's file, and a stalled fallback must reach the failed
      state with its Try Again — without a limit, neither path can ever run (Q-1401). */
-  const fetchList = async (url) => {
+  const fetchJson = async (url) => {
     const limit = deadline();
     try {
       const r = await fetch(url, { headers: { accept: "application/json" }, signal: limit.signal });
       if (!r.ok) throw new Error(String(r.status));
-      const got = await r.json();
-      /* A well-formed answer carrying no cards is an empty catalogue, not a
-         failed read: it clears the list like any other current answer, and
-         must not fall back to the build's file and restore cards the
-         catalogue no longer holds. Only a payload that is not the resources
-         data at all is refused, and falls back. */
-      if (!got || got.schema !== "bss.resources-data/1") throw new Error("shape");
-      const doc = new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html");
-      return doc;
+      return await r.json();
     } finally { limit.clear(); }
+  };
+  /* Whether one typed word can hit a slim entry: the matcher's three tries over
+     the entry's headline words (its name, other names, topics and summary — the
+     details' words ride in the group files, so a word only they carry is settled
+     by the fetch-everything fallback in neededGroups, never silently lost). */
+  const slimMatch = (w, e) => {
+    const hayWords = e.hay.split(" ").filter(Boolean);
+    const it = { hay: e.hay, hayWords, haySet: new Set(hayWords), stems: new Set(hayWords.map(stemOf)) };
+    return hitsWord(w, it.hay, it.haySet) || looseHit(w, it) || fuzzyHit(w, it);
+  };
+  /* The groups the tools' present state reaches: the topic's and filters' cards
+     by their slim entries, a search's matches by theirs, and — with nothing
+     pressed — the catalogue's own order, group by group, until the reveal is
+     covered. A search no slim entry matches fetches every group: its word may
+     live only in a card's details, and the full matching then runs as it did. */
+  const neededGroups = () => {
+    if (!index) return [];
+    const cat = buttons.find((b) => b.dataset.topic === topic)?.dataset.category || "";
+    const q = subjectWords(words(input.value).split(" ").filter(Boolean));
+    const anyFilter = GROUPS.some((g) => pressed[g].size);
+    const pool = index.entries.filter((e) => (!cat || e.cats.includes(cat)) && GROUPS.every((g) => !pressed[g].size || (e[g] || []).some((v) => pressed[g].has(v))));
+    if (q.length) {
+      const cand = pool.filter((e) => q.every((w) => slimMatch(w, e)));
+      if (!cand.length) return index.groups.map((g) => g.id);
+      return [...new Set(cand.flatMap((e) => e.g))];
+    }
+    if (cat || anyFilter) return [...new Set(pool.flatMap((e) => e.g))];
+    const gids = [];
+    let covered = 0;
+    for (const g of index.groups) { gids.push(g.id); covered += g.cards.length; if (covered > limit) break; }
+    return gids;
+  };
+  const fetchGroup = async (gid) => {
+    if (groupDocs.has(gid)) return;
+    if (groupFetching.has(gid)) return groupFetching.get(gid);
+    const p = (async () => {
+      let got;
+      try { got = await fetchJson(`${box.dataset.resSrc}/${gid}`); } catch {
+        const meta = index.groups.find((g) => g.id === gid);
+        got = await fetchJson(box.dataset.resFile.replace(/resources-data\.json$/, meta ? meta.file : `resources-data/${gid}-data.json`));
+      }
+      if (!got || got.schema !== "bss.resources-group/1") throw new Error("shape");
+      groupDocs.set(gid, new DOMParser().parseFromString(Array.isArray(got.cards) ? got.cards.join("") : String(got.cards || ""), "text/html"));
+    })();
+    groupFetching.set(gid, p);
+    try { await p; } finally { groupFetching.delete(gid); }
   };
   const load = async () => {
     if (again) again.hidden = true;
@@ -420,10 +466,36 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       list.after(skel);
     }, 300);
     try {
-      /* The list as it stands now, from /api/resources (PF-4); the build's file beside the
-         page (data-res-file) is the fallback, as it was the only source before. */
-      let doc;
-      try { doc = await fetchList(box.dataset.resSrc); } catch { doc = await fetchList(box.dataset.resFile); }
+      /* The index as it stands now, from /api/resources (PF-4); the build's file beside
+         the page (data-res-file) is the fallback, as it was the only source before.
+         A well-formed index carrying no groups is an empty catalogue, not a failed
+         read: it clears the list like any other current answer, and must not fall
+         back to the build's file and restore cards the catalogue no longer holds.
+         Only a payload that is not the resources index at all is refused. */
+      if (!index) {
+        let got;
+        try { got = await fetchJson(box.dataset.resSrc); } catch { got = await fetchJson(box.dataset.resFile); }
+        if (!got || got.schema !== "bss.resources-data/2" || !Array.isArray(got.groups) || !Array.isArray(got.entries)) throw new Error("shape");
+        index = got;
+      }
+      /* Rounds, not one pass: the state can move while a group is on its way (a
+         keystroke, a topic press), and the swap below should already hold the
+         groups the state has reached by the time it lands. */
+      for (let round = 0; round < 8; round++) {
+        const need = neededGroups().filter((g) => !groupDocs.has(g));
+        if (!need.length) break;
+        await Promise.all(need.map(fetchGroup));
+      }
+      /* The fetched groups' cards, in the catalogue's own order (the index's
+         entries): a card under two groups is taken from the first of them that
+         has been fetched, once. */
+      const fresh = [];
+      for (const e of index.entries) {
+        const gid = e.g.find((g) => groupDocs.has(g));
+        if (!gid) continue;
+        const li = groupDocs.get(gid).querySelector(`[data-res="${CSS.escape(e.id)}"]`);
+        if (li) fresh.push(li.cloneNode(true));
+      }
       /* Replace, not merge (Q-1401, superseding WF89-17's merge): the fetched card is
          the card as it stands now, so a card whose content changed in Connect shows
          its new content — under the merge its old element, and so its old words, were
@@ -446,7 +518,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
          summary — or, when the resource is gone, to a summary still on the
          page rather than a detached element. */
       const openerId = dialogOpener?.closest?.("[data-res]")?.dataset.res || null;
-      list.replaceChildren(...[...doc.body.children]);
+      list.replaceChildren(...fresh);
       for (const li of list.querySelectorAll("[data-res]")) {
         if (!openIds.has(li.dataset.res)) continue;
         const d = li.querySelector("details");
@@ -473,7 +545,7 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       if (again) again.hidden = false;
     } finally { clearTimeout(skelTimer); skel?.remove(); asking = null; }
   };
-  const poke = () => { if ((!items || partial) && !asking) asking = load(); };
+  const poke = () => { if (!asking && (!index || partial || neededGroups().some((g) => !groupDocs.has(g)))) asking = load(); };
 
   for (const b of buttons) b.addEventListener("click", () => { topic = b.dataset.topic; apply(); poke(); });
   /* The no-matches block's topic buttons: pressing one clears the search and the filters

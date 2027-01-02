@@ -375,7 +375,7 @@ test("PR #33 (source shape): the search index strips the built site's name as th
 });
 
 test("PR #33 (source shape): an empty resources catalogue still registers its data payload", () => {
-  assert.ok(read("src/render/blocks/resources.mjs").includes('schema: "bss.resources-data/1", cards: []'), "the deferred payload stands even with no cards");
+  assert.ok(read("src/render/blocks/resources.mjs").includes('schema: "bss.resources-data/2", total: 0, groups: [], entries: []'), "the deferred payload stands even with no cards");
   assert.ok(read("src/client/resources.js").includes("well-formed"), "the client reads a well-formed empty payload as an empty catalogue");
 });
 
