@@ -20,6 +20,12 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
 
+- Staff can put the public site into maintenance mode: while a hold is on, visitors see a short maintenance notice in place of the pages, staff can still sign in and work, and the site returns in full when the hold is lifted. The mode is off until a staff member turns it on.
+
+- When a form cannot be accepted, the visitor is shown a short reference code for that failure, and the same code is recorded with the failure in the site's log, so a visitor can quote the code and staff can find the exact attempt it belongs to.
+
+- The Programming Feedback form now asks what a craft should involve — how hands-on it is, how long it takes, and what it makes — so a workshop idea arrives with the detail its planners need.
+
 ### Changed
 
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
@@ -69,6 +75,8 @@ Work checked into the repository and not yet published. A publication date will 
 - Photographs were rebalanced: the housing panel discussion photo moved to How the Hub Works, the referral-card fan shows the three referral cards again, the ribbons table photo leads the Ribbons page, and one craft-table photograph was retired from the History hero and recorded as no longer used anywhere on the site.
 
 - The footer no longer lists a general hello@ address, the staff sign-in prompt's retry button keeps its cream label in every state, and page content now runs to a wider measure on large screens.
+
+- The Resources page, the Peer Support Groups page and the Craft Nights event lists now draw their cards, pills and status tags from the same shared building blocks as the rest of the site, so their spacing and behaviour stay consistent; the home page's hub pills sit their icons a little deeper inside the pill.
 
 ### Removed
 
