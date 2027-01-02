@@ -20,6 +20,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
 
+- The Peer Support Groups page gains its approved opening: the welcome in one column and the next group in a conversation bubble beside it, over the crumpled-paper texture. The bubble gives the meeting's day and time at display size, its room, a Get Directions button for the room of the current meeting and an Add to Calendar action; on a break it carries the feed's own break label and the day groups start again, and a cancellation, an unconfirmed time and an empty or unreadable week each get their own honest wording. The filled action under the welcome reads Find a Group This Week only when a meeting is confirmed for that week, and View Group Schedule in every other state.
+
 ### Changed
 
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
@@ -72,7 +74,7 @@ Work checked into the repository and not yet published. A publication date will 
 
 ### Removed
 
-- The eight experimental openings for the peer support groups page, and the preview page that showed them side by side, were withdrawn from this candidate before publication after the designs were declined. The page keeps its standing opening; a replacement design was approved separately and is not part of this candidate.
+- The eight experimental openings for the peer support groups page, and the preview page that showed them side by side, were withdrawn from this candidate before publication after the designs were declined. The page kept its standing opening in the release that followed; the replacement design approved separately is part of this candidate and is recorded under Added above.
 
 ### Fixed
 
