@@ -20,6 +20,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - The timetable's break message and the AI guide's break sentence are now bound in the editor as templates: staff can correct the words, the restart date is filled in when the page is drawn and is never saved into the words, and the editor refuses a save that would leave the date placeholder standing in ordinary text.
 
+- One application route now serves both applications: /forms/apply/ offers the volunteer and paid tracks as a choice, opens the one application that is open, and follows each application's own availability — open, closed, or running on a Google Form — when the page is drawn.
+
 ### Changed
 
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
@@ -69,6 +71,12 @@ Work checked into the repository and not yet published. A publication date will 
 - Photographs were rebalanced: the housing panel discussion photo moved to How the Hub Works, the referral-card fan shows the three referral cards again, the ribbons table photo leads the Ribbons page, and one craft-table photograph was retired from the History hero and recorded as no longer used anywhere on the site.
 
 - The footer no longer lists a general hello@ address, the staff sign-in prompt's retry button keeps its cream label in every state, and page content now runs to a wider measure on large screens.
+
+- Get Involved is redesigned around one application entry: a red opening whose line and Apply button follow whether the volunteer and paid applications are open — and join the email list instead when both are closed — a Why Join accordion with a photo for each reason, three ways to try a programme first, a Before You Apply accordion carrying the hiring facts and the equal-opportunity note, and the Write Back to a Badger and email-list cards to close.
+
+### Removed
+
+- The standalone recommendation letter form no longer takes letters: its page carries a retirement notice, letters already submitted remain on file, and the form cannot be reopened from the staff switch.
 
 ### Fixed
 
