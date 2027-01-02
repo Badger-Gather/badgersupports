@@ -539,6 +539,16 @@
       "text": "Applications Closed",
       "where": "Tag on a way to get involved whose application form is switched off."
     },
+    "gi.prev": {
+      "group": "home",
+      "text": "Previous activity",
+      "where": "Button that moves the Get Involved opening gallery back."
+    },
+    "gi.next": {
+      "group": "home",
+      "text": "Next activity",
+      "where": "Button that moves the Get Involved opening gallery forward."
+    },
     "workshops.inWorkshop": {
       "group": "home",
       "text": "In the Full Workshop",

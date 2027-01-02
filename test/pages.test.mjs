@@ -350,34 +350,38 @@ test("only what can be pressed stands on a ledge: cards and photos are flat (Bad
   }
 });
 
-test("Get involved opens on people: up to three photos beside its heading", () => {
-  const ways = block(read("join/get-involved/index.html"), "b-gi-ways");
-  assert.match(ways, /^<section class="involve band is-page has-photos[ "]/);
-  const head = ways.match(/<div class="involve-photos">[\s\S]*?<\/div><\/div>\s*<\/div>/)?.[0] || "";
-  const n = [...head.matchAll(/<div class="photo"><picture|<div class="photo"><img/g)].length;
-  assert.ok(n >= 1 && n <= 3, `${n} photos`);
+test("Get involved opens on the red band: a gallery of three activities beside its heading", () => {
+  const hero = block(read("join/get-involved/index.html"), "b-gi-hero");
+  assert.match(hero, /^<section class="gihero band"/);
+  assert.match(hero, /<h1 id="b-gi-hero-h">Get Involved<\/h1>/);
+  assert.equal([...hero.matchAll(/data-gi-slide/g)].length, 3, "three activities in the gallery");
+  assert.match(hero, /data-caption="Meet other Badgers"/);
+  assert.match(hero, /aria-live="polite" data-gi-caption>Meet other Badgers<\/strong>/);
+  assert.match(hero, /We’re accepting applications for volunteer and paid roles\./, "both applications stand open at the test build's date");
+  assert.match(hero, /href="[^"]*\/forms\/apply\/?" class="btn btn--big gihero-apply"[^>]*>Apply to Badger Supports →<\/a>/, "the one main button opens the shared application");
+  assert.match(hero, /<a href="#life" class="gihero-learn">See what it’s like to join ↓<\/a>/);
 });
 
-test("Get involved keeps what the live page said: the hiring steps as a list, what volunteers do, and the Equal Opportunity line", () => {
+test("Get involved, redesigned: why join, try it out, before you apply, and the closing cards", () => {
   const page = read("join/get-involved/index.html");
+  const life = block(page, "b-gi-life");
+  assert.equal([...life.matchAll(/<details name="stories"/g)].length, 4, "four things being on the team is like");
+  assert.match(life, /<details name="stories" data-gi-life-item open><summary>Get to know your teammates<\/summary>/, "the first stands open");
+  assert.equal([...life.matchAll(/data-gi-life-photo/g)].length, 4, "a photo for each one");
   const ways = block(page, "b-gi-ways");
-  assert.match(ways, /<li class="door[^"]*"><a href="\/forms\/staff-application\/" class="door-link">/, "while applications are open, the staff door opens the application");
-  const hiring = ways.match(/<section class="more[^"]*" id="hiring"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(hiring, "a hiring panel");
-  assert.equal([...hiring.match(/<ol class="more-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>/g)].length, 3, "three steps, numbered");
-  assert.match(hiring, /<ul class="more-list">/, "what applicants may also send");
-  const vol = ways.match(/<section class="more[^"]*" id="volunteering"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(vol, "a volunteering panel");
-  for (const [name, panel] of [["hiring", hiring], ["volunteering", vol]]) assert.match(panel, /^<section class="more has-photo"[^>]*>\s*<div class="photo"><picture/, `${name}: the live page's photo on top`);
-  assert.equal([...vol.match(/<ul class="more-list">([\s\S]*?)<\/ul>/)[1].matchAll(/<li>/g)].length, 3);
-  assert.match(block(page, "b-gi-faq"), /<p class="qa-note">[^<]*Equal Opportunity Employer[^<]*<\/p>/);
-  assert.doesNotMatch(block(read("index.html"), "b-home-involved"), /class="more"/, "the homepage's compact doors carry no panels");
+  for (const href of ["/join/craft-nights/", "/join/peer-support-groups/", "/directions/sac-mhh/", "/join/request-a-workshop/", "/forms/resource-suggestion/", "/explore/events/"]) assert.ok(ways.includes(`href="${href}"`), href);
+  assert.match(block(page, "b-gi-faq"), /<p class="qa-note">Badger Supports values diversity and is an Equal Opportunity Employer\. Accommodations can be requested at accessibility@badgersupports\.org\.<\/p>/, "the Equal Opportunity line, word for word");
+  const extras = block(page, "b-gi-extras");
+  assert.match(extras, /Write back to a Badger/);
+  assert.match(extras, /href="https:\/\/badgerspill\.org\/get-involved\/"/);
+  assert.match(extras, /href="\/join\/get-involved\/#b-gi-spill-share"/, "the card links down to the sharing block");
+  assert.match(extras, /Stay in touch/);
+  assert.match(block(page, "b-gi-spill-share"), /Submit a SPILL/, "the SPILL sharing block stands, its embed offer unchanged");
 });
 
-test("an email address in a pill or a closing notice is kept whole, may break before its @, and is still escaped", () => {
+test("an email address in a pill is kept whole, may break before its @, and is still escaped", () => {
   const page = read("join/get-involved/index.html");
-  assert.match(page, /<span class="go-label">Email Us at <span class="addr">hiring<wbr>@badgersupports\.org<\/span><\/span>/, "the questions pill");
-  assert.doesNotMatch(page, /door-closed/, "the staff door is open, so it shows no closing notice");
+  assert.match(page, /<span class="go-label"><span class="addr">hiring<wbr>@badgersupports\.org<\/span><\/span>/, "the questions pill");
   assert.equal(String(html`${breakAtSign("a<b@c")}`), '<span class="addr">a&lt;b<wbr>@c</span>');
   assert.equal(breakAtSign("no address"), "no address");
 });
@@ -390,7 +394,7 @@ test("Badger SPILL shows in the hero, in its own band and in every footer, as it
   assert.match(sticker[0], /<img class="spill-logo hero-spill-logo" src="\/assets\/brand\/spill-logo-wide-480\.webp"[^>]* alt="" [^>]*loading="eager">/, "the logo has no words of its own and loads with the hero");
   assert.match(sticker[0], /<span class="hero-spill-title">Need to vent\?<\/span>/);
   assert.match(home, /<script type="module" src="\/assets\/js\/[a-z0-9]+\/spill-logo\.js">/);
-  for (const [page, id] of [["index.html", "b-home-spill"], ["join/peer-support-groups/index.html", "b-pg-spill"], ["join/get-involved/index.html", "b-gi-spill"]]) {
+  for (const [page, id] of [["index.html", "b-home-spill"], ["join/peer-support-groups/index.html", "b-pg-spill"]]) {
     const band = block(read(page), id);
     assert.match(band, /<section class="spill-band[ "]/, page);
     assert.match(band, /<img class="spill-logo spill-band-logo"[^>]* alt="" [^>]*loading="lazy">/, page);

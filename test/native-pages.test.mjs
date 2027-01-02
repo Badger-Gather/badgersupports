@@ -149,10 +149,9 @@ test('a form with a Google Form link sends people straight there, refuses its ow
  const visit=await get(`/forms/${key}/`);assert.equal(visit.status,302);assert.equal(visit.headers.get('location'),url);
  assert.match(visit.headers.get('netlify-cache-tag')||'',new RegExp(`form:${key}`));
  const doors=await(await get('/join/get-involved/')).text();
- assert.ok(doors.includes(`href="${url}"`),'the volunteer door goes straight to the Google Form');
- assert.ok(!doors.includes('href="/forms/volunteer-application/"'),'no link on the page still names the form page');
- const doorAt=doors.indexOf(`href="${url}"`),door=doors.slice(doors.lastIndexOf('<li',doorAt),doors.indexOf('</li>',doorAt));
- assert.doesNotMatch(door,/chip--closed/,'the door carries no closed chip');
+ assert.ok(!doors.includes('href="/forms/volunteer-application/"'),'no link on the redesigned Get Involved page names the form page — its opening reads the switch instead');
+ assert.ok(doors.includes('Apply to Badger Supports'),'the switched form counts as open in the opening, so the invitation stands');
+ assert.ok(!doors.includes('Applications are closed. Join our email list'),'and the closed line does not show while a form stands open through its switch');
  await saveFormSettings('wall-note',{...(await currentForm('wall-note')).settings,googleFormUrl:url},'fixture');
  const home=await(await get('/')).text();
  assert.ok(home.includes(`href="${url}"`),'a link on a page that only links to the form goes straight there too');
@@ -165,7 +164,8 @@ test('a form with a Google Form link sends people straight there, refuses its ow
  const restored=await currentForm(key,{now:Date.parse('2026-11-05T12:00:00-06:00')});assert.equal(restored.state,'open');assert.equal(restored.def.googleForm,undefined);
  const page=await get(`/forms/${key}/`);assert.equal(page.status,200);assert.match(await page.text(),new RegExp(`data-form="${key}"`));
  const doorsBack=await(await get('/join/get-involved/')).text();
- assert.ok(doorsBack.includes('href="/forms/volunteer-application/"'));assert.ok(!doorsBack.includes(`href="${url}"`));
+ assert.ok(doorsBack.includes('Apply to Badger Supports'),'with the switch cleared the form stands open on its own and the invitation stands');
+ assert.ok(!doorsBack.includes(`href="${url}"`),'and no link on the page goes to the Google Form');
 });
 
 test('the settings route treats the Google Form link as the switch’s field',async()=>{
