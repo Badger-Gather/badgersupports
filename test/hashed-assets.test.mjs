@@ -105,3 +105,20 @@ test("every referenced asset the build writes is on disk, so no page points at a
     assert.ok(fs.existsSync(dir) && fs.readdirSync(dir).length > 0, `${prefix}: the build wrote hashed files`);
   }
 });
+
+/* PUB-09's guard: a hashed name must be the hash of the file's shipped bytes —
+   for a script, the bytes after its imports were rewritten to hashed names.
+   Hashing the pre-rewrite text would leave an importer's name unchanged while
+   its shipped bytes changed, and a cached copy would reach for a file the new
+   deploy no longer holds. */
+test("every shipped CSS and JS file is named by the hash of its own shipped bytes", async () => {
+  const { createHash } = await import("node:crypto");
+  for (const dir of ["assets/css", "assets/js"]) {
+    for (const f of fs.readdirSync(path.join(OUT, dir))) {
+      const m = /\.([0-9a-f]{10})\.(?:css|js|mjs)$/.exec(f);
+      assert.ok(m, `${dir}/${f} carries a hash segment`);
+      const bytes = fs.readFileSync(path.join(OUT, dir, f));
+      assert.equal(createHash("sha256").update(bytes).digest("hex").slice(0, 10), m[1], `${dir}/${f} is named by its shipped bytes`);
+    }
+  }
+});

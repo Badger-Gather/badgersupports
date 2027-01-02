@@ -774,20 +774,39 @@ export async function build({ production = false, launch = production, today = n
   const gatedDir = path.join(serverDir, "staff-client");
   fs.mkdirSync(gatedDir, { recursive: true });
   const js = {};
-  const hashedName = (name) => {
-    const f = jsFiles.find((x) => x.name === name);
-    return name.replace(/\.(js|mjs)$/, `.${hash(f.text)}.$1`);
-  };
+  const nameWith = (name, h) => name.replace(/\.(js|mjs)$/, `.${h}.$1`);
+  /* Every relative import in the shipped set names a file in the same set; rewrite
+     each to that file's hashed name. A name outside the set is left alone — the
+     build's own check below stops on a block naming a client that does not exist,
+     and deliveredProblems stops on a shipped file that cannot be read. */
+  const rewriteImports = (text, hashes) => text.replace(/(from\s*["']|import\s*\(\s*["'])\.\/([a-z0-9-]+\.(?:js|mjs))(["'])/g,
+    (m, pre, name, post) => (hashes.has(name) ? `${pre}./${nameWith(name, hashes.get(name))}${post}` : m));
+  /* A file's name must hash its SHIPPED bytes — the text after its imports are
+     rewritten — or a change to a shared module (text.js, fetch-timeout.js) would
+     rename that module alone while every importer's shipped bytes changed under
+     an unchanged name, and a returning visitor's cached importer would reach for
+     a file the new deploy no longer holds. So the hashes settle to a fixed
+     point: rewrite with the current names, re-hash, repeat until no name moves.
+     The module graph is acyclic in practice; the bound turns a cycle into a
+     build failure instead of a wrong name. */
+  const originals = new Map(jsFiles.filter((f) => !GATED.has(f.name)).map((f) => [f.name, f.text]));
+  const shipped = new Map(originals);
+  let hashes = new Map([...originals].map(([name, text]) => [name, hash(text)]));
+  for (let round = 0; round < 12; round++) {
+    let moved = false;
+    for (const [name, text] of originals) {
+      const out = rewriteImports(text, hashes);
+      shipped.set(name, out);
+      const h = hash(out);
+      if (h !== hashes.get(name)) { hashes.set(name, h); moved = true; }
+    }
+    if (!moved) break;
+    if (round === 11) throw new Error("client script hashes did not settle — an import cycle among src/client modules?");
+  }
   for (const f of jsFiles) {
     if (GATED.has(f.name)) { fs.writeFileSync(path.join(gatedDir, f.name), f.text); continue; }
-    const outName = hashedName(f.name);
-    /* Every relative import in the shipped set names a file in the same set; rewrite
-       each to that file's hashed name. A name outside the set is left alone — the
-       build's own check below stops on a block naming a client that does not exist,
-       and deliveredProblems stops on a shipped file that cannot be read. */
-    const text = f.text.replace(/(from\s*["']|import\s*\(\s*["'])\.\/([a-z0-9-]+\.(?:js|mjs))(["'])/g,
-      (m, pre, name, post) => (jsFiles.some((x) => x.name === name) && !GATED.has(name) ? `${pre}./${hashedName(name)}${post}` : m));
-    fs.writeFileSync(path.join(out, "assets/js", outName), text);
+    const outName = nameWith(f.name, hashes.get(f.name));
+    fs.writeFileSync(path.join(out, "assets/js", outName), shipped.get(f.name));
     js[f.name] = `/assets/js/${outName}`;
     if (f.name === "text.js") fs.writeFileSync(path.join(gatedDir, f.name), f.text);
   }
