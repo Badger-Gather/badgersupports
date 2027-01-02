@@ -54,7 +54,7 @@ test("legacy addresses redirect to their pathway, carrying ?resource= and nothin
   assert.equal(at("/forms/resource-suggestion/"), "/forms/resource-feedback/?path=suggest");
   assert.equal(at("/forms/resource-update"), "/forms/resource-feedback/?path=update");
   assert.equal(at("/forms/resource-problem/", "resource=foodshare"), "/forms/resource-feedback/?path=problem&resource=foodshare");
-  assert.equal(at("/forms/referral-card-survey/", "resource=foodshare&email=a@b.example"), "/forms/resource-feedback/?path=card&resource=foodshare");
+  assert.equal(at("/forms/referral-card-survey/", "resource=foodshare&email=fan@example.org"), "/forms/resource-feedback/?path=card&resource=foodshare");
   assert.equal(at("/forms/resource-request/"), null, "the materials request stays independent");
   assert.equal(at("/forms/resource-feedback/"), null);
 });

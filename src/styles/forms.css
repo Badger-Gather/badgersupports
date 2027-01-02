@@ -275,10 +275,10 @@ html.a11y-dark .done-panel .ref { color: var(--ink-fixed); }
    tinted band, its heading and intro in the copy, its art beside them. Theme classes set
    the band's ground, veil and ink; green is the resources theme (the peer tones). The
    resource feedback page (src/render/blocks/resourceform.mjs) is its first carrier. */
-.stage { --bg: var(--red-tint); --veil: #fadfda8c; --ink: var(--red-deep); padding-block: 44px; padding-inline: var(--s5); background-color: var(--bg); background-image: linear-gradient(var(--veil), var(--veil)), var(--tex-paper); background-size: auto, var(--tex-size); color: var(--ink); }
-.stage.red { --bg: var(--red-tint); --veil: #fadfda8c; --ink: var(--red-deep); }
-.stage.purple { --bg: var(--craft-tint); --veil: #e8e8f58c; --ink: var(--craft-deep); }
-.stage.green { --bg: var(--peer-tint); --veil: #ddeee18c; --ink: var(--peer-deep); }
+.stage { --bg: var(--red-tint); --veil: color-mix(in srgb, var(--red-tint) 55%, transparent); --ink: var(--red-deep); padding-block: 44px; padding-inline: var(--s5); background-color: var(--bg); background-image: linear-gradient(var(--veil), var(--veil)), var(--tex-paper); background-size: auto, var(--tex-size); color: var(--ink); }
+.stage.red { --bg: var(--red-tint); --veil: color-mix(in srgb, var(--red-tint) 55%, transparent); --ink: var(--red-deep); }
+.stage.purple { --bg: var(--craft-tint); --veil: color-mix(in srgb, var(--craft-tint) 55%, transparent); --ink: var(--craft-deep); }
+.stage.green { --bg: var(--peer-tint); --veil: color-mix(in srgb, var(--peer-tint) 55%, transparent); --ink: var(--peer-deep); }
 .stage .inside { display: flex; align-items: center; max-width: 960px; margin-inline: auto; gap: 40px; }
 .stage .copy { flex: 1 1 auto; min-width: 0; }
 .stage h1 { color: inherit; font: 800 clamp(36px, 5vw, 64px)/.98 var(--font-display); text-transform: uppercase; letter-spacing: -.045em; margin: 0; text-wrap: balance; }
