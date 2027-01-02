@@ -3,6 +3,7 @@
   "key": "email-list",
   "version": 1,
   "title": "Join Our Email List",
+  "hero": { "theme": "red", "art": "envelope", "lead": "Get Badger Supports news and event announcements by email." },
   "audience": "public",
   "anonymous": false,
   "state": "open",
