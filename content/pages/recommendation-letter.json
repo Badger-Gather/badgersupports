@@ -1,16 +1,1 @@
-{
-  "schema": "bss.page/1",
-  "id": "pg-form-recommendation-letter",
-  "path": "/forms/recommendation-letter/",
-  "title": "Letter of Referral / Recommendation Submission",
-  "description": "Current recommendation-letter availability and contact information.",
-  "analytics": "none",
-  "blocks": [
-    {
-      "id": "b-form-recommendation-letter",
-      "type": "form",
-      "form": "recommendation-letter",
-      "closedIntro": "Letters of referral or recommendation support an applicant’s involvement with Badger Supports."
-    }
-  ]
-}
+{"analytics":"none","blocks":[{"body":["The standalone recommendation form has been retired. Letters are no longer collected through this page.","Recommendations already submitted remain on file.","Referrers / Recommenders may email letters and questions to hiring@badgersupports.org."],"heading":"h1","id":"b-form-recommendation-letter","links":[{"href":"mailto:hiring@badgersupports.org","icon":"mail","label":"hiring@badgersupports.org"}],"title":"Letter of Referral / Recommendation Submission","type":"text"}],"description":"The standalone recommendation form has been retired.","id":"pg-form-recommendation-letter","path":"/forms/recommendation-letter/","schema":"bss.page/1","title":"Letter of Referral / Recommendation Submission"}

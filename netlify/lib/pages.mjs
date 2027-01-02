@@ -5,7 +5,7 @@
  * Bounded: Netlify's CDN holds a page at most 30 minutes (25, then 5 while it draws it again), the browser
  * not at all. The revision is read from the store at every draw and never held (published.mjs), so a page drawn
  * after a save's clearing carries the save, whichever running copy draws it. The cache key ignores every query string but
- * the two the pages read, and no cookie or header, so nobody can ask past it. A page that shows a form's
+ * the three the pages read, and no cookie or header, so nobody can ask past it. A page that shows a form's
  * state is drawn with each such form as it stands (intake.mjs currentForm), so a switch set on the staff
  * page is on the page once the switch clears its tags (formTags). The rows those answers stand on — a
  * form's settings and switch, and the programs' requesting switches (programs.mjs) — are not read from
@@ -13,6 +13,8 @@
  * refreshed at most hourly and emptied by every save that writes them, so an idle site's draws never wake
  * the database (owner, 8 Dec 2026). Nothing else is held between draws. If those forms
  * cannot be read, the page draws them as built and is held a minute, keeping its published words.
+ * The application page (/forms/apply/) is drawn for the track its address names (?track=,
+ * src/shared/apply-track.mjs), the third query the cache key varies on.
  *
  * If the revision cannot be read or the page cannot be drawn, the answer is the build's own file, held a
  * minute, so a fault is never kept for long. A path the build does not have answers the site's 404 page.
@@ -37,6 +39,7 @@ import { programForPage, programForTopic, withoutProgramOptions } from "../../sr
 import { chicagoDate } from "../../src/render/context.mjs";
 import { formTopicFromAddress as topicFromAddress } from "../../src/shared/program-topic.mjs";
 import { resourceFeedbackFromAddress, resourceFeedbackRedirect, RESOURCE_FEEDBACK_PATH } from "../../src/shared/resource-feedback.mjs";
+import { applyTrackFromAddress, APPLY_TRACKS } from "../../src/shared/apply-track.mjs";
 import { refreshes } from "../../src/render/registry.mjs";
 import { eventsNow } from "./live-events.mjs";
 
@@ -54,9 +57,9 @@ export function useDist(dir) { dist = dir; composed = null; }
 export const PAGE_CACHE = {
   "cache-control": "public, max-age=0, must-revalidate",
   "netlify-cdn-cache-control": "public, durable, s-maxage=1500, stale-while-revalidate=300",
-  "netlify-vary": "query=topic|return",
+  "netlify-vary": "query=topic|return|track",
 };
-const FALLBACK_CACHE = { "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, s-maxage=60", "netlify-vary": "query=topic|return" };
+const FALLBACK_CACHE = { "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, s-maxage=60", "netlify-vary": "query=topic|return|track" };
 
 let composed = null; // { key, site }
 
@@ -343,6 +346,13 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
        the link clears this answer with the form's other pages. */
     const away = page && !topicOff && forms ? Object.entries(forms).find(([k, f]) => f.googleForm && trimSlash(pathname) === `/forms/${k}`) : null;
     if (away) return new Response(null, { status: 302, headers: { location: away[1].googleForm, ...base, ...PAGE_CACHE, "netlify-cache-tag": `form:${away[0]},page:${page.id}` } });
+    /* The application page stands in for its tracks' own pages: a visit naming a track
+       whose form is switched to a Google Form goes straight there, as the form's own
+       page would have. A visit naming no track is drawn, so the choice can offer the
+       switched track's way onward from its closed panel. */
+    const applyTrack = applyTrackFromAddress(u.searchParams);
+    const applyAway = page && !topicOff && forms && applyTrack && trimSlash(pathname) === "/forms/apply" ? forms[APPLY_TRACKS[applyTrack]] : null;
+    if (applyAway?.googleForm) return new Response(null, { status: 302, headers: { location: applyAway.googleForm, ...base, ...PAGE_CACHE, "netlify-cache-tag": `form:${APPLY_TRACKS[applyTrack]},page:${page.id}` } });
     const shownForms = forms && offPrograms.size ? Object.fromEntries(Object.entries(forms).map(([k, f]) => [k, withoutProgramOptions(f, offPrograms)])) : forms;
     /* A page drawn from a kept copy with its own expiry (the roster fallback
        carries one) must not be cached past it: the shared lifetime is capped
@@ -353,7 +363,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
     const cappedCache = expiryLeftSec == null ? null
       : expiryLeftSec <= 0 ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" }
       : { ...PAGE_CACHE, "netlify-cdn-cache-control": `public, durable, s-maxage=${Math.min(1200, expiryLeftSec)}, stale-while-revalidate=${Math.min(300, expiryLeftSec)}` };
-    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, resourceFeedback, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : cappedCache ?? (snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE)), ...(resourceFeedback ? { "netlify-vary": "query=path|resource|topic|return" } : {}), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
+    return html(notFound ? 404 : 200, renderSitePage(snap, site, shown, today, shownForms, { formTopic, resourceFeedback, applyTrack, now, googleForms }), { ...(scheduled || fault || Object.values(shared || {}).some(r => r?.stale) ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : failed ? FALLBACK_CACHE : cappedCache ?? (snap.shared ? { ...PAGE_CACHE, "netlify-cdn-cache-control": "public, durable, s-maxage=1200, stale-while-revalidate=300" } : PAGE_CACHE)), ...(resourceFeedback ? { "netlify-vary": "query=path|resource|topic|return|track" } : {}), "netlify-cache-tag": tags, "x-bss-revision": revision ? String(revision.n) : "0" });
   } catch (e) {
     console.error(`pages: drawn from the build's file instead (${e.code || e.message})`);
     if (snap?.shared?.exports?.team && (teamPath(pathname) || wantsTeam)) {

@@ -5,6 +5,7 @@
 
 import { html, attrs, breakAtSign } from "./html.mjs";
 import { makeT } from "../shared/text.mjs";
+import { APPLY_TRACKS } from "../shared/apply-track.mjs";
 import { icon } from "./icons.mjs";
 
 export const TZ = "America/Chicago";
@@ -24,7 +25,7 @@ export const PROGRAMS = ["peer", "craft", "workshops"];
 /* liveEvents: the events came from Connect, so between publishes the page asks Connect's current list
    again (src/render/layout.mjs, netlify/lib/live-events.mjs) and a calendar button opens the file the
    API writes from it (src/render/ics.mjs calendarHref), not the one written at the last publish. */
-export function makeContext({ site, media, builtPaths, programs = new Map(), routes = [], data = {}, text, today, prototype = false, assets = {}, liveEvents = false, path = null, formTopic = null, resourceFeedback = null, now = null, googleForms = {}, buildInfo = null, moves = null }) {
+export function makeContext({ site, media, builtPaths, programs = new Map(), routes = [], data = {}, text, today, prototype = false, assets = {}, liveEvents = false, path = null, formTopic = null, resourceFeedback = null, applyTrack = null, now = null, googleForms = {}, buildInfo = null, moves = null }) {
   const mediaById = new Map((media?.items || []).map((m) => [m.id, m]));
   return {
     site,
@@ -43,6 +44,7 @@ export function makeContext({ site, media, builtPaths, programs = new Map(), rou
     /* The resource feedback route's resolution for this draw (?path= / ?resource=,
        netlify/lib/pages.mjs): { path, resource }, or null on every other page. */
     resourceFeedback,
+    applyTrack,
     now,
     googleForms,
     today: today || chicagoDate(),
@@ -106,6 +108,12 @@ export function resolveLink(ctx, href) {
      Google Form's. */
   const switched = /^\/forms\/([a-z0-9-]+)$/.exec(norm.replace(/\/$/, ""))?.[1];
   if (switched && ctx.googleForms?.[switched]) return { href: ctx.googleForms[switched], external: true };
+  /* The application route names its form in its track, not its path: a link to a track
+     whose form is switched to a Google Form goes straight there too. */
+  if (norm === "/forms/apply/") {
+    const trackKey = APPLY_TRACKS[new URLSearchParams(query).get("track")];
+    if (trackKey && ctx.googleForms?.[trackKey]) return { href: ctx.googleForms[trackKey], external: true };
+  }
   if (ctx.builtPaths.has(norm)) return { href: norm + query + fragment };
   /* A recorded move: the address was moved or retired on purpose, so it is not a page
      that has not been built yet, and it never falls through to the legacy site below.

@@ -47,6 +47,7 @@ import { makeContext, chicagoDate } from "../../src/render/context.mjs";
 import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
+import { APPLY_FORMS } from "../../src/shared/apply-track.mjs";
 import { html } from "../../src/render/html.mjs";
 import { readRaw, allQuestions, QUESTION_TYPES, proseText, questionById } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
@@ -100,9 +101,9 @@ async function formPage(def) {
   if (c.render) try {
     const revision = await currentRevision();
     const site = composeSite(c.render, revision?.edits, revision?.structure, null, chicagoDate());
-    const page = site.pages.find(p => p.blocks?.some(b => b.type === "form" && b.form === def.key && !b.preview));
-    const block = page?.blocks.find(b => b.type === "form" && b.form === def.key && !b.preview);
-    if (block) p = { id: page.id, path: page.path, title: page.title, blockId: block.id, blockTitle: block.title, closedIntro: block.closedIntro };
+    const page = site.pages.find(p => p.blocks?.some(b => (b.type === "form" && b.form === def.key && !b.preview) || (b.type === "applyform" && APPLY_FORMS.includes(def.key))));
+    const block = page?.blocks.find(b => (b.type === "form" && b.form === def.key && !b.preview) || (b.type === "applyform" && APPLY_FORMS.includes(def.key)));
+    if (block) p = { id: page.id, path: page.path, title: page.title, blockId: block.id, blockTitle: block.title, closedIntro: block.type === "applyform" ? (def.key === "volunteer-application" ? block.volunteerClosedIntro : block.staffClosedIntro) : block.closedIntro };
   } catch { /* The shipped metadata remains available when published wording cannot be read. */ }
   return { id: p?.id || `pg-form-${def.key}`, path: p?.path || `/forms/${def.key}/`, title: p?.title || def.title, blockId: p?.blockId, blockTitle: p?.blockTitle, closedIntro: p?.closedIntro };
 }
@@ -173,7 +174,7 @@ async function formState(req, [key]) {
   try { draw = await drawStateNow({ heldOnly: true }); } catch { draw = null; }
   const f = await currentForm(key, { draw });
   if (!f) throw new HttpError(404, "form.unknown");
-  return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null }, f.settings.opensAt || f.settings.closesAt ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : stateCache(key));
+  return json(200, { ok: true, key, state: f.state, version: f.def.version, closedMessage: f.state === "closed" ? f.closedMessage : null, ...(f.stateReason === "retired" ? { stateReason: "retired" } : {}) }, f.settings.opensAt || f.settings.closesAt ? { "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } : stateCache(key));
 }
 
 async function formSubmit(req, [key], context) {
@@ -204,7 +205,7 @@ async function formSubmit(req, [key], context) {
   });
   if (asJson) {
     if (r.ok) return json(200, { ok: true, ref: r.ref });
-    if (r.error === "form.closed") return json(409, { ok: false, error: r.error, closedMessage: r.closedMessage });
+    if (r.error === "form.closed") return json(409, { ok: false, error: r.error, closedMessage: r.closedMessage, ...(r.stateReason === "retired" ? { stateReason: "retired" } : {}) });
     // The questions changed since the page was loaded: the reply carries the form as it now stands,
     // with the answers that still fit and each problem marked, for the page to put in place of its
     // own (src/client/form.js). The page's copy cannot mark a question it has never heard of.

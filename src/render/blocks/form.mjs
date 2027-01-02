@@ -65,7 +65,8 @@ export function formSection(def, inner, { id = `b-form-${def.key}`, title = null
    never counted, and the browser sends nothing from it. */
 export function formPreviewPages(forms, t) {
   return Object.values(forms)
-    .filter((def) => def.state === "closed" && (def.sections || []).some((s) => (s.questions || []).length))
+    /* A retired form is not a form waiting to open, so it gets no review page either. */
+    .filter((def) => !def.retired && def.state === "closed" && (def.sections || []).some((s) => (s.questions || []).length))
     .map((def) => ({
       schema: "bss.page/1",
       id: `pg-preview-${def.key}`,
