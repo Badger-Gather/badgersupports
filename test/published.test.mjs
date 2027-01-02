@@ -101,8 +101,17 @@ test("with nothing published, every page is the build's file, byte for byte", as
   /* Each render of a form mints its own nonce (PF-8), so a form page's nonce is set aside
      before the comparison; every other byte must be the build's. */
   const noNonce = (html) => html.replace(/name="_nonce" value="[^"]*"/g, 'name="_nonce" value="per-render"');
+  /* The four legacy resource form addresses are the one exception: a GET visit moves to
+     the consolidated resource feedback route (the draw answers the redirect itself, so
+     a ?resource= survives), while their built files still stand for everything else. */
+  const moved = { "/forms/resource-suggestion/": "/forms/resource-feedback/?path=suggest", "/forms/resource-update/": "/forms/resource-feedback/?path=update", "/forms/resource-problem/": "/forms/resource-feedback/?path=problem", "/forms/referral-card-survey/": "/forms/resource-feedback/?path=card" };
   for (const p of report.pages) {
     const res = await get(p.path);
+    if (moved[p.path]) {
+      assert.equal(res.status, 301, p.path);
+      assert.equal(res.headers.get("location"), moved[p.path], p.path);
+      continue;
+    }
     assert.equal(res.status, 200, p.path);
     const file = p.path.endsWith(".html") ? p.path.slice(1) : path.join(p.path, "index.html");
     assert.equal(noNonce(await res.text()), noNonce(read(file)), p.path);

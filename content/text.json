@@ -7363,6 +7363,96 @@
       "group": "guide",
       "text": "{{open}}.",
       "where": "Guide page, leadership section: an open application's status sentence when the form has no closing date."
+    },
+    "resourceFeedback.chooser.stage": {
+      "group": "forms",
+      "text": "Help Improve Our Resources",
+      "where": "The heading of the stage at the top of the resource feedback page, before a request type is chosen."
+    },
+    "resourceFeedback.chooser.intro": {
+      "group": "forms",
+      "text": "Suggest a listing, correct information or share a referral card idea.",
+      "where": "Under that heading, before a request type is chosen."
+    },
+    "resourceFeedback.chooser.question": {
+      "group": "forms",
+      "text": "What would you like to do?",
+      "where": "The question above the four request-type choices on the resource feedback page."
+    },
+    "resourceFeedback.suggest.label": {
+      "group": "forms",
+      "text": "Suggest a resource",
+      "where": "One of the four request-type choices on the resource feedback page."
+    },
+    "resourceFeedback.suggest.stage": {
+      "group": "forms",
+      "text": "Suggest a Resource",
+      "where": "The heading of the stage at the top of the resource feedback page when suggesting a resource."
+    },
+    "resourceFeedback.suggest.intro": {
+      "group": "forms",
+      "text": "Tell us about a resource students could use.",
+      "where": "Under that heading, when suggesting a resource."
+    },
+    "resourceFeedback.update.label": {
+      "group": "forms",
+      "text": "Suggest an update",
+      "where": "One of the four request-type choices on the resource feedback page."
+    },
+    "resourceFeedback.update.stage": {
+      "group": "forms",
+      "text": "Suggest an Update",
+      "where": "The heading of the stage at the top of the resource feedback page when suggesting an update."
+    },
+    "resourceFeedback.update.intro": {
+      "group": "forms",
+      "text": "What should we change about this listing?",
+      "where": "Under that heading, when suggesting an update."
+    },
+    "resourceFeedback.problem.label": {
+      "group": "forms",
+      "text": "Report a problem",
+      "where": "One of the four request-type choices on the resource feedback page."
+    },
+    "resourceFeedback.problem.stage": {
+      "group": "forms",
+      "text": "Report a Problem",
+      "where": "The heading of the stage at the top of the resource feedback page when reporting a problem."
+    },
+    "resourceFeedback.problem.intro": {
+      "group": "forms",
+      "text": "Let us know what went wrong with a listing or link.",
+      "where": "Under that heading, when reporting a problem."
+    },
+    "resourceFeedback.card.label": {
+      "group": "forms",
+      "text": "Design a referral card",
+      "where": "One of the four request-type choices on the resource feedback page."
+    },
+    "resourceFeedback.card.stage": {
+      "group": "forms",
+      "text": "Design a Referral Card",
+      "where": "The heading of the stage at the top of the resource feedback page when designing a referral card."
+    },
+    "resourceFeedback.card.intro": {
+      "group": "forms",
+      "text": "What should our next pocket guide cover? Share one idea at a time.",
+      "where": "Under that heading, when designing a referral card."
+    },
+    "resourceFeedback.changeType": {
+      "group": "forms",
+      "text": "Change request type",
+      "where": "The link above a resource feedback form that goes back to the four request-type choices."
+    },
+    "resourceFeedback.resourceNotice": {
+      "group": "forms",
+      "text": "That listing is not on our current resource list. Please choose a current listing.",
+      "where": "Above the resource feedback form when the address named a listing that is not on the current resource list."
+    },
+    "resourceFeedback.discard": {
+      "group": "forms",
+      "text": "You have not sent the answers on this form yet. Change the request type anyway?",
+      "where": "Asked before following the Change request type link away from a resource feedback form with unsent answers."
     }
   }
 }

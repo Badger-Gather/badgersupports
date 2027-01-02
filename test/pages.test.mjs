@@ -414,7 +414,7 @@ test("each of the four request forms is open on its own page: every section, its
   const expect = {
     "resource-request": { sections: 2, files: [], rank: 0 },
     "program-request": { sections: 2, files: [], rank: 0 },
-    "referral-card-survey": { sections: 1, files: [], rank: 0 },
+    "referral-card-survey": { sections: 3, files: [], rank: 0 },
     "email-list": { sections: 2, files: [], rank: 0 },
   };
   for (const [key, want] of Object.entries(expect)) {

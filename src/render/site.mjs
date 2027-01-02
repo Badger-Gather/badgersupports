@@ -13,6 +13,7 @@ import { placePages, withRoomPlaces } from "./places.mjs";
 import { hubEventPages } from "./hubevents.mjs";
 import { personPages } from "./team.mjs";
 import { formPreviewPages } from "./blocks/form.mjs";
+import { RESOURCE_FEEDBACK_KEYS } from "../shared/resource-feedback.mjs";
 import { resolveText, makeT } from "../shared/text.mjs";
 import { applyEdits } from "../shared/edits.mjs";
 import { layStructure, addMadeSections, laySettings, layRooms, layMood, layHubEvents, layRibbons, trimSlash, linkKey } from "../shared/structure.mjs";
@@ -106,6 +107,9 @@ export function composeSite(snap, edits = snap.builtEdits || {}, structure = nul
 export const formsOn = (page) => [...new Set((page.blocks || []).flatMap((b) => [
   b.type === "form" && !b.preview ? b.form : null,
   ...(b.type === "applyform" ? APPLY_FORMS : []),
+  /* The resource feedback block draws whichever of its four pathway forms the address
+     names, so the page stands on all four forms' states. */
+  ...(b.type === "resourceform" ? RESOURCE_FEEDBACK_KEYS : []),
   ...(b.type === "involve" ? (b.items || []).map((it) => it.form) : []),
   ...(b.type === "gihero" ? [b.volunteerForm, b.staffForm] : []),
 ]).filter(Boolean))];
@@ -145,12 +149,12 @@ export function hidePrograms(composed, off) {
 
 /* One page as HTML. `forms`, when given, replaces those forms' definitions in the snapshot: the forms as
    they stand now, switch included (netlify/lib/pages.mjs). */
-export function renderSitePage(snap, composed, page, today, forms = null, { formTopic = null, applyTrack = null, now = null, googleForms = null } = {}) {
+export function renderSitePage(snap, composed, page, today, forms = null, { formTopic = null, applyTrack = null, resourceFeedback = null, now = null, googleForms = null } = {}) {
   const base = composed.data || snap.data;
   const data = forms ? { ...base, forms: { ...base.forms, ...forms } } : base;
   const ctx = makeContext({
     site: composed.site, media: snap.media, builtPaths: composed.builtPaths || snap.builtPaths, programs: new Map([...composed.programs, ...sectionPrograms(page)]),
-    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, applyTrack, now,
+    routes: snap.routes, data, text: composed.text, today, prototype: snap.prototype, assets: snap.assets, liveEvents: snap.liveEvents, path: page.path || null, formTopic, applyTrack, resourceFeedback, now,
     googleForms: googleForms || {}, buildInfo: snap.buildInfo || null, moves: composed.moves || null,
   });
   return String(renderPage(ctx, page));

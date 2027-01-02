@@ -36,6 +36,7 @@ import wall from "./blocks/wall.mjs";
 import involve from "./blocks/involve.mjs";
 import mood from "./blocks/mood.mjs";
 import form from "./blocks/form.mjs";
+import resourceform from "./blocks/resourceform.mjs";
 import text from "./blocks/text.mjs";
 import chapter from "./blocks/chapter.mjs";
 import directions from "./blocks/directions.mjs";
@@ -75,7 +76,7 @@ import giways from "./blocks/giways.mjs";
 import giextras from "./blocks/giextras.mjs";
 import applyform from "./blocks/applyform.mjs";
 
-export const BLOCKS = Object.fromEntries([announcement, popup, hero, schedule, program, wall, involve, mood, form, text, chapter, directions, places, questions, workshops, embed, events, eventhero, expect, cta, team, person, pagehead, cards, words, ribbons, spill, spillshare, staff, resources, courses, sitesearch, exploreevents, busroutes, directory, alumni, legal, statement, eventhead, featuring, gallery, guide, gihero, gilife, giways, giextras, applyform].map((b) => [b.type, b]));
+export const BLOCKS = Object.fromEntries([announcement, popup, hero, schedule, program, wall, involve, mood, form, resourceform, text, chapter, directions, places, questions, workshops, embed, events, eventhero, expect, cta, team, person, pagehead, cards, words, ribbons, spill, spillshare, staff, resources, courses, sitesearch, exploreevents, busroutes, directory, alumni, legal, statement, eventhead, featuring, gallery, guide, gihero, gilife, giways, giextras, applyform].map((b) => [b.type, b]));
 
 /* What every block may carry besides its declared fields. */
 export const COMMON_FIELDS = ["id", "type", "enabled", "anchor", "startsOn", "endsOn", "frame"];

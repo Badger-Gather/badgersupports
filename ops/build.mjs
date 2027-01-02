@@ -591,6 +591,16 @@ export function redirectsFile(routes, pages, built) {
     lines.push("/forms/volunteer-application  /forms/apply/?track=volunteer  301");
     lines.push("/forms/staff-application  /forms/apply/?track=paid  301");
   }
+  /* The four resource forms' own addresses move to the consolidated route, one line per
+   * pathway. A ?resource= on the visit is merged by the page draw, which answers these
+   * addresses ahead of the redirect lines (netlify/lib/pages.mjs); these lines are the
+   * same move for an address the draw never sees. */
+  if (built.has("/forms/resource-feedback/")) {
+    lines.push("/forms/resource-suggestion  /forms/resource-feedback/?path=suggest  301");
+    lines.push("/forms/resource-update  /forms/resource-feedback/?path=update  301");
+    lines.push("/forms/resource-problem  /forms/resource-feedback/?path=problem  301");
+    lines.push("/forms/referral-card-survey  /forms/resource-feedback/?path=card  301");
+  }
   // Last, so a person's own old address (an alias above) wins over the catch-all for their group.
   if (built.has(TEAM_PATH)) lines.push(...teamRedirects());
   return { text: lines.join("\n") + "\n", waiting };

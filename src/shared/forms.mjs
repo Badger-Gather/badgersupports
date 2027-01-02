@@ -340,7 +340,10 @@ export function visibility(def, answers) {
    dividing, and enough questions that one scroll is a burden. A short form stays on one page.
    Sections with no questions still count: they are steps of words (an introduction, an agreement). */
 export function steppedForm(def) {
-  const sections = def.sections || [];
+  /* A folded section (a section with a `fold` summary, rendered as a <details>) is not a
+     step: it opens in place on the page that carries it, so it counts neither as a
+     section nor toward the question total. */
+  const sections = (def.sections || []).filter((s) => !s.fold);
   const questions = sections.reduce((n, s) => n + (s.questions || []).length, 0);
   return sections.length >= 2 && questions >= 10;
 }

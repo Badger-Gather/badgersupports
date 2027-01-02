@@ -7,11 +7,34 @@
   "anonymous": false,
   "state": "open",
   "closedMessage": "The referral-card survey is closed. Please email suggestions or questions to hello@badgersupports.org.",
+  "submitLabel": "Share card idea",
   "intro": [
     "Badger Supports is expanding our Resource Referral Card series — quick, pocket-sized guides that connect students to support and services across campus. We want your input on what kinds of resources we should feature next, how you’d describe them, and what information you’d want most clearly highlighted.",
     "Please fill out this survey for each unique Resource Referral Card you would like to see!"
   ],
   "review": "Built closed (decision 3.1), from Google's public view of 23 Oct 2026; the Referral Cards page still links the Google Form. Words are Google's, with one slip corrected in the thanks ('the Badger Support's' → 'the Badger Supports'). Google's form is one page with no section title; 'Your Card Idea' is ours. Google's closing block sits above its last question; here it is the confirmation. 'Other' is a plain choice in Google's form, with no box to type in, and stays one. The closing message is ours.",
+  "confirmation": {
+    "title": "Thank You",
+    "body": [
+      "Thank you for helping shape the Badger Supports Resource Referral Cards!",
+      "Your input will guide how we connect students to resources in ways that feel approachable, inclusive, and relevant."
+    ]
+  },
+  "workflow": {
+    "connectQueue": "programs.referral-card-ideas",
+    "owner": "Programs",
+    "receipt": "none",
+    "backup": "proposed"
+  },
+  "source": {
+    "system": "google-forms",
+    "publishedId": "1FAIpQLSfPOLa-4IjlmB74axm7Xk1vRBxN4GbMnmNAx0cAKC7BG20VDw",
+    "aliases": [
+      "https://forms.gle/eYdEzbosWkjfUQyN8"
+    ],
+    "read": "Public respondent view, 23 Oct 2026, read for its questions only. Settings, destination sheet, scripts and responses not opened. Connect files the Referral Cards initiative under Programs (docs/directorates/programs.md)."
+  },
+  "elsewhere": "https://docs.google.com/forms/d/e/1FAIpQLSfPOLa-4IjlmB74axm7Xk1vRBxN4GbMnmNAx0cAKC7BG20VDw/viewform",
   "sections": [
     {
       "id": "card",
@@ -34,6 +57,52 @@
           "maxLength": 2000,
           "rows": 3
         },
+        {
+          "id": "most_visible",
+          "type": "checkboxes",
+          "label": "What information should be most visible on the card?",
+          "help": "Rank or select up to 3.",
+          "required": false,
+          "options": [
+            {
+              "id": "when_where",
+              "label": "When and where to access the resource"
+            },
+            {
+              "id": "cost",
+              "label": "Cost or eligibility (e.g., free, open to all students)"
+            },
+            {
+              "id": "confidentiality",
+              "label": "Confidentiality or privacy details"
+            },
+            {
+              "id": "getting_started",
+              "label": "How to get started or what to expect"
+            },
+            {
+              "id": "qr_code",
+              "label": "QR code or website for more info"
+            },
+            {
+              "id": "contact",
+              "label": "Contact information (email/phone)"
+            },
+            {
+              "id": "peer_led",
+              "label": "Connection to peer or student-led support"
+            }
+          ],
+          "review": "The label says up to 3; Google's form does not hold anyone to it, and neither does this one. Adding \"maxSelected\": 3 would.",
+          "maxSelected": 3
+        }
+      ]
+    },
+    {
+      "id": "audience_design",
+      "title": "More About the Audience and Design",
+      "fold": "More about the audience and design (optional)",
+      "questions": [
         {
           "id": "category",
           "type": "choice",
@@ -165,45 +234,6 @@
           ]
         },
         {
-          "id": "most_visible",
-          "type": "checkboxes",
-          "label": "What information should be most visible on the card?",
-          "help": "Rank or select up to 3.",
-          "required": false,
-          "options": [
-            {
-              "id": "when_where",
-              "label": "When and where to access the resource"
-            },
-            {
-              "id": "cost",
-              "label": "Cost or eligibility (e.g., free, open to all students)"
-            },
-            {
-              "id": "confidentiality",
-              "label": "Confidentiality or privacy details"
-            },
-            {
-              "id": "getting_started",
-              "label": "How to get started or what to expect"
-            },
-            {
-              "id": "qr_code",
-              "label": "QR code or website for more info"
-            },
-            {
-              "id": "contact",
-              "label": "Contact information (email/phone)"
-            },
-            {
-              "id": "peer_led",
-              "label": "Connection to peer or student-led support"
-            }
-          ],
-          "review": "The label says up to 3; Google's form does not hold anyone to it, and neither does this one. Adding \"maxSelected\": 3 would.",
-          "maxSelected": 3
-        },
-        {
           "id": "trust",
           "type": "long",
           "label": "What makes you more likely to trust or use a campus resource?",
@@ -257,7 +287,13 @@
           "required": false,
           "maxLength": 2000,
           "rows": 3
-        },
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "Email",
+      "questions": [
         {
           "id": "email",
           "type": "email",
@@ -269,27 +305,5 @@
         }
       ]
     }
-  ],
-  "confirmation": {
-    "title": "Thank You",
-    "body": [
-      "Thank you for helping shape the Badger Supports Resource Referral Cards!",
-      "Your input will guide how we connect students to resources in ways that feel approachable, inclusive, and relevant."
-    ]
-  },
-  "workflow": {
-    "connectQueue": "programs.referral-card-ideas",
-    "owner": "Programs",
-    "receipt": "none",
-    "backup": "proposed"
-  },
-  "source": {
-    "system": "google-forms",
-    "publishedId": "1FAIpQLSfPOLa-4IjlmB74axm7Xk1vRBxN4GbMnmNAx0cAKC7BG20VDw",
-    "aliases": [
-      "https://forms.gle/eYdEzbosWkjfUQyN8"
-    ],
-    "read": "Public respondent view, 23 Oct 2026, read for its questions only. Settings, destination sheet, scripts and responses not opened. Connect files the Referral Cards initiative under Programs (docs/directorates/programs.md)."
-  },
-  "elsewhere": "https://docs.google.com/forms/d/e/1FAIpQLSfPOLa-4IjlmB74axm7Xk1vRBxN4GbMnmNAx0cAKC7BG20VDw/viewform"
+  ]
 }
