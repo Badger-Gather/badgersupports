@@ -578,7 +578,13 @@ for (const box of document.querySelectorAll("[data-resources]")) {
       if (again) again.hidden = false;
     } finally { clearTimeout(skelTimer); skel?.remove(); asking = null; }
   };
-  const poke = () => { if (!asking && (!index || partial || neededGroups().some((g) => !held(g)))) asking = load(); };
+  /* A standing search is not settled until every group has been fetched:
+     poke must ask for that load, not only load() complete it once started —
+     a search's slim candidates can all sit in held groups while a
+     detail-only match waits in a group no candidate named. Once every
+     group is held this is false, so a completed search asks for nothing. */
+  const searchUnfinished = () => !!index && subjectWords(words(input.value).split(" ").filter(Boolean)).length > 0 && index.groups.some((g) => !held(g.id));
+  const poke = () => { if (!asking && (!index || partial || neededGroups().some((g) => !held(g)) || searchUnfinished())) asking = load(); };
   /* On return to the tab, re-ask the index (PUB-04): if the catalogue changed
      while the page stood open, the generation advances, every held group is
      stale by its keying, and the needed groups are fetched again under the new
