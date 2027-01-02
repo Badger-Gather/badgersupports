@@ -140,12 +140,14 @@ test("a production build refuses anything still left on the live site", () => {
 test("delivered files: no notes and no maps, only what is on the list; a planted note, map or stray file is caught", async () => {
   const { deliveredProblems } = await import("../ops/build.mjs");
   assert.deepEqual(await deliveredProblems(OUT, { serverDir: path.join(OUT, "_server") }), [], "the build as written is clean");
-  const js = fs.readdirSync(path.join(OUT, "assets/js"))[0];
-  const forms = fs.readFileSync(path.join(OUT, "assets/js", js, "forms.mjs"), "utf8");
+  /* PUB-09: scripts ship flat, each named by its own content — find them by stem. */
+  const jsFiles = fs.readdirSync(path.join(OUT, "assets/js"));
+  const jsFile = (stem, ext) => jsFiles.find((f) => new RegExp(`^${stem}\\.[0-9a-f]{10}\\.${ext}$`).test(f));
+  const forms = fs.readFileSync(path.join(OUT, "assets/js", jsFile("forms", "mjs")), "utf8");
   assert.match(forms, /export /, "a module keeps its exports");
   assert.ok(!/hc-\[0-9a-f\]|\(\[0-9a-f\]\{64\}\)/.test(forms), "the shipped form rules carry neither internal identifier format (F-2)");
-  assert.ok(fs.existsSync(path.join(OUT, "assets/js", js, "staff-signin.js")), "the staff page ships its sign-in shell");
-  for (const gated of ["staff.js", "edit.js"]) assert.ok(!fs.existsSync(path.join(OUT, "assets/js", js, gated)), `${gated} is not published (F-1)`);
+  assert.ok(jsFile("staff-signin", "js"), "the staff page ships its sign-in shell");
+  for (const gated of ["staff", "edit"]) assert.ok(!jsFile(gated, "js"), `${gated}.js is not published (F-1)`);
   assert.match(fs.readFileSync(path.join(OUT, "_server", "staff-client", "staff.js"), "utf8"), /from"\.\/text\.js"|from "\.\/text\.js"/, "the held-back console keeps its relative imports");
   const staffPage = read(path.join("staff", "index.html"));
   const island = JSON.parse(staffPage.match(/<script type="application\/json" id="bss-text">(.+?)<\/script>/s)[1]);
@@ -164,13 +166,13 @@ test("delivered files: no notes and no maps, only what is on the list; a planted
   const css = fs.readdirSync(path.join(OUT, "assets/css"))[0];
   const planted = {
     "css comment": await seed("css", (d) => fs.appendFileSync(path.join(d, "assets/css", css), "/* internal: remove before launch */")),
-    "note in a module": await seed("mjs", (d) => fs.appendFileSync(path.join(d, "assets/js", js, "forms.mjs"), "\n// TODO ask Nicholas about this\n")),
-    "source map": await seed("map", (d) => { fs.writeFileSync(path.join(d, "assets/js", js, "site.js.map"), "{}"); fs.appendFileSync(path.join(d, "assets/js", js, "site.js"), "\n//# sourceMappingURL=site.js.map\n"); }),
+    "note in a module": await seed("mjs", (d) => fs.appendFileSync(path.join(d, "assets/js", jsFile("forms", "mjs")), "\n// TODO ask Nicholas about this\n")),
+    "source map": await seed("map", (d) => { fs.writeFileSync(path.join(d, "assets/js", `${jsFile("site", "js")}.map`), "{}"); fs.appendFileSync(path.join(d, "assets/js", jsFile("site", "js")), `\n//# sourceMappingURL=${jsFile("site", "js")}.map\n`); }),
     "stray file": await seed("stray", (d) => fs.writeFileSync(path.join(d, "NOTES.md"), "internal")),
     "html comment": await seed("html", (d) => fs.appendFileSync(path.join(d, "index.html"), "<!-- built by hand -->")),
   };
   for (const [kind, problems] of Object.entries(planted)) assert.ok(problems.length > 0, `${kind} is caught`);
-  assert.ok(planted["source map"].some((p) => /site\.js\.map: not on the list/.test(p)) && planted["source map"].some((p) => /names a source map/.test(p)));
+  assert.ok(planted["source map"].some((p) => p.includes(`${jsFile("site", "js")}.map: not on the list`)) && planted["source map"].some((p) => /names a source map/.test(p)));
   // a string that only looks like a comment is not one
-  assert.deepEqual(await seed("string", (d) => fs.appendFileSync(path.join(d, "assets/js", js, "text.js"), '\nexport const a = "/* not a comment */ // nor this";\n')), []);
+  assert.deepEqual(await seed("string", (d) => fs.appendFileSync(path.join(d, "assets/js", jsFile("text", "js")), '\nexport const a = "/* not a comment */ // nor this";\n')), []);
 });

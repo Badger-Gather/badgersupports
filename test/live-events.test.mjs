@@ -90,7 +90,7 @@ test("pages built from Connect's list ask for it again, and their calendar butto
   assert.doesNotMatch(craft, /href="\/calendar\//);
   assert.doesNotMatch(read(OUT, "about/what-we-do/index.html"), /data-refresh/, "a page with no event block never asks");
   assert.doesNotMatch(read(FIXTURE_OUT, "join/craft-nights/index.html"), /data-refresh|\/api\/calendar\//, "a prototype never asks");
-  assert.match(read(FIXTURE_OUT, "join/peer-support-groups/index.html"), /schedule\.js/, "prototype day cards still mark ended groups without requesting Connect");
+  assert.match(read(FIXTURE_OUT, "join/peer-support-groups/index.html"), /schedule\.[0-9a-f]{10}\.js/, "prototype day cards still mark ended groups without requesting Connect");
   assert.ok(fs.existsSync(path.join(OUT, "calendar", "connect-e1.ics")), "the publish still writes its calendar files");
   assert.ok(!Object.hasOwn(LIVE.events.pages, "pg-about-what-we-do"));
   assert.ok(!JSON.stringify(LIVE.events).includes("test-key"), "no key in what the API reads");

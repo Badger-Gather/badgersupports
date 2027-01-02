@@ -86,9 +86,9 @@ test("a built page carries the popup's words and the email script", async () => 
   assert.equal(words["email.copyAgain"], "Copy again");
   assert.equal(words["email.openMail"], "Open in mail app");
   const jsDir = fs.readdirSync(path.join(out, "assets/js"), { recursive: true }).map(String);
-  assert.ok(jsDir.some((f) => f.endsWith("email.js")), "email.js ships with the page scripts");
+  assert.ok(jsDir.some((f) => /(^|\/)email\.[0-9a-f]{10}\.js$/.test(f)), "email.js ships with the page scripts, under its own content hash (PUB-09)");
   const siteDir = path.join(out, "assets/js");
-  const emailFile = jsDir.find((f) => f.endsWith("email.js"));
+  const emailFile = jsDir.find((f) => /(^|\/)email\.[0-9a-f]{10}\.js$/.test(f));
   const emailJs = fs.readFileSync(path.join(siteDir, emailFile), "utf8");
   assert.match(emailJs, /mailto:/, "the shipped script still keys on mailto:");
   assert.match(emailJs, /iconSvg\("copy"\)/, "the Copy again button is the copy icon");
