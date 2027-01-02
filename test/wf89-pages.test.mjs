@@ -81,7 +81,7 @@ test("WF89-44: the Cost filter offers every cost value a card can carry", () => 
 test("WF89-45/46: the no-matches block offers Suggest a Resource, and a noscript line states the list is partial", () => {
   const out = String(renderBlock(resBlock, resCtx([RES("a", "free")])));
   const none = out.slice(out.indexOf("res-none"), out.indexOf("res-closing"));
-  assert.match(none, /\/forms\/resource-suggestion\//);
+  assert.match(none, /\/forms\/resource-feedback\/\?path=suggest/);
   assert.match(out, /<noscript><p class="res-noscript">Without JavaScript, only the first resources are shown\./);
 });
 

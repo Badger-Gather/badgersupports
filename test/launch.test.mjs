@@ -24,15 +24,25 @@ test.before(async () => {
 });
 
 test("every shipped form definition is open", () => {
-  for (const key of KEYS) assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, "content/forms", `${key}.json`), "utf8")).state, "open", key);
+  for (const key of KEYS) {
+    const def = JSON.parse(fs.readFileSync(path.join(ROOT, "content/forms", `${key}.json`), "utf8"));
+    /* A retired form is the one approved exception: it is closed on purpose and
+       carries its retirement on the definition, so it must not read open. */
+    if (def.retired) { assert.notEqual(def.state, "open", key); continue; }
+    assert.equal(def.state, "open", key);
+  }
 });
 
 test("a published build serves each form open, with the form itself on its page and no Google Form detour", () => {
   for (const key of KEYS) {
     if (["resource-problem", "resource-update"].includes(key) && server.forms[key].state === "closed" && allQuestions(server.forms[key]).filter(({ q }) => q.type === "resource").every(({ q }) => !(q.resources || []).length)) continue; // closed only when the resource list is empty: the skip checks that empty-library condition first, so a form closed for any other reason still fails the open expectation below
+    if (server.forms[key].retired) { assert.notEqual(server.forms[key].state, "open", key); continue; }
     assert.equal(server.forms[key].state, "open", key);
   }
-  for (const key of ["workshop-request", "programming-feedback", ...HIRING]) {
+  /* The two applications are served from the one application route, drawn at serve
+     time, so no per-form built page carries their form; their served presence is
+     asserted in test/forms-apply-route.test.mjs and test/native-pages.test.mjs. */
+  for (const key of ["workshop-request", "programming-feedback"]) {
     const page = read(`forms/${key}/index.html`);
     assert.match(page, /<form[\s>]/, key);
     assert.doesNotMatch(page, /data-form-elsewhere/, key);
@@ -42,13 +52,19 @@ test("a published build serves each form open, with the form itself on its page 
 });
 
 test("the hiring forms close at 11:59 PM Chicago on 18 Dec 2026, and say so on their pages", () => {
-  for (const key of HIRING) {
+  /* The hiring forms are the two applications: the recommendation letter is
+     retired, and its window no longer opens or closes anything. The applications
+     are drawn at serve time on the one route, where the window line is the
+     illustrated stage's status line (src/render/blocks/form.mjs), so the built
+     page no longer carries the line to read here; the window and the boundary
+     behaviour are what this build-level test can pin. */
+  const APPLICATIONS = ["staff-application", "volunteer-application"];
+  for (const key of APPLICATIONS) {
     assert.deepEqual(server.forms[key].intakeWindow, { closesAt: "2026-12-18T23:59" }, key);
-    assert.match(read(`forms/${key}/index.html`), /Closes:<\/strong> Dec 18, 2026, 11:59\s?PM/, key);
   }
-  const forms = Object.fromEntries(HIRING.map((k) => [k, server.forms[k]]));
+  const forms = Object.fromEntries(APPLICATIONS.map((k) => [k, server.forms[k]]));
   const before = Date.parse("2026-12-19T05:58:00Z"), after = Date.parse("2026-12-19T05:59:00Z");
-  for (const key of HIRING) {
+  for (const key of APPLICATIONS) {
     assert.equal(servedForms(forms, before)[key].state, "open", `${key} at 11:58 PM`);
     assert.equal(servedForms(forms, after)[key].state, "closed", `${key} at 11:59 PM`);
     assert.equal(forms[key].state, "open", "the content itself is not changed");

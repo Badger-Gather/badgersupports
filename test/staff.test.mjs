@@ -1554,12 +1554,12 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     const switcher = await as({ scopes: ["forms.switch:*"], name: "Avery Example" });
     const flip = (cookie, key, body, opts) => handle(staffPost(`/api/staff/forms/${key}/switch`, body, cookie, opts), ip());
     const visitor = async (p) => (await handlePage(new Request(`${ORIGIN}${p}`), { today: "2026-10-20", now: Date.parse("2026-10-20T12:00:00Z") })).text();
-    const FORM = "resource-problem", PAGE = "/forms/resource-problem/";
+    const FORM = "resource-problem", PAGE = "/forms/resource-feedback/?path=problem";
     const built = await visitor(PAGE);
-    /* Each render mints its own form nonce (PF-8), so the nonce is set aside before the
-       byte-for-byte comparison; everything else must match the build exactly. */
-    const noNonce = (html) => html.replace(/name="_nonce" value="[^"]*"/g, 'name="_nonce" value="per-render"');
-    assert.equal(noNonce(built), noNonce(fs.readFileSync(path.join(out, "forms/resource-problem/index.html"), "utf8")), "no switch row: the build's page byte for byte");
+    /* The pathway's page is drawn at each visit (the consolidated route resolves
+       the pathway server-side), so there is no built file to match byte for byte;
+       what stands is the form itself, under its own key, shipped open. */
+    assert.match(built, /data-form="resource-problem"/, "the pathway serves the form under its own key");
     assert.doesNotMatch(built, /data-form-closed/, "shipped open");
     await setSwitch(FORM, "closed", "fixture");
     assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/, "a director closed it");
@@ -1581,7 +1581,7 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     assert.equal(opened.headers.get("cache-control"), "no-store");
     assert.deepEqual(await opened.json(), { ok: true, key: FORM, state: "open" });
     assert.deepEqual({ ...(await one("SELECT state, changed_by FROM form_state WHERE form_key = $1", [FORM])) }, { state: "open", changed_by: "u-test-0001" });
-    assert.deepEqual(cleared.sort(), [`form:${FORM}`, "page:pg-form-resource-problem"], "its page and its state answer, nothing else");
+    assert.deepEqual(cleared.sort(), [`form:${FORM}`, "page:pg-form-resource-feedback", "page:pg-form-resource-problem"], "its serving page, its legacy page and its state answer, nothing else");
     const open = await visitor(PAGE);
     assert.doesNotMatch(open, /data-form-closed/);
     assert.match(open, /<button type="submit" class="btn" data-submit>/, "the next visitor gets the form");
@@ -1601,7 +1601,7 @@ test("item 17: the switch opens and closes a form with no deploy, Open needs a s
     cleared.length = 0;
     const closed = await flip(switcher.cookie, FORM, { state: "closed" });
     assert.deepEqual(await closed.json(), { ok: true, key: FORM, state: "closed" }, "Close needs no second yes");
-    assert.deepEqual(cleared.sort(), [`form:${FORM}`, "page:pg-form-resource-problem"]);
+    assert.deepEqual(cleared.sort(), [`form:${FORM}`, "page:pg-form-resource-feedback", "page:pg-form-resource-problem"]);
     assert.match(await visitor(PAGE), /data-form-closed="resource-problem"/);
 
     // A door to a form shows its state on the pages that carry the door: the home page's doors

@@ -23,7 +23,7 @@ test("a lost filing response recovers the filed reference before any failure is 
 });
 
 test("only the explicit invalid-token refusal shows the link as expired", () => {
-  assert.match(src, /r\.status === 400 && r\.body\.error === "rights\.session"\) show\("expired"\)/,
+  assert.match(src, /r\.status === 400 && r\.body\.error === "rights\.session"\) \{\s*show\("expired"\)/,
     "expired is shown only for the 400 that names the session error");
   assert.equal(src.split('show("expired")').length - 1, 1, "the expired state is shown in exactly one place");
   const expiredAt = src.indexOf('show("expired")');

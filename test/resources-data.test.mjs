@@ -52,7 +52,7 @@ test("the held answer's cards are the build file's cards, joined", async () => {
   assert.equal(typeof r.cards, "string", "the cards ride as one joined string");
   const built = JSON.parse(fs.readFileSync(path.join(OUT, "resources/resources-data.json"), "utf8"));
   assert.equal(r.cards, built.cards.join(""), "the same cards the build wrote, in the same order");
-  const ids = [...r.cards.matchAll(/<li class="res-card" data-res="([^"]+)"/g)].map((m) => m[1]);
+  const ids = [...r.cards.matchAll(/<li class="res-card cl-card" data-res="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.sort(), baseResources.resources.map((x) => x.id).sort());
 });
 

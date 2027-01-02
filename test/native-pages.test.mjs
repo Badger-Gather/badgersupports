@@ -33,7 +33,7 @@ test('every definition has a production form page and reply metadata, with no pr
  assert.equal(SERVER.formPages['recommendation-letter'],undefined);
  for(const key of Object.keys(SERVER.forms)){
   if(key==='recommendation-letter'){ assert.ok(fs.existsSync(path.join(OUT,'forms',key,'index.html')),key); continue; }
-  const pagePath=(key==='volunteer-application'||key==='staff-application')?'/forms/apply/':`/forms/${key}/`;
+  const pagePath=(key==='volunteer-application'||key==='staff-application')?'/forms/apply/':['resource-suggestion','resource-update','resource-problem','referral-card-survey'].includes(key)?'/forms/resource-feedback/':`/forms/${key}/`;
   assert.equal(SERVER.formPages[key].path,pagePath,key);
   assert.ok(fs.existsSync(path.join(OUT,...pagePath.split('/').filter(Boolean),'index.html')),key);
   assert.equal(fs.existsSync(path.join(OUT,'forms',key,'preview','index.html')),false,key);
@@ -44,8 +44,11 @@ test('without a revision, all five added pages are served open, close and open a
  assert.deepEqual(SERVER.render.builtEdits,JSON.parse(fs.readFileSync(path.join(ROOT,'content/edits.json'))).edits);
  for(const key of missing){
   const p=SERVER.formPages[key],version=SERVER.forms[key].version;
-  /* The two applications are reached through the one route, at their own track. */
-  const at=key==='volunteer-application'?'/forms/apply/?track=volunteer':key==='staff-application'?'/forms/apply/?track=paid':p.path;
+  /* The two applications are reached through the one route, at their own track,
+     and the four resource forms through the consolidated route, at their own
+     pathway: each keeps its own key, switch and closed introduction there. */
+  const PATHWAY={'resource-suggestion':'suggest','resource-update':'update','resource-problem':'problem','referral-card-survey':'card'};
+  const at=key==='volunteer-application'?'/forms/apply/?track=volunteer':key==='staff-application'?'/forms/apply/?track=paid':PATHWAY[key]?`/forms/resource-feedback/?path=${PATHWAY[key]}`:p.path;
   const shipped=await(await get(at)).text();assert.match(shipped,new RegExp(`data-form="${key}"`),key);assert.match(shipped,/<form[^>]*novalidate/,key);
   await setSwitch(key,'closed','fictional');
   const closed=await(await get(at)).text();assert.ok(closed.includes(p.closedIntro),key);assert.doesNotMatch(closed,/<form[\s>]/,key);
@@ -158,10 +161,13 @@ test('a form with a Google Form link sends people straight there, refuses its ow
  const visit=await get('/forms/apply/?track=volunteer');assert.equal(visit.status,302);assert.equal(visit.headers.get('location'),url);
  assert.match(visit.headers.get('netlify-cache-tag')||'',new RegExp(`form:${key}`));
  const doors=await(await get('/join/get-involved/')).text();
- assert.ok(doors.includes(`href="${url}"`),'the volunteer door goes straight to the Google Form');
+ /* The redesigned Get Involved page carries no per-form doors: its one Apply
+    action names the application route, which is what sends people straight to
+    the Google Form (the 302 asserted above). What the page must not do is send
+    them to the retired standalone form page or call the form closed. */
+ assert.ok(doors.includes('href="/forms/apply/"'),'the Get Involved Apply action names the application route');
  assert.ok(!doors.includes('href="/forms/volunteer-application/"'),'no link on the page still names the form page');
- const doorAt=doors.indexOf(`href="${url}"`),door=doors.slice(doors.lastIndexOf('<li',doorAt),doors.indexOf('</li>',doorAt));
- assert.doesNotMatch(door,/chip--closed/,'the door carries no closed chip');
+ assert.doesNotMatch(doors,/chip--closed/,'no closed chip on the Get Involved page for a form that lives elsewhere');
  await saveFormSettings('wall-note',{...(await currentForm('wall-note')).settings,googleFormUrl:url},'fixture');
  const home=await(await get('/')).text();
  assert.ok(home.includes(`href="${url}"`),'a link on a page that only links to the form goes straight there too');
@@ -174,7 +180,10 @@ test('a form with a Google Form link sends people straight there, refuses its ow
  const restored=await currentForm(key,{now:Date.parse('2026-11-05T12:00:00-06:00')});assert.equal(restored.state,'open');assert.equal(restored.def.googleForm,undefined);
  const page=await get('/forms/apply/?track=volunteer');assert.equal(page.status,200);assert.match(await page.text(),new RegExp(`data-form="${key}"`));
  const doorsBack=await(await get('/join/get-involved/')).text();
- assert.ok(doorsBack.includes('href="/forms/apply/?track=volunteer"'));assert.ok(!doorsBack.includes(`href="${url}"`));
+ /* Both applications open again: the one Apply action names the route itself,
+    which offers the two tracks (the volunteer track's own address is
+    /forms/apply/?track=volunteer when it is the only one open). */
+ assert.ok(doorsBack.includes('href="/forms/apply/"'));assert.ok(!doorsBack.includes(`href="${url}"`));
 });
 
 test('the settings route treats the Google Form link as the switch’s field',async()=>{
