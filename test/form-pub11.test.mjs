@@ -26,7 +26,8 @@ test("Send cannot pass until an armed watch's first check has settled (PUB-11)",
   const at = src.indexOf('form.addEventListener("submit"');
   assert.ok(at >= 0, "the submit handler is present");
   const seg = src.slice(at, src.indexOf("const submitted", at));
-  assert.match(seg, /if \(!watchStarted\) \{ await checkState\(\); if \(closed\) return; \}/, "the never-armed pre-Send check stands as it was");
-  assert.match(seg, /else if \(watchFirstCheck\) \{ await watchFirstCheck; if \(closed\) return; \}/, "a started-but-unanswered check is awaited, and a close it delivers still stops the send");
+  assert.match(seg, /if \(!watchStarted\) \{ await checkState\(\); if \(closed\) \{ sending = false; unlock\(\); return; \} \}/, "the never-armed pre-Send check stands, and a close it delivers still stops the send, releasing the claim taken before the await");
+  assert.match(seg, /else if \(watchFirstCheck\) \{ await watchFirstCheck; if \(closed\) \{ sending = false; unlock\(\); return; \} \}/, "a started-but-unanswered check is awaited, and a close it delivers still stops the send, releasing the claim taken before the await");
+  assert.ok(seg.indexOf("sending = true;") > -1 && seg.indexOf("sending = true;") < seg.indexOf("await checkState()"), "the send is claimed before the state check is awaited, so no second press can enter during the wait");
   assert.ok(seg.indexOf("await watchFirstCheck") < seg.length, "the await sits inside the pre-send segment, before the answers are snapshotted");
 });

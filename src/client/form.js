@@ -915,21 +915,6 @@ function enhance(form, { started = false } = {}) {
     if (!check.ok) { showErrors(form, def, check.errors); return; }
     clearErrors(form);
     if (preview) { sayStatus(t("form.preview.sent")); return; }
-    /* A form whose state watch never armed — no answer typed, no return to the
-       tab — asks once now, before the answers leave: a form closed since the
-       page was drawn is learned here, and close() has already had its say when
-       this returns. A watch that armed but whose first check is still in
-       flight is awaited the same way: the send does not pass on a state no
-       check has yet answered (PUB-11). The server still decides at Send, as
-       it always has. */
-    if (!watchStarted) { await checkState(); if (closed) return; }
-    else if (watchFirstCheck) { await watchFirstCheck; if (closed) return; }
-    /* The answers as they are being submitted, snapshotted before the send: the
-       confirmation is built from these, not from the form as it stands when the
-       answer comes back (Q-1404). */
-    const submitted = { answers: check.answers, fileWords: {} };
-    for (const box of form.querySelectorAll("[data-upload]")) submitted.fileWords[box.dataset.upload] = box.querySelector("[data-upload-status]")?.textContent.trim() || "";
-    if (unanswered && JSON.stringify(submitted) !== JSON.stringify(unanswered)) { idem.value = newKey(); unanswered = null; }
     sending = true;
     submit.disabled = true;
     /* The fields lock while the send is in flight: an answer typed now could
@@ -940,6 +925,26 @@ function enhance(form, { started = false } = {}) {
     form.inert = true;
     form.setAttribute("aria-busy", "true");
     const unlock = () => { form.inert = false; form.removeAttribute("aria-busy"); };
+    /* A form whose state watch never armed — no answer typed, no return to the
+       tab — asks once now, before the answers leave: a form closed since the
+       page was drawn is learned here, and close() has already had its say when
+       this returns. A watch that armed but whose first check is still in
+       flight is awaited the same way: the send does not pass on a state no
+       check has yet answered (PUB-11). The server still decides at Send, as
+       it always has. The send is claimed and the fields lock before that
+       check is awaited, so no second press and no edit can enter between
+       the check and the send, and the body sent is the payload captured
+       with the snapshot below, so the body and the confirmation describe
+       the same answers. */
+    if (!watchStarted) { await checkState(); if (closed) { sending = false; unlock(); return; } }
+    else if (watchFirstCheck) { await watchFirstCheck; if (closed) { sending = false; unlock(); return; } }
+    /* The answers as they are being submitted, snapshotted before the send: the
+       confirmation is built from these, not from the form as it stands when the
+       answer comes back (Q-1404). */
+    const submitted = { answers: check.answers, fileWords: {} };
+    for (const box of form.querySelectorAll("[data-upload]")) submitted.fileWords[box.dataset.upload] = box.querySelector("[data-upload-status]")?.textContent.trim() || "";
+    if (unanswered && JSON.stringify(submitted) !== JSON.stringify(unanswered)) { idem.value = newKey(); unanswered = null; }
+    const payload = jsonBody(form);
     sayStatus(t("form.sending"));
     let res, body;
     /* A send that hangs strands this person mid-action — Send disabled, no way forward —
@@ -949,7 +954,7 @@ function enhance(form, { started = false } = {}) {
        more, and the database it wakes can take a while to stir. */
     const limit = deadline(20000);
     try {
-      res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(jsonBody(form)), signal: limit.signal });
+      res = await fetch(form.action, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(payload), signal: limit.signal });
       body = await res.json();
       /* A rate-limited reply leaves the send's filing uncertain, so its snapshot is kept like an unanswered send's: a retry with changed answers must take a fresh key. Other parsed replies clear the snapshot. */
       unanswered = body?.error === "rate.limited" ? submitted : null;
