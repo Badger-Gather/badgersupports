@@ -77,13 +77,14 @@ const CNB_SHOWN = 3;
 
 /* One pill of a night's actions: its words resolved the way every site link is (a Connect
    address, a page not yet published), its icon before them as the design draws them. */
-function cnbPill(ctx, href, label, iconName, fill) {
+/* The sheet's buttons are text alone, as the approved design draws them — no icons. */
+function cnbPill(ctx, href, label, fill) {
   const r = ctx.link(href);
-  return html`<a${attrs({ href: r.href, class: ["cnb-btn", fill ? "cnb-btn--fill" : null].filter(Boolean).join(" "), "data-pending": r.pending ? "" : null, "data-connect": r.connect ? "" : null })}>${icon(iconName, "cnb-btn-ic")}<span>${label}</span>${r.connect ? html`<span class="sr-only"> ${ctx.t("link.toConnect")}</span>` : ""}</a>`;
+  return html`<a${attrs({ href: r.href, class: ["cnb-btn", fill ? "cnb-btn--fill" : null].filter(Boolean).join(" "), "data-pending": r.pending ? "" : null, "data-connect": r.connect ? "" : null })}><span>${label}</span>${r.connect ? html`<span class="sr-only"> ${ctx.t("link.toConnect")}</span>` : ""}</a>`;
 }
 
 function cnbMailPill(ctx, label, fill) {
-  return html`<a${attrs({ href: "mailto:directors@badgersupports.org", class: ["cnb-btn", fill ? "cnb-btn--fill" : null].filter(Boolean).join(" ") })}>${icon("mail", "cnb-btn-ic")}<span>${label}</span></a>`;
+  return html`<a${attrs({ href: "mailto:directors@badgersupports.org", class: ["cnb-btn", fill ? "cnb-btn--fill" : null].filter(Boolean).join(" ") })}><span>${label}</span></a>`;
 }
 
 /* A night's actions, the same set wherever they stand (under the nearest night's row, and in
@@ -96,14 +97,14 @@ function cnbActions(ctx, r) {
   const pills = [];
   let wayInIsDirections = false;
   if (timeUnconfirmed(r)) pills.push(cnbMailPill(ctx, ctx.t("schedule.confirmTime"), true));
-  else if (r.signup === "connect" && r.signupUrl) pills.push(cnbPill(ctx, r.signupUrl, html`${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span>`, "arrow", true));
-  else if (r.signup === "link" && r.signupUrl) pills.push(cnbPill(ctx, r.signupUrl, html`${ctx.t("schedule.signup.link")}<span class="sr-only">: ${r.short}</span>`, "arrow", true));
+  else if (r.signup === "connect" && r.signupUrl) pills.push(cnbPill(ctx, r.signupUrl, html`${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span>`, true));
+  else if (r.signup === "link" && r.signupUrl) pills.push(cnbPill(ctx, r.signupUrl, html`${ctx.t("schedule.signup.link")}<span class="sr-only">: ${r.short}</span>`, true));
   else if (r.signup === "link") pills.push(html`<span class="cnb-btn cnb-btn--fill">${ctx.t("schedule.signup.link")}</span>`);
   else if (r.signup === "connect") pills.push(html`<span class="cnb-btn cnb-btn--fill">${ctx.t("schedule.signup.connect")}<span class="sr-only">: ${r.short}</span></span>`);
-  else if (r.place?.href) { pills.push(cnbPill(ctx, r.place.href, html`${ctx.t("schedule.directions")}<span class="sr-only">: ${r.short}</span>`, "pin", true)); wayInIsDirections = true; }
+  else if (r.place?.href) { pills.push(cnbPill(ctx, r.place.href, html`${ctx.t("schedule.directions")}<span class="sr-only">: ${r.short}</span>`, true)); wayInIsDirections = true; }
   else pills.push(cnbMailPill(ctx, ctx.t("program.askLocation"), true));
-  if (!wayInIsDirections && !timeUnconfirmed(r) && r.place?.href) pills.push(cnbPill(ctx, r.place.href, html`${ctx.t("schedule.directions")}<span class="sr-only">: ${r.short}</span>`, "pin", false));
-  if (hasCalendarTimes(r)) pills.push(html`<a class="cnb-btn" href="${calendarHref(ctx, r.event)}">${icon("calendar", "cnb-btn-ic")}<span>${ctx.t("events.calendar")}<span class="sr-only">: ${r.short}</span></span></a>`);
+  if (!wayInIsDirections && !timeUnconfirmed(r) && r.place?.href) pills.push(cnbPill(ctx, r.place.href, html`${ctx.t("schedule.directions")}<span class="sr-only">: ${r.short}</span>`, false));
+  if (hasCalendarTimes(r)) pills.push(html`<a class="cnb-btn" href="${calendarHref(ctx, r.event)}"><span>${ctx.t("events.calendar")}<span class="sr-only">: ${r.short}</span></span></a>`);
   return html`<div class="cnb-actions">${pills}</div>`;
 }
 
