@@ -19,6 +19,7 @@ Correction, 1 January 2027 (the owner's approval, the same day): the v1.0.0 and 
 
 ## Publishes
 
+2027-01-01 · Public v1.1.0 · commit 406aec86 · Netlify deploy 6b387a67484504c94822badb
 2027-01-01 · Public v1.0.2 · commit 33352fc · Netlify deploy 6b380a3a8a4029ba4677aa14
 2026-12-30 · Public v1.0.1 · commit 5959987 · Netlify deploy 6b3580462aa8741c20c4afaf
 2026-12-30 · Public v1.0.0 · commit cd9d433 · Netlify deploy 6b34d98bed45c0fc9d8e1abb

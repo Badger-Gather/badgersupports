@@ -162,9 +162,9 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
-## [1.1.0]
+## [1.1.0] - 2027-01-01
 
-The release that carries the approved Peer Support Groups opening, prepared as a candidate on 1 January 2027 on the v1.0.2 release (commit 33352fc), with the v1.0.2 version correction folded in. The owner directed the same day that the candidate, this record, the site footer and the published artifact agree on v1.1.0, and package.json carries the number. Publication follows the owner's approval and the candidate's verified full check; its line will stand in PUBLISHES.md when it ships.
+The release that carries the approved Peer Support Groups opening, prepared as a candidate on 1 January 2027 on the v1.0.2 release (commit 33352fc), with the v1.0.2 version correction folded in. The owner directed the same day that the candidate, this record, the site footer and the published artifact agree on v1.1.0, and package.json carries the number. Published 1 January 2027 under the owner's conditional publication approval of the same day, after the candidate's verified full Mac check: Netlify deploy 6b387a67484504c94822badb; its line stands in PUBLISHES.md.
 
 ### Added
 
