@@ -21,7 +21,7 @@
 
 import { visibility, validateAnswers, readRaw, errorText, allQuestions, answerWords, OTHER, QUESTION_TYPES } from "./forms.mjs";
 import { t } from "./text.js";
-import { deadline, combineSignals } from "./fetch-timeout.js";
+import { deadline } from "./fetch-timeout.js";
 import { createIdlePoll } from "./idle-poll.js";
 
 const announce = (name, detail) => document.dispatchEvent(new CustomEvent("bss:analytics", { detail: { name, ...detail } }));
@@ -408,13 +408,15 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
   const input = box.querySelector("[data-file]");
   const id = box.querySelector("[data-file-id]");
   const status = box.querySelector("[data-upload-status]");
+  const bar = box.querySelector("[data-upload-bar]");
   const q = box.dataset.upload;
   const maxMb = QUESTION_TYPES.file.maxBytes / (1024 * 1024);
   let turn = 0;
   let going = null; // the upload in progress for this question, so a new choice can stop it
   const say = (text) => { status.textContent = text; };
+  const hideBar = () => { if (bar) { bar.hidden = true; bar.value = 0; } };
   let ok = false;
-  const fail = (text, code) => { ok = false; id.value = ""; input.value = ""; say(text); if (code) onError(code); };
+  const fail = (text, code) => { ok = false; id.value = ""; input.value = ""; hideBar(); say(text); if (code) onError(code); };
   input.addEventListener("change", async () => {
     const mine = ++turn;
     // A new choice ends the old one at once: whatever it was, nothing of it is going up any more.
@@ -437,23 +439,51 @@ function uploader(form, key, box, { preview, uploads, onClosed, onSettled, onErr
     if (file.size > QUESTION_TYPES.file.maxBytes) { fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big"); onSettled(false); return; }
     if (preview) { id.value = previewFileId(); box.dataset.fileName = file.name; say(t("form.preview.file", { name: file.name })); onOk(); return; }
     say(t("form.upload.uploading", { name: file.name }));
+    hideBar();
     uploads.add(q);
-    const stop = going = new AbortController();
+    /* The upload goes by XMLHttpRequest, not fetch: fetch reports no upload
+       progress, and PUB-L9 shows the real progress the browser measures. The
+       progress events carry how much has gone only while the request is in
+       flight; the bar is capped below 100 while they arrive, because all of
+       the file having gone is not the server having accepted it — 100 and the
+       done line come only with the server's answer, below. When the browser
+       cannot measure the progress the existing text status stands alone. */
+    const xhr = new XMLHttpRequest();
+    const stop = going = xhr;
     /* The upload carries a deadline like the send does (fetch-timeout.js), through
        the reading of the answer as well as its arrival: a stalled upload otherwise
        stays in `uploads` for ever and every Send only sets pendingSend behind it
-       (P18-3). A new choice still stops the old upload at once, through `stop`. */
+       (P18-3). The deadline's signal aborts this request, and a new choice still
+       stops the old upload at once, through `stop`. */
     const limit = deadline(20000);
+    const onLimit = () => xhr.abort();
+    if (limit.signal.aborted) onLimit();
+    else limit.signal.addEventListener("abort", onLimit, { once: true });
     try {
-      const res = await fetch(`/api/forms/${key}/files?q=${encodeURIComponent(q)}`, {
-        method: "POST",
-        headers: { "content-type": "application/pdf", accept: "application/json", "x-file-name": encodeURIComponent(file.name) },
-        body: file,
-        signal: combineSignals([stop.signal, limit.signal]),
+      const { statusCode, body } = await new Promise((resolve, reject) => {
+        xhr.upload.addEventListener("progress", (e) => {
+          if (mine !== turn) return;
+          if (e.lengthComputable && e.total > 0) {
+            const pct = Math.min(99, Math.floor((e.loaded / e.total) * 100));
+            if (bar) { bar.hidden = false; bar.value = pct; }
+            say(t("form.upload.progress", { name: file.name, percent: pct }));
+          } else say(t("form.upload.uploading", { name: file.name }));
+        });
+        xhr.addEventListener("load", () => {
+          let parsed = {};
+          try { parsed = JSON.parse(xhr.responseText || "{}"); } catch { parsed = {}; }
+          resolve({ statusCode: xhr.status, body: parsed && typeof parsed === "object" ? parsed : {} });
+        });
+        xhr.addEventListener("error", () => reject(new Error("upload failed")));
+        xhr.addEventListener("abort", () => reject(new Error("upload aborted")));
+        xhr.open("POST", `/api/forms/${key}/files?q=${encodeURIComponent(q)}`);
+        xhr.setRequestHeader("content-type", "application/pdf");
+        xhr.setRequestHeader("accept", "application/json");
+        xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name));
+        xhr.send(file);
       });
-      const body = await res.json().catch(() => ({}));
       if (mine !== turn) return;
-      if (res.ok && body.ok && body.fileId) { ok = true; id.value = body.fileId; box.dataset.fileName = file.name; say(t("form.upload.done", { name: file.name })); onOk(); return; }
+      if (statusCode >= 200 && statusCode < 300 && body.ok && body.fileId) { ok = true; id.value = body.fileId; box.dataset.fileName = file.name; if (bar) { bar.hidden = false; bar.value = 100; } say(t("form.upload.done", { name: file.name })); onOk(); return; }
       if (body.error === "form.closed") { fail(""); onClosed(body.closedMessage || ""); return; }
       if (body.error === "file.notPdf") fail(t("form.upload.notPdf"), "upload-not-pdf");
       else if (body.error === "file.tooBig") fail(t("form.upload.tooBig", { max: maxMb }), "upload-too-big");
@@ -490,7 +520,7 @@ function swapForm(form, markup) {
   for (const box of next.querySelectorAll("[data-upload]")) {
     const was = form.querySelector(`[data-upload="${box.dataset.upload}"]`);
     const kept = box.querySelector("[data-file-id]").value;
-    if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
+    if (was && kept && was.querySelector("[data-file-id]").value === kept) { box.querySelector("[data-upload-status]").textContent = was.querySelector("[data-upload-status]").textContent; const oldBar = was.querySelector("[data-upload-bar]"); const newBar = box.querySelector("[data-upload-bar]"); if (oldBar && newBar) { newBar.hidden = oldBar.hidden; newBar.value = oldBar.value; } if (was.dataset.fileName) box.dataset.fileName = was.dataset.fileName; }
   }
   form.replaceWith(next);
   seedShownErrors(next);
@@ -994,7 +1024,7 @@ function enhance(form, { started = false } = {}) {
       // An upload the server no longer has is chosen again from scratch.
       for (const [id, code] of Object.entries(body.errors || {})) {
         const box = code === "file-missing" && form.querySelector(`[data-upload="${id}"]`);
-        if (box) { box.querySelector("[data-file-id]").value = ""; box.querySelector("[data-file]").value = ""; box.querySelector("[data-upload-status]").textContent = ""; delete box.dataset.fileName; }
+        if (box) { box.querySelector("[data-file-id]").value = ""; box.querySelector("[data-file]").value = ""; box.querySelector("[data-upload-status]").textContent = ""; const staleBar = box.querySelector("[data-upload-bar]"); if (staleBar) { staleBar.hidden = true; staleBar.value = 0; } delete box.dataset.fileName; }
       }
       showErrors(form, def, body.errors || {});
       return;

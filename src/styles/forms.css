@@ -171,6 +171,7 @@ html.a11y-dark .prose-more > summary, html.a11y-dark .prose-more > summary:hover
 .field.has-error .upload input[type="file"]::file-selector-button { border-color: var(--danger); background: var(--danger-tint); }
 .upload-status { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .upload-status:empty { display: none; }
+.upload-bar { width: 100%; height: 0.75rem; accent-color: var(--accent); }
 .upload-note { margin: 0; color: var(--danger); font-weight: 700; }
 
 /* An error marks the card and the control itself; no bar beside the field. */

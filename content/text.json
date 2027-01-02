@@ -1131,6 +1131,16 @@
       "text": "Uploading {{name}}…",
       "where": "Under a file question while the chosen file goes up."
     },
+    "form.upload.progress": {
+      "group": "forms",
+      "text": "Uploading {{name}}… {{percent}}%",
+      "where": "Under a file question while the chosen file goes up and the browser can measure how much of it has gone."
+    },
+    "form.upload.progressLabel": {
+      "group": "forms",
+      "text": "Upload progress",
+      "where": "The label of the progress bar under a file question, read by assistive technology while the chosen file goes up."
+    },
     "form.upload.done": {
       "group": "forms",
       "text": "Uploaded: {{name}}",

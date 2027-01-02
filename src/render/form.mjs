@@ -119,7 +119,7 @@ function control(q, value, otherValue, aria, t) {
          server gave it, in the hidden input. The file input has no name, so a file is never posted
          with the answers. Without JavaScript nothing can go up, and the page says so. */
       const kept = Array.isArray(value) ? value[0] || "" : value || "";
-      return html`<div class="upload" data-upload="${q.id}"><input${attrs({ ...common, name: null, type: "file", accept: QUESTION_TYPES.file.accept, required: q.required && !kept ? true : null, "data-file": "" })}><input${attrs({ type: "hidden", name: q.id, value: kept, "data-file-id": "" })}><p class="upload-note">${t("form.upload.limits", { max: QUESTION_TYPES.file.maxBytes / (1024 * 1024) })}</p><p class="upload-status" role="status" aria-live="polite" data-upload-status></p><noscript><p class="upload-note">${t("form.upload.needsScript")}</p></noscript></div>`;
+      return html`<div class="upload" data-upload="${q.id}"><input${attrs({ ...common, name: null, type: "file", accept: QUESTION_TYPES.file.accept, required: q.required && !kept ? true : null, "data-file": "" })}><input${attrs({ type: "hidden", name: q.id, value: kept, "data-file-id": "" })}><p class="upload-note">${t("form.upload.limits", { max: QUESTION_TYPES.file.maxBytes / (1024 * 1024) })}</p><p class="upload-status" role="status" aria-live="polite" data-upload-status></p><progress class="upload-bar" data-upload-bar max="100" value="0" hidden aria-label="${t("form.upload.progressLabel")}"></progress><noscript><p class="upload-note">${t("form.upload.needsScript")}</p></noscript></div>`;
     }
     default: {
       const input = QUESTION_TYPES[q.type]?.input || "text";
