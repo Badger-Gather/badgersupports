@@ -32,6 +32,7 @@
 
 import { liveBlocks } from "./registry.mjs";
 import { pageStrings } from "../shared/edits.mjs";
+import { APPLY_TRACKS } from "../shared/apply-track.mjs";
 import { bareTitle } from "../shared/structure.mjs";
 import { publicPeople } from "./team.mjs";
 import { resourceVisible, resourceFacts } from "./blocks/resources.mjs";
@@ -101,6 +102,26 @@ export function searchIndex(content, { today } = {}) {
       const facts = resourceFacts(r, (k) => content.text?.[k] || "");
       const text = [r.summary || "", r.bestFor || "", r.aka || "", cats, ...facts].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
       out.push({ path: `${resPage.path}?q=${encodeURIComponent(r.name).replace(/'/g, "%27")}`, title: r.name, text, kind: "resource" });
+    }
+  }
+  /* The two applications ride in the same index, one entry per track, addressed to the
+     one application route with the track named in its address: the consolidation took
+     the forms' own pages away, and a form the index does not carry is a destination
+     search cannot answer with — the question "How do I volunteer?" is answered by the
+     volunteer application, as it was when the form stood on its own page under this
+     title. The route's own entry above stays: it is the page; these are the forms it
+     serves. The words are the form's own — its title, its hero's lead and its
+     introduction, the words a visitor meets first on arrival. A caller without the
+     served forms (a test's synthetic content) leaves the entries out rather than
+     inventing them, as with the resource labels above. */
+  const applyPage = content.pages.find((p) => indexable(p) && liveBlocks(p, today).some((b) => b.type === "applyform"));
+  if (applyPage && content.forms) {
+    for (const [track, key] of Object.entries(APPLY_TRACKS)) {
+      const def = content.forms[key];
+      if (!def?.title) continue;
+      const intro = (Array.isArray(def.intro) ? def.intro : []).filter((x) => typeof x === "string");
+      const text = [def.title, def.hero?.lead || "", ...intro].join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
+      out.push({ path: `${applyPage.path}?track=${track}`, title: def.title, text, kind: "page" });
     }
   }
   return out.sort((a, z) => a.title.localeCompare(z.title, "en") || a.path.localeCompare(z.path, "en"));

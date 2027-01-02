@@ -163,7 +163,7 @@ test("the groups' abbreviation is never answered with the wrong page", () => {
 
 test("a question typed as a question is heard as its subject", () => {
   const top = runSite("How do I volunteer?").ranked.slice(0, 3);
-  assert.ok(top.some((p) => p.path === "/join/get-involved/" || p.path === "/forms/volunteer-application/"), "volunteering's destinations lead");
+  assert.ok(top.some((p) => p.path === "/join/get-involved/" || p.path === "/forms/apply/?track=volunteer"), "volunteering's destinations lead");
   const food = runSite("I need food").ranked.slice(0, 3);
   assert.ok(food.some((p) => p.kind === "resource" && /Food Pantry|Free Food Alert|FoodShare/.test(p.title)), "\"I need food\" reaches food, not the lending programme");
   const foodAll = runSite("I need food").ranked;

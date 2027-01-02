@@ -115,7 +115,7 @@ export async function refreshSearchIndex({ revision } = {}) {
          there): the builder words a resource entry with the label words its card
          prints, and a rebuild without them would silently unword every resource the
          build had worded — the drift the one-builder settlement exists to prevent. */
-      { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site, legal: site.data?.legal || {}, text: serverContent().text },
+      { pages: site.pages, places: site.places, team: site.data?.team, resources: { resources: site.data?.resources || [] }, site: site.site, legal: site.data?.legal || {}, text: serverContent().text, forms: serverContent().forms || {} },
       { today: chicagoDate() },
     ), site.data?.team);
     /* The revision check and the replacement are one conditional write (P19-30),
