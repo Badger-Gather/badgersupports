@@ -138,7 +138,7 @@ export const SHIPS = [
      use (C-23): courses-data.json and the per-interest files under courses-data/ (Q-1331),
      resources-data.json, events-data.json. */
   /^(?:[a-z0-9-]+\/)*[a-z0-9-]+-data\.json$/,
-  /^assets\/css\/site\.[0-9a-f]{10}\.css$/, /^assets\/js\/[0-9a-f]{10}\/[a-z0-9-]+\.(?:js|mjs)$/,
+  /^assets\/css\/[a-z0-9-]+\.[0-9a-f]{10}\.css$/, /^assets\/js\/[a-z0-9-]+\.[0-9a-f]{10}\.(?:js|mjs)$/,
   /* A vendored library the build minified and renamed by content (the bus map's Leaflet):
      a library is not this site's code, so it ships from its own directory, still hash-named. */
   /^assets\/vendor\/[a-z0-9-]+\.[0-9a-f]{10}\.(?:js|css)$/,
@@ -726,40 +726,69 @@ export async function build({ production = false, launch = production, today = n
   const allMedia = { ...content.media, items: [...content.media.items, ...linkResult.items] };
 
   const min = await minifiers();
-  // Styles: one file, named by its content. A block's own rules (its `styles`, in src/styles/blocks/) follow the
-  // shared blocks.css, in the library's order. The notes come out before the name is taken from the bytes.
-  const source = CSS_ORDER.flatMap((f) => (f === "blocks.css" ? [f, ...blockStyles()] : [f])).map((f) => fs.readFileSync(path.join(ROOT, "src/styles", f), "utf8")).join("\n")
-    + "\n/* generated: photo focal points */\n" + mediaCss(allMedia.items)
+  /* Styles, split the way the scripts are split: a shared core (tokens, base, layout and
+     the shared blocks.css), one file per block stylesheet, and a tail (forms, motion and
+     the generated rules). The layout links a page's files in the old concatenation
+     order — core, the page's blocks in the library's order, tail — so the cascade a
+     page sees is the order it always was, while a page downloads only its own blocks'
+     files instead of every block's. Every file is named by its own content and cached
+     immutably, as the one file was. */
+  const readStyle = (f) => fs.readFileSync(path.join(ROOT, "src/styles", f), "utf8");
+  const generatedCss = "\n/* generated: photo focal points */\n" + mediaCss(allMedia.items)
     + "/* generated: mood colours (content/widgets/mood.json) */\n" + moodCss(content.mood)
     + routeCss(readJson("content/transit/transit-data.json").routes);
-  const css = min.css(source);
-  const cssName = `site.${hash(css)}.css`;
   fs.mkdirSync(path.join(out, "assets/css"), { recursive: true });
-  fs.writeFileSync(path.join(out, "assets/css", cssName), css);
+  const emitCss = (stem, source) => {
+    const text = min.css(source);
+    const name = `${stem}.${hash(text)}.css`;
+    fs.writeFileSync(path.join(out, "assets/css", name), text);
+    return { name, href: `/assets/css/${name}`, bytes: Buffer.byteLength(text) };
+  };
+  const cssCore = emitCss("core", CSS_ORDER.filter((f) => f !== "forms.css" && f !== "motion.css").map(readStyle).join("\n"));
+  const cssBlocks = {};
+  for (const f of blockStyles()) {
+    const key = f.split("/").pop();
+    cssBlocks[key] = emitCss(key.replace(/\.css$/, ""), readStyle(f));
+  }
+  const cssTail = emitCss("tail", ["forms.css", "motion.css"].map(readStyle).join("\n") + generatedCss);
+  const cssFiles = { core: cssCore, ...cssBlocks, tail: cssTail };
 
-  // Scripts: every browser module plus the shared form rules, in one directory named by the
-  // content of them all, so their relative imports keep working and one change renames them all.
-  // The staff console's modules are the exception (source-exposure audit, F-1, 15 November 2026):
-  // the sign-in shell (staff-signin.js) ships with the pages, but the console behind it — staff.js
-  // and the edit button — is written beside server.json instead, where the
-  // functions carry it (netlify.toml, included_files) and the API serves it only to a signed-in
-  // staff session (netlify/lib/router.mjs, staffClient). text.js, which both halves import, is
-  // written to both places.
+  /* Scripts: every browser module plus the shared form rules, each file named by its
+     own content, so one file's change renames that file alone and a returning visitor
+     re-downloads only it. Relative imports between the modules are rewritten to the
+     hashed names as each file is written. The staff console's modules are the
+     exception (source-exposure audit, F-1, 15 November 2026): the sign-in shell
+     (staff-signin.js) ships with the pages, but the console behind it — staff.js
+     and the edit button — is written beside server.json instead, where the
+     functions carry it (netlify.toml, included_files) and the API serves it only to a signed-in
+     staff session (netlify/lib/router.mjs, staffClient). text.js, which both halves import, is
+     written to both places, under its plain name there, so the gated pair's own
+     relative imports keep working unchanged. */
   const jsFiles = fs.readdirSync(path.join(ROOT, "src/client")).filter((f) => f.endsWith(".js")).sort()
     .map((f) => ({ name: f, text: fs.readFileSync(path.join(ROOT, "src/client", f), "utf8") }));
   jsFiles.push({ name: "forms.mjs", text: fs.readFileSync(path.join(ROOT, "src/shared/forms.mjs"), "utf8") });
   jsFiles.push({ name: "event-state.mjs", text: fs.readFileSync(path.join(ROOT, "src/shared/event-state.mjs"), "utf8") });
   for (const f of jsFiles) f.text = await min.js(f.text, f.name);
-  const jsDir = hash(jsFiles.map((f) => f.name + "\0" + f.text).join("\0"));
-  fs.mkdirSync(path.join(out, "assets/js", jsDir), { recursive: true });
+  fs.mkdirSync(path.join(out, "assets/js"), { recursive: true });
   const GATED = new Set(["staff.js", "edit.js"]);
   const gatedDir = path.join(serverDir, "staff-client");
   fs.mkdirSync(gatedDir, { recursive: true });
   const js = {};
+  const hashedName = (name) => {
+    const f = jsFiles.find((x) => x.name === name);
+    return name.replace(/\.(js|mjs)$/, `.${hash(f.text)}.$1`);
+  };
   for (const f of jsFiles) {
     if (GATED.has(f.name)) { fs.writeFileSync(path.join(gatedDir, f.name), f.text); continue; }
-    fs.writeFileSync(path.join(out, "assets/js", jsDir, f.name), f.text);
-    js[f.name] = `/assets/js/${jsDir}/${f.name}`;
+    const outName = hashedName(f.name);
+    /* Every relative import in the shipped set names a file in the same set; rewrite
+       each to that file's hashed name. A name outside the set is left alone — the
+       build's own check below stops on a block naming a client that does not exist,
+       and deliveredProblems stops on a shipped file that cannot be read. */
+    const text = f.text.replace(/(from\s*["']|import\s*\(\s*["'])\.\/([a-z0-9-]+\.(?:js|mjs))(["'])/g,
+      (m, pre, name, post) => (jsFiles.some((x) => x.name === name) && !GATED.has(name) ? `${pre}./${hashedName(name)}${post}` : m));
+    fs.writeFileSync(path.join(out, "assets/js", outName), text);
+    js[f.name] = `/assets/js/${outName}`;
     if (f.name === "text.js") fs.writeFileSync(path.join(gatedDir, f.name), f.text);
   }
   for (const b of Object.values(BLOCKS)) for (const c of [].concat(b.client || [])) if (!js[c]) throw new Error(`block ${b.type} names client ${c}, which is not in src/client/`);
@@ -787,7 +816,7 @@ export async function build({ production = false, launch = production, today = n
     }
   }
 
-  const assets = { css: `/assets/css/${cssName}`, js, vendor, ...(ga ? { ga } : {}) };
+  const assets = { css: cssCore.href, cssTail: cssTail.href, cssBlocks: Object.fromEntries(Object.entries(cssBlocks).map(([k, v]) => [k, v.href])), js, vendor, ...(ga ? { ga } : {}) };
 
   const data = {
     alumni: content.alumni, alumniState: content.alumniState, legal: {},
@@ -929,7 +958,7 @@ export async function build({ production = false, launch = production, today = n
     search: data.searchIndex.length,
     campus: campusData.report,
     calendar: calendar.map((r) => icsPath(r.event)),
-    css: { name: cssName, bytes: Buffer.byteLength(css) },
+    css: { files: Object.fromEntries(Object.entries(cssFiles).map(([k, v]) => [k, { name: v.name, bytes: v.bytes }])), bytes: Object.values(cssFiles).reduce((n, v) => n + v.bytes, 0) },
     js: Object.fromEntries(jsFiles.map((f) => [f.name, Buffer.byteLength(f.text)])),
     media: {
       variants: mediaResult.files.length + linkResult.files.length,

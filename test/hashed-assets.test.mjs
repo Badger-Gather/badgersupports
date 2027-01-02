@@ -24,8 +24,8 @@ const pages = () => report.pages.map((p) => (p.path.endsWith(".html") ? p.path.s
 const EXCEPTION_DIRS = ["/assets/brand/", "/assets/fonts/"];
 
 const HASHED = [
-  ["/assets/css/", /^\/assets\/css\/site\.[0-9a-f]{10}\.css$/, "the stylesheet is named site.<10 hex hash>.css"],
-  ["/assets/js/", /^\/assets\/js\/[0-9a-f]{10}\/[^/]+$/, "scripts live in a directory named by a 10 hex hash"],
+  ["/assets/css/", /^\/assets\/css\/[a-z0-9-]+\.[0-9a-f]{10}\.css$/, "each stylesheet is named <name>.<10 hex hash>.css"],
+  ["/assets/js/", /^\/assets\/js\/[a-z0-9-]+\.[0-9a-f]{10}\.(?:js|mjs)$/, "each script is named <name>.<10 hex hash>.<ext> by its own content"],
   ["/assets/vendor/", /^\/assets\/vendor\/[a-z0-9-]+\.[0-9a-f]{10}\.(?:js|css)$/, "a vendored file is named <name>.<10 hex hash>.<ext>"],
   ["/media/", /^\/media\/[A-Za-z0-9._-]+\.[0-9a-f]{8}-\d+\.(?:avif|webp|jpg|png)$/, "a photo variant is named <id>.<8 hex hash>-<width>.<ext>"],
 ];

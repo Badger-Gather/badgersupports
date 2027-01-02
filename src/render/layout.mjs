@@ -344,6 +344,12 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
      hash-named copy. Its script is the block script's to load, from the address the
      block itself stamps into the page. */
   const vendorCss = [...new Set(blocks.flatMap((b) => [].concat(BLOCKS[b.type].vendor || [])))].map((name) => a.vendor?.[name]?.css).filter(Boolean);
+  /* The page's own block stylesheets, in the library's order — the order the build
+     used to concatenate them into the one file — between the shared core and the
+     tail, so the cascade is unchanged and a page loads only its blocks' styles. */
+  const pageStyles = new Set(blocks.map((b) => BLOCKS[b.type].styles).filter(Boolean));
+  const blockCss = [...new Set(Object.values(BLOCKS).map((b) => b.styles).filter(Boolean))]
+    .filter((s) => pageStyles.has(s)).map((s) => a.cssBlocks?.[s]).filter(Boolean);
   /* The search page preloads the slim search index, so first results can render
      from it while the full index is still on its way (src/client/search.js). */
   const searchPreload = blocks.some((b) => b.type === "sitesearch") ? html`<link rel="preload" as="fetch" href="/search-index-slim.json" crossorigin>` : "";
@@ -390,6 +396,8 @@ ${preload}
 ${portraits.map(photo => html`<link${attrs({ rel: "preload", as: "image", href: photo.href, imagesrcset: photo.srcset || null, imagesizes: photo.sizes || null, media: photo.media })}>`)}
 ${searchPreload}
 <link rel="stylesheet" href="${a.css}">
+${blockCss.map((href) => html`<link rel="stylesheet" href="${href}">`)}
+${a.cssTail ? html`<link rel="stylesheet" href="${a.cssTail}">` : ""}
 ${vendorCss.map((href) => html`<link rel="stylesheet" href="${href}">`)}
 <script>${raw(INLINE_JS)}</script>
 <script type="module" src="${a.js["site.js"]}"></script>
