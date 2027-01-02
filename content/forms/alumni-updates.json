@@ -9,6 +9,7 @@
     ],
     "title": "Request Received"
   },
+  "hero": { "theme": "red", "art": "postcard", "word": "ALUMNI", "lead": "Alumni of Badger Supports, Badger Support Network and Badger SPILL can sign up for occasional news and invitations to alumni events." },
   "intro": [
     "Alumni of Badger Supports, Badger Support Network, and Badger SPILL can ask for Badger Supports updates by email here. The updates are occasional: news from the organisation, and events alumni are invited to."
   ],

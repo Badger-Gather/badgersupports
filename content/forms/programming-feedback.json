@@ -3,6 +3,7 @@
   "key": "programming-feedback",
   "version": 1,
   "title": "Programming Feedback",
+  "hero": { "theme": "purple", "art": "bubbles", "lead": "Tell us what worked and what we could improve. Your name is optional, and we don’t ask for an email address." },
   "audience": "public",
   "anonymous": true,
   "state": "open",
