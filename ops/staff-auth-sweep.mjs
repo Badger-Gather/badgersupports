@@ -91,6 +91,7 @@ function samplePath(route) {
       if (inner.includes(".*")) return "/sweep-undefined";
       if (inner.startsWith("pg-")) return "pg-sweep";
       if (inner.startsWith("[1-9]")) return "1";
+      if (/^[a-z0-9]+(\|[a-z0-9]+)+$/.test(inner)) return inner.split("|")[0];
       return "sweep-check";
     });
   if (!new RegExp(route.pattern).test(sampled)) {
