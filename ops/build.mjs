@@ -59,7 +59,7 @@ import { pageheadProblems } from "../src/render/blocks/pagehead.mjs";
 import { questionProblems } from "../src/render/blocks/questions.mjs";
 import { ICONS } from "../src/render/icons.mjs";
 import { makeContext, chicagoDate, PROGRAMS } from "../src/render/context.mjs";
-import { searchIndex } from "../src/render/search-index.mjs";
+import { searchIndex, slimSearchIndex } from "../src/render/search-index.mjs";
 import { renderPage, INLINE_JS } from "../src/render/layout.mjs";
 import { mediaCss, photoRef, photoProblems, photoSlots } from "../src/render/media.mjs";
 import { definitionProblems, withResources } from "../src/shared/forms.mjs";
@@ -130,7 +130,7 @@ async function minifiers() {
 
 /* What may ship in dist/, and nothing else (X2). A file outside this list stops the build. */
 export const SHIPS = [
-  /^(?:[a-z0-9-]+\/)*index\.html$/, /^404\.html$/, /^_headers$/, /^_redirects$/, /^robots\.txt$/, /^sitemap\.xml$/, /^search-index\.json$/,
+  /^(?:[a-z0-9-]+\/)*index\.html$/, /^404\.html$/, /^_headers$/, /^_redirects$/, /^robots\.txt$/, /^sitemap\.xml$/, /^search-index\.json$/, /^search-index-slim\.json$/,
   /* The build's own record of what it is (versioning convention, 28 Nov 2026): version, commit,
      built date, context — ops/build-info.mjs, written by the build below. */
   /^build-info\.json$/,
@@ -553,6 +553,7 @@ function headersFile({ prototype, ga = false, dataFiles = [] }) {
     "/calendar/*", "  Content-Type: text/calendar; charset=utf-8", "  Cache-Control: public, max-age=3600", "",
     // The search index is rebuilt at every publish, like the sitemap; an hour's grace, as a calendar file.
     "/search-index.json", "  Cache-Control: public, max-age=3600", "",
+    "/search-index-slim.json", "  Cache-Control: public, max-age=3600", "",
     // A catalogue page's held-back data is rebuilt at every publish too, so it takes the same grace.
     ...dataFiles.flatMap((f) => [f, "  Cache-Control: public, max-age=3600", ""]),
   ].join("\n");
@@ -864,6 +865,7 @@ export async function build({ production = false, launch = production, today = n
 
   // The search page's index: the public pages and their words, for the visitor's browser.
   fs.writeFileSync(path.join(out, "search-index.json"), JSON.stringify({ schema: "bss.search-index/1", pages: data.searchIndex }) + "\n");
+  fs.writeFileSync(path.join(out, "search-index-slim.json"), JSON.stringify({ schema: "bss.search-index-slim/1", pages: slimSearchIndex(data.searchIndex) }) + "\n");
 
   // The build's own record of what it is, at /build-info.json (versioning convention, 28 Nov 2026).
   fs.writeFileSync(path.join(out, "build-info.json"), JSON.stringify(info, null, 2) + "\n");

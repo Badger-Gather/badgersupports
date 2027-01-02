@@ -309,36 +309,58 @@ for (const box of document.querySelectorAll("[data-search]")) {
       : t("search.count.some", { shown: shown.length, total: pages.length });
   };
 
-  /* The index read carries the shared deadline (fetch-timeout.js): this page's whole
-     list is the read, so a hang becomes the failure line below, with Try Again, instead
-     of the loading line standing over nothing. */
+  /* One index entry, indexed for matching. A slim-tier entry carries no body words:
+     its matchable words are its title and headings alone, so a slim answer can only
+     name pages whose title or headings carry the words — the full tier, whose hay is
+     title and text as it always was, answers the same query again when it lands. */
+  const indexEntry = (p, slim) => {
+    const titleHay = words(p.title);
+    const headsHay = words(p.heads || "");
+    const textHay = slim ? "" : words(p.text || "");
+    const hay = slim ? words(`${p.title} ${p.heads || ""}`) : words(`${p.title} ${p.text || ""}`);
+    const hayWords = hay.split(" ").filter(Boolean);
+    return {
+      ...p, text: slim ? "" : p.text || "", hay, hayWords, haySet: new Set(hayWords),
+      titleHay, titleSet: new Set(titleHay.split(" ").filter(Boolean)),
+      titleWords: titleHay.split(" ").filter(Boolean),
+      titleStems: new Set(titleHay.split(" ").filter(Boolean).map(stemOf)),
+      headsHay, headsSet: new Set(headsHay.split(" ").filter(Boolean)),
+      textHay, textSet: new Set(textHay.split(" ").filter(Boolean)),
+      stems: new Set(hayWords.map(stemOf)),
+    };
+  };
+  const usable = (got) => (got?.pages || []).filter((p) => p && p.path && p.title);
+  /* Each read carries the shared deadline (fetch-timeout.js), as the one read did:
+     a hang becomes the failure line below, with Try Again, instead of the loading
+     line standing over nothing. */
+  const fetchIndex = async (url) => {
+    const limit = deadline();
+    try {
+      const r = await fetch(url, { headers: { accept: "application/json" }, signal: limit.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      return await r.json();
+    } finally { limit.clear(); }
+  };
+  /* Two tiers, in order: the slim index (titles, headings, addresses) renders the
+     first results as soon as it lands; the full index then replaces it and the same
+     query is answered again over the whole text, so results may grow or settle into
+     their full order at that moment — never the reverse. A slim read that fails costs
+     nothing: the full read is the answer, as it was before the tiers. A full read
+     that fails with the slim tier standing leaves the slim results standing; with
+     nothing standing, the failure line and Try Again are what a visitor gets. */
   const load = async () => {
     failed = false;
     if (again) again.hidden = true;
     count.textContent = t("search.loading");
-    const limit = deadline();
     try {
-      const r = await fetch("/search-index.json", { headers: { accept: "application/json" }, signal: limit.signal });
-      if (!r.ok) throw new Error(String(r.status));
-      const got = await r.json();
-      pages = (got.pages || []).filter((p) => p && p.path && p.title).map((p) => {
-        const titleHay = words(p.title);
-        const headsHay = words(p.heads || "");
-        const textHay = words(p.text || "");
-        const hay = words(`${p.title} ${p.text || ""}`);
-        const hayWords = hay.split(" ").filter(Boolean);
-        return {
-          ...p, hay, hayWords, haySet: new Set(hayWords),
-          titleHay, titleSet: new Set(titleHay.split(" ").filter(Boolean)),
-          titleWords: titleHay.split(" ").filter(Boolean),
-          titleStems: new Set(titleHay.split(" ").filter(Boolean).map(stemOf)),
-          headsHay, headsSet: new Set(headsHay.split(" ").filter(Boolean)),
-          textHay, textSet: new Set(textHay.split(" ").filter(Boolean)),
-          stems: new Set(hayWords.map(stemOf)),
-        };
-      });
+      const slim = usable(await fetchIndex("/search-index-slim.json"));
+      if (slim.length) { pages = slim.map((p) => indexEntry(p, true)); apply(); }
+    } catch { /* the slim tier is a head start, never the only road */ }
+    try {
+      pages = usable(await fetchIndex("/search-index.json")).map((p) => indexEntry(p, false));
       apply();
     } catch {
+      if (pages) { apply(); return; }
       pages = null;
       failed = true;
       list.replaceChildren();
@@ -347,7 +369,7 @@ for (const box of document.querySelectorAll("[data-search]")) {
       if (relaxed) relaxed.hidden = true;
       count.textContent = t("search.failed");
       if (again) again.hidden = false;
-    } finally { limit.clear(); }
+    }
   };
 
   input.addEventListener("input", apply);

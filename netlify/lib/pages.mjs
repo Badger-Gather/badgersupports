@@ -26,6 +26,7 @@ import { sharedNow, combineShared } from "./live-content.mjs";
 import { serverContent } from "./content.mjs";
 import { currentRevision } from "./published.mjs";
 import { searchIndexAnswer } from "./search-index.mjs";
+import { slimSearchIndex } from "../../src/render/search-index.mjs";
 import { handleRightsPage } from "./rights-page.mjs";
 import { RIGHTS_PATH } from "./rights.mjs";
 import { currentForm } from "./intake.mjs";
@@ -43,7 +44,7 @@ import { eventsNow } from "./live-events.mjs";
    than leaving to dist: the search index, rebuilt at every publish (search-index.mjs), so the
    address is deliberately absent from the pages function's excludedPath. The guard test
    (test/deferred-data.test.mjs) holds every held-back file to the exclusion list or this one. */
-export const FUNCTION_SERVED = ["/search-index.json"];
+export const FUNCTION_SERVED = ["/search-index.json", "/search-index-slim.json"];
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 let dist = path.resolve(HERE, "..", "..", "dist");
@@ -197,7 +198,7 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
      new CDN key, and each one used to pay the whole draw preamble — revision, shared
      catalogues, draw state — before the index was served. The site's own Search asks
      for the plain address. */
-  if (pathname === "/search-index.json" && u.search) {
+  if ((pathname === "/search-index.json" || pathname === "/search-index-slim.json") && u.search) {
     return new Response(JSON.stringify({ ok: false, error: "query.refused" }), { status: 400, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
   }
   const c = serverContent();
@@ -289,12 +290,17 @@ export async function handlePage(req, { today = chicagoDate(), now = Date.now() 
   if (FUNCTION_SERVED.includes(pathname) && !moved) {
     const doc = await searchIndexAnswer();
     if (doc) {
-      if (!hiddenPaths.size) return new Response(req.method === "HEAD" ? null : JSON.stringify(doc) + "\n", {
+      /* The slim tier is the same answer cut down at serve time (titles, headings,
+         addresses, kinds — src/render/search-index.mjs), under the same cache
+         lifetime as the full index: no freshness trade is taken here. */
+      const slim = pathname === "/search-index-slim.json";
+      const shape = (d) => (slim ? { schema: "bss.search-index-slim/1", pages: slimSearchIndex(d.pages || []) } : d);
+      if (!hiddenPaths.size) return new Response(req.method === "HEAD" ? null : JSON.stringify(shape(doc)) + "\n", {
         status: 200,
         headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "public, max-age=0, must-revalidate", "netlify-cdn-cache-control": "public, durable, s-maxage=300, stale-while-revalidate=60", "netlify-cache-tag": "search-index" },
       });
       const kept = (doc.pages || []).filter((e) => !hiddenPaths.has(dropSlash(String(e.path || "").split("?")[0])));
-      return new Response(req.method === "HEAD" ? null : JSON.stringify({ ...doc, pages: kept }), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
+      return new Response(req.method === "HEAD" ? null : JSON.stringify(shape({ ...doc, pages: kept })), { headers: { "content-type": "application/json; charset=utf-8", ...base, "cache-control": "no-store", "netlify-cdn-cache-control": "no-store" } });
     }
   }
   // A page moved or retired on the staff page: its old address moves in one step, with or without its final "/", and

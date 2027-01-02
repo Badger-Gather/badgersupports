@@ -105,3 +105,12 @@ export function searchIndex(content, { today } = {}) {
   }
   return out.sort((a, z) => a.title.localeCompare(z.title, "en") || a.path.localeCompare(z.path, "en"));
 }
+
+/* The slim tier of the same index: title, address, kind and headings only — no body
+   words. The search page loads it first and can answer from titles and headings while
+   the full index is still on its way; the full index then replaces it and the same
+   query is answered again over the whole text. One builder makes both tiers from the
+   same entries, so the slim tier can never name a page the full index does not. */
+export function slimSearchIndex(pages) {
+  return (pages || []).map((p) => ({ path: p.path, title: p.title, heads: p.heads || "", kind: p.kind }));
+}

@@ -344,6 +344,9 @@ export function renderPage(ctx, page, { body = null, status = null, clients: ext
      hash-named copy. Its script is the block script's to load, from the address the
      block itself stamps into the page. */
   const vendorCss = [...new Set(blocks.flatMap((b) => [].concat(BLOCKS[b.type].vendor || [])))].map((name) => a.vendor?.[name]?.css).filter(Boolean);
+  /* The search page preloads the slim search index, so first results can render
+     from it while the full index is still on its way (src/client/search.js). */
+  const searchPreload = blocks.some((b) => b.type === "sitesearch") ? html`<link rel="preload" as="fetch" href="/search-index-slim.json" crossorigin>` : "";
   /* A page may name its own canonical address (page.canonical): the guide's
      approved production host is public.badgersupports.org, whatever host
      the rest of the build defaults to. */
@@ -385,6 +388,7 @@ ${description ? html`<meta name="twitter:description" content="${description}">`
 <link rel="preload" href="/assets/fonts/montserrat-800.woff2" as="font" type="font/woff2" crossorigin>
 ${preload}
 ${portraits.map(photo => html`<link${attrs({ rel: "preload", as: "image", href: photo.href, imagesrcset: photo.srcset || null, imagesizes: photo.sizes || null, media: photo.media })}>`)}
+${searchPreload}
 <link rel="stylesheet" href="${a.css}">
 ${vendorCss.map((href) => html`<link rel="stylesheet" href="${href}">`)}
 <script>${raw(INLINE_JS)}</script>
