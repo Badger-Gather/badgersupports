@@ -86,7 +86,8 @@ test("the nearest night carries the design's two pills: directions filled, calen
   assert.match(first, /Add to Calendar/);
   assert.equal((out.match(/<\/details>\s*<div class="cnb-actions">/g) || []).length, 1, "actions stand under the nearest night's row only; the rest live in the nights' details");
   const second = out.slice(out.indexOf("Night Two"), out.indexOf("Night Three"));
-  assert.match(second, /Example Hub · Room 201/, "the room and its detail, as the design's line reads");
+  assert.match(second, /cnb-meta-room">Example Hub</, "the room stands in the row's line");
+  assert.match(second, /cnb-meta-detail">Room 201</, "its detail beside it on a wide sheet, under it on a narrow one");
 });
 
 test("a long title wraps in its colour and keeps its row", () => {
