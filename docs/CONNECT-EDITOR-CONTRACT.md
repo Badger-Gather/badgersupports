@@ -155,6 +155,10 @@ Reads: `forms` · analytics: `page` · photos load eager · browser module `form
 
 | Field | Type | |
 |---|---|---|
+| `suggestClosedIntro` | one line of text |  |
+| `updateClosedIntro` | one line of text |  |
+| `problemClosedIntro` | one line of text |  |
+| `cardClosedIntro` | one line of text |  |
 
 ### Text — `text`
 
