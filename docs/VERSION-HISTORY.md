@@ -162,6 +162,22 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
+## [1.1.1]
+
+A correction to the Peer Support Groups page, prepared on 2 January 2027 on the v1.1.0 release (commit 406aec86). Publication follows the owner's approval and the candidate's verified full check; its line will stand in PUBLISHES.md when it ships.
+
+### Added
+
+- The page's opening now carries a standing Instagram link beside its main action, taken from the site's own social entry, so the profile stays one step away without an embedded player.
+
+### Removed
+
+- The page no longer carries Instagram's embedded reel player as a loose section below the week. The embed component itself remains in the codebase for any page that uses it deliberately.
+
+### Fixed
+
+- Hovering a link in the opening's conversation bubble no longer paints a tint wash across the link or fills its icon's box solid; the link keeps the plain underlined treatment of the approved design, with its icon visible.
+
 ## [1.1.0]
 
 The release that carries the approved Peer Support Groups opening, prepared as a candidate on 1 January 2027 on the v1.0.2 release (commit 33352fc), with the v1.0.2 version correction folded in. The owner directed the same day that the candidate, this record, the site footer and the published artifact agree on v1.1.0, and package.json carries the number. Publication follows the owner's approval and the candidate's verified full check; its line will stand in PUBLISHES.md when it ships.
