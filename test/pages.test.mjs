@@ -282,9 +282,8 @@ const NOT_A_BAR = new Map([
   // colour --hairline itself is made of; it parts the field from the dialog, it decorates nothing
   [".edit-dialog--minimal .edit-form textarea: border-bottom: 2px solid var(--line)", "a field underline in the neutral border colour"],
   // the Craft Nights notebook (the design Nicholas approved 1 January 2027, design/craft-notebook-56650f78):
-  // the dashed line is the notebook sheet's own ruled separator between its entries, and the gradients
-  // are the highlighter marks the design draws behind the activity names — the sheet's substance, as
-  // drawn in the approved design, not a decorative bar on a component's edge
+  // the dashed line is the notebook sheet's own ruled separator between its entries — the sheet's
+  // substance, as drawn in the approved design, not a decorative bar on a component's edge
   [".cnb-item + .cnb-item: border-top: 2px dashed var(--cnb-sep)", "the notebook sheet's ruled separator between entries, in the approved notebook design"],
   [".cnb-more: border-top: 2px dashed var(--cnb-sep)", "the same ruled separator above the sheet's Show more button, in the approved notebook design"],
 ]);
@@ -323,11 +322,7 @@ test("no coloured bar on any edge of anything: an edge is the neutral rule, a ro
     for (const d of painted.matchAll(/linear-gradient\(((?:[^()]|\([^()]*\))*)\)/g)) {
       const stops = d[1].split(/,(?![^(]*\))/).map((s) => s.trim());
       const colours = new Set(stops.filter((s) => !/^(to |\d+deg)/.test(s)).map((s) => s.replace(/\s+[\d.]+(%|px|rem)$/, "")));
-      // Exemption (owner-approved design, 1 January 2027, design/craft-notebook-56650f78): the Craft
-      // Nights notebook's highlighter marks — a hard-stop band of one colour behind an activity name,
-      // the design's own substance, not a bar drawn on an edge. The dashed separators the same design
-      // draws are judged in NOT_A_BAR above.
-      if (colours.size > 1 && !(sel === ".person-title > span") && !/^\.cnb-hl--(gold|mint|rose)$/.test(sel)) bars.push(`${sel}: linear-gradient(${d[1]})`);
+      if (colours.size > 1 && !(sel === ".person-title > span")) bars.push(`${sel}: linear-gradient(${d[1]})`);
     }
   }
   assert.deepEqual(bars, [], "no decorative bar: each of these is one");
