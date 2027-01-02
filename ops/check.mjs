@@ -286,7 +286,7 @@ if (report) {
      it. A ceiling moves only in its own commit, with the reason updated. */
   const { payloadBudgetProblems } = await import("./payload-budgets.mjs");
   gate("shipped payload budgets", payloadBudgetProblems(dist),
-    "dist held to ops/payload-budgets.json: per-page-type HTML, total CSS and JS, the search index and the Resources catalogue");
+    "dist held to ops/payload-budgets.json: per-page-type HTML, total CSS, JS and vendor, both search indexes, and the Resources data files as one group (index plus chunks); media is scoped out in the register, with its reason");
 }
 
 /* 7. Every suite, each on its own fresh database. A fast run skips this gate: the suites are

@@ -10,6 +10,16 @@
  * its ceiling, and any payload the register does not name. The register carries
  * each entry's measured size and the reason its ceiling stands where it does;
  * a ceiling moves only in its own commit with that reason updated.
+ *
+ * Coverage, stated plainly (INF-08 adversarial review): page HTML by type, CSS
+ * and JS totals, vendor totals, both search indexes, and the Resources data
+ * files as one group (slim index plus its per-group chunks — the catalogue's
+ * bytes live in the chunks, so budgeting the index file alone would budget an
+ * emptying shell). Media (/media/**) is scoped OUT, in the register's
+ * scopedOut list with its reason: photo-variant bytes grow with how many
+ * photos editors publish, not with code or data payload, and each variant's
+ * size is bounded by the build's image widths. The courses and events data
+ * chunks are likewise named in scopedOut until they are budgeted by name.
  */
 
 import fs from "node:fs";
@@ -67,8 +77,22 @@ export function payloadBudgetProblems(dist, registerPath = path.join(HERE, "payl
   const sum = (pred) => files.filter(pred).reduce((a, f) => a + size(f), 0);
   hold("css-total", sum((f) => f.startsWith("assets/css/") && f.endsWith(".css")), "all shipped CSS");
   hold("js-total", sum((f) => f.startsWith("assets/js/")), "all shipped JavaScript");
+  hold("vendor-total", sum((f) => f.startsWith("assets/vendor/")), "all shipped vendor files");
   if (files.includes("search-index.json")) hold("data-search-index", size("search-index.json"), "search-index.json");
-  if (files.includes("resources/resources-data.json")) hold("data-resources-data", size("resources/resources-data.json"), "resources/resources-data.json");
+  /* The slim search index lands with PUB-03 at assembly; until then this entry
+     is dormant (its absence is guarded by the P-2 suites, which build it), and
+     from assembly on its bytes are held like the full index's. */
+  if (files.includes("search-index-slim.json")) hold("data-search-index-slim", size("search-index-slim.json"), "search-index-slim.json");
+  else seen.add("data-search-index-slim");
+  /* The Resources catalogue as one group: the slim index file plus every
+     per-group chunk under resources/resources-data/. Budgeting the index file
+     alone (the old data-resources-data entry) passes trivially once the cards
+     move into chunks, so the group is the budgeted unit. */
+  if (files.includes("resources/resources-data.json")) {
+    hold("data-resources-total",
+      size("resources/resources-data.json") + sum((f) => f.startsWith("resources/resources-data/")),
+      "resources data files (index plus group chunks)");
+  }
 
   for (const id of entries.keys()) if (!seen.has(id)) problems.push(`payload budget entry '${id}' matched nothing in the built tree — the page or file it budgets is gone, or this check no longer reads it`);
   return problems;
