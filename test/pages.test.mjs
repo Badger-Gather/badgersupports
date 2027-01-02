@@ -85,12 +85,14 @@ test("the peer support groups page leads with how to join: drop in, the week wit
   const page = read("join/peer-support-groups/index.html");
   const ids = [...page.matchAll(/data-block="(b-pg-[a-z]+)"/g)].map((m) => m[1]);
   // what to expect comes before the extras; the Hub directions sit after them, each group card links its own room
-  assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-reel", "b-pg-how", "b-pg-talk", "b-pg-activities", "b-pg-hub", "b-pg-spill", "b-pg-request", "b-pg-note"]);
+  assert.deepEqual(ids, ["b-pg-intro", "b-pg-days", "b-pg-how", "b-pg-talk", "b-pg-activities", "b-pg-hub", "b-pg-spill", "b-pg-request", "b-pg-note"]);
   assert.match(block(page, "b-pg-intro"), /<div class="pgk-foot"><a href="#b-pg-days" class="pgk-cta">/, "one main action near the top");
   assert.doesNotMatch(block(page, "b-pg-intro"), /Your First Visit/, "the visit steps live with the week, not in the header");
   assert.match(page, /<section class="directions band is-section frame frame--dotted" id="get-directions"[^>]*data-block="b-pg-hub">/);
   assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
-  assert.doesNotMatch(block(page, "b-pg-intro"), /more-links/, "the intro keeps one main action and no secondary link row");
+  const introMore = block(page, "b-pg-intro").match(/<ul class="more-links">[\s\S]*?<\/ul>/)?.[0] || "";
+  assert.equal([...introMore.matchAll(/<li>/g)].length, 1, "the intro keeps one main action and one standing link, no secondary link row");
+  assert.match(introMore, /href="https:\/\/www\.instagram\.com\/badgersupports\/"/, "the standing link is the Instagram profile");
 
   const days = block(page, "b-pg-days");
   assert.equal([...days.matchAll(/<ol class="card-steps">[\s\S]*?<\/ol>/g)].length, 1, "how to join, as numbered steps above the week");
@@ -178,17 +180,14 @@ test("a directory keeps every office's own link and address, and refuses a group
   assert.ok(directoryProblems({ id: "b", groups: [] }).some((x) => /at least one group/.test(x)));
 });
 
-test("the peer page shows Instagram's reel player without a press, and no other page frames anything", () => {
+test("no page frames anything: the peer page's reel is retired, and no page loads a script from elsewhere", () => {
   const page = read("join/peer-support-groups/index.html");
   const frames = [...page.matchAll(/<iframe[^>]*>/g)].map((m) => m[0]);
-  assert.equal(frames.length, 1, "one frame: the reel");
-  assert.match(frames[0], /src="https:\/\/www\.instagram\.com\/reel\/[A-Za-z0-9_-]+\/embed\/"/);
-  assert.match(frames[0], /title="[^"]+"/, "a frame names what it holds");
-  assert.match(frames[0], /loading="lazy"/);
-  assert.doesNotMatch(page, /data-embed-play/, "no Play button stands in front of it");
+  assert.equal(frames.length, 0, "no frame on the peer page: the reel block is retired");
+  assert.doesNotMatch(page, /data-embed-play/, "no Play button stands in front of anything");
   for (const f of fs.readdirSync(OUT, { recursive: true }).filter((f) => f.endsWith(".html"))) {
     const h = read(f);
-    if (f !== path.join("join", "peer-support-groups", "index.html")) assert.doesNotMatch(h, /<iframe/, f);
+    assert.doesNotMatch(h, /<iframe/, f);
     assert.doesNotMatch(h, /<script[^>]+src="https?:\/\//, f);
   }
   const csp = read("_headers").match(/Content-Security-Policy: (.*)/)[1];

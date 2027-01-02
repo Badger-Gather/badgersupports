@@ -27,7 +27,14 @@
         "label": "Find a Group This Week",
         "href": "#b-pg-days",
         "icon": "calendar"
-      }
+      },
+      "links": [
+        {
+          "label": "Instagram",
+          "href": "https://www.instagram.com/badgersupports/",
+          "icon": "instagram"
+        }
+      ]
     },
     {
       "id": "b-pg-days",
@@ -73,12 +80,6 @@
         }
       ],
       "frame": "quiet"
-    },
-    {
-      "id": "b-pg-reel",
-      "type": "embed",
-      "title": "Badger Supports on Instagram: peer support groups",
-      "url": "https://www.instagram.com/reel/DecSxrys1OY/"
     },
     {
       "id": "b-pg-how",

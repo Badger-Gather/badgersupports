@@ -1128,6 +1128,8 @@ a.door-link:hover { color: var(--ink); text-decoration: none; border-color: var(
 .pgk-actions .go { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 var(--s1) 0 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--accent-deep); font-size: .875rem; font-weight: 800; text-decoration: none; }
 .pgk-actions .go .go-label { text-decoration: underline; text-underline-offset: 4px; }
 .pgk-actions .go .go-ic { width: 1rem; height: 1rem; padding: 0; background: none; border-radius: 0; color: inherit; }
+.pgk-actions .go:hover { background: none; }
+.pgk-actions .go:hover .go-ic { background: none; }
 .pgk-actions .cancelled-tag, .pgk-actions .ongoing-tag, .pgk-actions .ended-tag, .pgk-actions .time-unconfirmed { font-size: .875rem; }
 @media (max-width: 860px) {
   .program--feature.pg-hero-k .wrap { display: flex; flex-direction: column; align-items: stretch; max-width: 33.125rem; padding-block: 2rem; }
