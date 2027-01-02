@@ -135,6 +135,16 @@ export async function setSwitch(key, state, by) {
   return out;
 }
 
+/* The same write, refusing (settings.conflict) when the row no longer stands at
+   expectedState: the write itself checks, inside its transaction, so two switches set
+   from the same reading cannot both land. Connect's service door (application-switch.mjs)
+   sends the state its panel read; the staff page's switch sends none and keeps setSwitch. */
+export async function setSwitchExpected(key, state, by, expectedState) {
+  const out = await tx((t) => writeFormSwitch(t, key, state, by, expectedState));
+  await invalidateDrawState();
+  return out;
+}
+
 function newRef(def) {
   const prefix = (def.refPrefix || def.key.split("-").map((w) => w[0]).join("")).toUpperCase().slice(0, 3);
   const bytes = crypto.randomBytes(8);
