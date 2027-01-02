@@ -198,6 +198,14 @@ test("the peer page shows Instagram's reel player without a press, and no other 
   assert.equal(embedProblems({ url: "https://example.com/video", title: "x" }).length, 1);
 });
 
+test("every page preloads the font weights the shared styles use on every page, 600 included and 800 not preloaded", () => {
+  for (const f of ["index.html", path.join("join", "peer-support-groups", "index.html"), path.join("search", "index.html")]) {
+    const page = read(f);
+    const preloads = [...page.matchAll(/<link rel="preload" href="\/assets\/fonts\/montserrat-(\d+)\.woff2" as="font"/g)].map((m) => m[1]);
+    assert.deepEqual(preloads, ["400", "600", "700"], `${f} preloads 400, 600 and 700 — the used 600 is preloaded and the universal 800 preload is dropped (PUB-08)`);
+  }
+});
+
 test("the hero's circles drift only once its script runs, and that script brings a round pause control among the dots", () => {
   const home = read("index.html");
   const hero = block(home, "b-home-hero");
