@@ -55,6 +55,7 @@ import { renderPage } from "../../src/render/layout.mjs";
 import { renderForm, renderDone, renderClosed } from "../../src/render/form.mjs";
 import { formSection } from "../../src/render/blocks/form.mjs";
 import { APPLY_FORMS } from "../../src/shared/apply-track.mjs";
+import { RESOURCE_FEEDBACK_PATHS } from "../../src/shared/resource-feedback.mjs";
 import { html } from "../../src/render/html.mjs";
 import { readRaw, allQuestions, QUESTION_TYPES, proseText, questionById } from "../../src/shared/forms.mjs";
 import { hiringContext } from "../../src/shared/identifiers.mjs";
@@ -108,9 +109,10 @@ async function formPage(def) {
   if (c.render) try {
     const revision = await currentRevision();
     const site = composeSite(c.render, revision?.edits, revision?.structure, null, chicagoDate());
-    const page = site.pages.find(p => p.blocks?.some(b => (b.type === "form" && b.form === def.key && !b.preview) || (b.type === "applyform" && APPLY_FORMS.includes(def.key))));
-    const block = page?.blocks.find(b => (b.type === "form" && b.form === def.key && !b.preview) || (b.type === "applyform" && APPLY_FORMS.includes(def.key)));
-    if (block) p = { id: page.id, path: page.path, title: page.title, blockId: block.id, blockTitle: block.title, closedIntro: block.type === "applyform" ? (def.key === "volunteer-application" ? block.volunteerClosedIntro : block.staffClosedIntro) : block.closedIntro };
+    const serves = (b) => (b.type === "form" && b.form === def.key && !b.preview) || (b.type === "applyform" && APPLY_FORMS.includes(def.key)) || (b.type === "resourceform" && Object.values(RESOURCE_FEEDBACK_PATHS).some((e) => e.key === def.key));
+    const page = site.pages.find(p => p.blocks?.some(serves));
+    const block = page?.blocks.find(serves);
+    if (block) p = { id: page.id, path: page.path, title: page.title, blockId: block.id, blockTitle: block.title, closedIntro: block.type === "applyform" ? (def.key === "volunteer-application" ? block.volunteerClosedIntro : block.staffClosedIntro) : block.type === "resourceform" ? block[Object.values(RESOURCE_FEEDBACK_PATHS).find((e) => e.key === def.key).closedIntro] : block.closedIntro };
   } catch { /* The shipped metadata remains available when published wording cannot be read. */ }
   return { id: p?.id || `pg-form-${def.key}`, path: p?.path || `/forms/${def.key}/`, title: p?.title || def.title, blockId: p?.blockId, blockTitle: p?.blockTitle, closedIntro: p?.closedIntro };
 }

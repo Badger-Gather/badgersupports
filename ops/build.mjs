@@ -63,6 +63,7 @@ import { searchIndex } from "../src/render/search-index.mjs";
 import { renderPage, INLINE_JS } from "../src/render/layout.mjs";
 import { mediaCss, photoRef, photoProblems, photoSlots } from "../src/render/media.mjs";
 import { definitionProblems, withResources } from "../src/shared/forms.mjs";
+import { RESOURCE_FEEDBACK_PATHS } from "../src/shared/resource-feedback.mjs";
 import { servedForms, windowProblems } from "../src/shared/form-window.mjs";
 import { publicHistory, emptyHistory } from "../src/shared/alumni-history.mjs";
 import { finish } from "./finish.mjs";
@@ -926,6 +927,19 @@ export async function build({ production = false, launch = production, today = n
       }
       if (b.type !== "form" || (p.path === `/forms/${b.form}/`) !== own) continue;
       formPages[b.form] = { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: b.title || null, closedIntro: b.closedIntro || null };
+    }
+  }
+  /* The consolidated resource route is the four resource forms' serving page, as
+     the application route is the two applications': its mapping is written after
+     the loop so it wins over each form's legacy page, with that pathway's own
+     closed introduction from the route block's fields. */
+  for (const p of content.pages) {
+    if (p.generated === "form-preview") continue;
+    for (const b of p.blocks || []) {
+      if (b.type !== "resourceform") continue;
+      for (const entry of Object.values(RESOURCE_FEEDBACK_PATHS)) {
+        formPages[entry.key] = { id: p.id, path: p.path, title: p.title, blockId: b.id, blockTitle: null, closedIntro: b[entry.closedIntro] || null };
+      }
     }
   }
 

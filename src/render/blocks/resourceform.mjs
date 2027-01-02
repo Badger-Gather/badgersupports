@@ -24,7 +24,7 @@ function stage(ctx, id, titleKey, introKey) {
 export default {
   type: "resourceform",
   label: "Resource feedback form",
-  fields: {},
+  fields: { suggestClosedIntro: "text", updateClosedIntro: "text", problemClosedIntro: "text", cardClosedIntro: "text" },
   data: ["forms"],
   client: "form.js",
   analytics: "page",
@@ -43,6 +43,12 @@ export default {
     }
     const def = ctx.data.forms?.[entry.key];
     if (!def) throw new Error(`${b.id}: form "${entry.key}" is not defined`);
+    /* A closed pathway carries its own closed introduction, the way a form on its
+       own page does (blocks/form.mjs): the block's per-pathway field stands in
+       above the closed panel, so an editor's change to it is what a visitor
+       reads while the form is closed. */
+    const closedIntro = def.state !== "open" && b[entry.closedIntro]
+      ? html`<p class="rf-closed-intro">${b[entry.closedIntro]}</p>` : "";
     /* ?resource= is honoured only where the pathway's form asks which resource: a valid
        id (one the form's own live list holds) is pre-chosen; an id that names no current
        listing is cleared — never rendered — and the visitor is asked to choose a current
@@ -61,6 +67,7 @@ export default {
   ${stage(ctx, b.id, `resourceFeedback.${path}.stage`, `resourceFeedback.${path}.intro`)}
   <p class="rf-change">${link(ctx, "/forms/resource-feedback/", ctx.t("resourceFeedback.changeType"), { attrs: { "data-resource-path-link": "" } })}</p>
   ${notice}
+  ${closedIntro}
   ${inner}
 </div></section>`;
   },

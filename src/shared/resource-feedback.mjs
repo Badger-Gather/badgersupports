@@ -15,10 +15,10 @@ export const RESOURCE_FEEDBACK_PATH = "/forms/resource-feedback/";
    heading, intro and chooser label for a pathway are the registry words
    resourceFeedback.<path>.stage / .intro / .label. */
 export const RESOURCE_FEEDBACK_PATHS = Object.freeze({
-  suggest: { key: "resource-suggestion" },
-  update: { key: "resource-update" },
-  problem: { key: "resource-problem" },
-  card: { key: "referral-card-survey" },
+  suggest: { key: "resource-suggestion", closedIntro: "suggestClosedIntro" },
+  update: { key: "resource-update", closedIntro: "updateClosedIntro" },
+  problem: { key: "resource-problem", closedIntro: "problemClosedIntro" },
+  card: { key: "referral-card-survey", closedIntro: "cardClosedIntro" },
 });
 
 export const RESOURCE_FEEDBACK_KEYS = Object.freeze(Object.values(RESOURCE_FEEDBACK_PATHS).map((p) => p.key));

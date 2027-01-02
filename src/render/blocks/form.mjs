@@ -34,7 +34,14 @@ export function formSection(def, inner, { id = `b-form-${def.key}`, title = null
       : `form.window.${k}`;
     return { label: ctx.t(label), when, zone: ctx.t("form.window.zone") };
   }) : [];
-  const hero = formHero(def);
+  /* A one-paragraph introduction that differs from the hero's lead is a substituted
+     introduction (a closed form's own introduction, standing in for the form's):
+     the stage's lead takes the substituted words, so the words an editor published
+     for the closed page are the words the stage says. When the two agree, the
+     lead stands as the design has it and the paragraph is not repeated. */
+  const hero0 = formHero(def);
+  const singleIntro = hero0 && introIsSinglePart(def) ? proseText(def.intro)[0] : null;
+  const hero = hero0 && singleIntro && singleIntro !== hero0.lead ? { ...hero0, lead: singleIntro } : hero0;
   if (hero) {
     /* The illustrated stage heads the form, open or closed. Its status line is the window
        line above with the label as the design's chip; a multi-part intro (the applications'
