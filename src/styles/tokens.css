@@ -82,6 +82,26 @@
   --craft-light: #A7A7D8;
   --craft-tint: #E8E8F5;
   --craft-wash: #E8E8F5;
+  /* the Craft Nights notebook's own colours, from the approved notebook design: the sheet is
+     notebook paper in every theme, so its palette does not follow the theme's craft shades —
+     its accent is the craft colour as it stands on the paper. */
+  --cnb-paper: #FFFAF1;
+  --cnb-ink: #2C2C34;
+  --cnb-muted: #55506E;
+  --cnb-accent: #4F4F7D;
+  --cnb-accent-deep: #3F3F64;
+  --cnb-tint: #E8E8F5;
+  --cnb-shadow: #BDBDE4;
+  --cnb-figure-shadow: #00000038;
+  --cnb-tape-a: #FFDE86DF;
+  --cnb-tape-b: #FFEAACDF;
+  --cnb-tape-shadow: #0002;
+  --cnb-sep: #D7CEE0;
+  --cnb-chev: #625F87;
+  --cnb-circle: #B60000;
+  --cnb-gold: #FFDF83;
+  --cnb-mint: #BDE6CE;
+  --cnb-rose: #FFC4C3;
   --workshops: #304674;
   --workshops-deep: #26385D;
   --workshops-light: #98BAD5;

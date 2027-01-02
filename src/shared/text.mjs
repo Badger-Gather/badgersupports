@@ -72,6 +72,7 @@ export const CLIENT_TEXT = {
   "strip.js": ["strip.count"],
   "carousel.js": ["carousel.count", "carousel.pause", "carousel.play"],
   "schedule.js": ["schedule.today", "schedule.happening", "schedule.nextUp"],
+  "notebook.js": ["schedule.today", "events.showMore.craft", "events.showFewer"],
   "hero.js": ["hero.pause", "hero.play", "hero.youFace", "hero.youWord"],
   "staff-signin.js": ["staff.checking", "staff.tryAgain", "staff.ended", "staff.notConfigured", "staff.loadError"],
   "staff.js": ["staff.*"],

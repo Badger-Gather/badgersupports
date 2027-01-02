@@ -1,6 +1,6 @@
-/* Event cards and the craft nights page. The page is in sections: a program-colored hero with the next night
-   and its one big button, what to expect, the schedule after it, the nights that have happened as
-   photos, and a closing call. Every event here is fictional. */
+/* Event cards and the craft nights page. The page is in sections: a program-colored hero holding
+   the notebook of coming nights, what to expect, the nights that have happened as photos, and a
+   closing call. Every event here is fictional. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,28 +29,30 @@ test.before(async () => {
 test("the craft nights page is in sections, in order", () => {
   const page = read("join/craft-nights/index.html");
   const order = [...page.matchAll(/<section [^>]*data-block="(b-cn-[a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ["b-cn-hero", "b-cn-expect", "b-cn-next", "b-cn-recent", "b-cn-past-work", "b-cn-cta", "b-cn-access"]);
+  assert.deepEqual(order, ["b-cn-hero", "b-cn-expect", "b-cn-recent", "b-cn-past-work", "b-cn-cta", "b-cn-access"]);
   assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1, "one h1, the hero's");
 });
 
-test("the hero carries the next night with the page's one big button, Drop in to the room", () => {
+test("the hero is the notebook: the next night first, circled, with its directions and calendar pills", () => {
   const hero = section(read("join/craft-nights/index.html"), "b-cn-hero");
   assert.match(hero, /<h1 id="b-cn-hero-h">Craft Nights<\/h1>/);
-  assert.match(hero, /<article class="evcard is-feature"[^>]*data-date="2026-10-20"/);
+  assert.match(hero, /<li class="cnb-item[^"]*"[^>]*data-date="2026-10-20"/);
   assert.match(hero, /<span class="today-tag">/);
-  assert.match(hero, /<a href="\/directions\/sac-caucus\/" class="btn btn--big">/);
-  assert.match(hero, /<a class="go" href="\/calendar\/craft-2026-10-20\.ics">/);
+  assert.match(hero, /cnb-date--circled/);
+  assert.match(hero, /<a href="\/directions\/sac-caucus\/" class="cnb-btn cnb-btn--fill">/);
+  assert.match(hero, /<a class="cnb-btn" href="\/calendar\/craft-2026-10-20\.ics">/);
   assert.ok(fs.existsSync(path.join(OUT, "calendar/craft-2026-10-20.ics")));
-  assert.equal([...hero.matchAll(/<img /g)].length, 3, "three photos of people beside it");
+  assert.equal([...hero.matchAll(/<img /g)].length, 1, "the one framed photo beside it");
   assert.doesNotMatch(hero, /No sign-up/);
 });
 
-test("the schedule after the hero leaves out the night the hero shows", () => {
-  const next = section(read("join/craft-nights/index.html"), "b-cn-next");
-  assert.doesNotMatch(next, /craft-2026-10-20/);
-  assert.match(next, /href="\/calendar\/craft-2026-11-18\.ics"/);
-  assert.match(next, /<a href="\/directions\/memorial-union-tripp\/" class="drop">/, "a night in a room with a page drops in to it");
-  assert.doesNotMatch(next, /class="btn btn--big"/, "one big button on the page's first screen, not one per card");
+test("the notebook lists every coming night once; no second list stands after the hero", () => {
+  const page = read("join/craft-nights/index.html");
+  const hero = section(page, "b-cn-hero");
+  assert.match(hero, /href="\/calendar\/craft-2026-11-18\.ics"/, "the later night is on the same sheet");
+  assert.match(hero, /<a href="\/directions\/memorial-union-tripp\/" class="cnb-btn cnb-btn--fill">/, "its own details carry its way in");
+  assert.doesNotMatch(hero, /class="btn btn--big"/, "the notebook's pills are its actions; no big button stands among them");
+  assert.equal([...page.matchAll(/data-block="b-cn-next"/g)].length, 0, "the old list block is gone from the page");
 });
 
 test("the nights that have happened are their photos, with no actions", () => {
