@@ -3157,6 +3157,44 @@
       "localFile": "workshop-housing-podium.jpg"
     },
     {
+      "id": "m-workshop-networks-worksheets",
+      "program": "workshops",
+      "alt": "Participants writing on support network worksheets at a Building Support Networks workshop.",
+      "focal": [
+        50,
+        50
+      ],
+      "width": 2400,
+      "height": 1800,
+      "format": "jpg",
+      "bytes": 976725,
+      "sha256": "e982972c62107a06dab67273a4457f61e30726fbf5bdfc9122e854838e681aae",
+      "source": "drive:🧰 Programs Photos/Workshops Photos/2025-26/2026-04-16 Building Support Networks (AWC)/2026-04-16_Building-Support-Networks-AWC_010.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Building Support Networks workshop, AWC, 2026-04-16). Downloaded 2027-01-01, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule for the approved Request a Workshop opening.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-networks-worksheets.jpg"
+    },
+    {
+      "id": "m-workshop-networks-selfcare",
+      "program": "workshops",
+      "alt": "Two presenters at a Building Support Networks and Self-Care workshop.",
+      "focal": [
+        50,
+        54
+      ],
+      "width": 1800,
+      "height": 2400,
+      "format": "jpg",
+      "bytes": 734705,
+      "sha256": "680f8dec3fc132f866e6909e910d6ca68adc25735aca4dd8a37677150cec1089",
+      "source": "drive:🧰 Programs Photos/Workshops Photos/2025-26/2025-11-05 Support Networks and Self Care (POSSE)/2025-11-05_Support-Networks-and-Self-Care-POSSE_005.jpg",
+      "sourcePage": "Badger Supports shared Drive › 📸 Engagement › 🎥 Photos",
+      "provenance": "From the Badger Supports shared Drive (Support Networks and Self Care workshop, POSSE, 2025-11-05). Downloaded 2027-01-01, rotated, resized to 2400 px and stripped of metadata; added under the owner's one-photo-one-place rule for the approved Request a Workshop opening.",
+      "compliance": "People pictured; every photograph in the Badger Supports Google Drive is approved for the website, faces included (Nicholas, 10 Nov 2026).",
+      "localFile": "workshop-networks-selfcare.jpg"
+    },
+    {
       "id": "m-peer-group-talking",
       "program": "peer",
       "alt": "Students sitting in a circle of couches and chairs in the Student Mental Health Hub, talking and laughing together during a peer support group.",

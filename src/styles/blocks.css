@@ -1749,6 +1749,9 @@ html.a11y-dark .still:hover { background: var(--cream); }
 html.a11y-dark [data-program="craft"] .evshot .evcard-date { color: var(--craft-mid); }
 .pagehead-words > .lead { font-weight: 600; }
 .pagehead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s5); }
+/* a note stands on its own line under the actions it qualifies (pagehead's `note`):
+   it takes the row's whole width, so it never crowds the button it belongs to */
+.pagehead-actions .pagehead-note { flex: 0 0 100%; margin: 0; font-size: .875rem; font-weight: 600; line-height: 1.5; }
 /* A big button paired with quiet pills in one row: the pills take the big button's height
    (23 Nov 2026). The rows were centre-aligned with the pills at 44px against the button's
    60px, so the tops and bottoms of every such row were both 8px out, in thirteen places on
@@ -2894,6 +2897,47 @@ body[data-page="pg-request-a-program"] #b-rp-groups { padding-top: var(--s7); }
   [data-page="pg-btw-navigating-housing"] [data-block="b-btw-nh-head"] .pagehead-photos,
   [data-page="pg-btw-stress-management-self-care"] [data-block="b-btw-sc-head"] .pagehead-photos,
   [data-page="pg-btw-support-networks"] [data-block="b-btw-sn-head"] .pagehead-photos { grid-area: photos; }
+}
+
+/* ============ the Request a Workshop opening ============
+   This opening stands on its band unframed, as its approved design has it: the
+   workshops wash on the brand's paper from edge to edge, the words and the one
+   button in the left column, the three photographs beside them, and the request
+   deadline under the button. The wash is declared again here because a custom
+   property's colours resolve where it is declared: the shared --tex-wash was
+   resolved at the root in the brand red, while this opening's own accent is the
+   workshops blue (the rule that sets it stands with this page's other rules
+   above). The measures are this opening's own; every other opening keeps the
+   shared ones, and everything below this band on the page is untouched. */
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] {
+  --tex-wash: linear-gradient(color-mix(in srgb, var(--accent-wash) 70%, transparent), color-mix(in srgb, var(--accent-wash) 70%, transparent)), var(--tex-paper) 0 0 / var(--tex-size) var(--accent-wash);
+  padding-block: 2.25rem;
+}
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .wrap { width: min(1100px, 89%); max-width: none; padding-inline: 0; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] h1 { line-height: 1.07; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .lead { max-width: 475px; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-actions { padding-block: 0; row-gap: .625rem; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-actions .btn--big { width: auto; min-height: 48px; padding: .75rem 1.5rem; border: 0; font-size: 1rem; font-weight: 800; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-actions .btn--big .go-ic { display: none; }
+[data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-photos { grid-template-rows: repeat(2, clamp(128px, 12.3vw, 167px)); gap: .625rem; }
+@media (min-width: 741px) {
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-areas: "words photos" "actions photos"; grid-template-rows: auto auto; gap: 0 2.25rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-words { grid-area: words; align-self: end; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-actions { grid-area: actions; align-self: start; margin-top: 1.5rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-photos { grid-area: photos; align-self: center; }
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .wrap { column-gap: 1.25rem; }
+}
+@media (max-width: 740px) {
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] { padding-block: 1.375rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] h1 { font-size: clamp(30px, 8.6vw, 44px); margin-bottom: .75rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .lead { font-size: 1rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-actions { margin-top: .875rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-photos { grid-row: auto; grid-template-columns: 1.2fr 1fr; grid-template-rows: repeat(2, clamp(62px, 18.5vw, 118px)); gap: .4375rem; margin-top: 1.25rem; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-photos .photo:nth-child(1) img { object-position: 50% 36%; }
+  [data-page="pg-request-a-workshop"] [data-block="b-rw-head"] .pagehead-photos .photo:nth-child(3) img { object-position: 50% 51%; }
 }
 
 /* A page opening with a side panel (pagehead `side`): a page with no photos stands its own

@@ -8,6 +8,10 @@
    `label` is a short line above the lead, for wording the old site set as a run-in ("Our
    Mission:"). Every word is the page's own, so every word is editable.
 
+   `note` is a short line that stands under the actions — a condition the reader needs
+   before they act, such as a request deadline. It renders inside the actions row on its
+   own line, so it stays with the button it qualifies wherever a page places that row.
+
    `heroRibbons` names ribbon tones (the ribbons block's colours) to stand as a row of
    decoration in the opening, placed by that page's own rules in blocks.css. The row is
    ornament only: it takes no clicks and is hidden from screen readers, and no page is
@@ -141,7 +145,7 @@ function yearStops(ctx) {
 export default {
   type: "pagehead",
   label: "Page opening",
-  fields: { title: "text!", label: "text", lead: "text", body: "paragraphs", primary: "link", links: "link[]", photos: "media[]", firstLinkPrimary: "boolean", whole: "boolean", heroRibbons: "list", side: "choice:none|directory|press|routes|interests", sideTitle: "text", sideItems: "rows", timeline: "boolean", floatCards: "resource[]" },
+  fields: { title: "text!", label: "text", lead: "text", body: "paragraphs", primary: "link", links: "link[]", note: "text", photos: "media[]", firstLinkPrimary: "boolean", whole: "boolean", heroRibbons: "list", side: "choice:none|directory|press|routes|interests", sideTitle: "text", sideItems: "rows", timeline: "boolean", floatCards: "resource[]" },
   data: ["alumni", "resources", "courses", "courseInterests"],
   analytics: "page",
   loading: "eager",
@@ -173,9 +177,10 @@ export default {
     ${b.lead ? html`<p class="lead">${b.lead}</p>` : ""}
     ${body.map((p) => html`<p>${p}</p>`)}
   </div>
-    ${actions ? html`<div class="pagehead-actions">
+    ${actions || b.note ? html`<div class="pagehead-actions">
       ${primary ? link(ctx, primary.href, primary.label, { class: "btn btn--big", icon: primary.icon || "arrow" }) : ""}
-      ${(links || []).map((l) => link(ctx, l.href, l.label, { class: "go", icon: l.icon || "arrow" }))}
+      ${(links || []).map((l) => link(ctx, l.href, l.label, { class: "go", icon: l.icon || "arrow" }))}${b.note ? html`
+      <p class="pagehead-note">${b.note}</p>` : ""}
     </div>` : ""}
   ${photos.length ? html`<div class="pagehead-photos">${photos.map((m, i) => html`<div class="photo">${picture(ctx, m, { sizes: sizes[i], eager: true, priority: i === 0 ? "high" : null })}</div>`)}</div>` : ""}
   ${floatHtml}

@@ -8,18 +8,18 @@
   "blocks": [
     {
       "id": "b-rw-head",
-      "frame": "panel",
       "type": "pagehead",
       "title": "Request a Workshop",
-      "lead": "Badger Supports provides free workshops on mental health, conflict resolution, allyship, and other topics.",
+      "lead": "Free workshops led by student facilitators for UW–Madison students and groups.",
       "primary": {
         "label": "Request a Workshop",
         "href": "/forms/workshop-request/"
       },
+      "note": "Please request at least two weeks in advance.",
       "photos": [
-        "m-workshop-training-tables",
-        "m-workshop-room",
-        "m-workshop-housing-panel-wide"
+        "m-workshop-housing-podium",
+        "m-workshop-networks-worksheets",
+        "m-workshop-networks-selfcare"
       ]
     },
     {

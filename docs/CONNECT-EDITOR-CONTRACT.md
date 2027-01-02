@@ -338,6 +338,7 @@ Reads: `alumni`, `resources`, `courses`, `courseInterests` · analytics: `page` 
 | `body` | one or more paragraphs |  |
 | `primary` | a label and an address (a page on this site, Connect, or another site), and an optional icon |  |
 | `links` | several links, in order |  |
+| `note` | one line of text |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 | `firstLinkPrimary` | on or off |  |
 | `whole` | on or off |  |
