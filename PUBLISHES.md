@@ -15,9 +15,13 @@ The same step names the one manual follow-on: the version's heading in `docs/VER
 
 The lines below through 24 November 2026 were backfilled on 28 November 2026 from Netlify's deploy record for this site, read that day: production deploys that finished ready, and nothing else — previews, branch deploys and failed deploys are not publishes and are not listed. Dates are America/Chicago. Every one of them predates the versioning convention the owner adopted on 28 November 2026, so each is marked (pre-versioning) rather than given a number it never carried. The first versioned publish will be v1.0.0.
 
+Correction, 1 January 2027 (the owner's approval, the same day): the v1.0.0 and v1.0.1 lines were restored below — they had been recorded only on the audit-release branch — and the 1 January 2027 line's version was corrected to v1.0.2. The tree published that day (commit 33352fc) carried version 1.0.1 in its package.json in error: the number was never advanced past the 5959987 publish it replaced, so the deployed site named itself 1.0.1. The deployment history itself is unchanged — same commits, same deploys, same dates; only the version identification is corrected, and no redeploy was made for it. The deployed artifact keeps reading 1.0.1 until the next publish carries the corrected number.
+
 ## Publishes
 
-2027-01-01 · Public v1.0.1 · commit 33352fc · Netlify deploy 6b380a3a8a4029ba4677aa14
+2027-01-01 · Public v1.0.2 · commit 33352fc · Netlify deploy 6b380a3a8a4029ba4677aa14
+2026-12-30 · Public v1.0.1 · commit 5959987 · Netlify deploy 6b3580462aa8741c20c4afaf
+2026-12-30 · Public v1.0.0 · commit cd9d433 · Netlify deploy 6b34d98bed45c0fc9d8e1abb
 2026-11-24 · Public (pre-versioning) · commit 87d8057 · Netlify deploy 6b056645ca95f6e278cc98db
 2026-11-23 · Public (pre-versioning) · commit 79f3843 · Netlify deploy 6b04affefe707ba8e8610db9
 2026-11-16 · Public (pre-versioning) · commit 329d859 · Netlify deploy 6afbe211101b8dbaa8d5c1d1

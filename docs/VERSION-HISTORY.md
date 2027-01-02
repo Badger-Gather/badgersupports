@@ -166,7 +166,13 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
-## [1.0.1]
+## [1.0.2] - 2027-01-01
+
+The publish of 1 January 2027: commit 33352fc, Netlify deploy 6b380a3a8a4029ba4677aa14. The release carried the December refinements set — search, staff profiles, resources and navigation, forms and editing, program pages, and accessibility corrections across the site; its publish line stands in PUBLISHES.md.
+
+The tree as published carried version 1.0.1 in package.json in error: the number was never advanced past the v1.0.1 publish (commit 5959987, 30 December 2026) that this release replaced, so the site's footer and build record named the wrong version. The owner approved the correction on 1 January 2027, and this heading is it: the release is v1.0.2. The correction is to the record only — nothing was redeployed for it, and the deployed artifact keeps reading 1.0.1 until the next publish carries the corrected number.
+
+## [1.0.1] - 2026-12-30
 
 ### Changed
 
@@ -192,9 +198,9 @@ Work checked into the repository and not yet published. A publication date will 
 
 - A contributor's pull request now runs the accessibility gate against the browser it needs: the pull-request workflows install Chromium before the checks, as the nightly run already did.
 
-## [1.0.0] — The next publish, declared 28 November 2026
+## [1.0.0] - 2026-12-30
 
-The site's first version under the versioning convention the owner adopted on 28 November 2026: the number stands in package.json, and this entry is its record. The publish that carries it — the work below, standing on the live commit 87d8057 when the version was declared — takes the version when it ships; the heading then takes the publish date, PUBLISHES.md takes its line, and the shipped commit takes the v1.0.0 tag. Nothing below is published yet.
+The site's first version under the versioning convention the owner adopted on 28 November 2026: the number stands in package.json, and this entry is its record. Declared on 28 November 2026, standing on the live commit 87d8057 when the version was declared; it shipped on 30 December 2026 as commit cd9d433 (Netlify deploy 6b34d98bed45c0fc9d8e1abb), taking the v1.0.0 tag on that commit and its line in PUBLISHES.md.
 
 ### Added
 
