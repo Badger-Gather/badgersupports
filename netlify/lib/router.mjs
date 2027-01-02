@@ -19,7 +19,8 @@
  */
 
 import { json, htmlResponse, wantsJson, readBody, readBytes, sameOrigin, connectionHash, rateLimit, HttpError } from "./http.mjs";
-import { currentForm, submit, answersForPerson, setSwitch } from "./intake.mjs";
+import { currentForm, submit, answersForPerson, setSwitch, setSwitchExpected } from "./intake.mjs";
+import { applicationSwitchesResponse, applicationSwitchSetResponse } from "./application-switch.mjs";
 import { fileQuestion, fileName, isPdfType, storeFile } from "./files.mjs";
 import { recordMood, moodCounts } from "./mood.mjs";
 import { serverContent } from "./content.mjs";
@@ -504,20 +505,35 @@ async function formSwitch(req, [key], context, who) {
   need(who, `forms.switch:${key}`);
   const body = await readBody(req);
   if (body instanceof URLSearchParams) throw new HttpError(415, "body.type");
-  const state = body.state;
+  return json(200, await applyFormSwitch(key, body, context, who.sub));
+}
+
+/* The switch itself, shared by the staff route above and Connect's service door
+   (application-switch.mjs, which passes this in): one write, whoever calls it — the same
+   form_state row (setSwitch, or setSwitchExpected when the caller names the state it read,
+   so a switch moved since refuses as settings.conflict), the same draw-state invalidation
+   inside those writes, and the same CDN clearing here. `by` is the Connect id of whoever
+   set it: the signed-in person here, the Connect actor the door names there. */
+export async function applyFormSwitch(key, body, context, by) {
+  const state = body?.state;
   if (state !== "open" && state !== "closed") throw new HttpError(400, "switch.state");
   const f = await currentForm(key);
   if (!f) throw new HttpError(404, "form.unknown");
   if (state === "open" && body.confirm !== key) throw new HttpError(409, "switch.confirm");
   if (state === "open" && (!allQuestions(f.def).length || allQuestions(f.def).some(({ q }) => q.type === "resource" && !q.resources?.length))) throw new HttpError(409, "switch.empty");
-  await setSwitch(key, state, who.sub);
+  if (body.expectedState !== undefined) {
+    if (body.expectedState !== "open" && body.expectedState !== "closed") throw new HttpError(400, "switch.state");
+    await setSwitchExpected(key, state, by, body.expectedState);
+  } else {
+    await setSwitch(key, state, by);
+  }
   let purgeError = null;
   /* The delayed second clear other save paths use (Q-3307): a running copy
      that read the form state just before the switch could otherwise redraw
      and re-cache the old state for its full cache life. */
   try { await clearTags(context, await formTags(key)); } catch (e) { purgeError = e.code || "purge.unavailable"; console.error("purge:", e.code || e.message); }
   const updated = await currentForm(key);
-  return json(200, { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) });
+  return { ok: true, key, state: updated.state, ...(["scheduled", "ended"].includes(updated.stateReason) ? { manualState: updated.manualState, stateReason: updated.stateReason } : {}), ...(purgeError ? { purgeError } : {}) };
 }
 
 /* The programs with the state of the forms each is requested through, so the staff page's
@@ -1039,6 +1055,11 @@ async function transitVehiclesRoute(req) {
 export const ROUTES = [
   ...["GET", "HEAD"].map(method => ({ name: "teamPhoto", method, pattern: /^\/api\/team-photo\/([A-Za-z0-9_-]{1,100})$/, tier: "public", run: (req, [id]) => teamPhotoResponse(req, id) })),
   { name: "teamPhotoRefresh", method: "POST", pattern: /^\/api\/team-photo-refresh$/, tier: "public", run: (req) => teamPhotoRefreshResponse(req) },
+  /* Connect's second door (application-switch.mjs): the application switches its Website
+     Forms panel reads and sets. Service-key signed, like the refresh door above; the door
+     itself verifies the signature before any form is read or written. */
+  { name: "applicationSwitches", method: "POST", pattern: /^\/api\/application-switches$/, tier: "public", run: (req) => applicationSwitchesResponse(req) },
+  { name: "applicationSwitchSet", method: "POST", pattern: /^\/api\/application-switch$/, tier: "public", run: (req, _m, context) => applicationSwitchSetResponse(req, context, applyFormSwitch) },
   { name: "health", method: "GET", pattern: /^\/api\/health$/, tier: "public", run: async (req) => {
       // Who is checking, by caller ID when they send one (lib/caller-log.mjs): Blobs only.
       await recordCaller({ action: "health", callerId: req.headers.get("x-badger-caller-id") || "unknown",
