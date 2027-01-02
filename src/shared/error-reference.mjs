@@ -129,6 +129,7 @@ export const ERROR_TYPES = {
   "rights.state": "E455", // a records request is not in the state the ask needs
   "maintenance.level": "E456", // the maintenance level named is not one the site takes
   "form.version": "E457", // the form version named is not one the site takes (row added at the Q-1092 integration, 1 Jan 2027: production gained the code after the registry was written)
+  "records.ribbons": "E458", // the ribbons record cannot be read as it stands (row added at the Q-1092 integration, 1 Jan 2027)
   // E5xx — wait and retry
   "rate.limited": "E501", // too many asks in the hour; wait, then send again
   "refresh.soon": "E502", // a refresh ran a moment ago; wait, then ask again
@@ -142,6 +143,7 @@ export const ERROR_TYPES = {
   "words.save": "E906", // the words could not be saved
   "refresh.failed": "E907", // the refresh itself failed
   "refresh.unavailable": "E908", // the refresh service is not available
+  "notes.unavailable": "E909", // the saved notes could not be read (row added at the Q-1092 integration, 1 Jan 2027)
 };
 
 /* The class generics: the number an error carries when its code has no registry line yet. */
