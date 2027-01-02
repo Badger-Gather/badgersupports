@@ -18,6 +18,7 @@
  * since a person lands on them, not a script.
  */
 
+import crypto from "node:crypto";
 import { json, htmlResponse, wantsJson, readBody, readBytes, sameOrigin, connectionHash, rateLimit, HttpError } from "./http.mjs";
 import { currentForm, submit, answersForPerson, setSwitch } from "./intake.mjs";
 import { fileQuestion, fileName, isPdfType, storeFile } from "./files.mjs";
@@ -969,7 +970,16 @@ async function eventsPage(req, [pageId]) {
   noQuery(req);
   const r = await eventSections(pageId);
   if (!r) throw new HttpError(404, "not.found");
-  return json(200, { ok: true, today: r.today, blocks: r.blocks }, { ...(r.stale ? STALE_CACHE : LIVE_CACHE), "netlify-cache-tag": `events,events:${pageId}` });
+  const body = { ok: true, today: r.today, blocks: r.blocks };
+  /* The answer carries a validator for its own bytes: a browser that already holds
+     this exact answer — the at-load ask on a page it has visited, the idle rhythm's
+     next ask — can be told "not modified" instead of being sent the blocks again.
+     The ask itself is unchanged and still made at load; only the answer's weight
+     moves. The CDN's own lifetime above is untouched. */
+  const etag = `"ev-${crypto.createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 16)}"`;
+  const headers = { ...(r.stale ? STALE_CACHE : LIVE_CACHE), "netlify-cache-tag": `events,events:${pageId}`, etag };
+  if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  return json(200, body, headers);
 }
 
 async function eventCalendar(req, [eventId]) {
