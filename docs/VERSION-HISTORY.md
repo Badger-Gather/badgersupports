@@ -162,9 +162,9 @@ Work checked into the repository and not yet published. A publication date will 
 
 - Each staff session now records whether its sign-in step rested on a fresh authentication or on the handoff alone, and the staff answer says which.
 
-## [1.2.0]
+## [1.2.0] - 2027-01-02
 
-The release that carries the approved Craft Nights notebook, prepared as a candidate on 2 January 2027 on the v1.1.1 release (commit f69fc73b). package.json carries the number.
+The release that carries the approved Craft Nights notebook, prepared as a candidate on 2 January 2027 on the v1.1.1 release (commit f69fc73b). Published 2 January 2027 under the owner's approval of the same day, after the candidate's verified full Mac check: Netlify deploy 6b38eae2552afa489b173f72; its line stands in PUBLISHES.md.
 
 ### Added
 
