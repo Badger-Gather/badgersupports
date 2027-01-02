@@ -2506,6 +2506,11 @@
       "text": "Loading…",
       "where": "Staff page, while the pages or versions load."
     },
+    "staff.refreshing": {
+      "group": "staff",
+      "text": "Refreshing…",
+      "where": "Staff page, beside a panel's heading while that panel loads again and its standing content stays in place."
+    },
     "staff.pages.add.title": {
       "group": "staff",
       "text": "Add a Page",

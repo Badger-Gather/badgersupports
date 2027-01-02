@@ -110,6 +110,43 @@ function say(words) {
   requestAnimationFrame(() => { status.textContent = words; });
 }
 
+/* PUB-L10 — a panel loading again: while a part already holds content, that
+   content stands and "Refreshing…" shows beside its heading; the new content
+   swaps in only when its response lands. A first load (nothing standing)
+   keeps the part's own loading line. Each load takes the next sequence
+   number for its panel, and a response whose number is no longer the newest
+   is dropped, so an older answer can never replace newer work. Unsaved
+   edits stand in the way of a swap: the values a panel's controls hold are
+   remembered when content is applied (and when a form in the panel is
+   submitted, at which point its values are the ones being saved); if they
+   have changed since, the landing response is dropped and the person's
+   typing stays. The caller calls applied() once new content stands. */
+function panelRefresh(section, body) {
+  const heading = section.querySelector("h2");
+  /* The note stands inside the heading, beside its words, and carries its
+     text only while it shows: a hidden note adds nothing to the heading. */
+  const note = el("span", { className: "staff-refreshing", hidden: true });
+  if (heading) heading.append(" ", note);
+  let seq = 0;
+  let has = false;
+  let snap = null;
+  const values = () => [...body.querySelectorAll("input, textarea, select")].map((f) => (f.type === "checkbox" || f.type === "radio" ? (f.checked ? "1" : "0") : f.value));
+  body.addEventListener("submit", () => { snap = values(); }, true);
+  const showNote = () => { note.textContent = t("staff.refreshing"); note.hidden = false; };
+  const hideNote = () => { note.hidden = true; note.textContent = ""; };
+  return {
+    begin() { const mine = ++seq; if (has) showNote(); return mine; },
+    land(mine) {
+      if (mine !== seq) return false;
+      hideNote();
+      if (!has || !snap) return true;
+      const v = values();
+      return v.length === snap.length && v.every((x, i) => x === snap[i]);
+    },
+    applied() { has = true; snap = values(); hideNote(); },
+  };
+}
+
 /* ---------- forms ---------- */
 
 /* A delivery error code in plain words (WF89-20): the codes the outbox keeps are mapped to
@@ -376,8 +413,10 @@ function openDeliveryDetail(f) {
        tried again — a row's buttons sit on one line, never stacked. */
     const again = el("button", { type: "button", className: "btn", hidden: true, textContent: t("staff.retry") });
     const close = el("button", { type: "button", className: "btn", textContent: t("staff.delivery.detail.close") });
+    const heading = el("h3", { textContent: t("staff.delivery.detail.title") });
+    const refreshNote = el("span", { className: "staff-refreshing", textContent: t("staff.refreshing"), hidden: true });
     const box = el("dialog", { className: "staff-dialog" },
-      el("h3", { textContent: t("staff.delivery.detail.title") }), body,
+      heading, refreshNote, body,
       el("div", { className: "staff-actions" }, again, close));
     close.addEventListener("click", () => box.close());
     again.addEventListener("click", async () => {
@@ -391,27 +430,38 @@ function openDeliveryDetail(f) {
       loadDeliveryDetail(detailBox.form, detailBox.body);
     });
     document.body.append(box);
-    detailBox = { box, body, again, form: f };
+    detailBox = { box, body, again, form: f, refreshNote, seq: 0, hasContent: false, shownFor: null };
   }
   const { box, body, again } = detailBox;
   detailBox.form = f;
   again.hidden = true;
-  body.replaceChildren(el("p", { textContent: t("staff.delivery.detail.loading") }));
+  /* PUB-L10: reopened for the form whose detail already stands, the detail
+     stays and "Refreshing…" shows beside the heading until the new answer
+     lands; a first opening, or one for another form, takes the loading line. */
+  if (detailBox.hasContent && detailBox.shownFor === f) detailBox.refreshNote.hidden = false;
+  else body.replaceChildren(el("p", { textContent: t("staff.delivery.detail.loading") }));
   if (!box.open) box.showModal();
   loadDeliveryDetail(f, body);
 }
 
 async function loadDeliveryDetail(f, body) {
+  const mine = detailBox ? ++detailBox.seq : 0;
   const r = await call(`/api/staff/forms/${encodeURIComponent(f.key)}/delivery`).catch(offline);
   if (!body.isConnected) return;
   /* The pop-up is one shared dialog: a response lands only in the opening that
      asked for it (Q-1407). Reopened for another form while this read was in
      flight, the dialog no longer shows the form this answer describes, and
-     the answer is dropped rather than drawn over the new form's loading line. */
+     the answer is dropped rather than drawn over the new form's loading line.
+     A read superseded by a newer one for the same opening is dropped the
+     same way (PUB-L10 sequencing). */
+  if (detailBox && detailBox.seq !== mine) return;
   if (!detailBox || detailBox.form !== f) return;
-  if (r.status !== 200) { const [why, words] = refused(r); detailBox.again.hidden = true; body.replaceChildren(why); say(words); return; }
+  detailBox.refreshNote.hidden = true;
+  if (r.status !== 200) { const [why, words] = refused(r); detailBox.again.hidden = true; body.replaceChildren(why); detailBox.hasContent = true; detailBox.shownFor = f; say(words); return; }
   const view = deliveryDetailView(r.body, f);
   body.replaceChildren(...view.nodes);
+  detailBox.hasContent = true;
+  detailBox.shownFor = f;
   detailBox.again.hidden = !view.canRetry;
   say(t("staff.delivery.detail.title"));
 }
@@ -628,15 +678,18 @@ function formsSection(me, onData) {
 
   /* The list, and Try again in its place when it fails to load. */
   async function load() {
+    const mine = panel.begin();
     const had = document.activeElement === again;
     const done = busy(again, t("staff.tryAgain"));
     const r = await call("/api/staff/forms").catch(offline);
     done();
     if (!section.isConnected) return; // the page was left meanwhile
-    if (r.status === 200) { draw(r.body); return; }
+    if (!panel.land(mine)) return;
+    if (r.status === 200) { draw(r.body); panel.applied(); return; }
     const [box, words] = refused(r);
     if (r.status !== 401 && r.status !== 403) box.append(el("p", {}, again));
     list.replaceChildren(el("li", {}, box));
+    panel.applied();
     if (had) again.focus();
     say(words);
   }
@@ -646,6 +699,7 @@ function formsSection(me, onData) {
     el("p", { textContent: t("staff.forms.how") }), me.readAgain ? readAgain() : null, off, guide, problemsWrap, list, retryProblem,
     el("div", { className: "staff-actions" }, retry, ...(work ? [work] : [])));
   section.setAttribute("aria-labelledby", "staff-forms-h");
+  const panel = panelRefresh(section, list);
   load();
   return section;
 }
@@ -762,21 +816,25 @@ function programsSection(me) {
     list.replaceChildren(...r.programs.map((p) => programCard(p, r.canSwitch)));
   }
   async function load() {
+    const mine = panel.begin();
     const had = document.activeElement === again;
     const done = busy(again, t("staff.tryAgain"));
     const r = await call("/api/staff/programs").catch(offline);
     done();
     if (!section.isConnected) return;
-    if (r.status === 200) { draw(r.body); return; }
+    if (!panel.land(mine)) return;
+    if (r.status === 200) { draw(r.body); panel.applied(); return; }
     const [box, words] = refused(r);
     if (r.status !== 401 && r.status !== 403) box.append(el("p", {}, again));
     list.replaceChildren(el("li", {}, box));
+    panel.applied();
     if (had) again.focus();
     say(words);
   }
   again.addEventListener("click", () => { if (!isBusy(again)) load(); });
   const section = el("section", { className: "staff-part" }, el("h2", { id: "staff-programs-h", textContent: t("staff.programs.title") }), el("p", { textContent: t("staff.programs.how") }), list);
   section.setAttribute("aria-labelledby", "staff-programs-h");
+  const panel = panelRefresh(section, list);
   load();
   return section;
 }
@@ -962,13 +1020,15 @@ function previewBox() {
 const SECTION_ERRORS = { "section.head": "head", "section.kind": "kind", "section.linked": "linked", "section.words": "words", "section.title": "title", "section.notice": "notice", "section.link": "link", "section.window": "window" };
 function sectionsBox(me, changed) {
   const heading = el("h3", { id: "staff-sections-h", tabIndex: -1 });
+  const refreshNote = el("span", { className: "staff-refreshing", textContent: t("staff.refreshing"), hidden: true });
+  let shownFor = null;
   const problem = el("div", { hidden: true });
   const list = el("ol", { className: "staff-menu staff-sections" });
   const save = el("button", { type: "button", className: "btn", textContent: t("staff.sections.save") });
   const confirm = el("div", { className: "staff-drawer", hidden: true });
   const retired = el("div");
   const addWrap = el("div");
-  const box = el("div", { className: "staff-form staff-sections-box", hidden: true }, heading, problem, list, el("div", { className: "staff-actions" }, save), confirm, retired, addWrap);
+  const box = el("div", { className: "staff-form staff-sections-box", hidden: true }, heading, refreshNote, problem, list, el("div", { className: "staff-actions" }, save), confirm, retired, addWrap);
   box.setAttribute("role", "region");
   box.setAttribute("aria-labelledby", "staff-sections-h");
   let page = null, now = null, order = [];
@@ -1002,6 +1062,7 @@ function sectionsBox(me, changed) {
     if (page !== asked) return;
     if (r.status !== 200) { const [b] = refused(r); list.replaceChildren(el("li", {}, b)); return; }
     now = r.body;
+    shownFor = asked;
     order = [...now.sections];
     if (draft) restoreDraft(draft); else draw(focus);
   }
@@ -1097,15 +1158,23 @@ function sectionsBox(me, changed) {
   return {
     box,
     async show(p) {
+      /* PUB-L10: shown again for the page whose sections already stand, the
+         list stays and "Refreshing…" shows beside the heading; the reload
+         carries the editor's draft (order and add-form typing) over the
+         fresh state, as the conflict reload already did. Another page's
+         sections are a first load for that page and take the loading line. */
+      const revisit = shownFor === p && !!now;
       page = p;
       problem.hidden = true;
       confirm.hidden = true;
       box.hidden = false;
       heading.textContent = t("staff.sections.title", { title: p.title });
-      list.replaceChildren(el("li", { textContent: t("staff.pages.loading") }));
+      if (revisit) refreshNote.hidden = false;
+      else list.replaceChildren(el("li", { textContent: t("staff.pages.loading") }));
       box.scrollIntoView({ block: "nearest" });
       heading.focus();
-      await load();
+      await load(null, revisit ? captureDraft() : null);
+      refreshNote.hidden = true;
     },
   };
 }
@@ -1119,6 +1188,7 @@ function pagesSection(me, onData) {
     el("h2", { id: "staff-pages-h", textContent: t("staff.pages.title") }),
     el("p", { textContent: t("staff.pages.how") }), problem, body, sections.box, preview.box);
   section.setAttribute("aria-labelledby", "staff-pages-h");
+  const panel = panelRefresh(section, body);
   let now = null;
 
   /* `where`: the box a refusal is shown in, the part's own or the one at the top of the pages. */
@@ -1130,11 +1200,14 @@ function pagesSection(me, onData) {
     return show(box, words, where);
   }
   async function load() {
+    const mine = panel.begin();
     const r = await call("/api/staff/pages").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(mine)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     now = r.body;
     draw();
+    panel.applied();
   }
   /* A conflict refreshes only the version the next send is checked against
      (Q-1408): redrawing the list would destroy the drawer the person is typing
@@ -1345,6 +1418,7 @@ function settingsSection(me) {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-settings-h", textContent: t("staff.settings.title") }), body);
   section.setAttribute("aria-labelledby", "staff-settings-h");
+  const panel = panelRefresh(section, body);
   let now = null;
 
   /* `where`: the box a refusal is shown in. */
@@ -1356,13 +1430,16 @@ function settingsSection(me) {
     return show(box, words, where);
   }
   async function load() {
+    const mine = panel.begin();
     const r = await call("/api/staff/pages").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(mine)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     now = r.body;
     syncSettings();
     syncMood();
     draw();
+    panel.applied();
   }
   function draw() {
     body.replaceChildren(settingsPart(), moodPart());
@@ -1614,6 +1691,7 @@ function roomsSection() {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-rooms-h", textContent: t("staff.rooms.title") }), el("p", { textContent: t("staff.rooms.how") }), body);
   section.setAttribute("aria-labelledby", "staff-rooms-h");
+  const panel = panelRefresh(section, body);
   let list = null, open = null;
 
   /* The value a field shows for a room, and a value as the line under a field names it. */
@@ -1766,13 +1844,16 @@ function roomsSection() {
     body.replaceChildren(el("ul", { className: "staff-forms" }, ...items));
   }
   async function load() {
+    const seq = panel.begin();
     const r = await call("/api/staff/rooms").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(seq)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     list = r.body;
     const mine = open && list.rooms.find((x) => x.id === open.id);
     if (mine) open.syncTo(mine);
     draw();
+    panel.applied();
   }
   load();
   return section;
@@ -1797,6 +1878,7 @@ function eventsSection() {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-events-h", textContent: t("staff.events.title") }), el("p", { textContent: t("staff.events.how") }), body);
   section.setAttribute("aria-labelledby", "staff-events-h");
+  const panel = panelRefresh(section, body);
   let list = null, open = null;
 
   const lines = (ta) => ta.value.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -2114,12 +2196,15 @@ function eventsSection() {
       el("div", { className: "staff-actions" }, fresh));
   }
   async function load() {
+    const seq = panel.begin();
     const r = await call("/api/staff/events").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(seq)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     list = r.body;
     if (open && !open.isNew) { const mine = list.events.find((x) => x.id === open.id); if (mine) open.syncTo(mine); }
     draw();
+    panel.applied();
   }
   load();
   return section;
@@ -2147,6 +2232,7 @@ function ribbonsSection() {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-ribbons-h", textContent: t("staff.ribbons.title") }), el("p", { textContent: t("staff.ribbons.how") }), body);
   section.setAttribute("aria-labelledby", "staff-ribbons-h");
+  const panel = panelRefresh(section, body);
   let list = null;
 
   const rowsBox = el("div", {});
@@ -2283,14 +2369,17 @@ function ribbonsSection() {
   };
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
   async function load() {
+    const mine = panel.begin();
     const r = await call("/api/staff/ribbons").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(mine)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     list = r.body;
     startedRibbons = JSON.stringify(list.ribbons || []);
     conflictVersion = null;
     body.replaceChildren(form);
     fill(list.ribbons);
+    panel.applied();
   }
   load();
   return section;
@@ -2303,12 +2392,15 @@ function versionsSection(me) {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-versions-h", textContent: t("staff.versions.title") }), el("p", { textContent: t("staff.versions.how") }), body);
   section.setAttribute("aria-labelledby", "staff-versions-h");
+  const panel = panelRefresh(section, body);
   async function load(words) {
+    const mine = panel.begin();
     const r = await call("/api/staff/versions").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(mine)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     const { versions, expected } = r.body;
-    if (!versions.length) { body.replaceChildren(el("p", { textContent: r.body.publishError ? t("staff.versions.failed") : t("staff.versions.none") })); return; }
+    if (!versions.length) { body.replaceChildren(el("p", { textContent: r.body.publishError ? t("staff.versions.failed") : t("staff.versions.none") })); panel.applied(); return; }
     const items = versions.map((v, i) => {
       const line = el("p", { textContent: t("staff.versions.item", { n: v.n, when: when(v.at), by: v.by || "—" }) });
       /* How much the version carries (WF89-88): its saved words, and whether it also carries
@@ -2348,6 +2440,7 @@ function versionsSection(me) {
       return el("li", { className: "staff-form" }, line, size, el("div", { className: "staff-actions" }, ask), confirm);
     });
     body.replaceChildren(el("ul", { className: "staff-forms" }, ...items));
+    panel.applied();
     if (words) say(words);
   }
   published = () => { if (section.isConnected) load(); };
@@ -2362,12 +2455,15 @@ function callersSection() {
   const section = el("section", { className: "staff-part" },
     el("h2", { id: "staff-callers-h", textContent: t("staff.callers.title") }), el("p", { textContent: t("staff.callers.how") }), body);
   section.setAttribute("aria-labelledby", "staff-callers-h");
+  const panel = panelRefresh(section, body);
   async function load() {
+    const mine = panel.begin();
     const r = await call("/api/staff/callers").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { body.replaceChildren(el("p", { textContent: t("staff.callers.failed") })); return; }
+    if (!panel.land(mine)) return;
+    if (r.status !== 200) { body.replaceChildren(el("p", { textContent: t("staff.callers.failed") })); panel.applied(); return; }
     const callers = r.body.callers || [];
-    if (!callers.length) { body.replaceChildren(el("p", { textContent: t("staff.callers.none") })); return; }
+    if (!callers.length) { body.replaceChildren(el("p", { textContent: t("staff.callers.none") })); panel.applied(); return; }
     const items = callers.map((c) => {
       const line = el("p", { textContent: t("staff.callers.item", { caller: c.callerId, action: c.action, n: c.count || 0, when: when(c.lastAt) }) });
       line.append(" ", el("span", { className: `staff-chip ${c.known ? "is-open" : "is-closed"}`, textContent: t(c.known ? "staff.callers.known" : "staff.callers.unknown") }));
@@ -2376,6 +2472,7 @@ function callersSection() {
       return el("li", { className: "staff-form" }, ...kids);
     });
     body.replaceChildren(el("ul", { className: "staff-forms" }, ...items));
+    panel.applied();
   }
   load();
   return section;
@@ -2497,13 +2594,17 @@ function rightsSection(me) {
     el("h2", { id: "staff-rights-h", textContent: t("staff.rights.title") }),
     el("p", { textContent: t("staff.rights.intro") }), body);
   section.setAttribute("aria-labelledby", "staff-rights-h");
+  const panel = panelRefresh(section, body);
   const KIND = { access: "staff.rights.kind.access", correction: "staff.rights.kind.correction", deletion: "staff.rights.kind.deletion" };
   const REASON = { delivered: "staff.rights.reason.delivered", correction: "staff.rights.reason.correction", swapExpired: "staff.rights.reason.swapExpired", access: "staff.rights.reason.access" };
   async function load() {
+    const mine = panel.begin();
     const r = await call("/api/staff/rights").catch(offline);
     if (!section.isConnected) return;
-    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); return; }
+    if (!panel.land(mine)) return;
+    if (r.status !== 200) { const [box] = refused(r); body.replaceChildren(box); panel.applied(); return; }
     draw(r.body);
+    panel.applied();
   }
   function requestCard(req) {
     const custom = el("textarea", { rows: 4 });
