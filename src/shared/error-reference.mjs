@@ -1,6 +1,4 @@
-/* Error references (Nicholas, 4 December 2026, for all three sites and any site that follows;
-   the scheme and its reasoning are recorded in ERROR-REFERENCE-ID-RESEARCH-2026-12-04.md in
-   the workspace): every error this site shows carries a two-part reference, appended by code
+/* Error references: every error this site shows carries a two-part reference, appended by code
    after the message and anything the message offers to do —
 
      Reference: E501 · M3T8-2QZK
@@ -130,6 +128,7 @@ export const ERROR_TYPES = {
   "maintenance.level": "E456", // the maintenance level named is not one the site takes
   "form.version": "E457", // the form version named is not one the site takes (row added at the Q-1092 integration, 1 Jan 2027: production gained the code after the registry was written)
   "records.ribbons": "E458", // the ribbons record cannot be read as it stands (row added at the Q-1092 integration, 1 Jan 2027)
+  "form.retired": "E459", // that form has been retired and takes no answers
   // E5xx — wait and retry
   "rate.limited": "E501", // too many asks in the hour; wait, then send again
   "refresh.soon": "E502", // a refresh ran a moment ago; wait, then ask again
