@@ -1684,10 +1684,28 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
    ground, the framed photo of a past night beside the heading. The sheet's colours are the
    design's own — notebook paper is cream in every theme, as the event cards on this ground
    already are — and its words take the sheet's ink, not the ground's. */
-.eventhero.eventhero--notebook .cnb-wrap { display: grid; grid-template-columns: 38% minmax(0, 1fr); gap: 6%; align-items: start; max-width: 70rem; padding-block: 54px; }
+.eventhero.eventhero--notebook .cnb-wrap { display: grid; grid-template-columns: minmax(0, 43%) minmax(0, 1fr); gap: 4%; align-items: start; max-width: 70rem; padding-block: 54px; }
 .eventhero--notebook h1 { font-size: clamp(40px, 4.4vw, 56px); font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: 1.04; margin-bottom: var(--s3); }
 .eventhero--notebook .lead { font-size: 17px; font-weight: 600; line-height: 1.55; max-width: 380px; }
 .eventhero--notebook :focus-visible { outline-color: var(--focus-on-red); }
+/* The notebook's ground carries the brand's real crumpled paper, as the home hero's
+   ground does: the shared --tex tokens stay blank by design (Q-3180), so this hero
+   alone re-declares its ground with the approved texture file itself, laid under the
+   same half veil of its own colour the shared block ground uses, at the shared
+   texture size. The words' contrast is measured on the purple beneath the veil,
+   which the paper only deepens. */
+.eventhero.eventhero--notebook {
+  background:
+    linear-gradient(color-mix(in srgb, var(--craft-fill) 50%, transparent), color-mix(in srgb, var(--craft-fill) 50%, transparent)),
+    url("/assets/brand/paper-crumpled.jpg") 0 0 / var(--tex-size) var(--craft-fill);
+  background-blend-mode: normal, multiply;
+}
+@media (min-width: 941px) {
+  /* the heading stands on one line, as the approved design draws it: the side column
+     is sized for the whole heading at its largest size, and the words may not break
+     inside it */
+  .eventhero--notebook h1 { white-space: nowrap; }
+}
 .cnb-figure { background: var(--cnb-paper); padding: 9px 9px 15px; border-radius: 3px; box-shadow: 0 10px 22px var(--cnb-figure-shadow); width: 94%; margin-top: 30px; transform: rotate(-2.4deg); }
 .cnb-figure img { display: block; width: 100%; aspect-ratio: 1.65; object-fit: cover; border-radius: 2px; }
 .cnb { min-width: 0; }
@@ -1810,6 +1828,13 @@ html.a11y-dark [data-page="pg-home"] [data-block="b-home-workshops"] .ws-tab[ari
      pills a little more of theirs, so the two still share their row */
   .cnb-sheet { padding-inline: 10px; }
   .cnb-btn { padding-inline: .4rem; }
+}
+@media (max-width: 343px) {
+  /* below the width where the night's two pills fit side by side (they fit from
+     344px), they stack: stood in a column at the row's whole width, the pair is one
+     deliberate stack of two equal buttons, not two labels of two widths. The pop-up's
+     own pair is not the sheet's and keeps its row. */
+  .cnb-sheet .cnb-actions { flex-direction: column; align-items: stretch; }
 }
 
 /* what to expect, flipped: the words first and the photos on the right, so two in a row alternate;
