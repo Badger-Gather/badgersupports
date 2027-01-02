@@ -19,13 +19,14 @@ const render=(id,events=source(),options={})=>String(renderBlock(blocks()[id],ct
 test('Craft hierarchy keeps original edit paths, people photos and useful anchor destinations',()=>{
  const current=page();
  const currentTargets=new Set([...pageStrings(current),...pageValues(current)].map(r=>r.target));
- const stable=['b-cn-hero/title','b-cn-hero/lead','b-cn-expect/title','b-cn-expect/body/0','b-cn-expect/items/0/text','b-cn-expect/items/1/text','b-cn-expect/items/2/text','b-cn-next/title','b-cn-recent/title','b-cn-cta/title','b-cn-cta/primary/label','b-cn-cta/primary/href','b-cn-access/body/0'];
+ const stable=['b-cn-hero/title','b-cn-hero/lead','b-cn-expect/title','b-cn-expect/body/0','b-cn-expect/items/0/text','b-cn-expect/items/1/text','b-cn-expect/items/2/text','b-cn-recent/title','b-cn-cta/title','b-cn-cta/primary/label','b-cn-cta/primary/href','b-cn-access/body/0'];
  for(const path of stable)assert.ok(currentTargets.has(`page:pg-craft-nights:${path}`),path);
- const photos={'b-cn-hero':['m-craft-pots-room','m-craft-painted-pumpkin','m-craft-bead-crafts'],'b-cn-expect':['m-craft-planting-station','m-craft-succulent-table'],'b-cn-cta':['m-people-bedazzle-table']};
+ const photos={'b-cn-hero':['m-craft-slime-night'],'b-cn-expect':['m-craft-planting-station','m-craft-succulent-table'],'b-cn-cta':['m-people-bedazzle-table']};
  for(const [id,items] of Object.entries(photos))assert.deepEqual(current.blocks.find(b=>b.id===id).photos,items,id);
  const out=current.blocks.map(b=>String(renderBlock(b,ctx(source())))).join('');
  assert.ok(out.includes('id="b-cn-hero"'));
- for(const l of current.blocks[0].links)assert.ok(out.includes(`id="${l.href.slice(1)}"`),l.href);
+ assert.equal(current.blocks[0].links,undefined,'the notebook hero carries no shortcut links');
+ for(const id of ['b-cn-expect','b-cn-past-work','b-cn-cta'])assert.ok(out.includes(`id="${id}"`),id);
  assert.match(out,/Ask About Materials/);assert.match(out,/mailto:accessibility@badgersupports.org/);
  assert.doesNotMatch(out,/<input|<textarea|<form|All requests must|5 days before|General Student Services Fund/);
  const target='page:pg-craft-nights:b-cn-access/body/0';
@@ -47,11 +48,11 @@ test('Craft archive captions are editable, source-associated and retain whole ph
 test('Craft hero room and calendar describe the same current occurrence',()=>{
  const events=source([visit('Example Current'),visit('Example Next','2026-11-05','hub')]);
  const out=render('b-cn-hero',events),row=nextDated(events,'2026-11-03',1,{program:'craft'},Date.parse('2026-11-03T12:00:00-06:00'))[0];
- assert.match(out,/Example Current/);assert.match(out,/href="\/directions\/sac-caucus\/" class="btn btn--big"/);
+ assert.match(out,/Example Current/);assert.match(out,/href="\/directions\/sac-caucus\/" class="cnb-btn cnb-btn--fill"/);
  assert.ok(out.includes(`href="/calendar/${row.event}.ics"`));
  const ics=eventIcs(row,{place:row.place,origin:'https://example.org',stamp:'20261103T000000Z'});
  assert.match(ics,/SUMMARY:Example Current/);assert.match(ics,/LOCATION:Changed Example Room/);assert.match(ics,/DTEND:20261104T000000Z/);
- const more=render('b-cn-next',events);assert.match(more,/Example Next/);assert.doesNotMatch(more,/Example Current/);
+ assert.ok(out.indexOf('Example Current')<out.indexOf('Example Next'),'the next night follows the current one on the same sheet');
 });
 
 test('Craft exact end promotes the next night and captions the ended event without attendance actions',()=>{

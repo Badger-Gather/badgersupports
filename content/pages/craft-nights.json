@@ -11,31 +11,13 @@
       "id": "b-cn-hero",
       "frame": "block",
       "type": "eventhero",
+      "variant": "notebook",
       "title": "Craft Nights",
       "lead": "Take a break, meet fellow Badgers and make something together.",
       "source": "events",
       "program": "craft",
       "photos": [
-        "m-craft-pots-room",
-        "m-craft-painted-pumpkin",
-        "m-craft-bead-crafts"
-      ],
-      "links": [
-        {
-          "label": "What to Expect",
-          "href": "#b-cn-expect",
-          "icon": "down"
-        },
-        {
-          "label": "Past Craft Nights",
-          "href": "#b-cn-past-work",
-          "icon": "down"
-        },
-        {
-          "label": "Suggest a Craft Night",
-          "href": "#b-cn-cta",
-          "icon": "bulb"
-        }
+        "m-craft-slime-night"
       ]
     },
     {
@@ -80,16 +62,6 @@
           "icon": "mail"
         }
       ]
-    },
-    {
-      "id": "b-cn-next",
-      "type": "events",
-      "title": "More Upcoming Craft Nights",
-      "source": "events",
-      "program": "craft",
-      "show": "upcoming",
-      "skip": 1,
-      "count": 6
     },
     {
       "id": "b-cn-recent",

@@ -91,6 +91,34 @@
   --craft-light: #A7A7D8;
   --craft-tint: #E8E8F5;
   --craft-wash: #E8E8F5;
+  /* the Craft Nights notebook's own colours, from the approved notebook design: the sheet is
+     notebook paper in every theme, so its palette does not follow the theme's craft shades —
+     its accent is the craft colour as it stands on the paper. */
+  --cnb-paper: #FFFAF1;
+  --cnb-ink: #2C2C34;
+  --cnb-muted: #55506E;
+  --cnb-accent: #4F4F7D;
+  --cnb-accent-deep: #3F3F64;
+  --cnb-tint: #E8E8F5;
+  --cnb-shadow: #BDBDE4;
+  --cnb-figure-shadow: #00000038;
+  --cnb-tape-a: #FFDE86DF;
+  --cnb-tape-b: #FFEAACDF;
+  --cnb-tape-shadow: #0002;
+  --cnb-sep: #D7CEE0;
+  --cnb-chev: #625F87;
+  --cnb-circle: #B60000;
+  /* the nights' names stand in these colours on the paper; no mark is painted behind them.
+     Each is a deep shade of a colour the site already wears — the craft purple itself, the
+     ribbon teal and the ribbon pink each deepened toward the ink the way the resource topic
+     colours are deepened — and each measures at least 5.9:1 on --cnb-paper
+     (purple 7.35, teal 5.99, berry 5.92). */
+  --cnb-name-purple: #4F4F7D;
+  --cnb-name-teal: #106A7B;
+  --cnb-name-berry: #964577;
+  /* the dim behind a night's details: a translucent dark grey, under the dialog and under
+     the floating controls, so the page behind reads as behind */
+  --cnb-scrim: #2B2B33B8;
   --workshops: #304674;
   --workshops-deep: #26385D;
   --workshops-light: #98BAD5;

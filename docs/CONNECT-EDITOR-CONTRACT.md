@@ -256,7 +256,7 @@ Reads: `events`, `eventsState` · analytics: `page` · photos load eager · brow
 
 ### Event hero — `eventhero`
 
-Reads: `events`, `eventsState` · analytics: `page` · photos load eager · browser module `schedule.js`
+Reads: `events`, `eventsState` · analytics: `page` · photos load eager · browser modules `schedule.js`, `notebook.js`
 
 | Field | Type | |
 |---|---|---|
@@ -266,6 +266,7 @@ Reads: `events`, `eventsState` · analytics: `page` · photos load eager · brow
 | `source` | a named data source (events, wall notes, team, resources) | **required** |
 | `program` | one of `peer`, `craft`, `workshops`, `other` |  |
 | `series` | a page's own events, by the id of a series in content/connect-feed.json (`dogs-on-call`, `housing-hub`): Connect's events whose titles carry that series' words; it wins over `program` |  |
+| `variant` | one of `notebook` |  |
 | `photos` | photos, in order: each a library photo or a pasted link (see Photos) |  |
 | `links` | several links, in order |  |
 
@@ -836,6 +837,8 @@ the site adds the markup.
 | `events.comingSoon.workshops` | More Workshops Coming Soon! | Shown in place of a workshop program's next event when none is scheduled, with a link to request the workshop under it. |  |
 | `events.comingSoon.groups` | More Groups Coming Soon! | Shown in place of the peer support groups' next group when none is listed in the next seven days, with a link to request a group under it. |  |
 | `events.comingSoon.craft` | More Craft Nights Coming Soon! | Shown in place of the craft nights' next event when none is scheduled, with a link to suggest a craft night under it. |  |
+| `events.showMore.craft` | Show more Craft Nights | The button at the foot of the Craft Nights notebook on the craft nights page, shown when more craft nights are scheduled than the three the notebook opens with. Opens the notebook to every remaining night. |  |
+| `events.showFewer` | Show fewer | The same button once the notebook is open: folds it back to the first three nights. |  |
 | `events.comingSoon.visits` | More Visits Coming Soon! | Shown in place of the dogs on call next visit when none is scheduled. |  |
 | `events.request.housing` | Request This Workshop | Link under the Navigating Housing coming-soon line, to the workshop request form with Navigating Housing chosen. |  |
 | `events.request.workshops` | Request a Workshop | Link under a workshop list's coming-soon line, to the workshop request form. |  |

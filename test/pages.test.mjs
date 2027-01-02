@@ -280,6 +280,11 @@ const NOT_A_BAR = new Map([
   // the minimal edit dialog's textarea underline is a field's own edge in --line, the subtle border
   // colour --hairline itself is made of; it parts the field from the dialog, it decorates nothing
   [".edit-dialog--minimal .edit-form textarea: border-bottom: 2px solid var(--line)", "a field underline in the neutral border colour"],
+  // the Craft Nights notebook (the design Nicholas approved 1 January 2027, design/craft-notebook-56650f78):
+  // the dashed line is the notebook sheet's own ruled separator between its entries — the sheet's
+  // substance, as drawn in the approved design, not a decorative bar on a component's edge
+  [".cnb-item + .cnb-item: border-top: 2px dashed var(--cnb-sep)", "the notebook sheet's ruled separator between entries, in the approved notebook design"],
+  [".cnb-more: border-top: 2px dashed var(--cnb-sep)", "the same ruled separator above the sheet's Show more button, in the approved notebook design"],
 ]);
 
 test("no coloured bar on any edge of anything: an edge is the neutral rule, a route's dotted line, or none", () => {

@@ -429,14 +429,14 @@ test("Craft current room and calendar agree in API, no-JS HTML and private previ
   given(fakeConnect(reply([craft("craft-visit", "Example Craft Visit", 1)])));
   const r = await eventSections("pg-craft-nights", { today: TODAY });
   const hero = r.blocks["b-cn-hero"];
-  assert.match(hero, /href="\/directions\/sac-caucus\/" class="btn btn--big"/);
+  assert.match(hero, /href="\/directions\/sac-caucus\/" class="cnb-btn cnb-btn--fill"/);
   assert.match(hero, /href="\/api\/calendar\/connect-craft-visit.ics"/);
   const file = await get("/api/calendar/connect-craft-visit.ics", {});
   const ics = await file.text();assert.equal(file.status, 200);assert.match(ics, /SUMMARY:Example Craft Visit/);assert.match(ics, /LOCATION:.*Caucus/);
   let res = await handlePage(new Request(ORIGIN + "/join/craft-nights/"), { today: TODAY });
-  assert.match(await res.text(), /href="\/directions\/sac-caucus\/" class="btn btn--big"/);
+  assert.match(await res.text(), /href="\/directions\/sac-caucus\/" class="cnb-btn cnb-btn--fill"/);
   res = await previewResponse("pg-craft-nights", { edits: {}, structure: null, today: TODAY });
-  assert.equal(res.headers.get("cache-control"), "no-store");assert.match(await res.text(), /href="\/directions\/sac-caucus\/" class="btn btn--big"/);
+  assert.equal(res.headers.get("cache-control"), "no-store");assert.match(await res.text(), /href="\/directions\/sac-caucus\/" class="cnb-btn cnb-btn--fill"/);
 });
 
 test("Craft unavailable visits recover to current actions while private previews remain honest", async () => {
