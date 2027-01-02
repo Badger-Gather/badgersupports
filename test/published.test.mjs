@@ -129,7 +129,7 @@ test("every cache is bounded: the CDN 30 minutes, the browser none, and no query
   const [maxage, swr] = [Number(cdn.match(/s-maxage=(\d+)/)[1]), Number(cdn.match(/stale-while-revalidate=(\d+)/)[1])];
   assert.ok(maxage + swr <= 1800, "at most 30 minutes on the CDN, stale time included");
   assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
-  assert.equal(res.headers.get("netlify-vary"), "query=topic|return", "every other query string shares the cached page");
+  assert.equal(res.headers.get("netlify-vary"), "query=topic|return|track", "every other query string shares the cached page");
   assert.equal(res.headers.get("netlify-cache-tag"), "page,page:pg-about-faq");
   assert.equal(res.headers.get("x-bss-revision"), "1");
   // A visitor's query, header or cookie changes nothing about the answer.

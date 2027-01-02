@@ -45,32 +45,29 @@ test("corrected letter markup keeps only normalized context, outside the questio
   assert.doesNotMatch(String(renderForm(load("workshop-request"), { t, submissionContext: { hiringCycleId: CYCLE_A } })), /name="_cycle"/);
 });
 
-test("accepted context is separate, immutable on replay, and retained through stale-form correction", async () => {
+test("context on file still travels with a letter's delivery; new letters are refused, context and all", async () => {
   await freshServer(); useConnect(false);
-  await q("INSERT INTO form_state(form_key,state,changed_by) VALUES($1,'open','fixture')", [LETTER]);
-  /* The letter form's shipped intake window has ended; a director's saved dates win over the
-     shipped window, so the fixture saves blank dates — the form open with no window — the same
-     setup the application suites use (their noWindow helper). */
-  await q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ($1, 1, $2::jsonb, 'fixture') ON CONFLICT (form_key) DO UPDATE SET version = 1, settings = EXCLUDED.settings", [LETTER, JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
-  const upload = async () => {
-    const response = await handle(new Request(`${ORIGIN}/api/forms/${LETTER}/files?q=letter`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/pdf", accept: "application/json", "x-file-name": "fictional-cycle-letter.pdf" }, body: Buffer.from("%PDF-1.4\n% fictional context fixture\n%%EOF\n") }), { ip: "192.0.2.64" });
-    assert.equal(response.status, 200);
-    return (await response.json()).fileId;
-  };
-  const body = { _form: LETTER, _version: "1", _key: "fictional-cycle-context-a", name: "Fictional Referrer", email: "fictional@example.org", applicant: "Fictional Applicant", letter: await upload(), _cycle: CYCLE_A };
-  const first = await handle(post(`/api/forms/${LETTER}/submit`, body), { ip: "192.0.2.64" });
-  assert.equal(first.status, 200); const accepted = await first.json();
-  const replay = await handle(post(`/api/forms/${LETTER}/submit`, { ...body, _cycle: CYCLE_B }), { ip: "192.0.2.64" });
-  assert.equal((await replay.json()).ref, accepted.ref);
-  const saved = await one("SELECT * FROM submissions WHERE ref=$1", [accepted.ref]);
+  /* The form is retired: intake refuses a new letter outright, so no new context can be
+     accepted. What must keep working is the context already stored on letters received
+     before the retirement — it is part of their record and of their delivery payload.
+     The intake-side properties this test once proved (context captured separately at
+     Send, immutable on replay, carried into stale-form corrections) are preserved as
+     unit behaviour in the two tests above: hiringContext's parsing and the correction
+     markup's normalized _cycle field. */
+  const refused = await handle(post(`/api/forms/${LETTER}/submit`, { _form: LETTER, _version: "1", _key: "fictional-cycle-context-a", name: "Fictional Referrer", email: "fictional@example.org", applicant: "Fictional Applicant", _cycle: CYCLE_A }), { ip: "192.0.2.64" });
+  assert.equal(refused.status, 409);
+  assert.equal((await refused.json()).stateReason, "retired");
+  assert.equal((await many("SELECT id FROM submissions WHERE form_key=$1", [LETTER])).length, 0);
+
+  const seed = (ref, idem, context) => q("INSERT INTO submissions (ref, form_key, form_version, idem_key, answers, anonymous, context) VALUES ($1, $2, 1, $3, $4::jsonb, false, $5::jsonb)",
+    [ref, LETTER, idem, JSON.stringify({ name: "Fictional Referrer", email: "fictional@example.org", applicant: "Fictional Applicant" }), JSON.stringify(context)]);
+  await seed("RL-FIXTURE-A", "fictional-cycle-context-a", { hiringCycleId: CYCLE_A });
+  const saved = await one("SELECT * FROM submissions WHERE ref=$1", ["RL-FIXTURE-A"]);
   assert.deepEqual(saved.context, { hiringCycleId: CYCLE_A });
   assert.equal(Object.hasOwn(saved.answers, "_cycle"), false);
   assert.deepEqual(ingestPayload(saved, serverContent().forms[LETTER]).context, { hiringCycleId: CYCLE_A });
-  assert.equal((await many("SELECT id FROM submissions WHERE form_key=$1", [LETTER])).length, 1);
-  const bad = await handle(post(`/api/forms/${LETTER}/submit`, { ...body, _key: "fictional-cycle-context-b", _cycle: "untrusted words", letter: await upload() }), { ip: "192.0.2.65" });
-  assert.equal(bad.status, 200);
-  const invalid = await one("SELECT * FROM submissions WHERE ref=$1", [(await bad.json()).ref]);
-  assert.deepEqual(invalid.context, { hiringCycleId: "" });
+  await seed("RL-FIXTURE-B", "fictional-cycle-context-b", { hiringCycleId: "" });
+  const invalid = await one("SELECT * FROM submissions WHERE ref=$1", ["RL-FIXTURE-B"]);
   assert.deepEqual(ingestPayload(invalid, serverContent().forms[LETTER]).context, { hiringCycleId: "" });
   const bare = { ...saved, context: {} };
   assert.equal(Object.hasOwn(ingestPayload(bare, serverContent().forms[LETTER]), "context"), false);
@@ -79,15 +76,4 @@ test("accepted context is separate, immutable on replay, and retained through st
   const ordinary = await one("SELECT * FROM submissions WHERE ref=$1", [(await workshop.json()).ref]);
   assert.deepEqual(ordinary.context, {});
   assert.equal(Object.hasOwn(ingestPayload(ordinary, serverContent().forms["workshop-request"]), "context"), false);
-  const before = serverContent().forms[LETTER];
-  const newer = structuredClone(before); newer.version = 2;
-  await q("INSERT INTO form_versions(form_key,version,definition,published_by) VALUES($1,$2,$3::jsonb,'fixture') ON CONFLICT (form_key, version) DO NOTHING", [LETTER, before.version, JSON.stringify(before)]);
-  useContent({ ...serverContent(), forms: { ...serverContent().forms, [LETTER]: newer } });
-  const stale = await handle(post(`/api/forms/${LETTER}/submit`, { _form: LETTER, _version: "1", _key: "fictional-cycle-stale", _cycle: CYCLE_A }), { ip: "192.0.2.67" });
-  assert.equal(stale.status, 422);
-  const correction = await stale.json();
-  assert.match(correction.form, /name="_cycle" value="hc-0123456789ab"/);
-  const html = await handle(post(`/api/forms/${LETTER}/submit`, { _form: LETTER, _version: "1", _cycle: CYCLE_A }, { json: false }), { ip: "192.0.2.68" });
-  assert.equal(html.status, 422);
-  assert.match(await html.text(), /name="_cycle" value="hc-0123456789ab"/);
 });

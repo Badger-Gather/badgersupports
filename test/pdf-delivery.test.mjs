@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { deliverForm, FILE_PIECE_BYTES, DELIVERY_BUDGET_MS, useConnect } from "../netlify/lib/connect.mjs";
 import { freshServer, post, ORIGIN, workshopAnswers } from "./helpers.mjs";
 import { handle } from "../netlify/lib/router.mjs";
@@ -92,16 +93,37 @@ test("changed/missing local bytes and expired budgets make no remote call; recei
   assert.equal(restart.calls.length, 2, "no unbounded in-request restart loop");
 });
 
+/* The upload/submit vehicle is the staff application's resume: delivery is form-agnostic,
+   and the letter form this fixture once drove is retired, so it takes no new uploads.
+   (The fabricated payloads above keep the letter form's name: they exercise the wire
+   protocol for a form whose historical deliveries still travel it.) */
+const STAFF_VERSION = String(JSON.parse(fs.readFileSync(new URL("../content/forms/staff-application.json", import.meta.url))).version);
+function staffAnswers(over = {}) {
+  return {
+    _form: "staff-application", _version: STAFF_VERSION,
+    eligibility: "yes", ai_use: "yes", ready: "yes",
+    email: "river@example.org", name: "River Example", semesters: "s3", phone: "555-0199",
+    about: "A made-up applicant.", campus_resource: "A made-up answer.",
+    workflow: ["long_term"], facilitating: "unsure", skills_programs: ["plan_events", "deliver_workshops"],
+    "directorate_rank.programs": "1", "directorate_rank.engagement": "2", "directorate_rank.wellness_support": "3", "directorate_rank.business_development": "4",
+    experience: "Made-up experience.", interest: "Made-up interest.",
+    meeting_hours: "yes", total_hours: "8", commitments: "Made-up commitments.",
+    portfolio: "https://example.org/work\nhttps://example.org/more",
+    ai_use_final: "yes",
+    ...over,
+  };
+}
+
 async function waitingLetter(bytes) {
   await freshServer(); useConnect(null);
-  await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ('recommendation-letter', 'open', 'fixture')");
+  await q("INSERT INTO form_state (form_key, state, changed_by) VALUES ('staff-application', 'open', 'fixture')");
   /* The state row alone opens nothing while the definition's shipped intake window governs
      (the hiring forms' window has closed, D1-D2): a saved settings row with no dates is the
      other half of the switch, as a director's save would lay it down. */
-  await q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ('recommendation-letter', 1, $1::jsonb, 'fixture')", [JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
-  const upload = await handle(new Request(`${ORIGIN}/api/forms/recommendation-letter/files?q=letter`, { method: "POST", headers: { "content-type": "application/pdf", origin: ORIGIN, "x-file-name": "synthetic.pdf", accept: "application/json" }, body: bytes }), { ip: "192.0.2.90" });
+  await q("INSERT INTO form_settings (form_key, version, settings, changed_by) VALUES ('staff-application', 1, $1::jsonb, 'fixture')", [JSON.stringify({ opensAt: "", closesAt: "", deadline: "", googleFormUrl: "" })]);
+  const upload = await handle(new Request(`${ORIGIN}/api/forms/staff-application/files?q=resume`, { method: "POST", headers: { "content-type": "application/pdf", origin: ORIGIN, "x-file-name": "synthetic.pdf", accept: "application/json" }, body: bytes }), { ip: "192.0.2.90" });
   const { fileId } = await upload.json(); assert.ok(fileId);
-  const send = await handle(post("/api/forms/recommendation-letter/submit", { _form: "recommendation-letter", _version: "1", _idempotency: "pdf-test-once", name: "Synthetic Example", email: "synthetic@example.org", applicant: "Synthetic Example", letter: fileId }), { ip: "192.0.2.90" });
+  const send = await handle(post("/api/forms/staff-application/submit", staffAnswers({ _idempotency: "pdf-test-once", resume: fileId })), { ip: "192.0.2.90" });
   assert.equal(send.status, 200); await deliveriesSettled(); return { fileId, ref: (await send.json()).ref };
 }
 
@@ -118,7 +140,7 @@ test("native upload/submit/outbox leaves an interrupted PDF unsent; permitted re
   assert.equal((await many("SELECT * FROM submission_events WHERE kind = 'delivered'")).length, 0);
   assert.equal((await deliverOnce({ force: true })).sent, 1);
   assert.ok((await one("SELECT delivered_at FROM uploads WHERE file_id = $1", [fileId])).delivered_at);
-  assert.equal((await deliveryCounts())["recommendation-letter"].sent, 1);
+  assert.equal((await deliveryCounts())["staff-application"].sent, 1);
   assert.deepEqual(remote.complete.get(`${ref}/${fileId}`), bytes);
   assert.equal(remote.submissions.size, 1);
 });
@@ -127,12 +149,12 @@ test("legacy answer-only sent rows show pending and only an authorized form retr
   const bytes = pdf(); const { fileId } = await waitingLetter(bytes);
   await q("UPDATE outbox SET state = 'sent', sent_at = now() WHERE kind = 'connect.ingest'");
   const remote = receiver(); useConnect(remote.cfg);
-  assert.equal((await deliveryCounts())["recommendation-letter"].pending, 1);
+  assert.equal((await deliveryCounts())["staff-application"].pending, 1);
   assert.equal((await deliverOnce({ force: true, forms: ["workshop-request"] })).sent, 0);
   assert.equal(remote.calls.length, 0);
-  assert.equal((await deliverOnce({ force: true, forms: ["recommendation-letter"] })).sent, 1);
+  assert.equal((await deliverOnce({ force: true, forms: ["staff-application"] })).sent, 1);
   assert.ok((await one("SELECT delivered_at FROM uploads WHERE file_id = $1", [fileId])).delivered_at);
-  assert.equal((await deliveryCounts())["recommendation-letter"].pending, 0);
+  assert.equal((await deliveryCounts())["staff-application"].pending, 0);
 });
 
 
@@ -191,7 +213,7 @@ test("legacy and ordinary pending counts combine, and an empty retry scope chang
   const second = await one("SELECT id FROM submissions WHERE ref = 'pdf-normal-pending-0001'");
   await q("INSERT INTO outbox (submission_id,kind,state,dedupe_key) VALUES ($1,'connect.ingest','pending','fixture-second')", [second.id]);
   const remote = receiver(); useConnect(remote.cfg);
-  assert.equal((await deliveryCounts())["recommendation-letter"].pending, 2);
+  assert.equal((await deliveryCounts())["staff-application"].pending, 2);
   assert.equal((await deliverOnce({ force: true, forms: [] })).sent, 0);
   assert.equal((await one("SELECT state FROM outbox ORDER BY id LIMIT 1")).state, "sent");
   assert.equal(remote.calls.length, 0);
