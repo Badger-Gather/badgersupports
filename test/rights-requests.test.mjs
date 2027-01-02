@@ -401,5 +401,5 @@ test("Q-1395: the rights page script deadlines its calls, confirms only with a r
   assert.match(src, /const j = await r\.json\(\)\.catch\(\(\) => null\);\s*if \(j === null\) return \{ status: 0, body: \{\} \};/, "an unreadable body is a failed call, not an empty answer (P18-22)");
   assert.match(src, /state = "exchanging";\s*const r = await post\("\/api\/rights\/exchange"/, "the start controls cannot complete over a pending exchange (P18-52)");
   assert.match(src, /#t=\$\{match\[1\]\}/, "a network failure restores the token so a reload retries the exchange");
-  assert.match(src, /show\("start"\);\s*\n\s*fail\(\[t\("rights\.error\.failed"\)\]\)/, "and reports the failed try instead of calling the link expired");
+  assert.match(src, /show\("start"\);\s*\n\s*fail\(\[withReference\(t\("rights\.error\.failed"\), r\)\]\)/, "and reports the failed try instead of calling the link expired");
 });
