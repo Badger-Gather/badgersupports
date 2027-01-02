@@ -26,6 +26,8 @@ Work checked into the repository and not yet published. A publication date will 
 
 - On the Craft Nights notebook, the nights' names now stand in deep colours on the paper — purple, teal and berry down the sheet — with no highlighter mark behind them, so the sheet's only marks are the names, the circled date and the dashed rules. A night's details open as a taped card of the same paper over a dimmed page: the name larger in its colour, the day and time in full ink, the room over its building and floor, the night's tagline and description written as one paragraph, and a larger close button on a filled disc. The directions button's words are white on its purple in every state, and on a phone the sheet's rows stand further apart, with the time and the place on their own lines.
 
+- The Craft Nights heading now stands on one line, as the design draws it, and the notebook's purple ground carries the brand's crumpled paper under its veil of purple again — on this hero alone; the site's other grounds stay flat. On the narrowest phones the sheet's two buttons stack at one width, so the pair reads as one deliberate stack.
+
 - The photo library picker now opens as its own minimal view of the edit box, like section settings and earlier versions: the photo in place is ringed and tagged Now, its description is said once in the Now line, choosing a photo returns to the box with the new photo showing, and the view's Done saves and closes.
 
 - The privacy draft was updated to describe the site as it now ships: the Instagram embed as it loads, and the forms as they now work. It remains a draft, frozen for the owner's and legal review, and is not published.
